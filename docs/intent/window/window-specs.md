@@ -1,0 +1,69 @@
+# Window — Specs
+
+Design: `window-design.md`
+
+## General
+
+- [x] **UI-001**: The window shall make no decisions of its own: everything it shows shall come from Session, and every action it offers shall be a request to Session.
+- [x] **UI-002**: The window's view models shall be drivable by tests without a screen.
+
+## Setup view
+
+- [ ] **UI-010**: The setup view shall list every attached optical drive with its letter, model and what is loaded, and update the list as drives are attached and removed.
+- [x] **UI-011**: The setup view shall let the person choose a save folder by typing a path or browsing.
+- [x] **UI-012**: While either setup choice is invalid, the setup view shall disable Start and show the reason beneath the invalid choice.
+- [x] **UI-013**: While a valid save folder is chosen in the setup view, the setup view shall show that volume's label, free space and estimated discs remaining.
+- [x] **UI-080**: While Session says setup was opened at the person's request, the setup view shall offer Cancel.
+
+## Main view
+
+- [x] **UI-020**: The main view shall show a status line stating in words the single current state or waiting reason, coloured by what that one state or reason is: working, waiting on the person, or reporting a problem.
+- [x] **UI-030**: While Session gives a save-drive message (save drive disconnected, or save drive full), the main view shall show it as a banner separate from the status line, so that both are visible at once.
+- [x] **UI-021**: The main view shall show the selected drive, the save folder, its free space, and the estimated discs remaining.
+- [x] **UI-022**: The main view shall show, for the disc being read, its name and each track or file with one of these states: not started, reading, checking, read, encoding, placed and checked, placed but not checked, flagged, unreadable, failed.
+- [x] **UI-023**: While a track is being read or checked, the main view shall show its percentage progress.
+- [x] **UI-024**: The main view shall show each flagged track with the kind and time position of each of its flagged regions.
+- [x] **UI-025**: The main view shall show a placed track of a disc whose Verify mode was off with a mark different from both a checked track's and a flagged track's.
+- [x] **UI-031**: The main view shall show a placed copied file as placed and checked, whatever the Verify setting.
+- [x] **UI-076**: While Session offers Rip again, Try those again or Try again for the disc in the drive, the main view shall offer that action.
+- [x] **UI-077**: The main view shall offer Forget this disc on each entry of the Unfinished list.
+- [x] **UI-078**: The main view shall offer Wrong album? and Make report on each entry of the Finished list.
+- [x] **UI-079**: While the person has typed filter text for the Finished list, the main view shall show only the entries whose artist or album matches that text, case-insensitively.
+- [x] **UI-026**: The main view shall show the Finishing, Needs a name, Problems, Unfinished and Finished lists each as a count that opens the list in place.
+- [x] **UI-027**: While the Needs a name count or the Problems count is greater than zero, the main view shall emphasise that count.
+- [x] **UI-028**: The main view shall offer settings for changing the drive and save folder, Verify, eject-when-read, opening the reports folder, and opening the log folder.
+- [x] **UI-029**: While a disc is being read, the main view shall disable changing the drive and save folder and show the reason.
+- [x] **UI-032**: While a disc is being read, the main view shall show beside the Verify setting that a change takes effect from the next disc.
+
+## Naming question
+
+- [x] **UI-040**: The naming question shall state on its first line which disc it is for: "The disc that just came out" when opened by a disc's reading completing, and otherwise the time that disc was inserted.
+- [x] **UI-041**: The naming question shall show the track count or file count, and the total length, of the part of the disc it is asking about, and shall say whether it is asking about the disc's audio tracks or its files when the disc has both.
+- [x] **UI-054**: When a naming question is opened for a part that has suggested text from incomplete on-disc text, or text the person typed before the question was last closed, the naming question shall start with that text in its Album and Artist boxes, the typed text taking precedence.
+- [x] **UI-042**: When the naming question was opened because a lookup got no answer, it shall add that the disc could not be looked up and that the name may be typed now or left for a later retry.
+- [x] **UI-043**: The naming question shall list the candidates supplied by Naming and let the person choose one and confirm it.
+- [x] **UI-044**: When the person runs a search from the naming question, it shall show the results in place of the candidates, each with artist, album, year and track count.
+- [x] **UI-045**: While the naming question's Album box contains text other than whitespace, it shall show Use this name anyway.
+- [x] **UI-046**: The naming question shall offer a speak button beside the Album box and beside the Artist box.
+- [x] **UI-047**: While speech is listening for a box of the naming question, that box's speak button shall show a listening state and stop the listening when clicked.
+- [ ] **UI-048**: While speech is unavailable, the naming question's speak buttons shall be disabled and show the reason on hover.
+- [x] **UI-049**: When speech returns text for a box of the naming question, that text shall replace the box's contents and be selected for editing, and no search or naming action shall be triggered.
+- [x] **UI-050**: If speech returns `NothingHeard` for a box of the naming question, then "Didn't catch that" shall be shown beside that box's speak button.
+- [x] **UI-051**: If speech returns `Failed` for a box of the naming question, then the failure reason shall be shown beside that box's speak button.
+- [x] **UI-052**: When the naming question is opened by a disc's reading completing, it shall appear in front of other windows without taking keyboard focus from another application.
+- [x] **UI-053**: The naming question shall offer Later, which closes it.
+
+## Problem details
+
+- [x] **UI-060**: The problem details view shall show the problem's reason and time and offer Open report and Copy report.
+- [x] **UI-061**: When Copy report is chosen, the window shall place the full text of the problem report, obtained from Session, on the clipboard.
+- [x] **UI-081**: While a problem has no report path, the problem details view shall disable Open report and Copy report.
+
+## Notifications and sounds
+
+- [ ] **UI-070**: The window shall raise one Windows notification each time Session asks for one, and none of its own accord.
+- [x] **UI-071**: When the person clicks a notification, the window shall come forward showing the view relevant to that notification.
+- [x] **UI-073**: When the person clicks a needs-a-name notification, the window shall show that disc's naming question.
+- [x] **UI-074**: When the person clicks a problem notification, the window shall show that problem's details.
+- [x] **UI-075**: When the person clicks a notification that is neither a needs-a-name nor a problem notification, the window shall show the main view.
+- [x] **UI-072**: The window shall play a done, needs-a-name or problem sound once each time Session asks for it, and none of its own accord, whether or not the window is visible.

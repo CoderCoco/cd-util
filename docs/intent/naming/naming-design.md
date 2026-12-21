@@ -1,0 +1,257 @@
+---
+parent: high-level-design
+prefix: NAME
+---
+
+# Naming
+
+## Context and Design Philosophy
+
+Naming decides what a disc and its tracks are called, and writes that into the
+files so any player shows it. It is the only component that uses the network.
+
+Two leans shape it. Names come from the nearest trustworthy source first: the
+disc or its files, then an online database, then the person. And a wrong name
+applied silently is worse than no name: a placeholder is obviously a
+placeholder, while a mislabelled album looks finished. So Naming applies a name
+on its own only when the match is confident, and otherwise hands the question to
+the person with whatever candidates it found.
+
+Naming never delays reading. It runs alongside, and its result is applied
+whenever it arrives, including after the disc is complete.
+
+## Scope of a result
+
+A disc may have two parts, its audio tracks and its audio files, and each is
+named on its own: a result is obtained for one part and applied only to that
+part.
+
+What the person chose is final. Once a part has a result supplied by the person,
+no online result ever replaces or alters it; only another choice by the person
+does. Confident online results are applied only to parts not yet named.
+
+## What a naming result contains
+
+- Album artist, album title, year, disc number and disc count.
+- For each track: title, track artist, number.
+- A front cover image, when available.
+- The source: on-disc text, online, or supplied by the person.
+- For online results, the release identifier, so the cover and later lookups
+  refer to the same release.
+
+## Audio CDs
+
+Sources are tried in order; the first to produce a confident result ends the
+search for names.
+
+### 1. On-disc text
+
+The decoded on-disc text in the disc description is used as it stands; decoding
+the CD-Text packs is done once, by Disc handlers. The result is **complete** when it
+has an album title, an album artist, and a title for every audio track.
+Complete on-disc text is a confident result and no online request is made for
+names.
+
+Year and cover are not on the disc. For a disc named from on-disc text, one
+online lookup by disc ID is made for those alone; they are used only when that
+lookup is itself confident and its album title matches the on-disc title after
+normalisation. Otherwise the disc is finished without year or cover.
+
+### 2. Online lookup by disc ID
+
+MusicBrainz is asked for the disc ID, with the table of contents attached so it
+can fall back to an approximate layout match.
+
+| Response | Outcome |
+|---|---|
+| Exact disc ID match; every release listed has the same album title and album artist after normalisation | **Confident.** One release is used. |
+| Exact disc ID match; releases differ in title or artist | Not confident; each distinct album is a candidate |
+| Approximate layout matches only | Not confident; each is a candidate |
+| No matches | Not confident; no candidates |
+| Request failed or timed out | **No answer yet** (below) |
+
+Normalisation for comparison, applied to titles and artists alike: fold case,
+remove diacritics, read `&` as `and`, drop a leading "the", then delete
+everything that is not a letter or digit, spaces included. `Up-Beat`, `Up Beat`
+and `Upbeat` are therefore equal, as are `AC/DC` and `ACDC`.
+
+When several releases agree, the one used is the earliest dated among those with
+cover art, or failing that the earliest dated. Year and cover both come from
+that one release. A release credited to MusicBrainz's "Various Artists" gives
+the album artist `Various Artists`.
+
+Incomplete on-disc text is not thrown away: when the online result is not
+confident, any candidate whose album title matches the partial on-disc text is
+listed first, and whatever album title and artist the text holds is offered as
+suggested text in the question. It is not itself a candidate, and it is not used
+in placeholder names or tags.
+
+A failed year-and-cover lookup for a disc already named from its own text does
+not unsettle the name: the part stays confident and only the lookup is retried
+later.
+
+### 3. The person
+
+A disc with no confident result **needs a name**. Session presents the question;
+Naming supplies the candidates and performs the search.
+
+**Search by text.** Given an album name and optionally an artist, Naming
+searches MusicBrainz releases by that text and keeps only releases containing a
+disc whose track count equals this disc's and whose track lengths each differ
+from this disc's by no more than 5 seconds. Results are returned in the
+service's relevance order. The person picks one; it becomes the naming result.
+When the person picks a candidate, Naming fetches that release by its
+identifier to obtain the track titles.
+
+**Use this name anyway.** The typed album and artist become the naming result,
+with track titles `Track NN`. This is available whenever an album name has been
+typed, whatever a search returned, so a disc that is not in the online database
+can always be named. When no artist was typed, the album artist is
+`Unknown Artist`, which names the folder and is not written to artist tags.
+
+### No answer yet
+
+A failed or timed-out request (10-second timeout) means nothing is known, which
+is different from "no match". The disc keeps its placeholder name and is marked
+for retry. Retries happen when the app starts, when the disc is inserted again,
+and after any other online request succeeds. Each such disc is retried at most
+once per app start, except that inserting the disc always retries it. When a retry produces a confident result it is applied;
+when it produces "not confident", the disc joins the needs-a-name list.
+
+## Audio-file discs
+
+### Information already in the files
+
+Files that have names are placed using their own information; no online request
+is made to name them. File-disc copy records whether the part needs a name;
+Naming's work for the part is the fill-in and any naming question.
+
+### Filling in what is missing
+
+Naming adds information to copied files only where a field is empty. A field
+with a value is never changed.
+
+- **Albums missing a cover or year.** Files are grouped by album artist and
+  album. For each group Naming searches MusicBrainz by those two names. The
+  cover and year are added only when exactly one release matches by normalised
+  title and artist and has a disc whose track count equals the number of files
+  in the group. Zero or several matches: nothing is added.
+- **Discs that need a name.** The typed album and artist are searched as for
+  audio CDs, comparing against the number of audio files on the disc and their
+  durations in file path order. Picking a release offers artist, album, title,
+  track number, year and cover to every file, and each file takes only the
+  fields it lacks. Files that lacked names move to the album's folder under
+  their library names. Files that already had names stay where they were
+  placed.
+- **Use this name anyway** offers artist and album, and track number from file
+  order, on the same empty-fields-only basis. Files that lacked names move to
+  the album's folder and keep their own file names.
+
+When the audio-file part is renamed, Naming works out each file's track number
+and title and gives them in the rename request, pairing files with a release's
+tracks in file order. For **Use this name anyway**, each file's title is its own
+file name without extension and its number is its position in file order.
+
+Formats whose tags cannot be written are placed and renamed like the others but
+left untagged; the disc's entry notes it.
+
+Details that fix the outcome:
+
+- A group is every named file on the disc sharing an album artist folder and
+  album, not just the ones missing something; the track-count test uses the
+  whole group, and "exactly one release" is judged after that test.
+- "File order" means full relative path, case-insensitive, with numbers compared
+  by value (`Track 2` before `Track 10`), as one sequence across all folders.
+- Adding a missing cover or year is not a pending operation. If it is
+  interrupted, the files not yet reached stay as they were; each file is always
+  whole.
+- A copied MP3 keeps the tag version it came with; missing fields are added to
+  it. Only a file with no ID3v2 tag at all is given an ID3v2.3 one. The
+  car-stereo tag format is a rule for files the app encodes itself.
+
+## Applying a naming result
+
+Applying a result to a disc means, for every file of that disc already in the
+library and every file placed later:
+
+1. Library moves it to the path the new names give.
+2. Tags and cover are rewritten.
+
+Both are recorded as a pending operation in the disc record before they start.
+An interrupted operation is completed as soon as it can be: when the save drive
+returns, or on the next start.
+
+**Tag writes never modify a library file in place.** Naming hands Library the
+change to make; Library copies the file to a `.part` file beside it, the change
+is made to the copy, and the copy replaces the original. A save-drive drop
+mid-write therefore cannot leave a damaged file, and all writing to the save
+drive stays with Library.
+
+## Tag format
+
+| | MP3 | FLAC |
+|---|---|---|
+| Container | ID3v2.3 (text as UTF-16) plus ID3v1 | Vorbis comments |
+| Fields | Title, artist, album artist, album, track n/total, disc n/total, year | Same |
+| Cover | One front-cover JPEG, at most 600×600 | One front-cover JPEG, at most 1200×1200 |
+
+Covers larger than the limit are scaled down preserving aspect ratio; smaller
+ones are used as they are. Non-JPEG covers are converted.
+
+Copied files in other formats are tagged in whatever native form the tagging
+library writes for that format.
+
+## Online etiquette
+
+- At most one request per second across the whole app.
+- One request at a time: the next is not sent until the one before it has its
+  final answer, including any repeats after a busy answer.
+- A server that answers "busy" (HTTP 503) or "too many requests" (429) is
+  asked again after 2, then 4, then 8 seconds, with nothing else sent meanwhile.
+  These services answer busy for a moment far more often than they are down,
+  and one busy answer should not leave a disc unnamed. A fourth busy answer
+  counts as a failed request.
+- Requests carry a user-agent naming the app and its version and nothing else.
+- Covers come from the Cover Art Archive for the chosen release, falling back
+  to its release group.
+- A cover that fails to download is not retried in a loop: the disc completes
+  without one and is retried with the other "no answer yet" discs. The success of
+  that disc's own name lookup does not count as the request that triggers the
+  retry.
+
+Covers are scaled, and converted to JPEG when they are not, through an
+image-scaling capability supplied to Naming, so the rules about size can be
+tested without real image work.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|----------|--------|------------------------|-----------|
+| When to name automatically | Complete on-disc text, or an exact disc ID match whose releases all agree | Take the top online result; always ask | The top result of an approximate match is wrong often enough to mislabel albums unnoticed. Always asking defeats unattended ripping. |
+| On-disc text vs. online | Complete on-disc text wins and suppresses the name lookup | Prefer online when both exist | The disc's own text is the publisher's; preferring it avoids a network dependency for discs that do not need one. |
+| Filtering text search | Track count equal, every length within 5 seconds | Title match only | Album names are shared across editions and artists; the disc's own shape is the best available discriminator. |
+| Tag version for MP3 | ID3v2.3 plus ID3v1 | ID3v2.4 | Older car stereos and portable players ignore v2.4 tags. |
+| MP3 cover size | At most 600×600 JPEG | Embed at original size | Large or non-JPEG embedded covers are a common cause of players showing no art. |
+| Filling in copied files | Empty fields only | Overwrite with online data | What someone deliberately tagged is more trustworthy than a match. |
+| Cover-only fill-in | Only on exactly one matching release | Best match | Wrong cover art on an otherwise correct album is a silent error. |
+| Rewriting tags | Copy, modify, replace | Modify in place | In-place rewrites shift file contents; an interruption on a USB stick corrupts the file. |
+| Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
+| A "busy" answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
+| Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |
+| Online source | MusicBrainz and Cover Art Archive | Commercial metadata services | No account or key, lookup by disc layout, open data. |
+
+## Open Questions & Future Decisions
+
+### Deferred
+1. MusicBrainz asks clients to include contact details in the user-agent. The
+   app sends name and version only; if requests are throttled, a contact
+   address that is not personal would be needed.
+2. Whether the 5-second track-length tolerance is right across pressings.
+
+## References
+
+- `docs/high-level-design.md`
+- `docs/intent/library/library-design.md`
+- `docs/intent/disc-record/disc-record-design.md`
+- MusicBrainz API: https://musicbrainz.org/doc/MusicBrainz_API
+- Cover Art Archive API: https://musicbrainz.org/doc/Cover_Art_Archive/API

@@ -1,0 +1,370 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Naming;
+
+// The online side of naming: disc-ID lookups, covers, retries.
+public sealed partial class NamingService
+{
+    private async Task NameAudioAsync(DiscRecordEntry entry)
+    {
+        var disc = entry.Identity;
+        if (CompleteText(entry.Description) is { } text)
+        {
+            // @spec NAME-012, NAME-013
+            Decide(disc, "named from complete on-disc text");
+            // Marked for retry until the year-and-cover lookup answers, so that it is not lost.
+            await ApplyAsync(disc, PartKind.AudioTracks,
+                p => p.Naming.Status == NamingStatus.LookingUp,
+                n => n with { Status = NamingStatus.Confident, AppliedResult = text, RetryDue = true },
+                PendingOperationKind.Rename);
+            await YearAndCoverAsync(disc);
+        }
+        else
+        {
+            await LookUpNamesAsync(disc, NamingStatus.LookingUp);
+        }
+    }
+
+    // @spec NAME-010, NAME-011
+    private static NamingResult? CompleteText(DiscDescription description)
+    {
+        var text = description.OnDiscText.Value?.Decoded;
+        var numbers = NameRules.AudioTracks(description).Select(t => t.Number).ToList();
+        if (text is null || numbers.Count == 0 || Blank(text.AlbumTitle) is null || Blank(text.AlbumArtist) is null)
+        {
+            return null;
+        }
+
+        var tracks = new List<NamedTrack>();
+        foreach (var number in numbers)
+        {
+            var track = text.Tracks.FirstOrDefault(t => t.Number == number);
+            if (Blank(track?.Title) is not { } title)
+            {
+                return null;
+            }
+
+            tracks.Add(new NamedTrack(number, title, Blank(track!.Artist)));
+        }
+
+        return new NamingResult(
+            text.AlbumArtist!.Trim(), text.AlbumTitle!.Trim(), null, null, null, tracks, null, NamingSource.OnDiscText, null);
+    }
+
+    // The disc-ID lookup for names. Nothing is stored unless the part still has the status it
+    // had when the lookup was asked for.
+    // @spec NAME-005, NAME-020, NAME-021, NAME-022, NAME-023, NAME-024, NAME-027, NAME-028, NAME-040, NAME-041, NAME-044, NAME-045
+    private async Task LookUpNamesAsync(DiscIdentity disc, NamingStatus expected)
+    {
+        var entry = records.Get(disc);
+        if (entry is null)
+        {
+            return;
+        }
+
+        bool StillWaiting(DiscPart p) => p.Naming.Status == expected;
+
+        if (entry.Description.TableOfContents.Value is not { } toc)
+        {
+            Decide(disc, "no table of contents to look up: needs a name");
+            await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting,
+                n => n with { Status = NamingStatus.NeedsName, RetryDue = false });
+            return;
+        }
+
+        var reply = await musicBrainz.LookupDiscAsync(disc.Value, toc, CancellationToken.None);
+        if (!reply.Answered)
+        {
+            Decide(disc, "no answer to the disc ID lookup, awaiting an answer: " + reply.Error);
+            await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting,
+                n => n with { Status = NamingStatus.AwaitingAnswer, RetryDue = true });
+            return;
+        }
+
+        var lookup = reply.Value!;
+        var lengths = AudioLengths(entry.Description);
+        var albums = Albums(lookup.Releases);
+        if (lookup.Match == MbDiscMatch.Exact && albums.Count == 1)
+        {
+            var release = NameRules.Preferred(albums[0]);
+            var (cover, coverFailed) = await CoverAsync(release, CancellationToken.None);
+            var medium = NameRules.MediumFor(release, lengths);
+            var result = new NamingResult(
+                NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), medium?.Position, release.Media.Count,
+                ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id);
+            Decide(disc, $"exact disc ID match and {lookup.Releases.Count} release(s) agree: confident, using {release.Id}");
+            await ApplyAsync(disc, PartKind.AudioTracks, StillWaiting,
+                n => n with { Status = NamingStatus.Confident, AppliedResult = result, Candidates = Array.Empty<NamingCandidate>(), RetryDue = coverFailed },
+                PendingOperationKind.Rename);
+        }
+        else
+        {
+            var releases = lookup.Match == MbDiscMatch.Exact
+                ? albums.Select(NameRules.Preferred).ToList()
+                : lookup.Releases.ToList();
+            var partial = Blank(entry.Description.OnDiscText.Value?.Decoded.AlbumTitle);
+            var candidates = releases
+                .OrderBy(r => partial is not null && NameRules.Same(r.Title, partial) ? 0 : 1)
+                .Select(r => Candidate(r, NameRules.MediumFor(r, lengths)?.Tracks.Count ?? lengths.Count))
+                .ToList();
+            var reason = lookup.Match switch
+            {
+                MbDiscMatch.Exact => "releases with this disc ID differ in album or artist",
+                MbDiscMatch.Approximate => "only approximate table-of-contents matches",
+                _ => "no matches",
+            };
+            Decide(disc, $"not confident ({reason}): needs a name, {candidates.Count} candidate(s)");
+            await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting,
+                n => n with { Status = NamingStatus.NeedsName, Candidates = candidates, RetryDue = false });
+        }
+
+        Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
+    }
+
+    // For a disc named from its own text: the year and cover only.
+    // @spec NAME-005, NAME-013, NAME-014, NAME-015, NAME-016
+    private async Task YearAndCoverAsync(DiscIdentity disc)
+    {
+        var entry = records.Get(disc);
+        var applied = PartOf(entry, PartKind.AudioTracks)?.Naming.AppliedResult;
+        if (entry?.Description.TableOfContents.Value is not { } toc || applied?.Source != NamingSource.OnDiscText)
+        {
+            return;
+        }
+
+        bool StillFromText(DiscPart p) => p.Naming.AppliedResult?.Source == NamingSource.OnDiscText;
+
+        var reply = await musicBrainz.LookupDiscAsync(disc.Value, toc, CancellationToken.None);
+        if (!reply.Answered)
+        {
+            Decide(disc, "no answer to the year-and-cover lookup, to be retried: " + reply.Error);
+            return;
+        }
+
+        var albums = Albums(reply.Value!.Releases);
+        var release = reply.Value.Match == MbDiscMatch.Exact && albums.Count == 1 ? NameRules.Preferred(albums[0]) : null;
+        if (release is null || !NameRules.Same(release.Title, applied.AlbumTitle))
+        {
+            Decide(disc, "year-and-cover lookup not confident or for another album title: no year or cover");
+            await SetNamingAsync(disc, PartKind.AudioTracks, StillFromText, n => n with { RetryDue = false });
+        }
+        else
+        {
+            var (cover, coverFailed) = await CoverAsync(release, CancellationToken.None);
+            Decide(disc, $"year and cover taken from release {release.Id}");
+            await ApplyAsync(disc, PartKind.AudioTracks, StillFromText,
+                n => n with
+                {
+                    AppliedResult = n.AppliedResult! with { Year = NameRules.Year(release), FrontCover = cover, ReleaseId = release.Id },
+                    RetryDue = coverFailed,
+                },
+                PendingOperationKind.Retag);
+        }
+
+        Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
+    }
+
+    // The chosen release's cover, else its release group's.
+    // @spec NAME-082, NAME-083
+    private async Task<(byte[]? Cover, bool Failed)> CoverAsync(MbRelease release, CancellationToken cancellationToken)
+    {
+        var reply = await coverArt.GetFrontCoverForReleaseAsync(release.Id, cancellationToken);
+        if (reply.Answered && reply.Value is null && release.ReleaseGroupId is { } group)
+        {
+            reply = await coverArt.GetFrontCoverForReleaseGroupAsync(group, cancellationToken);
+        }
+
+        return (reply.Value, !reply.Answered);
+    }
+
+    private async Task RetryCoverAsync(DiscIdentity disc, PartKind part, string releaseId)
+    {
+        bool StillWanted(DiscPart p) => p.Naming.AppliedResult is { FrontCover: null } r && r.ReleaseId == releaseId;
+
+        var reply = await coverArt.GetFrontCoverForReleaseAsync(releaseId, CancellationToken.None);
+        if (reply.Answered && reply.Value is null)
+        {
+            var release = await musicBrainz.GetReleaseAsync(releaseId, CancellationToken.None);
+            if (!release.Answered)
+            {
+                return;
+            }
+
+            if (release.Value?.ReleaseGroupId is { } group)
+            {
+                reply = await coverArt.GetFrontCoverForReleaseGroupAsync(group, CancellationToken.None);
+            }
+        }
+
+        if (!reply.Answered)
+        {
+            Decide(disc, "cover download failed again: " + reply.Error);
+            return;
+        }
+
+        if (reply.Value is not { } cover)
+        {
+            Decide(disc, "there is no cover for release " + releaseId);
+            await SetNamingAsync(disc, part, StillWanted, n => n with { RetryDue = false });
+        }
+        else
+        {
+            Decide(disc, "cover downloaded on retry");
+            await ApplyAsync(disc, part, StillWanted,
+                n => n with { AppliedResult = n.AppliedResult! with { FrontCover = cover }, RetryDue = false },
+                PendingOperationKind.Retag);
+        }
+
+        Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
+    }
+
+    // @spec NAME-042, NAME-043, NAME-046, NAME-088
+    private async Task RetryDueAsync(RetryTrigger trigger, DiscIdentity? inserted, DiscIdentity? exclude)
+    {
+        IEnumerable<DiscRecordEntry> entries;
+        if (trigger == RetryTrigger.DiscInserted)
+        {
+            entries = inserted is { } id && records.Get(id) is { } one ? new[] { one } : Array.Empty<DiscRecordEntry>();
+        }
+        else
+        {
+            entries = records.GetNeedingNameOrAwaitingAnswer()
+                .Concat(records.GetReading())
+                .Concat(records.GetWithItemsRead())
+                .Concat(records.GetFinished())
+                .DistinctBy(e => e.Identity)
+                .ToList();
+        }
+
+        foreach (var entry in entries)
+        {
+            if (entry.Identity == exclude)
+            {
+                continue;
+            }
+
+            foreach (var part in entry.Parts.Where(p => p.Naming.RetryDue))
+            {
+                var key = (entry.Identity, part.Kind);
+                Task? running;
+                lock (gate)
+                {
+                    inFlight.TryGetValue(key, out running);
+                    if (running is null && !retried.Add(key) && trigger != RetryTrigger.DiscInserted)
+                    {
+                        continue;
+                    }
+                }
+
+                if (running is null)
+                {
+                    await Exclusive(key, () => RetryPartAsync(entry.Identity, key.Kind));
+                }
+                else if (trigger == RetryTrigger.DiscInserted)
+                {
+                    // Only an insert waits: a retry set off by running work must not wait on it.
+                    await running;
+                }
+            }
+        }
+    }
+
+    private async Task RetryPartAsync(DiscIdentity disc, PartKind part)
+    {
+        var naming = PartOf(records.Get(disc), part)?.Naming;
+        if (naming is not { RetryDue: true })
+        {
+            return;
+        }
+
+        if (part == PartKind.AudioTracks && naming.Status == NamingStatus.AwaitingAnswer)
+        {
+            await LookUpNamesAsync(disc, NamingStatus.AwaitingAnswer);
+        }
+        else if (naming.AppliedResult is { FrontCover: null, ReleaseId: { } releaseId })
+        {
+            await RetryCoverAsync(disc, part, releaseId);
+        }
+        else if (part == PartKind.AudioFiles)
+        {
+            await FillInPartAsync(disc, CancellationToken.None);
+        }
+        else if (naming.AppliedResult is { Source: NamingSource.OnDiscText, ReleaseId: null })
+        {
+            await YearAndCoverAsync(disc);
+        }
+    }
+
+    // The releases grouped into distinct albums, in the order first seen.
+    private static List<List<MbRelease>> Albums(IReadOnlyList<MbRelease> releases)
+        => releases
+            .GroupBy(r => (NameRules.Normalise(r.Title), NameRules.Normalise(NameRules.AlbumArtist(r))))
+            .Select(g => g.ToList())
+            .ToList();
+
+    private static NamingCandidate Candidate(MbRelease release, int tracks)
+        => new(release.Id, NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), tracks);
+
+    private static IReadOnlyList<TimeSpan?> AudioLengths(DiscDescription description)
+        => NameRules.AudioTracks(description).Select(t => (TimeSpan?)TimeSpan.FromSeconds(t.LengthSectors / 75.0)).ToList();
+
+    private static IReadOnlyList<int> AudioNumbers(DiscRecordEntry entry)
+    {
+        var numbers = NameRules.AudioTracks(entry.Description).Select(t => t.Number).ToList();
+        return numbers.Count > 0
+            ? numbers
+            : PartOf(entry, PartKind.AudioTracks)?.Items.Select(i => i.TrackNumber).OfType<int>().ToList() ?? new List<int>();
+    }
+
+    // The medium's tracks under this disc's own track numbers.
+    private static List<NamedTrack> ReleaseTracks(DiscRecordEntry entry, MbMedium? medium)
+        => AudioNumbers(entry)
+            .Select((number, i) => medium is not null && i < medium.Tracks.Count
+                ? new NamedTrack(number, medium.Tracks[i].Title, medium.Tracks[i].Artist)
+                : new NamedTrack(number, TagPlan.PlaceholderTitle(number), null))
+            .ToList();
+
+    // The copied audio files of a part, in file order.
+    private static List<DiscItem> FileOrder(DiscPart part)
+    {
+        var items = part.Items.Where(i => i.DiscPath is not null && i.State != ItemState.Unreadable).ToList();
+        items.Sort((a, b) => NameRules.CompareFileOrder(a.DiscPath!, b.DiscPath!));
+        return items;
+    }
+
+    // @spec NAME-055, NAME-048
+    private async Task<IReadOnlyList<TimeSpan?>> LengthsAsync(DiscRecordEntry entry, PartKind part, CancellationToken cancellationToken)
+    {
+        if (part == PartKind.AudioTracks)
+        {
+            return AudioLengths(entry.Description);
+        }
+
+        var lengths = new List<TimeSpan?>();
+        foreach (var item in PartOf(entry, part) is { } files ? FileOrder(files) : new List<DiscItem>())
+        {
+            lengths.Add((await ReadInfoAsync(entry, item, cancellationToken))?.Duration);
+        }
+
+        return lengths;
+    }
+
+    private async Task<EmbeddedInfo?> ReadInfoAsync(DiscRecordEntry entry, DiscItem item, CancellationToken cancellationToken)
+    {
+        if (item.LibraryFiles.Count == 0)
+        {
+            return null;
+        }
+
+        var path = Path.Combine(entry.SaveFolder.Path, item.LibraryFiles[0].RelativePath);
+        try
+        {
+            return await tagReader.ReadAsync(path, cancellationToken);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            diagnostics.Log(LogLevel.Warning, Component, entry.Identity, $"could not read {item.DiscPath}: {error.Message}");
+            return null;
+        }
+    }
+}

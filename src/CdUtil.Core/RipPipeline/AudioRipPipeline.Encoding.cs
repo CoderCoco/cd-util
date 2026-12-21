@@ -1,0 +1,370 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.RipPipeline;
+
+/// <summary>Encoding and placing a track's working audio on the background workers.</summary>
+public sealed partial class AudioRipPipeline
+{
+    private const int StepAttempts = 3;
+
+    /// <summary>Jobs queued, running or held, by the working audio file each is for.</summary>
+    private readonly Dictionary<string, Job> _jobs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Job> _held = new();
+
+    /// <summary>Counts the library's "try again" events, so one raised during a placement is not missed.</summary>
+    private int _saveEpoch;
+
+    private void Queue(Job job, bool replace)
+    {
+        lock (_gate)
+        {
+            if (_jobs.TryGetValue(job.Pcm, out var old))
+            {
+                if (!replace) return;
+                old.Obsolete = true;
+                if (_held.Remove(old)) _working.SetHeld(Ref(old.Disc, old.Track), false);
+            }
+            _jobs[job.Pcm] = job;
+        }
+        Start(job);
+    }
+
+    private void Start(Job job) => _working.QueueBackgroundWork(job.Disc, token => RunAsync(job, token));
+
+    private void Remove(Job job)
+    {
+        lock (_gate)
+            if (_jobs.TryGetValue(job.Pcm, out var current) && current == job)
+                _jobs.Remove(job.Pcm);
+    }
+
+    /// <summary>The disc's working files are being deleted: nothing of it is left to do.</summary>
+    private void Forget(DiscIdentity disc)
+    {
+        lock (_gate)
+        {
+            foreach (var job in _jobs.Values.Where(j => j.Disc == disc).ToList())
+            {
+                job.Obsolete = true;
+                _jobs.Remove(job.Pcm);
+            }
+            _held.RemoveAll(j => j.Disc == disc);
+            _discs.Remove(disc);
+        }
+    }
+
+    /// <summary>Drops candidates that have not started replacing anything.</summary>
+    // @spec RIP-124
+    private void DropCandidates(Func<Job, bool> which)
+    {
+        List<Job> dropped;
+        lock (_gate)
+        {
+            dropped = _jobs.Values.Where(j => j.Candidate && !j.Committed && which(j)).ToList();
+            foreach (var job in dropped)
+            {
+                job.Obsolete = true;
+                _jobs.Remove(job.Pcm);
+                if (_held.Remove(job)) _working.SetHeld(Ref(job.Disc, job.Track), false);
+            }
+        }
+        foreach (var job in dropped) DeleteTrackFiles(job.Disc, job.Pcm);
+    }
+
+    // @spec RIP-083, RIP-086, RIP-089
+    private async Task RunAsync(Job job, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (job.Obsolete) return;
+            var item = AudioItems(job.Disc).FirstOrDefault(i => i.TrackNumber == job.Track);
+            if (item is null || (!job.Candidate && item.State != ItemState.Read))
+            {
+                Remove(job);
+                return;
+            }
+
+            _events.ItemEncoding(Ref(job.Disc, job.Track));
+            var formats = new[] { AudioFormat.Flac, AudioFormat.Mp3 }
+                .Where(f => !job.Placed.ContainsKey(f)
+                    && (job.Candidate || job.Fresh || item.LibraryFiles.All(l => l.Tree != TreeOf(f))))
+                .ToList();
+
+            foreach (var format in formats.Where(f => !job.Encoded.Contains(f)))
+            {
+                var failure = await AttemptAsync(job, () => EncodeAsync(job.Pcm, format, cancellationToken), cancellationToken);
+                if (failure is not null)
+                {
+                    await FailAsync(job, failure, cancellationToken);
+                    return;
+                }
+                job.Encoded.Add(format);
+            }
+
+            foreach (var format in formats)
+                if (!await PlaceAsync(job, format, cancellationToken))
+                    return;
+
+            await CompleteAsync(job, cancellationToken);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            _diagnostics.Log(LogLevel.Error, "RipPipeline", job.Disc, $"Track {job.Track}: {error}");
+            await FailAsync(job, error.Message, cancellationToken);
+        }
+        finally
+        {
+            if (job.Obsolete && job.Candidate) DeleteTrackFiles(job.Disc, job.Pcm);
+        }
+    }
+
+    /// <summary>Runs a step, retrying it twice. Null when it succeeded, else the last error.</summary>
+    private async Task<string?> AttemptAsync(Job job, Func<Task> step, CancellationToken cancellationToken)
+    {
+        var detail = "";
+        for (var attempt = 1; attempt <= StepAttempts; attempt++)
+        {
+            try
+            {
+                await step();
+                return null;
+            }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+            {
+                detail = error.Message;
+                _diagnostics.Log(LogLevel.Warning, "RipPipeline", job.Disc,
+                    $"Track {job.Track}: attempt {attempt} failed: {error.Message}");
+            }
+        }
+        return detail;
+    }
+
+    // @spec RIP-083, RIP-084, RIP-085
+    private async Task EncodeAsync(string pcm, AudioFormat format, CancellationToken cancellationToken)
+    {
+        var path = EncodedPath(pcm, format);
+        using (var input = _fs.OpenRead(pcm))
+        using (var output = _fs.OpenWrite(path, WriteMode.Create))
+        {
+            if (format == AudioFormat.Mp3) await _mp3.EncodeAsync(input, output, cancellationToken);
+            else await _flac.EncodeAsync(input, output, cancellationToken);
+        }
+        if (format == AudioFormat.Mp3) return;
+
+        using var encoded = _fs.OpenRead(path);
+        using var original = _fs.OpenRead(pcm);
+        using var comparison = new ComparingStream(original);
+        await _flac.DecodeAsync(encoded, comparison, cancellationToken);
+        if (!comparison.Matches)
+            throw new InvalidDataException("The decoded FLAC differs from the audio read from the disc.");
+    }
+
+    /// <summary>Places one file. False when the job ends here: held, failed or no longer wanted.</summary>
+    // @spec RIP-088, RIP-089, RIP-092
+    private async Task<bool> PlaceAsync(Job job, AudioFormat format, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (job.Obsolete) return false;
+            job.Committed = true;
+        }
+
+        var path = EncodedPath(job.Pcm, format);
+        var request = new PlaceRippedTrackRequest(job.Disc, job.Track, format, path,
+            (naming, token) => _naming.WriteTagsToEncodedFileAsync(path, job.Disc, job.Track, naming, token));
+
+        var epoch = 0;
+        PlacementResult? result = null;
+        var failure = await AttemptAsync(job, async () =>
+        {
+            epoch = Volatile.Read(ref _saveEpoch);
+            result = await _library.PlaceRippedTrackAsync(request, cancellationToken);
+            if (result.Error is { Kind: not (LibraryErrorKind.SaveGone or LibraryErrorKind.SaveFull) } error)
+                throw new IOException(error.Detail);
+        }, cancellationToken);
+
+        if (failure is not null)
+        {
+            await FailAsync(job, failure, cancellationToken);
+            return false;
+        }
+        if (result!.Error is { } held)
+        {
+            Hold(job, held.Kind, epoch);
+            return false;
+        }
+
+        job.Placed[format] = result.Placed!;
+        // Recorded at once, so a restart places only what is still missing. A re-read records at the end.
+        if (!job.Candidate)
+            await UpdateItemAsync(job.Disc, job.Track,
+                i => i with { LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values) }, cancellationToken);
+        return true;
+    }
+
+    // @spec RIP-088
+    private void Hold(Job job, LibraryErrorKind reason, int epoch)
+    {
+        _working.SetHeld(Ref(job.Disc, job.Track), true);
+        _diagnostics.Log(LogLevel.Info, "RipPipeline", job.Disc, $"Track {job.Track}: held, {reason}");
+        _events.PlacementHeld(job.Disc, reason);
+
+        lock (_gate)
+        {
+            if (job.Obsolete) return;
+            if (job.Placed.Count == 0) job.Committed = false;
+            if (epoch == _saveEpoch)
+            {
+                _held.Add(job);
+                return;
+            }
+        }
+        _working.SetHeld(Ref(job.Disc, job.Track), false);
+        _events.PlacementResumed(job.Disc);
+        Start(job);
+    }
+
+    private void ResumeHeld()
+    {
+        List<Job> jobs;
+        lock (_gate)
+        {
+            _saveEpoch++;
+            jobs = _held.ToList();
+            _held.Clear();
+        }
+        foreach (var job in jobs) _working.SetHeld(Ref(job.Disc, job.Track), false);
+        foreach (var disc in jobs.Select(j => j.Disc).Distinct()) _events.PlacementResumed(disc);
+        foreach (var job in jobs) Start(job);
+    }
+
+    // @spec RIP-003, RIP-086, RIP-122, RIP-123
+    private async Task CompleteAsync(Job job, CancellationToken cancellationToken)
+    {
+        await UpdateItemAsync(job.Disc, job.Track, i => job.Candidate
+            ? i with
+            {
+                State = ItemState.Placed,
+                Checked = job.Checked,
+                FlaggedRegions = job.Regions,
+                LibraryFiles = job.Placed.Values.ToList(),
+            }
+            : i with { State = ItemState.Placed, LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values) }, cancellationToken);
+
+        _events.ItemPlaced(job.Disc, Ref(job.Disc, job.Track));
+        if (job.Candidate && job.Regions.Count > 0) _events.ItemFlagged(Ref(job.Disc, job.Track));
+
+        DeleteTrackFiles(job.Disc, job.Pcm);
+        // Audio kept from an earlier failure is superseded by what has now been placed.
+        if (job.Candidate) DeleteTrackFiles(job.Disc, PcmPath(job.Disc, job.Track));
+        Remove(job);
+        CheckComplete(job.Disc);
+    }
+
+    // @spec RIP-089, RIP-093
+    private async Task FailAsync(Job job, string detail, CancellationToken cancellationToken)
+    {
+        if (job.Candidate && job.Placed.Count == 0)
+        {
+            // Nothing was replaced: the existing files and record stand.
+            DeleteTrackFiles(job.Disc, job.Pcm);
+        }
+        else
+        {
+            var pcm = job.Pcm;
+            if (job.Candidate)
+            {
+                // One new file is already in the library, so the new audio is what must be kept.
+                pcm = PcmPath(job.Disc, job.Track);
+                _fs.MoveFile(job.Pcm, pcm, replace: true);
+            }
+            await UpdateItemAsync(job.Disc, job.Track, i => job.Candidate
+                ? i with
+                {
+                    State = ItemState.Failed,
+                    Checked = job.Checked,
+                    FlaggedRegions = job.Regions,
+                    LibraryFiles = job.Placed.Values.ToList(),
+                }
+                : i with { State = ItemState.Failed, LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values) }, cancellationToken);
+            DeleteIfExists(EncodedPath(job.Pcm, AudioFormat.Flac));
+            DeleteIfExists(EncodedPath(job.Pcm, AudioFormat.Mp3));
+        }
+
+        _diagnostics.Log(LogLevel.Error, "RipPipeline", job.Disc, $"Track {job.Track}: failed: {detail}");
+        _events.ItemFailed(Ref(job.Disc, job.Track), detail);
+        Remove(job);
+        CheckComplete(job.Disc);
+    }
+
+    private static LibraryTree TreeOf(AudioFormat format) => format == AudioFormat.Mp3 ? LibraryTree.Mp3 : LibraryTree.Flac;
+
+    private static IReadOnlyList<LibraryFile> Merge(IReadOnlyList<LibraryFile> existing, IEnumerable<LibraryFile> placed)
+    {
+        var added = placed.ToList();
+        return existing.Where(e => added.All(a => a.Tree != e.Tree)).Concat(added).ToList();
+    }
+
+    private sealed class Job
+    {
+        public Job(DiscIdentity disc, int track, string pcm)
+        {
+            Disc = disc;
+            Track = track;
+            Pcm = pcm;
+        }
+
+        public DiscIdentity Disc { get; }
+        public int Track { get; }
+        public string Pcm { get; }
+
+        /// <summary>The audio was just read, so both files are made whatever the library already holds.</summary>
+        public bool Fresh { get; init; }
+
+        /// <summary>A replacement read again, not yet in the record.</summary>
+        public bool Candidate { get; init; }
+        public int Generation { get; init; }
+        public IReadOnlyList<FlaggedRegion> Regions { get; init; } = Array.Empty<FlaggedRegion>();
+        public bool Checked { get; init; }
+
+        public readonly HashSet<AudioFormat> Encoded = new();
+        public readonly Dictionary<AudioFormat, LibraryFile> Placed = new();
+        public volatile bool Obsolete;
+
+        /// <summary>Placing has begun, so a stopped re-read no longer takes it back.</summary>
+        public bool Committed;
+    }
+
+    /// <summary>A write-only stream that checks what is written against another stream, without storing it.</summary>
+    private sealed class ComparingStream : Stream
+    {
+        private readonly Stream _expected;
+        private byte[] _buffer = new byte[81920];
+        private bool _differs;
+        private long _written;
+
+        public ComparingStream(Stream expected) => _expected = expected;
+
+        public bool Matches => !_differs && _written == _expected.Length;
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => _written;
+        public override long Position { get => _written; set => throw new NotSupportedException(); }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            _written += count;
+            if (_differs) return;
+            if (_buffer.Length < count) _buffer = new byte[count];
+            var read = _expected.ReadAtLeast(_buffer.AsSpan(0, count), count, throwOnEndOfStream: false);
+            _differs = read != count || !_buffer.AsSpan(0, count).SequenceEqual(buffer.AsSpan(offset, count));
+        }
+
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+}

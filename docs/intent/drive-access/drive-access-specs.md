@@ -1,0 +1,52 @@
+# Drive Access — Specs
+
+Design: `drive-access-design.md`
+
+## Drives and identity
+
+- [x] **DRIVE-001**: Drive access shall list every optical drive Windows reports, giving for each its drive letter, vendor, product, firmware revision, drive key, and whether media is present.
+- [x] **DRIVE-002**: Drive access shall set an optical drive's drive key to the device serial number when the device reports one, and otherwise to its vendor and product strings combined.
+- [x] **DRIVE-003**: If two attached optical drives have the same drive key, then Drive access shall report both under that same key, and a caller selecting a drive by key shall be given the one whose drive letter matches the letter the caller last knew.
+- [x] **DRIVE-004**: When an optical drive reappears under a different drive letter than before, Drive access shall report it with the same drive key as before.
+- [x] **DRIVE-005**: If two attached optical drives have the same drive key and neither has the drive letter the caller last knew, or the caller knows no letter, then Drive access shall give the caller neither and report the selected drive as not attached.
+
+## Presence events
+
+- [x] **DRIVE-010**: When an optical drive becomes attached, Drive access shall raise `DriveArrived` with its drive key and letter.
+- [x] **DRIVE-011**: When an optical drive stops being attached, Drive access shall raise `DriveLost` with its drive key and the drive letter it last had.
+- [x] **DRIVE-047**: Drive access shall include the drive letter, together with the drive key, in every media arrival and media removal event.
+- [x] **DRIVE-012**: When an attached optical drive begins reporting that it holds a disc, Drive access shall raise `MediaArrived`, whether or not the disc's table of contents can be read.
+- [x] **DRIVE-013**: When an attached optical drive stops reporting that it holds a disc while remaining attached, Drive access shall raise `MediaRemoved`.
+- [x] **DRIVE-014**: When an optical drive that holds a disc stops being attached, Drive access shall raise `DriveLost` and shall not raise `MediaRemoved`.
+- [x] **DRIVE-015**: When an optical drive becomes attached already holding a disc, Drive access shall raise `DriveArrived` followed by `MediaArrived`.
+- [x] **DRIVE-016**: Drive access shall compare actual drive and media state with the last reported state every 2 seconds and raise any presence event that Windows device-change messages did not deliver.
+- [x] **DRIVE-017**: Drive access shall raise each presence event at most once per actual transition, whether the transition was detected by a device-change message, the 2-second poll, or both.
+- [x] **DRIVE-050**: When an attached optical drive's letter changes without the drive having been seen to leave, Drive access shall raise no presence event.
+
+## Operations
+
+- [x] **DRIVE-020**: When asked for the table of contents, Drive access shall return, for every session, its number, first track, last track and lead-out position; for every track its number, session, audio-or-data type, start sector and length in sectors; and the raw bytes the drive returned.
+- [x] **DRIVE-021**: When asked for on-disc text, Drive access shall return the raw CD-Text packs undecoded, or an explicit "none" when the disc has no CD-Text.
+- [x] **DRIVE-022**: When asked to read audio sectors, Drive access shall return exactly 2352 bytes per requested sector in the order stored on the disc.
+- [x] **DRIVE-023**: When asked to read more than 26 audio sectors in one call, Drive access shall issue device requests of at most 26 sectors each and return the concatenated result.
+- [x] **DRIVE-024**: When asked to set the read speed, Drive access shall report whether the drive accepted the requested speed.
+- [x] **DRIVE-025**: When asked to eject, Drive access shall request that the drive open its tray and report success or failure.
+- [x] **DRIVE-026**: When asked for volume information, Drive access shall return the file system name, label, serial number and total size as Windows reports them, or an explicit "no volume" when Windows mounts none.
+- [x] **DRIVE-027**: When asked to list files, Drive access shall return the relative path, written with backslashes, and the size of every file and folder on the mounted volume, a folder's size being 0.
+- [x] **DRIVE-028**: When asked to read part of a file on the mounted volume, Drive access shall return the requested bytes.
+- [x] **DRIVE-029**: When asked to check drive health, Drive access shall attempt to read the table of contents and report success or failure.
+- [x] **DRIVE-030**: If a device request for an audio or file read has not completed within 30 seconds, then Drive access shall cancel it and treat it as a failed read.
+- [x] **DRIVE-031**: If a device request for anything other than an audio or file read has not completed within 10 seconds, then Drive access shall cancel it and treat it as a failed operation.
+- [x] **DRIVE-032**: If the device handle from a previous operation is no longer valid, then Drive access shall open the drive again before performing the requested operation.
+
+## Failure classification
+
+- [x] **DRIVE-040**: If any operation fails and the drive is no longer attached, then Drive access shall classify the failure as `DriveGone`.
+- [x] **DRIVE-041**: If any operation fails and the drive is attached but reports no disc, then Drive access shall classify the failure as `MediaGone`.
+- [x] **DRIVE-042**: If any operation fails, the drive is attached and reports a disc, and a drive health check then fails, then Drive access shall classify the failure as `Unresponsive`.
+- [x] **DRIVE-043**: If an audio or file read fails, the drive is attached and reports a disc, and a drive health check then succeeds, then Drive access shall classify the failure as `Unreadable`.
+- [x] **DRIVE-044**: If an operation other than an audio or file read fails, the drive is attached and reports a disc, and a drive health check then succeeds, then Drive access shall classify the failure as `Failed`.
+- [x] **DRIVE-045**: Drive access shall classify a failed operation from the drive's state probed immediately after the failure, and shall not classify it from the Windows error code.
+- [x] **DRIVE-046**: Drive access shall attach the original Windows error code and the probe result to every reported failure.
+- [x] **DRIVE-048**: Drive access shall give a failure caused by a request timing out the Windows error code 121.
+- [x] **DRIVE-049**: Drive access shall give the failure of an operation on a drive that is not attached the Windows error code 1167.

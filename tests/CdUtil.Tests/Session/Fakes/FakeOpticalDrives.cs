@@ -1,0 +1,95 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Tests.Session.Fakes;
+
+internal sealed class FakeOpticalDrive : IOpticalDrive
+{
+    public FakeOpticalDrive(DriveKey driveKey) => DriveKey = driveKey;
+
+    public DriveKey DriveKey { get; }
+
+    /// <summary>How many times the tray was asked to open.</summary>
+    public int Ejects { get; private set; }
+
+    /// <summary>Results for coming eject requests, in order; when empty the tray opens.</summary>
+    public Queue<DriveFailure?> EjectResults { get; } = new();
+
+    public static DriveFailure TrayStuck { get; } = new(DriveFailureKind.Failed, 21, DriveProbeResult.HealthCheckSucceeded);
+
+    public Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken)
+    {
+        Ejects++;
+        return Task.FromResult(EjectResults.Count > 0 ? EjectResults.Dequeue() : null);
+    }
+
+    public Task<bool> CheckHealthAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<DriveResult<TableOfContents>> ReadTocAsync(CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<DriveResult<RawCdText>> ReadCdTextAsync(CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<DriveResult<byte[]>> ReadAudioAsync(int startSector, int sectorCount, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<DriveResult<bool>> SetSpeedAsync(int kbPerSec, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<DriveResult<VolumeRead>> ReadVolumeInfoAsync(CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<DriveResult<IReadOnlyList<DriveFileEntry>>> ListFilesAsync(CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<DriveResult<byte[]>> ReadFileAsync(string relativePath, long offset, int count, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    private static Exception NotSessionsJob() => new NotSupportedException("Session reads nothing from the disc itself.");
+}
+
+internal sealed class FakeOpticalDrives : IOpticalDrives
+{
+    private readonly Dictionary<DriveKey, FakeOpticalDrive> _opened = new();
+
+    public List<OpticalDriveInfo> Drives { get; } = new();
+
+    public event EventHandler<DriveArrivedEvent>? DriveArrived;
+    public event EventHandler<DriveLostEvent>? DriveLost;
+    public event EventHandler<MediaArrivedEvent>? MediaArrived;
+    public event EventHandler<MediaRemovedEvent>? MediaRemoved;
+
+    public static OpticalDriveInfo Info(DriveKey key, char letter, bool media = false) =>
+        new(new DriveDetails(key, letter, "ACME", "CD-RW 52x", "1.0"), media);
+
+    public FakeOpticalDrive Drive(DriveKey key)
+    {
+        if (!_opened.TryGetValue(key, out var drive))
+        {
+            drive = new FakeOpticalDrive(key);
+            _opened[key] = drive;
+        }
+
+        return drive;
+    }
+
+    public void SetMedia(DriveKey key, bool present)
+    {
+        var index = Drives.FindIndex(d => d.Details.DriveKey == key);
+        if (index >= 0)
+        {
+            Drives[index] = Drives[index] with { MediaPresent = present };
+        }
+    }
+
+    public void Remove(DriveKey key) => Drives.RemoveAll(d => d.Details.DriveKey == key);
+
+    public Task<IReadOnlyList<OpticalDriveInfo>> ListDrivesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<OpticalDriveInfo>>(Drives.ToList());
+
+    public Task<OpticalDriveInfo?> FindAsync(DriveKey driveKey, char? lastKnownLetter, CancellationToken cancellationToken) =>
+        Task.FromResult(Drives.FirstOrDefault(d => d.Details.DriveKey == driveKey));
+
+    public IOpticalDrive Open(DriveKey driveKey, char? lastKnownLetter) => Drive(driveKey);
+
+    public void RaiseDriveArrived(DriveKey key, char letter) => DriveArrived?.Invoke(this, new DriveArrivedEvent(key, letter));
+
+    public void RaiseDriveLost(DriveKey key, char letter) => DriveLost?.Invoke(this, new DriveLostEvent(key, letter));
+
+    public void RaiseMediaArrived(DriveKey key, char letter) => MediaArrived?.Invoke(this, new MediaArrivedEvent(key, letter));
+
+    public void RaiseMediaRemoved(DriveKey key, char letter) => MediaRemoved?.Invoke(this, new MediaRemovedEvent(key, letter));
+}

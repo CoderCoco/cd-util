@@ -1,0 +1,382 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Naming;
+
+// Applying a result to the library, and filling in copied files.
+public sealed partial class NamingService
+{
+    private readonly Dictionary<DiscIdentity, SemaphoreSlim> applying = new();
+
+    // @spec NAME-063
+    public async Task CompletePendingAsync(CancellationToken cancellationToken)
+    {
+        foreach (var entry in records.GetWithPendingOperation())
+        {
+            if (!await library.IsReachableAsync(entry.SaveFolder, cancellationToken))
+            {
+                continue;
+            }
+
+            foreach (var part in entry.Parts.Where(p => p.PendingOperation is not null))
+            {
+                var turn = TurnOf(entry.Identity);
+                await turn.WaitAsync(cancellationToken);
+                try
+                {
+                    Decide(entry.Identity, $"{part.Kind}: completing a pending naming operation");
+                    await PerformAsync(entry.Identity, part.Kind, cancellationToken);
+                }
+                finally
+                {
+                    turn.Release();
+                }
+            }
+        }
+    }
+
+    // @spec NAME-051, NAME-052, NAME-053, NAME-054, NAME-066
+    public async Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var work = Exclusive((disc, PartKind.AudioFiles), () => FillInPartAsync(disc, cancellationToken));
+        Track(work);
+        await work;
+    }
+
+    private async Task FillInPartAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        var entry = records.Get(disc);
+        var part = PartOf(entry, PartKind.AudioFiles);
+        if (entry is null || part is null)
+        {
+            return;
+        }
+
+        // Every named file of the disc, grouped as it was placed.
+        var named = new List<(DiscItem Item, EmbeddedInfo Info, string Folder)>();
+        foreach (var item in FileOrder(part))
+        {
+            if (item.LibraryFiles.Count == 0 || item.LibraryFiles[0].Tree == LibraryTree.Discs)
+            {
+                continue;
+            }
+
+            var info = await ReadInfoAsync(entry, item, cancellationToken);
+            var segments = item.LibraryFiles[0].RelativePath.Split('\\');
+            if (info is not null && Blank(info.Fields.Title) is not null && Blank(info.Fields.Album) is not null && segments.Length > 2)
+            {
+                named.Add((item, info, segments[1]));
+            }
+        }
+
+        var failed = false;
+        var answered = false;
+        foreach (var group in named.GroupBy(f => (Folder: f.Folder.ToUpperInvariant(), Album: f.Info.Fields.Album!.ToUpperInvariant())))
+        {
+            var files = group.ToList();
+            if (files.All(f => f.Info.HasCover && f.Info.Fields.Year is not null))
+            {
+                continue;
+            }
+
+            var album = files[0].Info.Fields.Album!;
+            var folder = files[0].Folder;
+            // The folder name is the file-system-safe form; prefer the tag it was made from.
+            var artist = files
+                .SelectMany(f => new[] { f.Info.Fields.AlbumArtist, f.Info.Fields.Artist })
+                .FirstOrDefault(a => Blank(a) is not null && NameRules.Same(a, folder)) ?? folder;
+
+            var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken);
+            if (!reply.Answered)
+            {
+                Decide(disc, $"fill-in of \"{album}\": no answer, to be retried: {reply.Error}");
+                failed = true;
+                continue;
+            }
+
+            answered = true;
+            var matches = reply.Value!
+                .Where(r => NameRules.Same(r.Title, album)
+                            && NameRules.Same(NameRules.AlbumArtist(r), artist)
+                            && r.Media.Any(m => m.Tracks.Count == files.Count))
+                .ToList();
+            if (matches.Count != 1)
+            {
+                Decide(disc, $"fill-in of \"{album}\": {matches.Count} releases match, nothing added");
+                continue;
+            }
+
+            byte[]? cover = null;
+            if (files.Any(f => !f.Info.HasCover))
+            {
+                var (found, coverFailed) = await CoverAsync(matches[0], cancellationToken);
+                cover = found;
+                failed |= coverFailed;
+            }
+
+            var year = NameRules.Year(matches[0]);
+            Decide(disc, $"fill-in of \"{album}\": adding cover and year from release {matches[0].Id}");
+            foreach (var (item, info, _) in files)
+            {
+                var addYear = info.Fields.Year is null ? year : null;
+                var addCover = info.HasCover ? null : cover;
+                if (addYear is null && addCover is null)
+                {
+                    continue;
+                }
+
+                // Not a pending operation: files not reached simply stay as they were.
+                var fields = new TagFields(null, null, null, null, null, null, null, null, addYear, false);
+                if (!await RewriteAsync(disc, item, item.LibraryFiles[0].RelativePath, fields, addCover,
+                        TagWriteMode.FillEmptyFieldsOnly, cancellationToken))
+                {
+                    return;
+                }
+            }
+        }
+
+        var coverDue = PartOf(records.Get(disc), PartKind.AudioFiles)?.Naming.AppliedResult is { FrontCover: null, ReleaseId: not null }
+                       && part.Naming.RetryDue;
+        var due = failed || coverDue;
+        await SetNamingAsync(disc, PartKind.AudioFiles, p => p.Naming.RetryDue != due, n => n with { RetryDue = due });
+        if (answered)
+        {
+            Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
+        }
+    }
+
+    private Task ApplyByPersonAsync(DiscIdentity disc, PartKind part, NamingResult result, bool retryCover)
+        => ApplyAsync(disc, part, _ => true,
+            n => n with { Status = NamingStatus.ByPerson, AppliedResult = result, RetryDue = retryCover },
+            PendingOperationKind.Rename);
+
+    // Stores the result with a pending operation, then carries it out.
+    // @spec NAME-002, NAME-004, NAME-060, NAME-062, NAME-065
+    private async Task ApplyAsync(
+        DiscIdentity disc,
+        PartKind kind,
+        Func<DiscPart, bool> guard,
+        Func<PartNaming, PartNaming> change,
+        PendingOperationKind operation)
+    {
+        var turn = TurnOf(disc);
+        await turn.WaitAsync();
+        try
+        {
+            var stored = await UpdatePartAsync(disc, kind, guard, p =>
+            {
+                var naming = change(p.Naming);
+                // A rename not yet done must not be lost to a later retag.
+                var pendingKind = p.PendingOperation?.Kind == PendingOperationKind.Rename ? PendingOperationKind.Rename : operation;
+                return p with
+                {
+                    Naming = naming,
+                    PendingOperation = new PendingOperation(pendingKind, naming.AppliedResult!, Paths(p)),
+                };
+            });
+            if (stored is null)
+            {
+                return;
+            }
+
+            Raise(disc, kind, stored.Naming.Status);
+            await PerformAsync(disc, kind, CancellationToken.None);
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    // Carries out a part's pending operation from the disc record alone. It stays pending if
+    // interrupted.
+    // @spec NAME-059, NAME-060, NAME-063, NAME-064, NAME-065
+    private async Task PerformAsync(DiscIdentity disc, PartKind kind, CancellationToken cancellationToken)
+    {
+        var part = PartOf(records.Get(disc), kind);
+        if (part?.PendingOperation is not { } operation)
+        {
+            return;
+        }
+
+        var result = operation.Result;
+        if (operation.Kind == PendingOperationKind.Rename)
+        {
+            var files = kind == PartKind.AudioTracks
+                ? null
+                : FileOrder(part)
+                    .Select((item, i) => i < result.Tracks.Count
+                        ? new RenamedFile(item.DiscPath!, result.Tracks[i].Number, result.Tracks[i].Title)
+                        : new RenamedFile(item.DiscPath!, i + 1, NameRules.FileTitle(item.DiscPath!)))
+                    .ToList();
+            var error = await library.RenamePartAsync(disc, kind, result, files, cancellationToken);
+            if (error is not null)
+            {
+                diagnostics.Log(LogLevel.Warning, Component, disc, $"rename left pending: {error.Kind}: {error.Detail}");
+                return;
+            }
+
+            part = await UpdatePartAsync(disc, kind, p => p.PendingOperation is not null,
+                p => p with { PendingOperation = new PendingOperation(PendingOperationKind.Retag, result, Paths(p)) });
+            if (part is null)
+            {
+                return;
+            }
+        }
+
+        var remaining = new HashSet<string>(part.PendingOperation!.RemainingLibraryPaths, StringComparer.OrdinalIgnoreCase);
+        var items = kind == PartKind.AudioTracks ? part.Items.ToList() : FileOrder(part);
+        var trackCount = records.Get(disc) is { } entry ? AudioNumbers(entry).Count : 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var fields = kind == PartKind.AudioTracks
+                ? TagPlan.Ripped(result, item.TrackNumber ?? 0, trackCount, default)
+                : TagPlan.Copied(result, i);
+            var mode = kind == PartKind.AudioTracks ? TagWriteMode.EncodedByApp : TagWriteMode.FillEmptyFieldsOnly;
+            foreach (var file in item.LibraryFiles.Where(f => remaining.Contains(f.RelativePath)))
+            {
+                if (!await RewriteAsync(disc, item, file.RelativePath, fields, result.FrontCover, mode, cancellationToken))
+                {
+                    return;
+                }
+
+                await UpdatePartAsync(disc, kind, p => p.PendingOperation is not null, p => p with
+                {
+                    PendingOperation = p.PendingOperation! with
+                    {
+                        RemainingLibraryPaths = p.PendingOperation.RemainingLibraryPaths
+                            .Where(x => !string.Equals(x, file.RelativePath, StringComparison.OrdinalIgnoreCase))
+                            .ToList(),
+                    },
+                });
+            }
+        }
+
+        await UpdatePartAsync(disc, kind, p => p.PendingOperation is not null, p => p with { PendingOperation = null });
+    }
+
+    // One tag change, made to a copy handed out by Library. False when it could not be made.
+    // @spec NAME-059, NAME-064, NAME-075, NAME-078, NAME-079
+    private async Task<bool> RewriteAsync(
+        DiscIdentity disc,
+        DiscItem item,
+        string relativePath,
+        TagFields fields,
+        byte[]? cover,
+        TagWriteMode mode,
+        CancellationToken cancellationToken)
+    {
+        // The copy ends in .part, so the format is told from the library path.
+        var scaled = await ScaledAsync(disc, cover, TagPlan.CoverLimit(relativePath), cancellationToken);
+        var written = true;
+        try
+        {
+            var error = await library.RewriteFileAsync(
+                disc,
+                relativePath,
+                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode), token),
+                cancellationToken);
+            if (error is not null)
+            {
+                diagnostics.Log(LogLevel.Warning, Component, disc, $"tags not rewritten for {relativePath}: {error.Kind}: {error.Detail}");
+                return false;
+            }
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            diagnostics.Log(LogLevel.Warning, Component, disc, $"tags not rewritten for {relativePath}: {error.Message}");
+            return false;
+        }
+
+        if (!written)
+        {
+            Decide(disc, $"tags of {relativePath} cannot be written in this format");
+            var kind = item.DiscPath is null ? PartKind.AudioTracks : PartKind.AudioFiles;
+            await UpdatePartAsync(disc, kind, _ => true, p => p with
+            {
+                Items = p.Items
+                    .Select(i => i.TrackNumber == item.TrackNumber && i.DiscPath == item.DiscPath ? i with { TagsNotWritable = true } : i)
+                    .ToList(),
+            });
+        }
+
+        return true;
+    }
+
+    // @spec NAME-073, NAME-074, NAME-075, NAME-076, NAME-084
+    private async Task<byte[]?> ScaledAsync(DiscIdentity disc, byte[]? cover, int limit, CancellationToken cancellationToken)
+    {
+        if (cover is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await imageScaler.ToJpegWithinAsync(cover, limit, limit, cancellationToken);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            diagnostics.Log(LogLevel.Warning, Component, disc, "cover could not be converted, none embedded: " + error.Message);
+            return null;
+        }
+    }
+
+    private SemaphoreSlim TurnOf(DiscIdentity disc)
+    {
+        lock (gate)
+        {
+            if (!applying.TryGetValue(disc, out var turn))
+            {
+                applying[disc] = turn = new SemaphoreSlim(1, 1);
+            }
+
+            return turn;
+        }
+    }
+
+    private async Task SetNamingAsync(DiscIdentity disc, PartKind kind, Func<DiscPart, bool> guard, Func<PartNaming, PartNaming> change)
+    {
+        var before = PartOf(records.Get(disc), kind)?.Naming;
+        var stored = await UpdatePartAsync(disc, kind, guard, p => p with { Naming = change(p.Naming) });
+        if (stored is not null && before is not null && stored.Naming.Status != before.Status)
+        {
+            Raise(disc, kind, stored.Naming.Status);
+        }
+    }
+
+    // Changes one part if it passes the guard at the moment of writing; null when it did not.
+    private async Task<DiscPart?> UpdatePartAsync(DiscIdentity disc, PartKind kind, Func<DiscPart, bool> guard, Func<DiscPart, DiscPart> change)
+    {
+        if (PartOf(records.Get(disc), kind) is not { } current || !guard(current))
+        {
+            return null;
+        }
+
+        var changed = false;
+        var stored = await records.UpdateAsync(
+            disc,
+            entry => entry with
+            {
+                Parts = entry.Parts.Select(p =>
+                {
+                    if (p.Kind != kind || !guard(p))
+                    {
+                        return p;
+                    }
+
+                    changed = true;
+                    return change(p);
+                }).ToList(),
+            },
+            CancellationToken.None);
+        return changed ? PartOf(stored, kind) : null;
+    }
+
+    private static List<string> Paths(DiscPart part)
+        => part.Items.SelectMany(i => i.LibraryFiles).Select(f => f.RelativePath).ToList();
+
+    private void Raise(DiscIdentity disc, PartKind part, NamingStatus status)
+        => NamingChanged?.Invoke(this, new NamingChangedEvent(disc, part, status));
+}

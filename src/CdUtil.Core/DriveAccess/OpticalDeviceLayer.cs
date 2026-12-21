@@ -1,0 +1,91 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.DriveAccess;
+
+/// <summary>
+/// Outcome of one request to the Windows device layer: the Windows error code (0 on success)
+/// and, on success, the value. The device layer never interprets a failure.
+/// </summary>
+public readonly record struct DeviceResult<T>(int ErrorCode, T? Value)
+{
+    public bool Succeeded => ErrorCode == 0;
+}
+
+/// <summary>
+/// One optical drive as Windows currently reports it. Strings come from the storage device
+/// descriptor, trimmed; <see cref="SerialNumber"/> is null when the device reports none.
+/// <see cref="MediaPresent"/> is whether the drive reports that it holds a disc.
+/// <see cref="DevicePath"/> names this attachment of the device to the device layer.
+/// </summary>
+public sealed record AttachedOpticalDevice(
+    string DevicePath,
+    char Letter,
+    string Vendor,
+    string Product,
+    string FirmwareRevision,
+    string? SerialNumber,
+    bool MediaPresent);
+
+/// <summary>One entry of one directory of the mounted volume: its name (no path), size and kind.</summary>
+public sealed record DeviceDirectoryEntry(string Name, long SizeBytes, bool IsFolder);
+
+/// <summary>
+/// The raw Windows device layer beneath Drive access: enumeration, device-change
+/// notifications and opening a device. It returns Windows error codes and classifies nothing,
+/// so that classification, timeouts, probing, drive keys and presence events are decided above
+/// it and can be tested against a fake.
+/// </summary>
+public interface IOpticalDeviceLayer
+{
+    /// <summary>Every optical drive Windows reports right now, each with its current media state.</summary>
+    Task<IReadOnlyList<AttachedOpticalDevice>> EnumerateAsync(CancellationToken cancellationToken);
+
+    /// <summary>Opens the device for requests.</summary>
+    Task<DeviceResult<IOpticalDeviceHandle>> OpenAsync(string devicePath, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Raised for every Windows device-change message that may concern an optical drive (volume
+    /// arrival or removal, CD-ROM device interface arrival or removal). It carries no detail:
+    /// the listener enumerates to find out what changed. One transition may raise it more than once.
+    /// </summary>
+    event EventHandler? DeviceChangeNotified;
+}
+
+/// <summary>
+/// An open optical device. Every request completes with a Windows error code; a request whose
+/// cancellation token is cancelled is cancelled at the device and completes with an error code.
+/// Sector numbers are logical block addresses (sector 0 is at 00:02:00).
+/// </summary>
+public interface IOpticalDeviceHandle : IDisposable
+{
+    /// <summary>False once the handle can no longer be used (the device it was opened on went away).</summary>
+    bool IsValid { get; }
+
+    /// <summary>The drive's full table of contents response (READ TOC format 2: header, then 11-byte descriptors), as returned.</summary>
+    Task<DeviceResult<byte[]>> ReadFullTocAsync(CancellationToken cancellationToken);
+
+    /// <summary>The CD-Text packs the drive returned (18 bytes each, response header removed); empty when it returned none.</summary>
+    Task<DeviceResult<byte[]>> ReadCdTextPacksAsync(CancellationToken cancellationToken);
+
+    /// <summary>One raw read of <paramref name="sectorCount"/> audio sectors, 2352 bytes each.</summary>
+    Task<DeviceResult<byte[]>> ReadRawAudioAsync(int startSector, int sectorCount, CancellationToken cancellationToken);
+
+    /// <summary>Requests a read speed; the value says whether the drive accepted it.</summary>
+    Task<DeviceResult<bool>> SetSpeedAsync(int kbPerSec, CancellationToken cancellationToken);
+
+    /// <summary>Asks the drive to open its tray. Returns the Windows error code, 0 on success.</summary>
+    Task<int> EjectAsync(CancellationToken cancellationToken);
+
+    /// <summary>Volume information as Windows reports it; success with a null value when Windows mounts no volume.</summary>
+    Task<DeviceResult<VolumeInfo?>> ReadVolumeInfoAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The entries directly inside one directory of the mounted volume.
+    /// <paramref name="relativeDirectory"/> is relative to the volume root, written with
+    /// backslashes, and empty for the root itself.
+    /// </summary>
+    Task<DeviceResult<IReadOnlyList<DeviceDirectoryEntry>>> ListDirectoryAsync(string relativeDirectory, CancellationToken cancellationToken);
+
+    /// <summary>Bytes of a file on the mounted volume, by path relative to the volume root.</summary>
+    Task<DeviceResult<byte[]>> ReadFileAsync(string relativePath, long offset, int count, CancellationToken cancellationToken);
+}

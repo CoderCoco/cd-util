@@ -1,0 +1,149 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Tests.Window.Fakes;
+
+/// <summary>Session as the Window sees it: a view the test sets and a record of every request.</summary>
+internal sealed class FakeSession : ISession
+{
+    public SessionView View { get; set; } = Views.MainView();
+
+    /// <summary>When set, Later answers the way Session does: by closing the question.</summary>
+    public ISessionEvents? Events { get; set; }
+
+    public string ReportText { get; set; } = "";
+    public TextSearchResult SearchResult { get; set; } = new(true, Array.Empty<NamingCandidate>());
+
+    public int RequestSetupCalls { get; private set; }
+    public List<(DriveKey? Drive, string? Path)> SetupChoices { get; } = new();
+    public int ConfirmSetupCalls { get; private set; }
+    public int CancelSetupCalls { get; private set; }
+    public List<bool> VerifyRequests { get; } = new();
+    public List<bool> EjectWhenReadRequests { get; } = new();
+    public List<(DiscIdentity Disc, PartKind Part)> OpenQuestionRequests { get; } = new();
+    public List<(string Album, string Artist)> QuestionTexts { get; } = new();
+    public List<(string Album, string? Artist)> Searches { get; } = new();
+    public List<NamingCandidate> Choices { get; } = new();
+    public List<(string Album, string? Artist)> UseAnywayRequests { get; } = new();
+    public int LaterCalls { get; private set; }
+    public List<string> ReportTextRequests { get; } = new();
+    public int OtherCalls { get; private set; }
+    public int RipAgainCalls { get; private set; }
+    public int TryThoseAgainCalls { get; private set; }
+    public List<DiscIdentity> TryAgainRequests { get; } = new();
+    public List<DiscIdentity> ForgetRequests { get; } = new();
+    public List<DiscIdentity> MakeReportRequests { get; } = new();
+
+    public Task<bool> StartAsync(ISessionEvents events, CancellationToken cancellationToken)
+    {
+        Events = events;
+        return Task.FromResult(true);
+    }
+
+    public void RequestSetup() => RequestSetupCalls++;
+
+    public Task ChooseSetupAsync(DriveKey? drive, string? saveFolderPath, CancellationToken cancellationToken)
+    {
+        SetupChoices.Add((drive, saveFolderPath));
+        return Task.CompletedTask;
+    }
+
+    public Task ConfirmSetupAsync(CancellationToken cancellationToken)
+    {
+        ConfirmSetupCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task CancelSetupAsync(CancellationToken cancellationToken)
+    {
+        CancelSetupCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task SetVerifyAsync(bool verify, CancellationToken cancellationToken)
+    {
+        VerifyRequests.Add(verify);
+        return Task.CompletedTask;
+    }
+
+    public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken)
+    {
+        EjectWhenReadRequests.Add(ejectWhenRead);
+        return Task.CompletedTask;
+    }
+
+    public Task RipAgainAsync(CancellationToken cancellationToken)
+    {
+        RipAgainCalls++;
+        return Other();
+    }
+
+    public Task TryThoseAgainAsync(CancellationToken cancellationToken)
+    {
+        TryThoseAgainCalls++;
+        return Other();
+    }
+
+    public Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        TryAgainRequests.Add(disc);
+        return Other();
+    }
+
+    public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        ForgetRequests.Add(disc);
+        return Other();
+    }
+
+    public void OpenNamingQuestion(DiscIdentity disc, PartKind part) => OpenQuestionRequests.Add((disc, part));
+
+    public void SetQuestionText(string album, string artist) => QuestionTexts.Add((album, artist));
+
+    public Task<TextSearchResult> SearchAsync(string album, string? artist, CancellationToken cancellationToken)
+    {
+        Searches.Add((album, artist));
+        return Task.FromResult(SearchResult);
+    }
+
+    public Task ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken)
+    {
+        Choices.Add(choice);
+        return Task.CompletedTask;
+    }
+
+    public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)
+    {
+        UseAnywayRequests.Add((album, artist));
+        return Task.CompletedTask;
+    }
+
+    public void Later()
+    {
+        LaterCalls++;
+        Events?.CloseNamingQuestion();
+    }
+
+    public Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        OtherCalls++;
+        MakeReportRequests.Add(disc);
+        return Task.FromResult("");
+    }
+
+    public Task<string> GetReportTextAsync(string reportPath, CancellationToken cancellationToken)
+    {
+        ReportTextRequests.Add(reportPath);
+        return Task.FromResult(ReportText);
+    }
+
+    public Task CloseAsync(CancellationToken cancellationToken) => Other();
+
+    /// <summary>Every search or naming action the person can take from the question.</summary>
+    public int SearchAndNamingActions => Searches.Count + Choices.Count + UseAnywayRequests.Count;
+
+    private Task Other()
+    {
+        OtherCalls++;
+        return Task.CompletedTask;
+    }
+}

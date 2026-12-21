@@ -1,0 +1,124 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Naming;
+
+/// <summary>
+/// The one place online requests leave from: both typed clients share one gate, so pacing,
+/// the user-agent and the wait for an answer are the same for every request. The app must
+/// create exactly one.
+/// </summary>
+// @spec NAME-001, NAME-040, NAME-080, NAME-081
+public sealed class OnlineGate
+{
+    private static readonly TimeSpan Spacing = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(10);
+
+    private static readonly TimeSpan[] BusyWaits =
+        { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(8) };
+
+    private readonly IHttpTransport transport;
+    private readonly IClock clock;
+    private readonly IDiagnostics? diagnostics;
+    private readonly string userAgent;
+    private readonly SemaphoreSlim turn = new(1, 1);
+    private DateTimeOffset nextSend = DateTimeOffset.MinValue;
+
+    public OnlineGate(IHttpTransport transport, IClock clock, ISystemInfo systemInfo, IDiagnostics? diagnostics = null)
+    {
+        this.transport = transport;
+        this.clock = clock;
+        this.diagnostics = diagnostics;
+        // The app's name and version and nothing else.
+        userAgent = $"{systemInfo.AppName}/{systemInfo.AppVersion}";
+    }
+
+    /// <summary>
+    /// One GET, sent again while the server says it is busy; not answered when the request
+    /// failed, timed out or stayed busy.
+    /// </summary>
+    // @spec NAME-089, NAME-090, NAME-091
+    // @spec DIAG-007
+    public async Task<OnlineReply<HttpGetResponse>> GetAsync(Uri address, CancellationToken cancellationToken)
+    {
+        // The turn is kept until the final answer, so nothing else leaves while this request
+        // waits to be repeated.
+        await turn.WaitAsync(cancellationToken);
+        try
+        {
+            for (var repeats = 0; ; repeats++)
+            {
+                var wait = nextSend == DateTimeOffset.MinValue ? TimeSpan.Zero : nextSend - clock.Now;
+                if (wait > TimeSpan.Zero)
+                {
+                    // Capped so that a wall clock set back cannot stall naming.
+                    await clock.DelayAsync(wait < Spacing ? wait : Spacing, cancellationToken);
+                }
+
+                var sent = clock.Now;
+                nextSend = sent + Spacing;
+                var reply = await SendOnceAsync(address, sent, cancellationToken);
+                if (!reply.Answered || !IsBusy(reply.Value!.StatusCode))
+                {
+                    return reply;
+                }
+
+                if (repeats == BusyWaits.Length)
+                {
+                    return new OnlineReply<HttpGetResponse>(false, null, $"HTTP {reply.Value.StatusCode}");
+                }
+
+                await clock.DelayAsync(BusyWaits[repeats], cancellationToken);
+            }
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    private static bool IsBusy(int status) => status is 503 or 429;
+
+    // One send with its own limit for the answer, logged with its outcome.
+    private async Task<OnlineReply<HttpGetResponse>> SendOnceAsync(Uri address, DateTimeOffset sent, CancellationToken cancellationToken)
+    {
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var send = Send(address, request.Token);
+
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var limit = clock.DelayAsync(AnswerLimit, timer.Token);
+        var first = await Task.WhenAny(send, limit);
+        if (first != send)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            request.Cancel();
+            _ = send.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            return Failed(address, sent, "timed out");
+        }
+
+        timer.Cancel();
+        try
+        {
+            var response = await send;
+            var level = IsBusy(response.StatusCode) ? LogLevel.Warning : LogLevel.Info;
+            Log(level, address, sent, $"HTTP {response.StatusCode}");
+            return new OnlineReply<HttpGetResponse>(true, response, null);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Failed(address, sent, $"failed: {error.GetType().Name}: {error.Message}");
+        }
+    }
+
+    private async Task<HttpGetResponse> Send(Uri address, CancellationToken cancellationToken)
+        => await transport.GetAsync(address, userAgent, cancellationToken);
+
+    private OnlineReply<HttpGetResponse> Failed(Uri address, DateTimeOffset sent, string outcome)
+    {
+        Log(LogLevel.Warning, address, sent, outcome);
+        return new OnlineReply<HttpGetResponse>(false, null, outcome);
+    }
+
+    private void Log(LogLevel level, Uri address, DateTimeOffset sent, string outcome)
+        => diagnostics?.Log(level, "Naming", null,
+            $"request {address.AbsoluteUri} -> {outcome} ({(long)(clock.Now - sent).TotalMilliseconds} ms)");
+}

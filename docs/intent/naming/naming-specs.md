@@ -1,0 +1,107 @@
+# Naming — Specs
+
+Design: `naming-design.md`
+
+## General
+
+- [x] **NAME-001**: Naming shall be the only component that makes network requests.
+- [x] **NAME-002**: Naming shall never delay the reading of a disc; a confident naming result for a part that is not yet named shall be applied whenever it arrives, including after the disc is complete.
+- [x] **NAME-003**: A naming result shall carry the album artist, album title, year, disc number and disc count, each track's title, track artist and number, an optional front cover, its source (on-disc text, online, or supplied by the person), and for online results the release identifier.
+- [x] **NAME-004**: Naming shall hold a naming result per part of a disc (the audio-track part and the audio-file part separately) and shall apply a result only to the part it was obtained for.
+- [x] **NAME-005**: Once a part of a disc has a naming result supplied by the person, Naming shall never replace or alter that result with an online result; only a further choice by the person shall change it.
+- [x] **NAME-006**: When an online release is credited to MusicBrainz's "Various Artists" artist, Naming shall set the naming result's album artist to `Various Artists`.
+
+## Audio CDs: on-disc text
+
+- [x] **NAME-010**: When naming an audio CD, Naming shall use the decoded on-disc text in the disc description and shall not decode CD-Text packs itself.
+- [x] **NAME-011**: Naming shall treat an audio CD's on-disc text as complete when it has an album title, an album artist, and a title for every audio track.
+- [x] **NAME-012**: When an audio CD's on-disc text is complete, Naming shall use it as a confident naming result and make no online request to obtain names for that disc.
+- [x] **NAME-013**: When an audio CD has been named from complete on-disc text, Naming shall make one online lookup by disc ID to obtain the year and cover only.
+- [x] **NAME-014**: When the year-and-cover lookup for a disc named from on-disc text is confident and its album title equals the on-disc album title after normalisation, Naming shall add that release's year and cover to the naming result.
+- [x] **NAME-015**: If the year-and-cover lookup for a disc named from on-disc text answers but is not confident, or returns a different album title after normalisation, then Naming shall leave the naming result without year or cover and not look again.
+- [x] **NAME-016**: If the year-and-cover lookup for a disc named from on-disc text fails or times out, then Naming shall keep the part's naming status as confident, mark the lookup for retry alongside the discs awaiting an answer, and shall not report the disc as awaiting an answer or as needing a name.
+
+## Audio CDs: online lookup
+
+- [x] **NAME-020**: When an audio CD's on-disc text is absent or incomplete, Naming shall ask MusicBrainz for the disc ID with the table of contents attached.
+- [x] **NAME-021**: When a MusicBrainz disc-ID lookup returns an exact disc ID match and every release listed has the same album title and album artist after normalisation, Naming shall treat the result as confident.
+- [x] **NAME-022**: When a MusicBrainz disc-ID lookup returns an exact disc ID match whose releases differ in album title or album artist after normalisation, Naming shall treat the result as not confident and offer each distinct album as a candidate.
+- [x] **NAME-023**: When a MusicBrainz disc-ID lookup returns only approximate table-of-contents matches, Naming shall treat the result as not confident and offer each as a candidate.
+- [x] **NAME-024**: When a MusicBrainz disc-ID lookup returns no matches, Naming shall treat the result as not confident with no candidates.
+- [x] **NAME-025**: When comparing album titles or artists for equality, Naming shall first normalise both: fold letter case, remove diacritics, replace `&` with `and`, remove a leading "the" as a whole word, then delete every character that is not a letter or digit, including all whitespace and punctuation; this applies to album titles and to artists alike.
+- [x] **NAME-026**: When several releases agree in a confident disc-ID lookup, Naming shall use the earliest-dated release among those that have cover art, or if none has cover art the earliest-dated release, treating undated releases as latest, and shall take both the year and the cover from that one release.
+- [x] **NAME-027**: When an online disc-ID result is not confident and the audio CD has incomplete on-disc text, Naming shall list first any candidate whose album title matches the on-disc album title after normalisation.
+- [x] **NAME-029**: When an audio CD with incomplete on-disc text needs a name, Naming shall supply whatever album title and album artist the on-disc text holds as suggested text for the naming question, shall not offer the incomplete text as a candidate, and shall not use it in the disc's placeholder names or tags.
+- [x] **NAME-028**: When an audio CD has no confident naming result, Naming shall report that the audio part of the disc needs a name, together with any candidates.
+
+## Naming by the person
+
+- [x] **NAME-030**: When the person searches by album name and optional artist for an audio CD, Naming shall search MusicBrainz releases by that text and return only releases containing a disc whose track count equals the audio CD's and whose every track length is within 5 seconds of the corresponding audio CD track.
+- [x] **NAME-031**: Naming shall return text-search results in the order MusicBrainz ranked them.
+- [x] **NAME-032**: When the person picks a candidate or a text-search result, Naming shall make it the disc's naming result with source "supplied by the person".
+- [x] **NAME-086**: When the person picks a candidate, Naming shall fetch that release by its identifier to obtain the track titles.
+- [x] **NAME-033**: When the person chooses "Use this name anyway" for an audio CD, Naming shall make the typed album and artist the naming result with track titles `Track NN`.
+- [x] **NAME-034**: Naming shall accept "Use this name anyway" whenever an album name has been typed, regardless of what any search returned.
+- [x] **NAME-035**: If "Use this name anyway" is chosen with no artist typed, then Naming shall use `Unknown Artist` as the album artist.
+- [x] **NAME-087**: Naming shall use `Unknown Artist` for the folder only and shall not write it to artist tags.
+
+## No answer yet
+
+- [x] **NAME-040**: If an online naming request fails or does not complete within 10 seconds, then Naming shall record the disc as awaiting an answer, keep its placeholder name, and mark it for retry.
+- [x] **NAME-089**: If an online request is answered with HTTP status 503 or 429, then Naming shall send the same request again after waiting 2 seconds, then 4 seconds, then 8 seconds, stopping at the first answer with any other status.
+- [x] **NAME-090**: If an online request is still answered with HTTP status 503 or 429 on its third repeat, then Naming shall treat the request as failed.
+- [x] **NAME-091**: While Naming is waiting to repeat a request answered with HTTP status 503 or 429, Naming shall send no other online request.
+- [x] **NAME-092**: Naming shall not send an online request while an earlier online request has not yet had its final answer, failed or timed out.
+- [x] **NAME-041**: Naming shall not treat a failed or timed-out online request as a lookup that found no match.
+- [x] **NAME-042**: When the app starts, when a disc awaiting an answer is inserted again, and after any online request succeeds, Naming shall retry the lookup for discs awaiting an answer.
+- [x] **NAME-043**: Naming shall retry the lookup for a given disc awaiting an answer at most once per run of the app.
+- [x] **NAME-044**: When a retried lookup for a disc part whose status is still awaiting an answer is confident, Naming shall apply the result.
+- [x] **NAME-046**: When a disc awaiting an answer is inserted again, Naming shall retry its lookup even if that disc's lookup has already been retried once in this run of the app.
+- [x] **NAME-045**: When a retried lookup for a disc awaiting an answer is not confident, Naming shall report that the disc needs a name.
+
+## Audio-file discs
+
+- [x] **NAME-050**: Naming shall make no online request to name a copied audio file that has names (album and title present).
+- [x] **NAME-051**: When adding information to a copied audio file, Naming shall write only fields that are empty in the file and shall never change a field that has a value.
+- [x] **NAME-052**: When copied audio files have names but lack a cover or year, Naming shall group all of the disc's copied audio files that have names by their album artist folder name (as chosen for placement) and album, whether or not each file lacks a cover or year, and search MusicBrainz once per group that has at least one file lacking a cover or year.
+- [x] **NAME-053**: When, among the MusicBrainz releases matching a group of copied audio files by normalised title and artist, exactly one has a disc whose track count equals the number of files in the group, Naming shall add that release's cover and year to the files of the group that lack them.
+- [x] **NAME-054**: If zero or more than one MusicBrainz release matches a group of copied audio files by normalised title, artist and track count, then Naming shall add nothing to that group.
+- [x] **NAME-055**: When the person searches by text for an audio-file disc that needs a name, Naming shall return only releases containing a disc whose track count equals the number of audio files copied from the disc and whose every track length is within 5 seconds of the corresponding file's duration taken in file order.
+- [x] **NAME-048**: Wherever Naming takes an audio-file disc's files "in file order", it shall order them by full relative path, case-insensitively, comparing runs of digits by numeric value so that `Track 2` precedes `Track 10`, as one continuous sequence across all folders of the disc.
+- [x] **NAME-056**: When the person picks a release for an audio-file disc that needs a name, Naming shall offer artist, album, title, track number, year and cover to every audio file of the disc, each file taking only the fields it lacks.
+- [x] **NAME-057**: When a release is picked for an audio-file disc that needs a name, Naming shall have the files that lacked names moved to the album's folder under their library names and leave files that already had names where they were placed.
+- [x] **NAME-058**: When the person chooses "Use this name anyway" for an audio-file disc, Naming shall offer the typed artist and album, and a track number from file path order, to every audio file on an empty-fields-only basis, and have the files that lacked names moved to the album's folder keeping their own file names.
+- [x] **NAME-085**: When the person chooses "Use this name anyway" for an audio-file disc, Naming shall give as each renamed file's title its own file name without its extension, and as its number its position in file order.
+- [x] **NAME-059**: If a copied audio file is in a format whose tags cannot be written, then Naming shall leave it untagged, still have it placed and renamed, and mark that item in the disc's entry as having tags that could not be written.
+
+## Applying a naming result
+
+- [x] **NAME-060**: When a naming result is applied to the audio-track part of a disc, Naming shall have every ripped file of that part already in the library moved to the path the new names give and have its tags and cover rewritten.
+- [x] **NAME-065**: When a naming result is applied to the audio-file part of a disc, Naming shall have moved only the copied files that lacked names, and shall leave copied files that already had names in the folders and under the file names they were placed with.
+- [ ] **NAME-061**: When a naming result has been applied to a part of a disc, files of that part placed afterwards shall be placed and tagged according to that result, including files that were encoded before it was applied.
+- [x] **NAME-062**: Before starting to apply a naming result to a part of a disc, Naming shall record the operation as pending on that part in the disc record, and shall clear it when the operation ends.
+- [x] **NAME-063**: When the save folder becomes reachable or the app starts while a naming operation is pending for a disc, Naming shall complete that operation.
+- [x] **NAME-066**: Naming shall not record the adding of missing cover and year to copied files as a pending operation; if it is interrupted, the files not yet reached shall simply remain without the added fields.
+- [x] **NAME-064**: Naming shall change the tags of a file in the library only by handing the change to Library to apply to a copy that then replaces the original, and shall never modify a library file in place.
+
+## Tag format
+
+- [x] **NAME-070**: Naming shall write the tags of MP3 files the app itself encodes as ID3v2.3 with text encoded as UTF-16, together with an ID3v1 tag, and shall not write ID3v2.4 to them.
+- [x] **NAME-078**: When adding missing fields to a copied MP3 file that already has an ID3v2 tag, Naming shall add them to that tag in its existing version and shall not convert the tag to another version or remove any of its existing frames.
+- [x] **NAME-079**: When adding missing fields to a copied MP3 file that has no ID3v2 tag, Naming shall write them as an ID3v2.3 tag.
+- [x] **NAME-071**: Naming shall write FLAC tags as Vorbis comments.
+- [x] **NAME-072**: Naming shall write into each MP3 and FLAC file it tags the title, artist, album artist, album, track number and total, disc number and total, and year, where known.
+- [x] **NAME-073**: When a cover is available, Naming shall embed in each MP3 exactly one front-cover JPEG no larger than 600×600 pixels.
+- [x] **NAME-074**: When a cover is available, Naming shall embed in each FLAC exactly one front-cover JPEG no larger than 1200×1200 pixels.
+- [x] **NAME-075**: When a cover exceeds the size limit for the file type it is embedded in, Naming shall scale it down preserving its aspect ratio; a cover within the limit shall be embedded at its own size.
+- [x] **NAME-084**: Naming shall scale covers through an image-scaling capability supplied to it, and shall embed a cover only after it is within the size limit for the file's format.
+- [x] **NAME-076**: When a cover is not a JPEG, Naming shall convert it to JPEG before embedding.
+- [x] **NAME-077**: Naming shall write the original, unsanitised names into tags, not the file-system-safe forms used for paths.
+
+## Online etiquette
+
+- [x] **NAME-080**: Naming shall send at most one online request per second across the whole app.
+- [x] **NAME-081**: Naming shall identify itself in online requests with a user-agent containing the app's name and version and no other information.
+- [x] **NAME-082**: Naming shall fetch a cover from the Cover Art Archive for the chosen release, and if that release has none, for its release group.
+- [x] **NAME-083**: If a cover download fails, then Naming shall let the disc complete without a cover and retry the cover with the discs awaiting an answer.
+- [x] **NAME-088**: Naming shall not treat a disc's own successful name lookup as the successful online request that retries that disc's failed cover download.

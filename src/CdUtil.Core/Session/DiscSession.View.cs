@@ -1,0 +1,320 @@
+using System.Globalization;
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Session;
+
+public sealed partial class DiscSession
+{
+    // @spec SES-008, SES-100, SES-101, SES-102, SES-103, SES-104, SES-105
+    public SessionView View => new(
+        SetupView(),
+        Status(),
+        SaveMessage(),
+        SelectedDriveInfo(),
+        _settings.SaveFolder,
+        _space,
+        Now(),
+        Finishing(),
+        NeedsName(),
+        Unfinished(),
+        Problems(),
+        Finished(),
+        _question?.Question,
+        _settings.Verify,
+        _settings.EjectWhenRead,
+        DiscBeingRead);
+
+    private SetupView? SetupView() => _setup is { } setup
+        ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)
+        : null;
+
+    /// <summary>The one reason reading is not progressing: the first that applies.</summary>
+    // @spec SES-013, SES-110, SES-111, SES-115
+    private WaitingReason? Waiting()
+    {
+        var reasons = new List<WaitingReason>();
+        if (_held is not null)
+        {
+            reasons.Add(WaitingReason.NotEnoughSpaceOnSaveDrive);
+        }
+
+        if (!_driveAttached)
+        {
+            reasons.Add(WaitingReason.DriveDisconnected);
+        }
+
+        if (_reading is { } run)
+        {
+            if (run.Pause is { } pause)
+            {
+                reasons.Add(pause);
+            }
+
+            if (!_mediaPresent)
+            {
+                reasons.Add(WaitingReason.DiscRemoved);
+            }
+        }
+        else
+        {
+            reasons.Add(WaitingReason.WaitingForDisc);
+        }
+
+        return reasons.Count == 0 ? null : reasons.Min();
+    }
+
+    private StatusLine Status()
+    {
+        var reason = Waiting();
+        return reason switch
+        {
+            null => new StatusLine(
+                _records.Get(_reading!.Identity) is { } entry ? $"Reading {NameOf(entry)}" : "Reading", StatusTone.Working, null),
+            WaitingReason.NotEnoughSpaceOnSaveDrive =>
+                new StatusLine(NoRoomText(_held!.Folder, _held.Room), StatusTone.WaitingOnPerson, reason),
+            WaitingReason.DriveDisconnected =>
+                new StatusLine("CD drive disconnected — waiting for it to come back", StatusTone.Problem, reason),
+            WaitingReason.DriveNotResponding => new StatusLine("CD drive not responding — waiting", StatusTone.Problem, reason),
+            WaitingReason.DiscRemoved => new StatusLine("Disc removed — put it back to continue", StatusTone.WaitingOnPerson, reason),
+            WaitingReason.LocalDiskNearlyFull => new StatusLine("This computer's disk is nearly full", StatusTone.Problem, reason),
+            WaitingReason.WaitingForEncoding => new StatusLine("Waiting for encoding to catch up", StatusTone.Working, reason),
+            _ => new StatusLine("Waiting for a disc", StatusTone.WaitingOnPerson, reason),
+        };
+    }
+
+    // @spec SES-041
+    private string NoRoomText(SaveFolder folder, RoomCheck room)
+    {
+        var path = CurrentPath(folder);
+        var drive = path.Length >= 2 ? path[..2] : path;
+        return $"Not enough space on {drive} — {Megabytes(room.NeededBytes)} needed, {Megabytes(room.FreeBytes)} free";
+    }
+
+    private static string Megabytes(long bytes) => (bytes / 1_000_000).ToString("N0", CultureInfo.CurrentCulture) + " MB";
+
+    // @spec SES-112, SES-113
+    private SaveDriveMessage? SaveMessage()
+    {
+        if (_saveWaits.Count == 0)
+        {
+            return null;
+        }
+
+        return _saveWaits.Keys.Any(k => k.Condition == SaveDriveCondition.Disconnected)
+            ? new SaveDriveMessage(SaveDriveCondition.Disconnected, "Save drive disconnected — files will be written when it returns")
+            : new SaveDriveMessage(SaveDriveCondition.Full, "Save drive is full — files will be written when there is room");
+    }
+
+    // @spec SES-033, SES-034, SES-043, SES-050
+    private IReadOnlyList<DiscAction> Actions()
+    {
+        if (_reading is not null || !_mediaPresent
+            || _current is not { Showing: Showing.AlreadyRipped, Identity: { } identity }
+            || _records.Get(identity) is not { State: DiscState.Finished } entry)
+        {
+            return Array.Empty<DiscAction>();
+        }
+
+        var actions = new List<DiscAction> { DiscAction.RipAgain };
+        if (ToCheck(entry) > 0)
+        {
+            actions.Add(DiscAction.TryThoseAgain);
+        }
+
+        if (entry.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Failed)))
+        {
+            actions.Add(DiscAction.TryAgain);
+        }
+
+        return actions;
+    }
+
+    // @spec SES-032, SES-033, SES-034, SES-035, SES-043, SES-073, SES-075, SES-100, SES-128
+    private NowView? Now()
+    {
+        var identity = _reading?.Identity ?? _current?.Identity;
+        var current = _current?.Identity == identity ? _current : null;
+        if (_reading is null && current is null)
+        {
+            return null;
+        }
+
+        var entry = identity is { } id ? _records.Get(id) : null;
+        var messages = new List<string>();
+        if (_reading is { Mode: ReadMode.Normal } && entry is not null && entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName))
+        {
+            messages.Add("This disc will need a name when it finishes");
+        }
+
+        if (_reading is null && current is not null)
+        {
+            switch (current.Showing)
+            {
+                case Showing.LookingUp:
+                    messages.Add("Looking this disc up");
+                    break;
+                case Showing.AlreadyRead:
+                    messages.Add("Already read, finishing files");
+                    break;
+                case Showing.AlreadyRipped when entry is not null:
+                    messages.Add(AlreadyRipped(entry));
+                    break;
+            }
+
+            if (current.Removable)
+            {
+                messages.Add("Read — can be removed");
+            }
+        }
+
+        if (entry is not null)
+        {
+            messages.AddRange(Notes(entry));
+        }
+
+        messages.AddRange(current?.Messages ?? Enumerable.Empty<string>());
+        return new NowView(
+            identity,
+            entry is null ? "Disc" : NameOf(entry),
+            entry is null ? Array.Empty<ItemView>() : Items(entry),
+            messages,
+            Actions());
+    }
+
+    private static string AlreadyRipped(DiscRecordEntry entry)
+    {
+        var message = $"Already ripped on {entry.FirstInserted.DateTime.ToString("d", CultureInfo.CurrentCulture)}";
+        if (ToCheck(entry) is > 0 and var count)
+        {
+            message += $" — {count} need checking";
+        }
+
+        var failed = entry.Parts.SelectMany(p => p.Items).Count(i => i.State == ItemState.Failed);
+        if (failed > 0)
+        {
+            message += $". {failed} could not be saved";
+        }
+
+        return message;
+    }
+
+    /// <summary>Flagged tracks and unreadable items.</summary>
+    private static int ToCheck(DiscRecordEntry entry) =>
+        entry.Parts.SelectMany(p => p.Items).Count(i => i.FlaggedRegions.Count > 0 || i.State == ItemState.Unreadable);
+
+    /// <summary>What a disc's notification and entry say besides its name.</summary>
+    // @spec SES-076, SES-083
+    private IEnumerable<string> Notes(DiscRecordEntry entry)
+    {
+        if (_suffixed.TryGetValue(entry.Identity, out var folder))
+        {
+            yield return $"saved in the folder {folder}";
+        }
+
+        if (entry.Description.FileListing.Value is { OmittedCount: > 0 and var omitted })
+        {
+            yield return $"{omitted} items on the disc were not examined";
+        }
+    }
+
+    // @spec SES-079
+    private static string NameOf(DiscRecordEntry entry)
+    {
+        var result = entry.Parts.OrderBy(p => p.Kind).Select(p => p.Naming.AppliedResult).FirstOrDefault(r => r is not null);
+        if (result is not null)
+        {
+            return $"{result.AlbumArtist} – {result.AlbumTitle}";
+        }
+
+        var label = entry.Description.Volume.Value?.Label;
+        return string.IsNullOrWhiteSpace(label)
+            ? $"Disc inserted {entry.FirstInserted.DateTime.ToString("g", CultureInfo.CurrentCulture)}"
+            : label;
+    }
+
+    private string ListName(DiscRecordEntry entry)
+    {
+        var notes = Notes(entry).ToList();
+        return notes.Count == 0 ? NameOf(entry) : $"{NameOf(entry)} ({string.Join("; ", notes)})";
+    }
+
+    private static TimeSpan LengthOf(DiscRecordEntry entry, DiscPart part)
+    {
+        var numbers = part.Items.Select(i => i.TrackNumber).ToHashSet();
+        var sectors = entry.Description.TableOfContents.Value?.Tracks.Where(t => numbers.Contains(t.Number)).Sum(t => (long)t.LengthSectors) ?? 0;
+        return TimeSpan.FromSeconds(sectors / 75.0);
+    }
+
+    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry) =>
+        entry.Parts.SelectMany(part => part.Items.Select(item => ItemViewOf(entry.Identity, part, item))).ToList();
+
+    private ItemView ItemViewOf(DiscIdentity disc, DiscPart part, DiscItem item)
+    {
+        var title = item.TrackNumber is { } number
+            ? part.Naming.AppliedResult?.Tracks.FirstOrDefault(t => t.Number == number)?.Title ?? $"Track {number}"
+            : item.DiscPath![(item.DiscPath!.LastIndexOf('\\') + 1)..];
+        var reference = new ItemRef(disc, part.Kind, item.TrackNumber, item.DiscPath);
+        var state = item.State switch
+        {
+            ItemState.Unreadable => ItemDisplayState.Unreadable,
+            ItemState.Failed => ItemDisplayState.Failed,
+            _ when item.FlaggedRegions.Count > 0 => ItemDisplayState.Flagged,
+            ItemState.Placed => item.Checked ? ItemDisplayState.PlacedChecked : ItemDisplayState.PlacedNotChecked,
+            ItemState.Read => _encoding.Contains(reference) ? ItemDisplayState.Encoding : ItemDisplayState.Read,
+            ItemState.Reading => ItemDisplayState.Reading,
+            _ => ItemDisplayState.NotStarted,
+        };
+
+        double? percent = null;
+        if (_reading is { Progress: { } progress } run && progress.Item == reference
+            && (run.Mode != ReadMode.Normal || item.State is ItemState.Pending or ItemState.Reading))
+        {
+            state = progress.Pass == ReadPass.First ? ItemDisplayState.Reading : ItemDisplayState.Checking;
+            percent = progress.Percent;
+        }
+
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions);
+    }
+
+    private IReadOnlyList<FinishingEntry> Finishing() =>
+        _records.GetWithItemsRead()
+            .Where(e => e.State == DiscState.Read)
+            .OrderBy(e => e.FirstInserted)
+            .Select(e => new FinishingEntry(e.Identity, ListName(e), e.Parts.SelectMany(p => p.Items).Count(i => i.State == ItemState.Read)))
+            .ToList();
+
+    private IReadOnlyList<NeedsNameEntry> NeedsName() =>
+        _records.GetNeedingNameOrAwaitingAnswer()
+            .Concat(_unanswered.Select(u => _records.Get(u.Disc)).OfType<DiscRecordEntry>())
+            .DistinctBy(e => e.Identity)
+            .Where(e => _reading is not { Mode: ReadMode.Normal } run || run.Identity != e.Identity)
+            .OrderBy(e => e.FirstInserted)
+            .SelectMany(e => e.Parts.Where(p => Unnamed(e.Identity, p)).OrderBy(p => p.Kind).Select(p => new NeedsNameEntry(
+                e.Identity, p.Kind, p.Items.Count, LengthOf(e, p), e.FirstInserted, _naming.GetSuggestedText(e.Identity, p.Kind))))
+            .ToList();
+
+    private IReadOnlyList<UnfinishedEntry> Unfinished() =>
+        _records.GetReading()
+            .Where(e => !e.SetAside && e.Identity != _reading?.Identity && !(_mediaPresent && e.Identity == _current?.Identity))
+            .OrderBy(e => e.FirstInserted)
+            .Select(e => new UnfinishedEntry(e.Identity, ListName(e), e.FirstInserted))
+            .ToList();
+
+    private IReadOnlyList<ProblemView> Problems() =>
+        _records.GetWithProblem()
+            .Select(e => new ProblemView(
+                e.Identity,
+                e.Problem!.Time,
+                e.Problem.Reason,
+                e.Problem.ReportPath,
+                e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Failed))))
+            .Concat(_records.GetProblemEntries().Select(p => new ProblemView(p.Identity, p.Time, p.Reason, p.ReportPath, false)))
+            .OrderByDescending(p => p.Time)
+            .ToList();
+
+    private IReadOnlyList<FinishedEntry> Finished() =>
+        _records.GetFinished()
+            .Where(e => e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Placed)))
+            .Select(e => new FinishedEntry(e.Identity, ListName(e), e.FirstInserted, Items(e)))
+            .ToList();
+}

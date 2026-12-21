@@ -1,0 +1,348 @@
+namespace CdUtil.Core.Contracts;
+
+/// <summary>
+/// The settings remembered between runs: the optical drive (by drive key, with the letter last
+/// known), the save folder, Verify and eject-when-read (both default on).
+/// Serves SES-012, DRIVE-003, LIB-070.
+/// </summary>
+public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead);
+
+/// <summary>
+/// Where settings are kept. A null load means the app has never been set up (first run).
+/// Serves SES-002, SES-012.
+/// </summary>
+public interface ISettingsStore
+{
+    Task<AppSettings?> LoadAsync(CancellationToken cancellationToken);
+    Task SaveAsync(AppSettings settings, CancellationToken cancellationToken);
+}
+
+/// <summary>The three sounds, each distinguishable from the other two. Serves SES-065, UI-072.</summary>
+public enum SoundKind
+{
+    Done,
+    NeedsName,
+    Problem,
+}
+
+/// <summary>What a notification is about, which decides the view shown when it is clicked. Serves UI-070, UI-071, SES-123.</summary>
+public enum NotificationKind
+{
+    DiscRead,
+    NeedsName,
+    Problem,
+    UnfinishedAtClose,
+}
+
+/// <summary>One notification Session asks for. Serves SES-060..063, SES-074, SES-090, SES-123, UI-070, UI-071.</summary>
+public sealed record NotificationRequest(NotificationKind Kind, string Text, DiscIdentity? Disc);
+
+/// <summary>What the status line's one state or reason is, which gives its colour. Serves UI-020.</summary>
+public enum StatusTone
+{
+    Working,
+    WaitingOnPerson,
+    Problem,
+}
+
+/// <summary>
+/// The single current state or waiting reason, in words; <see cref="WaitingReason"/> is set
+/// while reading is not progressing. Serves SES-110, SES-111, UI-020.
+/// </summary>
+public sealed record StatusLine(string Text, StatusTone Tone, WaitingReason? WaitingReason);
+
+/// <summary>The two save-drive conditions that do not stop reading. Serves SES-112, SES-113, UI-030.</summary>
+public enum SaveDriveCondition
+{
+    Disconnected,
+    Full,
+}
+
+/// <summary>A save-drive message, shown as a banner beside the status line. Serves SES-112, SES-113, UI-030.</summary>
+public sealed record SaveDriveMessage(SaveDriveCondition Condition, string Text);
+
+/// <summary>The states a track or file is shown in. Serves UI-022, UI-025, UI-031.</summary>
+public enum ItemDisplayState
+{
+    NotStarted,
+    Reading,
+    Checking,
+    Read,
+    Encoding,
+    PlacedChecked,
+    PlacedNotChecked,
+    Flagged,
+    Unreadable,
+    Failed,
+}
+
+/// <summary>
+/// One track or file as shown: its state, its progress while being read or checked, and its
+/// flagged regions. Serves SES-100, SES-105, UI-022..025.
+/// </summary>
+public sealed record ItemView(
+    PartKind Part,
+    int? TrackNumber,
+    string Title,
+    ItemDisplayState State,
+    double? Percent,
+    IReadOnlyList<FlaggedRegion> FlaggedRegions);
+
+/// <summary>Actions Session may offer for the disc in the drive. Serves SES-033, SES-034, SES-043, SES-050.</summary>
+public enum DiscAction
+{
+    RipAgain,
+    TryThoseAgain,
+    TryAgain,
+}
+
+/// <summary>
+/// The Now view: the disc in the drive, its items, the messages Session has for it (for
+/// example "Already ripped on ...", "This disc will need a name when it finishes", the folder
+/// actually used, how many items were not examined) and the actions offered.
+/// Serves SES-032..034, SES-043, SES-073, SES-075, SES-076, SES-083, SES-100, UI-022.
+/// </summary>
+public sealed record NowView(
+    DiscIdentity? Disc,
+    string Name,
+    IReadOnlyList<ItemView> Items,
+    IReadOnlyList<string> Messages,
+    IReadOnlyList<DiscAction> Actions);
+
+/// <summary>A disc read but not yet complete. Serves SES-101.</summary>
+public sealed record FinishingEntry(DiscIdentity Disc, string Name, int ItemsRemaining);
+
+/// <summary>A disc part waiting for the person. Serves SES-102.</summary>
+public sealed record NeedsNameEntry(
+    DiscIdentity Disc,
+    PartKind Part,
+    int ItemCount,
+    TimeSpan TotalLength,
+    DateTimeOffset Inserted,
+    SuggestedText PartialOnDiscText);
+
+/// <summary>A disc in state reading that is not in the drive and not set aside. Serves SES-103.</summary>
+public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOffset Inserted);
+
+/// <summary>One problem as listed. Serves SES-081, SES-104, UI-060.</summary>
+public sealed record ProblemView(DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain);
+
+/// <summary>A finished disc with at least one placed item. Serves SES-105.</summary>
+public sealed record FinishedEntry(DiscIdentity Disc, string Name, DateTimeOffset Inserted, IReadOnlyList<ItemView> Items);
+
+/// <summary>What opened a naming question. Serves UI-040, UI-052, SES-067.</summary>
+public enum NamingQuestionOrigin
+{
+    DiscJustCameOut,
+    Other,
+}
+
+/// <summary>
+/// The one naming question on screen: which disc and part it is for, the part's count and
+/// length, whether it is in the could-not-look-up form, the candidates, and the text its boxes
+/// start with (what the person typed before, else suggested text).
+/// Serves SES-063, SES-067..070, SES-078, UI-040..043, UI-054.
+/// </summary>
+public sealed record NamingQuestion(
+    DiscIdentity Disc,
+    PartKind Part,
+    bool DiscHasBothParts,
+    NamingQuestionOrigin Origin,
+    DateTimeOffset Inserted,
+    int ItemCount,
+    TimeSpan TotalLength,
+    bool CouldNotLookUp,
+    IReadOnlyList<NamingCandidate> Candidates,
+    string AlbumText,
+    string ArtistText);
+
+/// <summary>
+/// The setup view's content. An invalid choice carries its reason; Start is enabled only when
+/// both are valid; Cancel is offered when setup was opened at the person's request.
+/// Serves SES-005..008, SES-014, UI-010, UI-012, UI-013.
+/// </summary>
+public sealed record SetupView(
+    IReadOnlyList<OpticalDriveInfo> Drives,
+    DriveKey? SelectedDrive,
+    string? SaveFolderPath,
+    string? DriveInvalidReason,
+    string? SaveFolderInvalidReason,
+    SaveFolderSpace? SaveFolderSpace,
+    bool CanStart,
+    bool CanCancel);
+
+/// <summary>
+/// Everything the Window shows, as Session gives it. Serves UI-001, UI-020..032, SES-100..105.
+/// </summary>
+public sealed record SessionView(
+    SetupView? Setup,
+    StatusLine Status,
+    SaveDriveMessage? SaveDriveMessage,
+    OpticalDriveInfo? SelectedDrive,
+    SaveFolder? SaveFolder,
+    SaveFolderSpace? SaveFolderSpace,
+    NowView? Now,
+    IReadOnlyList<FinishingEntry> Finishing,
+    IReadOnlyList<NeedsNameEntry> NeedsName,
+    IReadOnlyList<UnfinishedEntry> Unfinished,
+    IReadOnlyList<ProblemView> Problems,
+    IReadOnlyList<FinishedEntry> Finished,
+    NamingQuestion? OpenQuestion,
+    bool Verify,
+    bool EjectWhenRead,
+    bool DiscBeingRead);
+
+/// <summary>
+/// What Session asks of the Window. The Window raises a notification or plays a sound only
+/// when asked here, once per request.
+/// Serves UI-001, UI-070..072, SES-060..070, SES-090, SES-120, SES-123.
+/// </summary>
+public interface ISessionEvents
+{
+    /// <summary>Something in <see cref="ISession.View"/> changed.</summary>
+    void ViewChanged();
+
+    /// <summary>Serves UI-070.</summary>
+    void ShowNotification(NotificationRequest request);
+
+    /// <summary>Serves UI-072, SES-065.</summary>
+    void PlaySound(SoundKind sound);
+
+    /// <summary>
+    /// Opens the naming question, replacing any that is open; in front of other windows when
+    /// its origin is a disc that just came out. Serves SES-067..069, UI-052.
+    /// </summary>
+    void OpenNamingQuestion(NamingQuestion question);
+
+    /// <summary>Closes the open naming question (Later, replaced, or withdrawn). Serves SES-069, SES-070, SES-072.</summary>
+    void CloseNamingQuestion();
+
+    /// <summary>Brings the window forward, for a second start of the app. Serves SES-120.</summary>
+    void BringToFront();
+}
+
+/// <summary>
+/// Session as the Window sees it: one view to show and the requests the person can make.
+/// Serves SES-001..125, UI-001.
+/// </summary>
+public interface ISession
+{
+    SessionView View { get; }
+
+    /// <summary>
+    /// App start: checks settings, shows setup if needed, completes work left from earlier, and
+    /// treats a disc already in the drive as arriving. False when another instance is already
+    /// running and this one must exit. Serves SES-001..003, SES-040, SES-120, SES-124, SES-125.
+    /// </summary>
+    Task<bool> StartAsync(ISessionEvents events, CancellationToken cancellationToken);
+
+    /// <summary>Serves SES-004, SES-014.</summary>
+    void RequestSetup();
+
+    /// <summary>The person changed a choice in setup; the view carries the validation. Serves SES-005..008.</summary>
+    Task ChooseSetupAsync(DriveKey? drive, string? saveFolderPath, CancellationToken cancellationToken);
+
+    /// <summary>Start pressed in setup. Serves SES-001, SES-005, SES-006, SES-015.</summary>
+    Task ConfirmSetupAsync(CancellationToken cancellationToken);
+
+    /// <summary>Cancel pressed in setup. Serves SES-014, SES-015.</summary>
+    Task CancelSetupAsync(CancellationToken cancellationToken);
+
+    /// <summary>Serves SES-016.</summary>
+    Task SetVerifyAsync(bool verify, CancellationToken cancellationToken);
+
+    /// <summary>Serves SES-012.</summary>
+    Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken);
+
+    /// <summary>Serves SES-050..052, SES-055..057.</summary>
+    Task RipAgainAsync(CancellationToken cancellationToken);
+
+    /// <summary>Serves SES-050, SES-053, SES-055..057.</summary>
+    Task TryThoseAgainAsync(CancellationToken cancellationToken);
+
+    /// <summary>Try again for a disc with failed items. Serves SES-082, SES-084.</summary>
+    Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>Forget this disc. Serves SES-106.</summary>
+    Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Opens the naming question for a part, from the Needs a name list or Wrong album?.
+    /// Serves SES-068, SES-069, SES-107.
+    /// </summary>
+    void OpenNamingQuestion(DiscIdentity disc, PartKind part);
+
+    /// <summary>
+    /// Tells Session what the open question's boxes hold, so it is kept if the question is
+    /// replaced or closed. Serves SES-069, UI-054.
+    /// </summary>
+    void SetQuestionText(string album, string artist);
+
+    /// <summary>Search from the open question. Serves NAME-030, NAME-055, UI-044.</summary>
+    Task<TextSearchResult> SearchAsync(string album, string? artist, CancellationToken cancellationToken);
+
+    /// <summary>A candidate or search result was chosen and confirmed in the open question. Serves NAME-032, UI-043.</summary>
+    Task ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken);
+
+    /// <summary>Use this name anyway, from the open question. Serves NAME-033..035, UI-045.</summary>
+    Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken);
+
+    /// <summary>Later, on the open question. Serves SES-070, UI-053.</summary>
+    void Later();
+
+    /// <summary>Make report for a disc that has a record; returns the report path. Serves SES-105, DIAG-029.</summary>
+    Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>Full text of a problem report, for Copy report. Serves SES-104, UI-061.</summary>
+    Task<string> GetReportTextAsync(string reportPath, CancellationToken cancellationToken);
+
+    /// <summary>The app is closing; needs no confirmation and is safe at any moment. Serves SES-122, SES-123, DISC-053.</summary>
+    Task CloseAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The Windows shell as the Window uses it: notifications, sounds, the clipboard, opening a
+/// folder or file, and bringing the app's window forward. Serves UI-028, UI-060, UI-061,
+/// UI-070..072.
+/// </summary>
+public interface IWindowShell
+{
+    /// <summary>Places text on the clipboard. Serves UI-061.</summary>
+    void SetClipboardText(string text);
+
+    /// <summary>Opens a folder for the person (reports folder, log folder). Serves UI-028.</summary>
+    void OpenFolder(string folderPath);
+
+    /// <summary>Brings the app's window in front of other windows. Serves UI-071, SES-120.</summary>
+    void BringWindowForward();
+
+    /// <summary>Raises one Windows notification. Serves UI-070.</summary>
+    void ShowNotification(NotificationRequest request);
+
+    /// <summary>Plays one sound. Serves UI-072.</summary>
+    void PlaySound(SoundKind sound);
+
+    /// <summary>Opens a file for the person (a problem report). Serves UI-060.</summary>
+    void OpenFile(string path);
+}
+
+/// <summary>Asks Windows not to put the computer to sleep, or lets it again. Serves SES-121.</summary>
+public interface ISleepBlocker
+{
+    void SetKeepAwake(bool keepAwake);
+}
+
+/// <summary>
+/// Ensures only one instance of the app runs. Serves SES-120.
+/// </summary>
+public interface ISingleInstance
+{
+    /// <summary>True when this is the only instance; false when another already runs.</summary>
+    bool TryClaim();
+
+    /// <summary>Asks the instance already running to bring its window forward.</summary>
+    void SignalExistingInstance();
+
+    /// <summary>Raised in the running instance when another start signalled it.</summary>
+    event EventHandler? SecondInstanceStarted;
+}

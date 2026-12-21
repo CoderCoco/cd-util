@@ -1,0 +1,163 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using CdUtil.Core.Contracts;
+using CdUtil.Core.Window;
+
+namespace CdUtil.App.Views;
+
+/// <summary>
+/// The main view: status, banner, settings, the disc in the drive and the five lists.
+/// Forwards the person's actions.
+/// </summary>
+// @spec UI-001, UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026, UI-027, UI-028, UI-029
+// @spec UI-030, UI-031, UI-032, UI-076, UI-077, UI-078, UI-079
+public partial class MainPanel : UserControl
+{
+    public MainPanel()
+    {
+        InitializeComponent();
+    }
+
+    /// <summary>The root view model, which opens problem details.</summary>
+    public WindowViewModel? Root { get; set; }
+
+    private MainViewModel? Model => DataContext as MainViewModel;
+
+    private static T? Entry<T>(object sender) where T : class => (sender as FrameworkElement)?.DataContext as T;
+
+    private void OnCount(object sender, RoutedEventArgs e)
+    {
+        var button = (ToggleButton)sender;
+        if (Model is not { } model || !Enum.TryParse<MainList>((string)button.Tag, out var list))
+        {
+            return;
+        }
+
+        if (model.OpenedList == list)
+        {
+            model.CloseList();
+        }
+        else
+        {
+            model.OpenList(list);
+        }
+
+        Refresh(button, ToggleButton.IsCheckedProperty);
+    }
+
+    // A control shows what Session gives, not what was clicked.
+    private static void Refresh(FrameworkElement element, DependencyProperty property) =>
+        element.GetBindingExpression(property)?.UpdateTarget();
+
+    private void OnChangeDriveAndSaveFolder(object sender, RoutedEventArgs e)
+    {
+        SettingsButton.IsChecked = false;
+        Model?.ChangeDriveAndSaveFolder();
+    }
+
+    private async void OnVerify(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetVerifyAsync(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
+    private async void OnEjectWhenRead(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetEjectWhenReadAsync(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
+    private void OnOpenReports(object sender, RoutedEventArgs e) => Model?.OpenReportsFolder();
+
+    private void OnOpenLogs(object sender, RoutedEventArgs e) => Model?.OpenLogFolder();
+
+    private async void OnRipAgain(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.RipAgainAsync();
+        }
+    }
+
+    private async void OnTryThoseAgain(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.TryThoseAgainAsync();
+        }
+    }
+
+    private async void OnTryAgain(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.TryAgainAsync();
+        }
+    }
+
+    private void OnAskForName(object sender, RoutedEventArgs e)
+    {
+        if (Entry<NeedsNameEntry>(sender) is { } entry)
+        {
+            Model?.AskForName(entry);
+        }
+    }
+
+    private async void OnTryAgainProblem(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && Entry<ProblemView>(sender) is { } entry)
+        {
+            await model.TryAgainProblemAsync(entry);
+        }
+    }
+
+    private void OnProblemDetails(object sender, RoutedEventArgs e)
+    {
+        if (Entry<ProblemView>(sender) is { } entry)
+        {
+            Root?.OpenProblemDetails(entry);
+        }
+    }
+
+    private async void OnForget(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && Entry<UnfinishedEntry>(sender) is { } entry)
+        {
+            await model.ForgetDiscAsync(entry);
+        }
+    }
+
+    private void OnWrongAlbum(object sender, RoutedEventArgs e)
+    {
+        if (Entry<FinishedEntry>(sender) is { } entry)
+        {
+            Model?.WrongAlbum(entry);
+        }
+    }
+
+    private async void OnMakeReport(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && Entry<FinishedEntry>(sender) is { } entry)
+        {
+            try
+            {
+                await model.MakeReportAsync(entry);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show($"The report could not be made. {ex.Message}", "CD Ripper",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+}

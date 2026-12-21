@@ -1,0 +1,237 @@
+namespace CdUtil.Core.Contracts;
+
+/// <summary>Disc state; a problem is not a state. Serves REC-013, REC-016, REC-017.</summary>
+public enum DiscState
+{
+    Reading,
+    Read,
+    Finished,
+}
+
+/// <summary>
+/// Item state. <see cref="Placed"/>, <see cref="Unreadable"/> and <see cref="Failed"/> are final.
+/// Serves REC-014, RIP-013, COPY-014, COPY-016, RIP-089, COPY-044.
+/// </summary>
+public enum ItemState
+{
+    Pending,
+    Reading,
+    Read,
+    Placed,
+    Unreadable,
+    Failed,
+}
+
+/// <summary>
+/// Naming status of one part. A new part starts as <see cref="LookingUp"/>, which stands until
+/// Naming reports another status. Serves REC-015, REC-036, SES-077.
+/// </summary>
+public enum NamingStatus
+{
+    LookingUp,
+    Confident,
+    ByPerson,
+    AwaitingAnswer,
+    NeedsName,
+    NotApplicable,
+}
+
+/// <summary>Kind of a flagged region. Serves RIP-023, RIP-024, RIP-042, RIP-045, UI-024.</summary>
+public enum FlaggedRegionKind
+{
+    Disagreement,
+    Unchecked,
+    Unreadable,
+}
+
+/// <summary>
+/// One flagged region of a track: its kind, its start offset within the track and its length,
+/// both in sectors (1/75 second), to be shown as a time, and whether it is audio skipped
+/// because of repeated drops. Serves RIP-045, RIP-075..077, REC-012, UI-024.
+/// </summary>
+public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops);
+
+/// <summary>The four trees of the library. Serves LIB-002, LIB-003, LIB-007.</summary>
+public enum LibraryTree
+{
+    Mp3,
+    Flac,
+    Other,
+    Discs,
+}
+
+/// <summary>
+/// One file of an item in the library: the tree it is in and its path relative to the save
+/// folder. A ripped track has up to two (MP3 and FLAC); a copied file has one.
+/// Serves REC-012, LIB-010, RIP-093, RIP-094, LIB-054.
+/// </summary>
+public sealed record LibraryFile(LibraryTree Tree, string RelativePath);
+
+/// <summary>
+/// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and
+/// <see cref="DiscPath"/> is set. <see cref="TagsNotWritable"/> says its tags could not be
+/// written because of its format. Serves REC-012, REC-014, RIP-025, RIP-031, COPY-045, NAME-059.
+/// </summary>
+public sealed record DiscItem(
+    int? TrackNumber,
+    string? DiscPath,
+    ItemState State,
+    bool Checked,
+    IReadOnlyList<FlaggedRegion> FlaggedRegions,
+    IReadOnlyList<LibraryFile> LibraryFiles,
+    bool TagsNotWritable);
+
+/// <summary>
+/// Naming of one part: its status, the applied naming result, the candidates found, and
+/// whether a lookup retry is due. Serves REC-011, NAME-004, NAME-016, NAME-040.
+/// </summary>
+public sealed record PartNaming(
+    NamingStatus Status,
+    NamingResult? AppliedResult,
+    IReadOnlyList<NamingCandidate> Candidates,
+    bool RetryDue);
+
+/// <summary>Whether a pending operation moves files or only rewrites tags. Serves REC-019, NAME-062.</summary>
+public enum PendingOperationKind
+{
+    Rename,
+    Retag,
+}
+
+/// <summary>
+/// A rename or retag in progress on one part: its kind, the naming result being applied, and
+/// the library paths (relative to the save folder) still to be dealt with, so that it can be
+/// completed without the disc and without any other source.
+/// Serves REC-019, NAME-062, NAME-063, SES-124.
+/// </summary>
+public sealed record PendingOperation(
+    PendingOperationKind Kind,
+    NamingResult Result,
+    IReadOnlyList<string> RemainingLibraryPaths);
+
+/// <summary>
+/// One part of a disc's entry: its kind, its items, its naming, and any pending operation. An
+/// entry has at most one part of each kind. Serves REC-011, REC-028, REC-035.
+/// </summary>
+public sealed record DiscPart(PartKind Kind, IReadOnlyList<DiscItem> Items, PartNaming Naming, PendingOperation? PendingOperation);
+
+/// <summary>
+/// A save folder as it is remembered: its path together with the serial number of the volume
+/// it is on. Serves LIB-070, REC-010, SES-011, SES-012.
+/// </summary>
+public sealed record SaveFolder(string Path, uint VolumeSerialNumber);
+
+/// <summary>
+/// A problem carried by a disc that has a record: its reason, time and report path.
+/// Serves REC-010, REC-013, SES-090, SES-104.
+/// </summary>
+public sealed record DiscProblem(string Reason, DateTimeOffset Time, string? ReportPath);
+
+/// <summary>
+/// A disc's entry in the disc record. Serves REC-010..017, REC-028, RIP-014, LIB-030, SES-106.
+/// </summary>
+public sealed record DiscRecordEntry(
+    DiscIdentity Identity,
+    DateTimeOffset FirstInserted,
+    DiscDescription Description,
+    DiscState State,
+    bool VerifyOn,
+    bool SetAside,
+    IReadOnlyList<DiscPart> Parts,
+    SaveFolder SaveFolder,
+    IReadOnlyList<string> OwnedLeafFolders,
+    DiscProblem? Problem);
+
+/// <summary>
+/// A problem entry for a disc that has no record of its own (no identity, no claiming handler,
+/// or a record from a newer version of the app). Serves REC-029, REC-024, SES-104.
+/// </summary>
+public sealed record ProblemEntry(DateTimeOffset Time, string Reason, string? ReportPath, DiscIdentity? Identity);
+
+/// <summary>One item of a part being created; exactly one member is set. Serves REC-028.</summary>
+public sealed record NewDiscItem(int? TrackNumber, string? DiscPath);
+
+/// <summary>
+/// One part of a disc being started; the store gives it the naming status looking-up.
+/// Serves REC-028, REC-035, REC-036.
+/// </summary>
+public sealed record NewDiscPart(PartKind Kind, IReadOnlyList<NewDiscItem> Items);
+
+/// <summary>What is known when a disc is started. Serves REC-028, DISC-008, RIP-014.</summary>
+public sealed record NewDiscRecord(
+    DiscIdentity Identity,
+    DateTimeOffset FirstInserted,
+    DiscDescription Description,
+    bool VerifyOn,
+    SaveFolder SaveFolder,
+    IReadOnlyList<NewDiscPart> Parts);
+
+/// <summary>
+/// The disc record: a durable store with no behaviour beyond keeping itself consistent.
+/// Serves REC-001..034.
+/// </summary>
+public interface IDiscRecordStore
+{
+    /// <summary>
+    /// Loads every disc's entry into memory, setting aside unparseable files and leaving files
+    /// of a newer schema alone. Serves REC-006, REC-007, REC-030..034.
+    /// </summary>
+    Task LoadAsync(CancellationToken cancellationToken);
+
+    /// <summary>Serves REC-020.</summary>
+    DiscRecordEntry? Get(DiscIdentity identity);
+
+    /// <summary>
+    /// True when this disc's record file has a schema version newer than the app understands,
+    /// so the disc must not be processed. Serves REC-032, REC-033, SES-038.
+    /// </summary>
+    bool IsFromNewerVersion(DiscIdentity identity);
+
+    /// <summary>
+    /// Creates the entry in state reading with every item pending; throws
+    /// <see cref="InvalidOperationException"/> if the identity already has one. Serves REC-028,
+    /// REC-038, DISC-008.
+    /// </summary>
+    Task<DiscRecordEntry> CreateAsync(NewDiscRecord newDisc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Applies a change to a disc's entry and replaces its file in full; the disc state is
+    /// then set from the items. Returns the stored entry. Throws
+    /// <see cref="InvalidOperationException"/> if the identity has no entry.
+    /// Serves REC-003, REC-004, REC-016, REC-017, REC-039.
+    /// </summary>
+    Task<DiscRecordEntry> UpdateAsync(DiscIdentity identity, Func<DiscRecordEntry, DiscRecordEntry> change, CancellationToken cancellationToken);
+
+    /// <summary>All discs in state reading; each entry says whether it is set aside. Serves REC-021.</summary>
+    IReadOnlyList<DiscRecordEntry> GetReading();
+
+    /// <summary>All discs having at least one item in state read. Serves REC-022.</summary>
+    IReadOnlyList<DiscRecordEntry> GetWithItemsRead();
+
+    /// <summary>All discs having a part whose naming status is needs-name or awaiting-answer. Serves REC-023.</summary>
+    IReadOnlyList<DiscRecordEntry> GetNeedingNameOrAwaitingAnswer();
+
+    /// <summary>All discs that carry a problem reason. Serves REC-024.</summary>
+    IReadOnlyList<DiscRecordEntry> GetWithProblem();
+
+    /// <summary>All problem entries for discs that have no record. Serves REC-024, REC-029.</summary>
+    IReadOnlyList<ProblemEntry> GetProblemEntries();
+
+    /// <summary>
+    /// Which disc, if any, owns a leaf folder (path relative to its save folder), matched on the
+    /// volume serial number and the path, case-insensitively. Serves REC-025, LIB-031, LIB-032.
+    /// </summary>
+    DiscIdentity? GetOwnerOfLeafFolder(SaveFolder saveFolder, string leafFolder);
+
+    /// <summary>All discs having a part with a pending operation. Serves REC-026.</summary>
+    IReadOnlyList<DiscRecordEntry> GetWithPendingOperation();
+
+    /// <summary>All discs in state finished, ordered by time first inserted, most recent first. Serves REC-027.</summary>
+    IReadOnlyList<DiscRecordEntry> GetFinished();
+
+    /// <summary>Adds a problem entry for a disc with no record. Serves REC-029, SES-039.</summary>
+    Task AddProblemEntryAsync(ProblemEntry entry, CancellationToken cancellationToken);
+
+    /// <summary>Removes a problem entry. Serves REC-029, SES-037, SES-093.</summary>
+    Task RemoveProblemEntryAsync(ProblemEntry entry, CancellationToken cancellationToken);
+}

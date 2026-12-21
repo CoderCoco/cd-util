@@ -1,0 +1,69 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Tests.Session.Fakes;
+
+internal sealed class FakeLibrary : ILibrary
+{
+    private readonly List<string> _log;
+
+    public FakeLibrary(List<string> log) => _log = log;
+
+    /// <summary>The answer to the next room checks.</summary>
+    public RoomCheck Room { get; set; } = new(true, 700_000_000, 50_000_000_000);
+
+    public List<(SaveFolder SaveFolder, DiscDescription Description)> RoomChecks { get; } = new();
+
+    public SaveFolderSpace Space { get; set; } = new(true, "MUSIC", 50_000_000_000, 111);
+
+    public HashSet<SaveFolder> Unreachable { get; } = new();
+
+    public List<DiscIdentity> Reserved { get; } = new();
+
+    public List<DiscIdentity> Released { get; } = new();
+
+    public int StartCalls { get; private set; }
+
+    public event EventHandler<SaveFolder>? SaveFolderReachable;
+    public event EventHandler<SaveFolder>? FreeSpaceIncreased;
+    public event EventHandler<AlbumFolderSuffixedEvent>? AlbumFolderSuffixed;
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _log.Add("Library.Start");
+        StartCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken)
+    {
+        _log.Add("Library.CheckRoom");
+        RoomChecks.Add((saveFolder, description));
+        return Task.FromResult(Room);
+    }
+
+    public void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes) => Reserved.Add(disc);
+
+    public void ReleaseReservation(DiscIdentity disc) => Released.Add(disc);
+
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
+        Task.FromResult(Unreachable.Contains(saveFolder) ? new SaveFolderSpace(false, null, 0, 0) : Space);
+
+    public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
+        Task.FromResult(!Unreachable.Contains(saveFolder));
+
+    public Task<PlacementResult> PlaceRippedTrackAsync(PlaceRippedTrackRequest request, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<PlacementResult> PlaceCopiedFileAsync(PlaceCopiedFileRequest request, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<LibraryError?> RewriteFileAsync(DiscIdentity disc, string relativePath, Func<string, CancellationToken, Task> changeCopy, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken) => throw NotSessionsJob();
+
+    public void RaiseSaveFolderReachable(SaveFolder saveFolder) => SaveFolderReachable?.Invoke(this, saveFolder);
+
+    public void RaiseFreeSpaceIncreased(SaveFolder saveFolder) => FreeSpaceIncreased?.Invoke(this, saveFolder);
+
+    public void RaiseAlbumFolderSuffixed(DiscIdentity disc, string folderUsed) => AlbumFolderSuffixed?.Invoke(this, new AlbumFolderSuffixedEvent(disc, folderUsed));
+
+    private static Exception NotSessionsJob() => new NotSupportedException("Session places, rewrites and renames nothing itself.");
+}

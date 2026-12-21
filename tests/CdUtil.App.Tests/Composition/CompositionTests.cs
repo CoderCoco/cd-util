@@ -1,0 +1,228 @@
+using System.IO;
+using System.Reflection;
+using System.Windows.Threading;
+using CdUtil.App.Composition;
+using CdUtil.App.Platform;
+using CdUtil.App.Tests.Platform;
+using CdUtil.Core.Contracts;
+using CdUtil.Core.DriveAccess;
+
+namespace CdUtil.App.Tests.Composition;
+
+/// <summary>
+/// The whole app composed as App composes it, with no drive, microphone, network or window,
+/// and its data in a temp folder.
+/// </summary>
+public class CompositionTests
+{
+    // @spec SES-002, SES-122, SES-127
+    [Fact]
+    public Task The_app_starts_into_setup_and_closes() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var files = RecordingFileSystem.Around(new WindowsFileSystem(), out var calls);
+        var devices = new NoDrives();
+        var transport = new NoNetwork();
+        var shell = new FakeShell();
+        var root = new CompositionRoot(Options(temp, devices, transport) with { FileSystem = files }, shell, dispatcher);
+
+        Assert.True(await root.StartAsync(CancellationToken.None));
+
+        var setup = root.ViewModel.Setup;
+        Assert.NotNull(setup);
+        await root.CloseAsync(CancellationToken.None);
+        await root.DisposeAsync();
+
+        var log = string.Concat(Directory.GetFiles(temp.File("logs")).Select(File.ReadAllText));
+        Assert.Contains("App start", log);
+        Assert.Contains("App stop", log);
+        Assert.DoesNotContain(" Error ", log);
+        Assert.Empty(shell.Notifications);
+        Assert.Equal(0, transport.Requests);
+        Assert.True(devices.Enumerations > 0);
+
+        // No volume was asked about and no path outside the temp folder was touched.
+        lock (calls)
+        {
+            Assert.DoesNotContain(calls, c => c.Method is "ListVolumes" or "GetVolume");
+            Assert.All(calls.Where(c => c.Path is not null), c => Assert.StartsWith(temp.Path, c.Path!));
+        }
+    });
+
+    // @spec DIAG-012
+    [Fact]
+    public Task An_unhandled_error_is_logged_in_the_data_folder() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var root = new CompositionRoot(Options(temp, new NoDrives(), new NoNetwork()), new FakeShell(), dispatcher);
+        Assert.True(await root.StartAsync(CancellationToken.None));
+
+        await root.ReportUnhandledErrorAsync(new InvalidOperationException("boom"));
+
+        await root.CloseAsync(CancellationToken.None);
+        await root.DisposeAsync();
+        var log = string.Concat(Directory.GetFiles(temp.File("logs")).Select(File.ReadAllText));
+        Assert.Contains("boom", log);
+    });
+
+    // @spec SES-120
+    [Fact]
+    public Task A_second_instance_is_refused_at_once_and_the_first_comes_forward() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var options = Options(temp, new NoDrives(), new NoNetwork());
+        var shell = new FakeShell();
+        var first = new CompositionRoot(options, shell, dispatcher);
+        Assert.True(await first.StartAsync(CancellationToken.None));
+        var second = new CompositionRoot(options with { DeviceLayer = new NoDrives() }, new FakeShell(), dispatcher);
+
+        var refused = second.StartAsync(CancellationToken.None);
+
+        Assert.True(refused.IsCompletedSuccessfully);
+        Assert.False(await refused);
+        await shell.BroughtForward.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await second.DisposeAsync();
+        await first.CloseAsync(CancellationToken.None);
+        await first.DisposeAsync();
+    });
+
+    private static CompositionOptions Options(TempFolder temp, IOpticalDeviceLayer devices, IHttpTransport transport) => new()
+    {
+        DataFolder = temp.Path,
+        SingleInstanceName = "CdUtil.Test." + Guid.NewGuid().ToString("N"),
+        DeviceLayer = devices,
+        Microphone = new NoMicrophone(),
+        SpeechModel = new NoSpeechModel(),
+        HttpTransport = transport,
+    };
+
+    /// <summary>Runs the body on a thread of its own with a dispatcher, as the app's UI thread.</summary>
+    private static Task OnUiThread(Func<Dispatcher, Task> body)
+    {
+        var done = new TaskCompletionSource();
+        var thread = new Thread(() =>
+        {
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+            dispatcher.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await body(dispatcher);
+                    done.SetResult();
+                }
+                catch (Exception error)
+                {
+                    done.SetException(error);
+                }
+                finally
+                {
+                    dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+                }
+            });
+            Dispatcher.Run();
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        return done.Task.WaitAsync(TimeSpan.FromSeconds(60));
+    }
+
+    private sealed class NoDrives : IOpticalDeviceLayer
+    {
+        public int Enumerations;
+
+        public event EventHandler? DeviceChangeNotified
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<IReadOnlyList<AttachedOpticalDevice>> EnumerateAsync(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Enumerations);
+            return Task.FromResult<IReadOnlyList<AttachedOpticalDevice>>(Array.Empty<AttachedOpticalDevice>());
+        }
+
+        public Task<DeviceResult<IOpticalDeviceHandle>> OpenAsync(string devicePath, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("There is no drive to open.");
+    }
+
+    private sealed class NoNetwork : IHttpTransport
+    {
+        public int Requests;
+
+        public Task<HttpGetResponse> GetAsync(Uri address, string userAgent, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Requests);
+            throw new InvalidOperationException("There is no network.");
+        }
+    }
+
+    private sealed class NoMicrophone : IMicrophone
+    {
+        public bool DeviceExists => false;
+
+        public event EventHandler? DevicesChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<MicrophoneStart> StartRecordingAsync(CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("There is no microphone.");
+    }
+
+    private sealed class NoSpeechModel : ISpeechModel
+    {
+        public Task<string?> LoadAsync(CancellationToken cancellationToken) => Task.FromResult<string?>("No model");
+
+        public Task<string> TranscribeAsync(short[] samples, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("There is no model.");
+    }
+
+    private sealed class FakeShell : IWindowShell
+    {
+        public List<NotificationRequest> Notifications { get; } = new();
+
+        public TaskCompletionSource BroughtForward { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void SetClipboardText(string text) { }
+
+        public void OpenFolder(string folderPath) { }
+
+        public void OpenFile(string path) { }
+
+        public void BringWindowForward() => BroughtForward.TrySetResult();
+
+        public void ShowNotification(NotificationRequest request) => Notifications.Add(request);
+
+        public void PlaySound(SoundKind sound) { }
+    }
+
+    /// <summary>Notes every file-system call, with its first argument when that is a path.</summary>
+    public class RecordingFileSystem : DispatchProxy
+    {
+        private IFileSystem _inner = null!;
+        private List<(string Method, string? Path)> _calls = null!;
+
+        public static IFileSystem Around(IFileSystem inner, out List<(string Method, string? Path)> calls)
+        {
+            var proxy = Create<IFileSystem, RecordingFileSystem>();
+            var recorder = (RecordingFileSystem)(object)proxy;
+            recorder._inner = inner;
+            recorder._calls = calls = new List<(string, string?)>();
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            lock (_calls)
+            {
+                _calls.Add((targetMethod!.Name, args?.FirstOrDefault() as string));
+            }
+
+            return targetMethod.Invoke(_inner, args);
+        }
+    }
+}

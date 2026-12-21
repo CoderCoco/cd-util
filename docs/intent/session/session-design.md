@@ -1,0 +1,301 @@
+---
+parent: high-level-design
+prefix: SES
+---
+
+# Session
+
+## Context and Design Philosophy
+
+Session is the conductor. It knows nothing about audio, tags or sectors; it
+knows what is happening to each disc and what the person should be told. It
+turns events from the other components (a disc arrived, reading finished, a name
+is needed, something broke) into the app's observable behaviour: what starts,
+what is signalled, and when the tray opens.
+
+Its guiding lean is that the person is not at the screen. Signals are sounds and
+notifications first, and nothing Session does waits for a click except setup.
+
+## Setup
+
+The app has two required settings: the optical drive (by drive key) and the save
+folder (path and volume serial number). Until both are valid, the app is in
+**setup** and no disc in the drive is read.
+
+Setup is shown:
+
+- on first run;
+- at start, when the remembered drive is not attached or the remembered save
+  folder is not reachable;
+- on request, from the main window.
+
+Validation:
+
+| Setting | Valid when |
+|---|---|
+| Drive | It is in the current drive list |
+| Save folder | It exists or can be created, a test file can be written and deleted in it, and it is not on the selected optical drive |
+
+With exactly one optical drive attached it is preselected; the person still
+confirms with **Start**. Setup shows, for the chosen folder, free space and the
+estimated discs remaining.
+
+Setup gates only the reading of discs. Work left from earlier (encoding,
+placing, renames, lookups) carries on while setup is showing, for every disc
+whose own save folder is reachable.
+
+The drive and the save folder can be changed whenever no disc is being read. A
+new save folder applies to discs started afterwards; discs already started keep
+the save folder they were started with and finish there.
+
+Other settings, with defaults: Verify (on), eject when a disc is read (on).
+
+## One disc at a time in the drive
+
+At most one disc is being read. Discs whose reading is complete continue to be
+encoded and placed in the background while the next is read.
+
+## When media arrives
+
+Media arriving in the selected drive is first offered to any handler waiting on
+the presence guard. If none takes it, Session builds the disc description,
+computes the identity, and looks up the record:
+
+| Record | Session does |
+|---|---|
+| None, and a handler claims the disc | Checks space; if there is room, creates the record and starts the claiming handlers |
+| `reading` | Resumes; clears any problem reason and set-aside mark |
+| `read` | Nothing to read. Shows "Already read, finishing files"; opens the tray if eject is on |
+| `finished`, nothing flagged, unreadable or failed | Shows "Already ripped on <date>" with **Rip again**. Does not eject. |
+| `finished`, with flagged tracks or unreadable items | Shows "Already ripped on <date> — N need checking" with **Try those again** and **Rip again**. Does not eject. |
+| `finished`, with failed items | Adds "N could not be saved" and offers **Try again** |
+| `read` or `finished`, a lookup still unanswered | Retries the lookup, showing "Looking this disc up" for up to 10 seconds, then as the matching row. Still no answer: opens the naming question in its could-not-look-up form. |
+| `read` or `finished`, a part needs a name | Opens the naming question for that part, in addition to the matching row |
+| Listed as a problem, no record | Describes the disc again. If a handler now claims it, it is treated as a disc never seen and its problem entry is removed. |
+| Record from a newer version of the app | Problem disc, not processed |
+| No handler claims the disc, or it has no identity | Problem disc; no record is created |
+
+The record Session creates holds the description of the arrived disc, the save
+folder, and the Verify setting in effect as the disc's Verify mode.
+
+A disc already in the drive when setup completes or the app starts is treated as
+arriving media.
+
+**Not enough space.** The disc is not started. Session shows "Not enough space
+on <drive>", the drive named by its letter (as `I:`), with what is needed and
+what is free, plays the problem sound once,
+and leaves the disc in the tray. No record is created. It is checked again when
+space changes or the save folder is changed: if there is now room the disc
+starts by itself, and if not the figures are updated silently.
+
+**Rip again** reads the whole disc afresh. It is offered only while that disc is
+in the drive and no other disc is being read, and is subject to the space check.
+The existing library files stay in place; each is replaced only when the newly
+read version of that track has been placed. The disc keeps its names and
+folders and is not looked up again; its record stays `finished` throughout, and
+it counts as the one disc being read. It rides through drops like any read, but
+is not carried across the app closing or the disc being swapped: what was not
+yet replaced simply stays as it was. When it completes, the sound, notification
+and tray behave as for a named disc read for the first time.
+
+**Try those again** re-reads only the flagged tracks and unreadable files, under
+the same conditions. Flagged tracks are always re-read with two passes, whatever
+the Verify setting, and a track's existing files are replaced only if the new
+read has less flagged audio in total.
+
+## When reading completes
+
+This is the moment the person may swap discs.
+
+| Disc | Sound | Notification | Tray |
+|---|---|---|---|
+| Named, nothing flagged | Done | "<Artist> – <Album> is read. Next disc." | Opens if eject is on |
+| Named, items flagged or unreadable | Done | As above, plus "N need checking" | Opens if eject is on |
+| Needs a name | Needs-a-name | "Needs a name — check the label" | Always opens |
+| Name not known yet (the lookup got no answer) | Needs-a-name | "Couldn't look this one up — check the label" | Always opens |
+| Nothing could be read from it | Problem | The reason | Always opens |
+
+The three sounds (done, needs-a-name, problem) are distinct from one another.
+
+A lookup still in progress when reading completes is given up to 10 seconds to
+finish before the row is chosen.
+
+**Unanswered lookups are asked about too.** If the lookup later fails to
+identify the disc, the label will be needed, and by then the disc would be back
+in the stack. So the question is asked while the disc is in hand. If a later
+retry identifies the disc confidently before the person has answered, the name
+is applied and the question is withdrawn.
+
+For a disc that needs a name, the naming question opens at this moment and comes
+to the front. Only one question is on screen at a time: it is always for the
+disc that has just come out of the drive, and says so. A question still open for
+an earlier disc is closed and that disc stays in the needs-a-name list. **Later**
+closes the question the same way. Inserting the next disc does not close or
+block it.
+
+While such a disc is still being read, the main view shows "This disc will need
+a name when it finishes".
+
+**If the tray does not open**, Session tries once more after 2 seconds. If it
+still does not, the notification and main view say "Open the tray and take the
+disc out". Everything else proceeds.
+
+With eject off, the main view shows the disc that has been read as "Read — can
+be removed" until it is taken out.
+
+## When a disc completes
+
+No sound when everything was placed. The disc's entry changes to finished.
+
+If any item failed to be placed, Session plays the problem sound, shows a
+notification naming the album and how many items failed, and lists the disc
+under problems with **Try again**, which re-runs encoding and placement from the
+kept working files without the disc.
+
+## Problem discs
+
+A disc is listed as a problem when no handler claims it, when it has no
+identity, when a handler stops with an error it cannot recover from, when the
+drive stops being able to read it (**Gave up**), when nothing at all could be
+read from it, or when items failed to be placed. Session:
+
+1. asks Diagnostics for a problem report;
+2. records the reason and report path;
+3. plays the problem sound and shows a notification with the one-line reason;
+4. opens the tray, if the disc is still in the drive;
+5. adds the disc to the problem list.
+
+A disc the drive gave up on keeps its `reading` state and everything read so
+far; putting it back in continues it.
+
+## What the person can always see
+
+| List | Contents | Actions |
+|---|---|---|
+| Now | The disc being read: per-track state and progress; what the app is waiting for, if anything | |
+| Finishing | Discs read but not yet complete, with items remaining | |
+| Needs a name | Discs waiting for the person, each with track count, total length, time inserted, any partial on-disc text | Open the question |
+| Unfinished | Discs in `reading` that are not in the drive and not set aside: "put it back in to continue" | Forget this disc |
+| Problems | Time, reason | Open report, copy report, Try again (when items failed) |
+| Finished | Every finished disc with at least one placed item, newest first, searchable by name, with flagged and not-checked tracks marked | Wrong album?, Make report |
+
+**Forget this disc** sets the disc aside. Its working files are deleted, its
+queued encoding and placing are cancelled, its space reservation is released,
+and it leaves the Unfinished list. Its record stays, with every item in `read`
+or `reading` returned to `pending` and unreadable and failed items left as they
+are, so its library files still belong to it. If the
+disc is ever inserted again it continues from there instead of starting a
+second copy of the album.
+
+**Wrong album?** opens the naming question for a named disc. It does not need
+the disc.
+
+## Waiting states
+
+Whenever reading is not progressing, Session shows one reason. When several
+apply, the first in this order is shown:
+
+1. "Not enough space on <drive>"
+2. "CD drive disconnected — waiting for it to come back"
+3. "CD drive not responding — waiting"
+4. "Disc removed — put it back to continue"
+5. "This computer's disk is nearly full"
+6. "Waiting for encoding to catch up"
+7. "Waiting for a disc"
+
+Two conditions do not stop reading and are shown alongside whatever else is
+happening: "Save drive disconnected — files will be written when it returns" and
+"Save drive is full — files will be written when there is room". Each plays the
+problem sound once per save folder when it begins, however many discs wait on
+it.
+
+## Running and closing
+
+- Only one instance of the app runs; starting it again brings the existing
+  window forward, and starting Session tells the new instance that it must exit.
+- While any disc is in `reading` or `read` state and able to progress, the app
+  asks Windows not to sleep.
+- App start, with the settings in effect, and app stop are logged.
+- Closing the app needs no confirmation and is safe at any moment. If work is
+  unfinished, a notification says how many discs will continue next time.
+- At start, before anything else: stale temporary files are removed, pending
+  renames and retags are completed, unplaced items are queued, and lookups due
+  for retry are scheduled.
+
+## Details that fix the outcome
+
+**Settings are checked at two moments only:** when the app starts and when
+Start is pressed. A drive or save folder that goes away while the app is running
+never throws the person back into setup; it shows as a waiting reason or a
+save-drive message, and reading carries on or resumes by itself.
+
+**Setup opened from the main window** does not interrupt a disc being read (the
+drive and folder choices are locked meanwhile). A disc that arrives while it is
+open waits. Cancel closes it with nothing changed; on Start or Cancel, a disc
+waiting in the drive is treated as arriving.
+
+**Verify is per disc.** A change applies from the next disc started.
+
+**A disc with two parts.** Each part is named on its own. The disc as a whole
+needs a name if any part does; otherwise it is a could-not-look-up disc if any
+part's lookup is unanswered; otherwise it is named. Each part gets its own
+naming question, audio tracks first. Notifications name the disc by its audio
+tracks' album, or its files' when there are no named tracks.
+
+**Lookup at the end of reading.** A lookup still running 10 seconds after
+reading completes is treated as having given no answer. A disc already named
+from its own text is named; its year-and-cover lookup is never waited for.
+
+**One naming question.** Whatever opens a question, it replaces the one that is
+open. What the person had typed in the replaced question is kept and shown again
+when it is reopened.
+
+**Listing a problem is one procedure**, done once per listing whatever the
+cause: report, reason, problem sound, notification, tray, list entry. A disc
+that completes with failed items is listed this way with a Try again action; a
+disc on which nothing could be read is listed this way and gets no done sound. A
+disc with an identity has one problem entry at a time: listing it again replaces
+the entry. A handler stopping does not list the disc at once: Disc handlers
+reports the problem after the disc's other handler has finished, and that report
+is what triggers the listing. Entries are cleared when the cause is: resuming a
+disc clears its entry, as does Try again leaving nothing failed.
+
+**Not enough space** as a waiting reason applies only to an arriving disc that
+cannot be started. A disc being read is never paused because the save drive is
+full; that is a save-drive message, shown as a second line beside the status.
+
+**A capped file listing** is stated in the disc's notification and entry: how
+many items were not examined.
+
+**At start**, pending renames and retags are completed for discs whose own save
+folder is reachable. Those of a disc whose save folder is away wait for it, and
+do not hold up accepting discs.
+
+**Dates** in messages use the system short date format.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|----------|--------|------------------------|-----------|
+| When to signal and eject | At reading complete | At disc complete | The disc is not needed after it is read; waiting for encoding would idle the drive. |
+| Second signal at disc complete | None unless something failed | A second "finished" sound | Two sounds per disc teach the person to ignore them. |
+| A needs-name disc ignores the eject setting | Always ejects | Honour the setting | The question is only answerable with the label visible. |
+| A disc whose lookup got no answer | Ask at eject; withdraw the question if a retry succeeds | Retry silently later | If the retry comes back uncertain, the label is needed and the disc is gone. |
+| Several discs needing names | One question on screen, always for the disc just ejected | One window per disc | With several windows open, a label is easily typed into the wrong one. |
+| Re-inserting a finished disc | Show "already ripped", do not eject | Eject at once; rip again | The person may have inserted it on purpose; ejecting takes the choice away. |
+| Replacing files on a re-read | Only when the new version is placed, and for flagged retries only if it is better | Delete the old files first | A failed second attempt must not cost the result of the first. |
+| Not enough space | Leave the disc in, do not start | Start and stop when full | Partial albums on a full stick are worse than a clear refusal. |
+| Save drive away | Keep reading; hold the files | Stop reading | The disc and the save drive are independent; the local working files absorb the gap up to the disk-space floor. |
+| Problem at placement | Reported when the disc completes | Reported per file as it happens | One report per disc is easier to act on than a burst of alerts. |
+
+## Open Questions & Future Decisions
+
+### Deferred
+1. Whether the sounds should be configurable or mutable.
+
+## References
+
+- `docs/high-level-design.md`
+- `docs/intent/disc-handlers/disc-handlers-design.md`
+- `docs/intent/disc-record/disc-record-design.md`
+- `docs/intent/diagnostics/diagnostics-design.md`

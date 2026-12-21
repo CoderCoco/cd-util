@@ -1,0 +1,128 @@
+# Rip Pipeline — Specs
+
+Design: `rip-pipeline-design.md`
+
+## Working files
+
+- [x] **RIP-001**: The rip pipeline shall store each audio track's raw audio in a working file on the computer's local disk under a folder named for the disc identity, as headerless 16-bit little-endian stereo 44.1 kHz samples exactly as read.
+- [x] **RIP-002**: The rip pipeline shall not store audio-track working files on the optical drive or on the save drive.
+- [x] **RIP-003**: When both the MP3 and the FLAC of an audio track have been placed in the library, the rip pipeline shall delete that track's working files.
+- [x] **RIP-004**: When a disc's working folder becomes empty, the rip pipeline shall delete the folder.
+
+## Reading order
+
+- [x] **RIP-010**: The rip pipeline shall read the audio tracks of a disc one at a time in track-number order.
+- [x] **RIP-011**: The rip pipeline shall request audio from the drive in chunks of 26 sectors, with a shorter final chunk where a track's length requires it.
+- [x] **RIP-012**: The rip pipeline shall produce library files for every audio track of a disc in which at least one sector was read successfully, however many regions of it are flagged.
+- [x] **RIP-013**: If no sector of an audio track could be read successfully, then the rip pipeline shall mark that track unreadable, produce no library file for it, and delete its working files.
+- [x] **RIP-014**: The rip pipeline shall use the Verify mode stored in the disc record for every track of that disc, regardless of later changes to the setting.
+- [x] **RIP-015**: When processing starts for an audio CD whose record already exists, the rip pipeline shall not read tracks already recorded as read, placed or unreadable, and shall continue a track recorded as being read from its checkpoint.
+
+## Reading with Verify on
+
+- [x] **RIP-020**: Where a disc's Verify mode is on, the rip pipeline shall read each audio track from start to end once, storing it (the first pass), and then read it from start to end a second time, comparing each chunk with the stored audio (the second pass).
+- [x] **RIP-021**: Where a disc's Verify mode is on, when a second-pass chunk differs from the stored chunk, the rip pipeline shall re-read that chunk, up to 8 re-reads, until any two of the reads of that chunk are byte-identical, where the reads are the stored first-pass copy, the second-pass read, and every re-read, and the two need not be consecutive; it shall then store the agreed bytes.
+- [x] **RIP-022**: Where a disc's Verify mode is on, before each re-read of a chunk whose passes differed, the rip pipeline shall read at least 2 MB of audio from another part of the disc.
+- [x] **RIP-023**: Where a disc's Verify mode is on, if no two reads of a chunk are byte-identical after 8 re-reads, then the rip pipeline shall keep the most recent read and record a disagreement region covering that chunk.
+- [x] **RIP-024**: Where a disc's Verify mode is on, if a second-pass chunk whose first-pass audio was read successfully is still `Unreadable` after 8 retries, none of them a slow failure, then the rip pipeline shall keep the audio stored by the first pass unchanged, record an unchecked region covering that whole chunk, and shall not retry it one sector at a time.
+- [x] **RIP-025**: Where a disc's Verify mode is on, when the second pass of a track ends with no disagreement, unchecked or unreadable region, the rip pipeline shall mark the track checked.
+- [x] **RIP-026**: Where a disc's Verify mode is on, when the second pass reaches sectors the first pass stored as silence in an unreadable region, the rip pipeline shall attempt to read them and, only if two byte-identical reads of them are obtained within 8 attempts, replace the silence with those bytes and remove those sectors from the unreadable region, ending the attempts early as for any chunk if one of them is a slow failure; otherwise it shall leave the silence and the region as they are.
+
+## Reading with Verify off
+
+- [x] **RIP-030**: Where a disc's Verify mode is off, the rip pipeline shall read each audio track from start to end once and shall not perform a second pass.
+- [x] **RIP-031**: Where a disc's Verify mode is off, the rip pipeline shall mark every audio track it reads as not checked.
+
+## Unreadable audio
+
+- [x] **RIP-040**: If the drive reports a chunk as `Unreadable` during the first pass and no attempt at that chunk has been a slow failure, then the rip pipeline shall retry the chunk up to 8 times, reading audio from another part of the disc between attempts.
+- [x] **RIP-041**: If a first-pass chunk is still `Unreadable` after 8 retries, none of them a slow failure, then the rip pipeline shall read it one sector at a time with 2 attempts per sector.
+- [x] **RIP-042**: If a sector is still `Unreadable` after its single-sector attempts in the first pass, then the rip pipeline shall store silence of exactly one sector's length in its place and record an unreadable region covering it.
+- [x] **RIP-043**: When choosing where to read between retries of a chunk, the rip pipeline shall use a part of the disc that has already been read successfully when one exists.
+- [x] **RIP-044**: If the read from another part of the disc made between retries of a chunk is classified as a drop (`DriveGone`, `MediaGone` or `Unresponsive`), then the rip pipeline shall handle it as a drop and shall not record an unreadable region or count the attempt toward the retry limit.
+- [x] **RIP-047**: If the read from another part of the disc made between retries of a chunk is classified `Unreadable`, then the rip pipeline shall try a different part of the disc, up to 3 parts in all, before the next retry of the chunk.
+- [x] **RIP-048**: If reads from 3 different other parts of the disc made between retries of a chunk are all classified `Unreadable`, then the rip pipeline shall handle the situation as a drop at the position of the chunk being retried, counting it in that position's drop tally, and shall not record an unreadable region or count the attempt toward the retry limit.
+- [x] **RIP-126**: If the drive takes 10 seconds or longer to report a chunk as `Unreadable` (a slow failure), then the rip pipeline shall make exactly one further attempt at that chunk, whatever number of quicker failed attempts came before and even when the slow failure was the 8th retry, after a read from another part of the disc, and shall not read that chunk one sector at a time.
+- [x] **RIP-127**: If the one further attempt at a first-pass chunk after a slow failure is also `Unreadable`, however quickly that is reported, then the rip pipeline shall store silence of the whole chunk's length in its place and record an unreadable region covering the whole chunk.
+- [x] **RIP-128**: Where a disc's Verify mode is on, if the one further attempt at a second-pass chunk after a slow failure is also `Unreadable`, then the rip pipeline shall keep what the first pass stored for that chunk unchanged and, where the first pass read it successfully, record an unchecked region covering the whole chunk.
+- [x] **RIP-129**: When two consecutive chunks of the same audio track have been given up after slow failures, the rip pipeline shall skip the next 1 second of the track's audio without reading it and treat the skipped audio as a chunk given up after a slow failure in that pass.
+- [x] **RIP-130**: When the first chunk read after a skip made for slow failures is itself given up after a slow failure, the rip pipeline shall at once skip twice the previously skipped length, up to 30 seconds in one skip and never past the end of the track.
+- [x] **RIP-131**: When 10 seconds of an audio track's audio have been passed with no slow failure following a skip made for slow failures, counting audio the drive quickly reported `Unreadable` as passed, the rip pipeline shall reset the length of the next such skip to 1 second.
+- [x] **RIP-132**: The rip pipeline shall not mark a region recorded for a chunk given up or audio skipped after slow failures as skipped because of repeated drops.
+- [x] **RIP-133**: If the drive reports a chunk as `Unreadable` in under 10 seconds on every attempt, then the rip pipeline shall apply the full retry and single-sector rules to it unchanged.
+- [x] **RIP-134**: If a single-sector attempt made under the first-pass single-sector rule is a slow failure, then the rip pipeline shall make no further attempts in that chunk, store silence for that sector and every later sector of the chunk, record an unreadable region covering them, and count the chunk as given up after a slow failure.
+- [x] **RIP-135**: When a skip for slow failures is made under the two-consecutive-chunks rule before 10 seconds of the track's audio have been passed with no slow failure since the previous such skip in that track, the rip pipeline shall skip twice the previously skipped length, up to 30 seconds in one skip and never past the end of the track.
+- [x] **RIP-136**: The rip pipeline shall record in the track's checkpoint the number of consecutive chunks given up after slow failures, the length of the last skip made for slow failures and the audio passed since it, and shall continue from those values when reading continues from the checkpoint.
+- [x] **RIP-137**: The rip pipeline shall keep the length of skips made for slow failures separate from the length of skips made for repeated drops, neither affecting the other.
+- [x] **RIP-138**: The rip pipeline shall start each audio track with no chunks counted as given up after slow failures and with the next skip for slow failures at 1 second.
+- [x] **RIP-045**: The rip pipeline shall record every disagreement, unchecked and unreadable region with its kind, its start offset within the track, its length, and whether it is audio skipped because of repeated drops.
+- [x] **RIP-046**: When an audio track has at least one disagreement, unchecked or unreadable region, the rip pipeline shall mark the track flagged.
+
+## Slowing down
+
+- [x] **RIP-050**: When the first drop, disagreement, or `Unreadable` chunk occurs on a disc, the rip pipeline shall request a lower read speed from the drive for the remainder of that disc.
+- [x] **RIP-051**: If the drive does not accept a lower read speed, then the rip pipeline shall continue reading at the drive's own speed.
+
+## Checkpoints and resume
+
+- [x] **RIP-060**: While reading an audio track, the rip pipeline shall write a checkpoint at least every 5 seconds recording the pass, the next sector to read, the regions recorded so far, the drop count per position, and whether speed was reduced.
+- [x] **RIP-061**: When a disagreement, unchecked or unreadable region is recorded, the rip pipeline shall write a checkpoint.
+- [x] **RIP-062**: Before writing a checkpoint, the rip pipeline shall flush the track's working audio file to the local disk.
+- [x] **RIP-063**: The rip pipeline shall replace a track's checkpoint file atomically, so that the file on disk is always either the previous checkpoint or the new one in full.
+- [x] **RIP-064**: When reading of a track resumes from a checkpoint taken in the first pass, the rip pipeline shall truncate the working audio file to the checkpointed position and continue reading from that position.
+- [x] **RIP-065**: When reading of a track resumes from a checkpoint taken in the second pass, the rip pipeline shall keep the working audio file at its full length and continue comparing from the checkpointed position.
+- [x] **RIP-066**: When the second pass resumes from a checkpoint, the rip pipeline shall treat the stored copy of each chunk at or after the checkpointed position as a single read to be compared, and shall not revisit chunks before that position.
+- [x] **RIP-067**: When an audio rip that was interrupted at any point resumes and runs to the end, the rip pipeline shall produce working audio byte-identical to that of an uninterrupted rip of the same disc, apart from regions skipped because of repeated drops.
+
+## Drops
+
+- [x] **RIP-070**: When a read is classified as a drop (`DriveGone`, `MediaGone` or `Unresponsive`), the rip pipeline shall write a checkpoint, report what it is waiting for, and wait on the presence guard.
+- [x] **RIP-071**: The rip pipeline shall not count a drop toward any retry limit and shall not flag a track because a drop occurred.
+- [x] **RIP-072**: When the presence guard completes with Returned, the rip pipeline shall continue reading from the last checkpoint.
+- [x] **RIP-073**: When the presence guard completes with Superseded, Cancelled or Gave up, the rip pipeline shall stop reading with its checkpoint and working files kept.
+- [x] **RIP-074**: The rip pipeline shall count drops per fixed 10-second stretch of the disc's audio, with stretches measured from the first sector of the disc, and shall keep the counts in the track's checkpoint so that they survive the app restarting.
+- [x] **RIP-075**: When 3 drops have occurred within one 10-second stretch of the disc's audio or across it and an adjacent stretch, the rip pipeline shall skip 1 second of audio at the position being read, record a region for the skipped audio, set the drop counts of those stretches back to zero, and continue reading after it.
+- [x] **RIP-069**: When audio is skipped because of repeated drops, the rip pipeline shall not skip past the end of the track being read.
+- [x] **RIP-076**: When audio is skipped because of repeated drops during the first pass, the rip pipeline shall store silence of the skipped length and record the region as unreadable.
+- [x] **RIP-077**: When audio is skipped because of repeated drops during the second pass, the rip pipeline shall keep the audio stored by the first pass and record the region as unchecked.
+- [x] **RIP-078**: When any single further drop occurs after audio was skipped for repeated drops and before 10 seconds of audio have since been read without a drop, the rip pipeline shall at once skip twice the previously skipped length, without waiting for 3 drops.
+- [x] **RIP-079**: When 10 seconds of audio have been read without a drop following a skip for repeated drops, the rip pipeline shall reset the length of the next such skip to 1 second.
+
+## Encoding
+
+- [x] **RIP-080**: When an audio track's reading is complete, the rip pipeline shall queue it for encoding without waiting for any other track to be read.
+- [x] **RIP-081**: The rip pipeline shall run encoding on background workers numbering the machine's logical processor count minus one, with a minimum of one.
+- [x] **RIP-082**: The rip pipeline shall continue reading audio tracks while earlier tracks are being encoded.
+- [x] **RIP-083**: When encoding an audio track, the rip pipeline shall produce a FLAC file and an MP3 file at 320 kbps constant bitrate from the track's working audio.
+- [x] **RIP-084**: When a FLAC file has been encoded for an audio track, the rip pipeline shall decode it and compare the result with the track's working audio.
+- [x] **RIP-085**: If the decoded FLAC of an audio track differs from the track's working audio, then the rip pipeline shall treat the encode attempt as failed.
+- [x] **RIP-086**: When both files of an audio track have been encoded and the FLAC confirmed, the rip pipeline shall have their tags and cover written, have both placed in the library, mark the track placed in the disc record, and then delete its working files.
+- [x] **RIP-092**: When an audio track's files are placed, the rip pipeline shall have them tagged and placed according to the naming result that is current for the disc at the moment of placement, taken within the same one-at-a-time sequence in which Library places and renames that disc's files, so that a file encoded before a naming result was applied and placed after it carries that result's tags and path.
+- [x] **RIP-087**: When the app starts, the rip pipeline shall queue for encoding every audio track recorded as read, and shall not queue tracks recorded as failed.
+- [x] **RIP-088**: If an audio track's files cannot be placed because the save folder is not reachable or its volume is full, then the rip pipeline shall hold the track and retry when the library reports the folder reachable or free space increased, without counting a failure.
+- [x] **RIP-089**: If encoding or placing an audio track fails for a reason other than the save folder being unreachable or full, then the rip pipeline shall retry the step that failed twice, and if it still fails, mark the track failed and keep its working audio.
+- [x] **RIP-093**: If one of an audio track's two files has been placed in the library when the track is marked failed, then the rip pipeline shall leave the placed file in the library.
+- [x] **RIP-094**: When asked to try a failed audio track again, the rip pipeline shall encode and place from the kept working audio whichever of its two files is not yet in the library.
+- [x] **RIP-095**: If writing an audio track's working files to the local disk fails for a reason other than low free space, then the rip pipeline shall stop reading the disc with its last checkpoint kept and report an error it cannot continue past.
+- [x] **RIP-090**: When every audio track of a disc has been read or marked unreadable, the rip pipeline shall report its part read.
+- [x] **RIP-091**: When every audio track of a disc is placed, unreadable or failed, the rip pipeline shall report its part complete.
+
+## Reading a disc again
+
+- [x] **RIP-120**: When asked to read again tracks of a disc that already has library files, the rip pipeline shall read each into a separate candidate working file, leaving the track's existing library files and recorded regions unchanged until a replacement is decided.
+- [x] **RIP-121**: When asked to read again only a disc's flagged tracks, the rip pipeline shall read them with two passes as when Verify mode is on, whatever the Verify setting or the disc's Verify mode.
+- [x] **RIP-122**: When a flagged track has been read again on its own, the rip pipeline shall replace the track's library files and recorded regions with the candidate only if the total length of the candidate's flagged regions is less than the total length of the existing ones, and shall otherwise delete the candidate and keep the existing files.
+- [x] **RIP-123**: When a whole disc is ripped again, the rip pipeline shall replace each track's library files and recorded regions with the candidate once the candidate has been encoded and placed.
+- [x] **RIP-124**: If reading a disc again is stopped by the app closing, by another disc taking its place, or by the presence guard giving up or completing with Cancelled, then the rip pipeline shall delete the candidate working files of tracks not yet replaced and leave those tracks' existing library files and recorded regions unchanged.
+- [x] **RIP-125**: When a disc's audio-track part becomes complete while no read of that disc is running, the rip pipeline shall report it through the pipeline events.
+
+## Limiting the backlog
+
+- [x] **RIP-100**: While working files that are waiting to be encoded and are able to proceed total more than 4 GB across all discs, the rip pipeline shall pause reading and report that it is waiting for encoding to catch up.
+- [x] **RIP-101**: The rip pipeline shall exclude from the 4 GB backlog total the working audio kept for failed tracks and the working files held because the save folder is unreachable or full.
+- [x] **RIP-102**: While free space on the computer's local disk is under 2 GB, the rip pipeline shall pause reading and report that the computer's disk is nearly full.
+- [x] **RIP-103**: When the backlog total and local free space are both back within their limits, the rip pipeline shall resume reading without any action from the person.
+
+## Progress
+
+- [x] **RIP-110**: While reading an audio track, the rip pipeline shall report the track number, which pass is running, and the percentage of that pass completed.

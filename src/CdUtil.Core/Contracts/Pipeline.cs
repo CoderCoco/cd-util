@@ -1,0 +1,168 @@
+namespace CdUtil.Core.Contracts;
+
+/// <summary>Which pass of a track is running. Serves RIP-020, RIP-060, RIP-110, UI-022.</summary>
+public enum ReadPass
+{
+    First,
+    Second,
+}
+
+/// <summary>
+/// The reasons reading is not progressing, in the order Session shows them when several apply.
+/// Serves SES-110, SES-111, SES-115, RIP-070, RIP-100, RIP-102.
+/// </summary>
+public enum WaitingReason
+{
+    NotEnoughSpaceOnSaveDrive,
+    DriveDisconnected,
+    DriveNotResponding,
+    DiscRemoved,
+    LocalDiskNearlyFull,
+    WaitingForEncoding,
+    WaitingForDisc,
+}
+
+/// <summary>
+/// Milestones the rip pipeline and file-disc copy report as they happen, for Session and the
+/// Window. Serves RIP-070, RIP-088, RIP-100, RIP-102, RIP-103, RIP-110, COPY-022, COPY-043,
+/// COPY-052, SES-100, SES-112..114, UI-022, UI-023.
+/// </summary>
+public interface IPipelineEvents
+{
+    /// <summary>Track or file, pass, and percent of that pass completed. Serves RIP-110.</summary>
+    void ItemProgress(ItemRef item, ReadPass pass, double percent);
+
+    /// <summary>Reading of the disc is paused for this reason. Serves RIP-070, RIP-100, RIP-102, COPY-022.</summary>
+    void ReadingPaused(DiscIdentity disc, WaitingReason reason);
+
+    /// <summary>Reading of the disc continues. Serves RIP-072, RIP-103.</summary>
+    void ReadingResumed(DiscIdentity disc);
+
+    /// <summary>An item's encoding has begun on a background worker. Serves UI-022.</summary>
+    void ItemEncoding(ItemRef item);
+
+    /// <summary>A track became flagged. Serves RIP-046.</summary>
+    void ItemFlagged(ItemRef item);
+
+    /// <summary>An item was marked failed, with the technical detail. Serves RIP-089, COPY-044.</summary>
+    void ItemFailed(ItemRef item, string detail);
+
+    /// <summary>
+    /// Items of the disc are held because its save folder is not reachable
+    /// (<see cref="LibraryErrorKind.SaveGone"/>) or full (<see cref="LibraryErrorKind.SaveFull"/>).
+    /// Serves RIP-088, COPY-043, SES-112..114.
+    /// </summary>
+    void PlacementHeld(DiscIdentity disc, LibraryErrorKind reason);
+
+    /// <summary>Held items of the disc are being placed again. Serves RIP-088, COPY-043.</summary>
+    void PlacementResumed(DiscIdentity disc);
+
+    /// <summary>The files part of the disc needs a name. Serves COPY-052.</summary>
+    void FilesPartNeedsName(DiscIdentity disc);
+
+    /// <summary>
+    /// Every item of a part is in a final state. Raised whether or not a read of the disc is
+    /// running. Serves RIP-125, COPY-057.
+    /// </summary>
+    void PartComplete(DiscIdentity disc, PartKind part);
+
+    /// <summary>An item has been placed in the library. Serves SES-101.</summary>
+    void ItemPlaced(DiscIdentity disc, ItemRef item);
+}
+
+/// <summary>
+/// The rip pipeline as the Audio CD handler and Session use it.
+/// Serves RIP-001..124.
+/// </summary>
+public interface IRipPipeline
+{
+    /// <summary>
+    /// Reads the audio tracks of the context's disc according to its mode, completing when the
+    /// part is read or reading stopped; part complete is reported through the context.
+    /// Serves RIP-010..079, RIP-090, RIP-091, RIP-095, RIP-120..124.
+    /// </summary>
+    Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken);
+
+    /// <summary>Queues for encoding every track recorded as read, on app start. Serves RIP-087, SES-124.</summary>
+    Task QueueUnplacedAsync(CancellationToken cancellationToken);
+
+    /// <summary>Tries a disc's failed tracks again from the kept working audio. Serves RIP-094, SES-082.</summary>
+    Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// File-disc copy as the Audio-file disc handler and Session use it.
+/// Serves COPY-001..056.
+/// </summary>
+public interface IFileDiscCopy
+{
+    /// <summary>
+    /// Copies the audio files of the context's disc according to its mode, completing when the
+    /// part is read or reading stopped; part complete is reported through the context.
+    /// Serves COPY-001..023, COPY-030..031, COPY-050..056.
+    /// </summary>
+    Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken);
+
+    /// <summary>Queues for placement every copied file recorded as read, on app start. Serves COPY-046, SES-124.</summary>
+    Task QueueUnplacedAsync(CancellationToken cancellationToken);
+
+    /// <summary>Tries a disc's failed files again from the kept working files. Serves COPY-044, SES-082.</summary>
+    Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The working files on local disk, owned by the rip pipeline and shared with file-disc copy,
+/// and the limits on how much may queue up.
+/// Serves RIP-001..004, RIP-100..103, COPY-010, COPY-022, REC-031, SES-106.
+/// </summary>
+public interface IWorkingFiles
+{
+    /// <summary>The disc's working folder, <c>work\&lt;disc identity&gt;\</c> under the local data folder. Serves RIP-001, COPY-010.</summary>
+    string GetDiscFolder(DiscIdentity disc);
+
+    /// <summary>
+    /// Deletes everything stored under a disc's identity and cancels its queued background
+    /// work. Serves REC-031, SES-106.
+    /// </summary>
+    Task DeleteDiscAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Completes when reading may proceed: the backlog able to proceed is within 4 GB and local
+    /// free space is at least 2 GB. Reports the pause and its end through
+    /// <see cref="IPipelineEvents"/>. Serves RIP-100, RIP-102, RIP-103, COPY-022.
+    /// </summary>
+    Task WaitUntilReadingMayProceedAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Says whether an item's working file is held for an unreachable or full save folder, so
+    /// that it is left out of the backlog total. Serves RIP-101, COPY-022.
+    /// </summary>
+    void SetHeld(ItemRef item, bool held);
+
+    /// <summary>
+    /// Runs a job on the pool of background workers shared by encoding and placement.
+    /// Serves RIP-080..082, COPY-045 (placement runs on the same workers).
+    /// </summary>
+    void QueueBackgroundWork(DiscIdentity disc, Func<CancellationToken, Task> job);
+}
+
+/// <summary>
+/// MP3 encoder seam: headerless 16-bit little-endian stereo 44.1 kHz in, MP3 at 320 kbps
+/// constant bitrate out. Serves RIP-083.
+/// </summary>
+public interface IMp3Encoder
+{
+    Task EncodeAsync(Stream pcm, Stream mp3Output, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// FLAC encoder seam, with the decode used to confirm the FLAC reproduces the working audio
+/// exactly. Serves RIP-083, RIP-084, RIP-085.
+/// </summary>
+public interface IFlacEncoder
+{
+    Task EncodeAsync(Stream pcm, Stream flacOutput, CancellationToken cancellationToken);
+
+    /// <summary>Decodes to headerless 16-bit little-endian stereo 44.1 kHz for comparison.</summary>
+    Task DecodeAsync(Stream flac, Stream pcmOutput, CancellationToken cancellationToken);
+}

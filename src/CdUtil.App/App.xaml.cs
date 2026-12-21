@@ -1,0 +1,94 @@
+using System.ComponentModel;
+using System.Windows;
+using CdUtil.App.Composition;
+using CdUtil.App.Shell;
+using CdUtil.App.Views;
+
+namespace CdUtil.App;
+
+/// <summary>Composes the app, shows its window, and closes it down.</summary>
+public partial class App : Application
+{
+    private CompositionRoot? _root;
+    private WindowShell? _shell;
+    private bool _closing;
+    private bool _exiting;
+
+    // @spec SES-120, DIAG-012
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Hooked first: a failure to compose or start is an unhandled error too.
+        new UnhandledErrors(error => _root?.ReportUnhandledErrorAsync(error)
+            ?? throw new InvalidOperationException("The app was not composed.")).Hook(this);
+
+        var window = new MainWindow();
+        MainWindow = window;
+        _shell = new WindowShell(() => window);
+        _root = new CompositionRoot(CompositionOptions.FromEnvironment(), _shell, Dispatcher);
+        _shell.NotificationClicked = _root.ViewModel.NotificationClicked;
+        window.Attach(_root.ViewModel);
+        window.Closing += OnWindowClosing;
+
+        var start = _root.StartAsync(CancellationToken.None);
+        if (start.IsCompletedSuccessfully && !start.Result)
+        {
+            // Another instance is running and has been asked to come forward.
+            await ExitAsync();
+            return;
+        }
+
+        window.Show();
+        if (!await start)
+        {
+            await ExitAsync();
+        }
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+
+        // Windows is ending: there is no time to wait, but the stop is still recorded.
+        if (!e.Cancel)
+        {
+            _ = _root?.CloseAsync(CancellationToken.None);
+        }
+    }
+
+    // @spec SES-122, SES-123
+    private async void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        if (_closing)
+        {
+            return;
+        }
+
+        _closing = true;
+        foreach (var open in Windows.OfType<Window>().Where(w => w is not ToastWindow).ToList())
+        {
+            open.Hide();
+        }
+
+        await _root!.CloseAsync(CancellationToken.None);
+        await _shell!.NotificationsDismissedAsync();
+        await ExitAsync();
+    }
+
+    private async Task ExitAsync()
+    {
+        _closing = true;
+        await _root!.DisposeAsync();
+        _exiting = true;
+
+        // Posted: Shutdown may not be called while the window is still closing.
+        _ = Dispatcher.BeginInvoke(() => Shutdown());
+    }
+}

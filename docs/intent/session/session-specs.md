@@ -1,0 +1,129 @@
+# Session — Specs
+
+Design: `session-design.md`
+
+## Setup
+
+- [x] **SES-001**: Until the optical drive setting and the save folder setting have both been found valid, at app start or when Start is pressed in setup, Session shall be in setup and shall not read any disc in the drive.
+- [x] **SES-002**: When the app runs for the first time, Session shall show setup.
+- [x] **SES-003**: When the app starts and the remembered optical drive is not attached or the remembered save folder is not reachable, Session shall show setup.
+- [x] **SES-004**: When the person asks for setup from the main window, Session shall show setup.
+- [x] **SES-005**: When checking the optical drive setting at app start or when Start is pressed, Session shall treat it as valid only when that drive is in the current drive list.
+- [x] **SES-006**: When checking the save folder setting at app start or when Start is pressed, Session shall treat it as valid only when the folder exists or can be created, a test file can be written to and deleted from it, and it is not on the selected optical drive.
+- [x] **SES-007**: While in setup with exactly one optical drive attached, Session shall preselect that drive and still require the person to confirm with Start.
+- [x] **SES-008**: While in setup with a save folder chosen, Session shall show that folder's free space and the estimated number of discs remaining.
+- [x] **SES-009**: While setup is showing, Session shall let encoding, placing, renames and lookups left from earlier discs continue for every disc whose own save folder is reachable.
+- [x] **SES-010**: Session shall allow the optical drive and the save folder to be changed only while no disc is being read.
+- [x] **SES-011**: When the save folder setting is changed, Session shall use the new folder for discs started afterwards and leave discs already started with the save folder they were started with.
+- [x] **SES-012**: Session shall remember the optical drive, the save folder, the Verify setting and the eject-when-read setting between runs, with Verify and eject-when-read defaulting to on.
+- [x] **SES-013**: When the optical drive or the save folder that was valid stops being attached or reachable while the app is running, Session shall not show setup and shall show the matching waiting reason or save-drive message instead.
+- [x] **SES-014**: While setup is showing at the person's request, Session shall not start a disc that arrives, shall continue reading a disc already being read, and shall offer Cancel, which closes setup leaving every setting as it was.
+- [x] **SES-015**: When setup that was shown at the person's request is closed with Start or Cancel, Session shall treat a disc that is in the selected drive and not being read as arriving media.
+- [x] **SES-016**: When the Verify setting is changed, Session shall apply the new value to discs started afterwards and not to a disc already started.
+- [x] **SES-126**: When starting a disc, Session shall store the Verify setting in effect as that disc's Verify mode.
+
+## One disc at a time
+
+- [x] **SES-020**: Session shall have at most one disc being read at any time.
+- [x] **SES-021**: While a disc is being read, Session shall let discs whose reading is complete continue to be encoded and placed.
+
+## When media arrives
+
+- [x] **SES-030**: When media arrives in the selected drive, a handler claims it, and no record exists for its disc identity, Session shall check that there is room for the disc and, if there is, have its record created and start the handlers that claim it.
+- [x] **SES-031**: When media arrives whose record is in state `reading`, Session shall resume processing it, clear any problem reason and set-aside mark on it, and remove it from the Problems list.
+- [x] **SES-032**: When media arrives whose record is in state `read`, Session shall show "Already read, finishing files", read nothing from it, and open the tray if eject-when-read is on.
+- [x] **SES-033**: When media arrives whose record is `finished` and has no flagged track, unreadable item or failed item, Session shall show "Already ripped on <date>" with a Rip again action and shall not open the tray.
+- [x] **SES-034**: When media arrives whose record is `finished` and has at least one flagged track or unreadable item, Session shall show "Already ripped on <date> — N need checking", where N counts flagged tracks and unreadable items, with Try those again and Rip again actions, and shall not open the tray.
+- [x] **SES-043**: When media arrives whose record is `finished` and has at least one failed item, Session shall add "N could not be saved" to the message shown for it and offer the Try again action.
+- [x] **SES-035**: When media arrives whose record is `read` or `finished` with a part's naming status `awaiting-answer`, Session shall have the lookup retried, show "Looking this disc up" for up to 10 seconds while it runs, and then choose what to show.
+- [x] **SES-044**: If the lookup retried for arriving media has given no answer after 10 seconds, then Session shall leave that part's naming status `awaiting-answer` and open the naming question for it in the form used when a lookup got no answer.
+- [x] **SES-036**: When media arrives whose record is `read` or `finished` with a part's naming status `needs-name`, Session shall open the naming question for that part in addition to the message and actions the record's state otherwise calls for.
+- [x] **SES-037**: When media arrives that is listed as a problem and has no record, Session shall have the disc described again and, if a handler now claims it, treat it as a disc never seen and remove its problem entry.
+- [x] **SES-038**: If media arrives whose record was written by a newer version of the app, then Session shall list it as a problem disc and not process it.
+- [x] **SES-039**: If media arrives that no handler claims or that has no disc identity, then Session shall list it as a problem disc and create no record for it.
+- [x] **SES-040**: When setup completes or the app starts with a disc already in the selected drive, Session shall treat that disc as arriving media.
+- [x] **SES-041**: If there is not room on the save folder's volume for an arriving disc, then Session shall not start it, create no record for it, show "Not enough space on <drive>", naming the drive by its letter (as `I:`), with the space needed and the space free, play the problem sound once, and leave the disc in the tray.
+- [x] **SES-042**: When free space changes or the save folder setting is changed while a disc is held for lack of space, Session shall check again whether there is room for it.
+- [x] **SES-045**: When a check made for a disc held for lack of space finds room, Session shall start that disc without any action by the person.
+- [x] **SES-046**: When a check made for a disc held for lack of space still finds too little room, Session shall update the figures in the message and play no sound.
+
+## Rip again and Try those again
+
+- [x] **SES-050**: Session shall offer Rip again and Try those again for a disc only while that disc is in the selected drive and no other disc is being read.
+- [x] **SES-051**: When Rip again is chosen, Session shall check that there is room for the disc and then have every track or file of it read afresh.
+- [x] **SES-052**: When Rip again is chosen, Session shall keep each existing library file of the disc in place until the newly read version of that same track or file has been placed.
+- [x] **SES-053**: When Try those again is chosen, Session shall have only the disc's flagged tracks and unreadable items read again.
+- [x] **SES-055**: When Rip again or Try those again is chosen, Session shall keep the disc's existing names and folders and shall not have the disc looked up again.
+- [x] **SES-056**: While a disc is being read again, Session shall keep its record in state `finished` and count it as the one disc being read.
+- [x] **SES-057**: When reading again completes for a disc, Session shall play the sound, show the notification and treat the tray as it does when a named disc's reading completes for the first time.
+
+## When reading completes
+
+- [x] **SES-060**: When reading completes for a disc that is named and has no flagged or unreadable item, Session shall play the done sound, show a notification naming the artist and album, and open the tray if eject-when-read is on.
+- [x] **SES-061**: When reading completes for a disc that is named and has flagged or unreadable items, Session shall play the done sound, show a notification naming the artist and album and stating how many items need checking, and open the tray if eject-when-read is on.
+- [x] **SES-062**: When reading completes for a disc that needs a name, Session shall play the needs-a-name sound, show the notification "Needs a name — check the label", and open the tray regardless of the eject-when-read setting.
+- [x] **SES-063**: When reading completes for a disc whose lookup got no answer, Session shall play the needs-a-name sound, show the notification "Couldn't look this one up — check the label", open the tray regardless of the eject-when-read setting, and open the naming question for it.
+- [x] **SES-064**: If reading completes for a disc every item of which is unreadable, then Session shall list it as a problem disc with the reason that nothing on it could be read, and shall play no done or needs-a-name sound for it.
+- [x] **SES-065**: Session shall use three sounds, for done, needs-a-name, and problem, each distinguishable from the other two.
+- [x] **SES-066**: If a disc's name lookup is still in progress when its reading completes, then Session shall wait up to 10 seconds for the lookup to finish before choosing the sound, notification and tray behaviour.
+- [x] **SES-058**: If a disc's name lookup is still in progress 10 seconds after its reading completed, then Session shall treat the disc as one whose lookup got no answer.
+- [x] **SES-059**: Session shall not wait at the end of reading for the year-and-cover lookup of a disc already named from its on-disc text, and shall treat that disc as named.
+- [x] **SES-067**: When reading completes for a disc that needs a name, Session shall open the naming question for it in front of other windows.
+- [x] **SES-068**: Session shall show at most one naming question at a time.
+- [x] **SES-069**: When a naming question is to open while another is open, for whatever reason it is opening, Session shall close the earlier question, keep whatever the person had typed in it for when it is opened again, and leave its disc in the needs-a-name list.
+- [x] **SES-070**: When the person chooses Later on a naming question, Session shall close the question and leave the disc in the needs-a-name list.
+- [x] **SES-071**: While a naming question is open, Session shall accept and start the next disc inserted.
+- [x] **SES-072**: When a retried lookup identifies a disc confidently while that disc's naming question is unanswered, Session shall have the name applied, withdraw the question, and remove the disc from the needs-a-name list.
+- [x] **SES-073**: While a disc that is known to need a name is still being read, Session shall show "This disc will need a name when it finishes".
+- [x] **SES-074**: If the tray does not open when Session asks, then Session shall ask once more after 2 seconds, and if it still does not open, show "Open the tray and take the disc out" in the notification and the main view, and continue.
+- [x] **SES-075**: While eject-when-read is off and a disc whose reading is complete remains in the drive, Session shall show it as "Read — can be removed".
+- [ ] **SES-076**: When Library reports that a numeric suffix was added to a disc's album folder because the folder name was already taken, Session shall state the folder actually used in that disc's notification and in its entry in the main view.
+- [x] **SES-077**: When choosing what to do as a disc's reading completes or as it arrives, Session shall treat the disc as needing a name if any part's naming status is `needs-name`; otherwise as one whose lookup got no answer if any part's status is `awaiting-answer`; and otherwise as named.
+- [x] **SES-078**: Session shall ask a separate naming question for each part of a disc that needs one, the audio-track part first and the audio-file part after the first is answered or put off with Later.
+- [x] **SES-079**: When naming a disc in a notification or message, Session shall use the artist and album of its audio-track part, or of its audio-file part when it has no audio-track part or that part has no name.
+- [x] **SES-083**: When reading completes for a disc whose file listing was capped, Session shall state in its notification and in its entry in the main view how many items on the disc were not examined.
+- [x] **SES-128**: Session shall write dates in its messages in the system short date format.
+
+## When a disc completes
+
+- [x] **SES-080**: When a disc completes with every item placed, Session shall mark it finished in the main view and play no sound.
+- [x] **SES-081**: If a disc completes with at least one item failed, then Session shall list it as a problem disc with a reason naming the album and the number of failed items, and its problem entry shall offer a Try again action.
+- [x] **SES-082**: When Try again is chosen for a disc with failed items, Session shall have encoding and placement run again from the kept working files without requiring the disc.
+- [x] **SES-084**: When Try again leaves a disc with no failed item, Session shall clear its problem reason and remove it from the Problems list.
+
+## Problem discs
+
+- [x] **SES-090**: When a disc is to be listed as a problem, for whatever cause, Session shall do each of these exactly once for that listing: obtain a problem report from Diagnostics, record the reason and report path, play the problem sound, show a notification with the one-line reason, open the tray if the disc is in the drive, and add the disc to the Problems list.
+- [x] **SES-091**: When the presence guard gives up on a disc, Session shall list it as a problem and keep its record in state `reading` with everything read so far.
+- [x] **SES-092**: When Disc handlers reports a disc as a problem because a handler stopped with an error it could not continue past, Session shall list that disc as a problem.
+- [x] **SES-093**: When a disc that has a disc identity and is already in the Problems list is listed as a problem again, Session shall replace its existing problem entry with the new one instead of adding a second.
+
+## Lists
+
+- [x] **SES-100**: Session shall provide a Now view of the disc being read with each track's or file's state and progress and the current waiting reason, if any.
+- [x] **SES-101**: Session shall provide a Finishing list of discs whose reading is complete and which are not yet complete, each with its number of items remaining.
+- [x] **SES-102**: Session shall provide a Needs a name list of disc parts waiting for the person, each with its track or file count, total length, time inserted, and any partial on-disc text.
+- [x] **SES-103**: Session shall provide an Unfinished list of discs in state `reading` that are not in the drive and have not been set aside, each with a Forget this disc action.
+- [x] **SES-104**: Session shall provide a Problems list giving each problem's time and reason, with Open report and Copy report actions, that holds the same entries after the app is restarted.
+- [x] **SES-105**: Session shall provide a Finished list of every finished disc that has at least one placed item, from this and earlier runs, newest first, searchable by name, marking flagged and not-checked tracks, with Wrong album? and Make report actions.
+- [x] **SES-106**: When Forget this disc is chosen, Session shall have that disc's working files deleted, its queued encoding and placing cancelled, and its space reservation released; shall mark its record as set aside with every item in `read` or `reading` returned to `pending` and every `unreadable` or `failed` item left as it is; and shall leave its record, its folder ownership and its files already in the library in place.
+- [x] **SES-107**: When Wrong album? is chosen for a named disc, Session shall open the naming question for it without requiring the disc.
+
+## Waiting states
+
+- [x] **SES-110**: While reading is not progressing, Session shall show exactly one waiting reason.
+- [x] **SES-111**: When more than one waiting reason applies, Session shall show the first that applies in this order: not enough space on the save drive; CD drive disconnected; CD drive not responding; disc removed; this computer's disk nearly full; waiting for encoding to catch up; waiting for a disc.
+- [x] **SES-115**: Session shall use the waiting reason "not enough space on the save drive" only for an arriving disc held because there is not room for it, and never to pause a disc already being read.
+- [ ] **SES-112**: While a started disc's save folder is not reachable, Session shall continue reading discs and show "Save drive disconnected — files will be written when it returns" as a second message, separate from and in addition to the single state or waiting reason.
+- [ ] **SES-113**: While a started disc's save folder volume is full, Session shall continue reading discs and show "Save drive is full — files will be written when there is room" as a second message, separate from and in addition to the single state or waiting reason.
+- [x] **SES-114**: When a save folder becomes unreachable or full while discs are waiting to be placed, Session shall play the problem sound once per save folder for that occurrence, however many discs wait on it.
+
+## Running and closing
+
+- [x] **SES-120**: If the app is started while another instance is running, then Session shall bring the existing instance's window forward and exit the new instance.
+- [x] **SES-121**: While any disc is in state `reading` or `read` and able to progress, Session shall ask Windows not to put the computer to sleep.
+- [x] **SES-122**: When the person closes the app, Session shall close without asking for confirmation.
+- [x] **SES-123**: When the app closes with unfinished work, Session shall show a notification stating the number of discs that will continue next time.
+- [x] **SES-124**: When the app starts, Session shall, before accepting any disc, have stale temporary files removed, pending renames and retags completed for every disc whose own save folder is reachable, unplaced items queued, and lookups due for retry scheduled.
+- [x] **SES-125**: When the app starts, Session shall leave the pending renames and retags of a disc whose own save folder is not reachable to be completed when that folder becomes reachable, and shall not delay accepting discs for them.
+- [x] **SES-127**: Session shall have app start, with the settings in effect, and app stop logged.

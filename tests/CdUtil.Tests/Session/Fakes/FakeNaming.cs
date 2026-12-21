@@ -1,0 +1,103 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Tests.Session.Fakes;
+
+internal sealed class FakeNaming : INaming
+{
+    private readonly List<string> _log;
+    private readonly List<TaskCompletionSource<bool>> _heldRetries = new();
+
+    public FakeNaming(List<string> log) => _log = log;
+
+    public List<(DiscIdentity Disc, PartKind Part)> BeginCalls { get; } = new();
+
+    public List<(RetryTrigger Trigger, DiscIdentity? Disc)> RetryCalls { get; } = new();
+
+    /// <summary>When true a retry stays running until the test calls <see cref="FinishRetries"/>.</summary>
+    public bool HoldRetries { get; set; }
+
+    public int CompletePendingCalls { get; private set; }
+
+    public Dictionary<(DiscIdentity, PartKind), SuggestedText> Suggested { get; } = new();
+
+    public TextSearchResult SearchAnswer { get; set; } = new(true, Array.Empty<NamingCandidate>());
+
+    public List<(DiscIdentity Disc, PartKind Part, string Album, string? Artist)> SearchCalls { get; } = new();
+
+    public List<(DiscIdentity Disc, PartKind Part, NamingCandidate Choice)> ChooseCalls { get; } = new();
+
+    public List<(DiscIdentity Disc, PartKind Part, string Album, string? Artist)> UseAnywayCalls { get; } = new();
+
+    /// <summary>What Naming does once the person has answered: set by the harness to record the name and raise the change.</summary>
+    public Action<DiscIdentity, PartKind, string, string>? OnAnswered { get; set; }
+
+    public event EventHandler<NamingChangedEvent>? NamingChanged;
+
+    public Task BeginAsync(DiscIdentity disc, PartKind part, CancellationToken cancellationToken)
+    {
+        BeginCalls.Add((disc, part));
+        return Task.CompletedTask;
+    }
+
+    public Task RetryAsync(RetryTrigger trigger, DiscIdentity? disc, CancellationToken cancellationToken)
+    {
+        _log.Add($"Naming.Retry:{trigger}");
+        RetryCalls.Add((trigger, disc));
+        if (!HoldRetries)
+        {
+            return Task.CompletedTask;
+        }
+
+        var tcs = new TaskCompletionSource<bool>();
+        _heldRetries.Add(tcs);
+        return tcs.Task;
+    }
+
+    public void FinishRetries()
+    {
+        foreach (var tcs in _heldRetries.ToList())
+        {
+            tcs.TrySetResult(true);
+        }
+
+        _heldRetries.Clear();
+    }
+
+    public SuggestedText GetSuggestedText(DiscIdentity disc, PartKind part) =>
+        Suggested.TryGetValue((disc, part), out var text) ? text : new SuggestedText(null, null);
+
+    public Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    {
+        SearchCalls.Add((disc, part, album, artist));
+        return Task.FromResult(SearchAnswer);
+    }
+
+    public Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
+    {
+        ChooseCalls.Add((disc, part, choice));
+        OnAnswered?.Invoke(disc, part, choice.AlbumArtist, choice.AlbumTitle);
+        return Task.CompletedTask;
+    }
+
+    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    {
+        UseAnywayCalls.Add((disc, part, album, artist));
+        OnAnswered?.Invoke(disc, part, artist ?? "Unknown Artist", album);
+        return Task.CompletedTask;
+    }
+
+    public Task WriteTagsToEncodedFileAsync(string localFilePath, DiscIdentity disc, int trackNumber, NamingResult? result, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Session writes no tags.");
+
+    public Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task CompletePendingAsync(CancellationToken cancellationToken)
+    {
+        _log.Add("Naming.CompletePending");
+        CompletePendingCalls++;
+        return Task.CompletedTask;
+    }
+
+    public void RaiseNamingChanged(DiscIdentity disc, PartKind part, NamingStatus status) =>
+        NamingChanged?.Invoke(this, new NamingChangedEvent(disc, part, status));
+}

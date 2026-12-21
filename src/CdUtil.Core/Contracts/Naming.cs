@@ -1,0 +1,253 @@
+namespace CdUtil.Core.Contracts;
+
+/// <summary>Where a naming result came from. Serves NAME-003, NAME-005, NAME-032.</summary>
+public enum NamingSource
+{
+    OnDiscText,
+    Online,
+    ByPerson,
+}
+
+/// <summary>One track of a naming result. Serves NAME-003, NAME-033.</summary>
+public sealed record NamedTrack(int Number, string Title, string? Artist);
+
+/// <summary>
+/// Naming result for one part of a disc: album artist, album title, year, disc number and
+/// count, each track's title, artist and number, an optional front cover (image bytes), the
+/// source, and for online results the release identifier. Names are the original, unsanitised
+/// ones. Serves NAME-003, NAME-004, NAME-077, REC-011, RIP-092, LIB-004, LIB-005.
+/// </summary>
+public sealed record NamingResult(
+    string AlbumArtist,
+    string AlbumTitle,
+    int? Year,
+    int? DiscNumber,
+    int? DiscCount,
+    IReadOnlyList<NamedTrack> Tracks,
+    byte[]? FrontCover,
+    NamingSource Source,
+    string? ReleaseId);
+
+/// <summary>
+/// A candidate: a possible album for a part that needs a name, or one text-search result, shown
+/// with artist, album, year and track count. Serves NAME-022, NAME-023, NAME-027, NAME-030,
+/// REC-011, UI-043, UI-044.
+/// </summary>
+public sealed record NamingCandidate(string ReleaseId, string AlbumArtist, string AlbumTitle, int? Year, int TrackCount);
+
+/// <summary>
+/// Album title and album artist held by incomplete on-disc text, offered as suggested text for
+/// the naming question. Serves NAME-029, SES-102, UI-054.
+/// </summary>
+public sealed record SuggestedText(string? Album, string? Artist);
+
+/// <summary>
+/// Result of a search by text: results in MusicBrainz's order, or no answer when the request
+/// failed or timed out. Serves NAME-030, NAME-031, NAME-041, NAME-055.
+/// </summary>
+public sealed record TextSearchResult(bool Answered, IReadOnlyList<NamingCandidate> Results);
+
+/// <summary>Raised when a part's naming status or applied result changes. Serves NAME-002, NAME-028, NAME-044, NAME-045, SES-072.</summary>
+public sealed record NamingChangedEvent(DiscIdentity Disc, PartKind Part, NamingStatus Status);
+
+/// <summary>What prompts a retry of lookups awaiting an answer. Serves NAME-042, NAME-043, NAME-046.</summary>
+public enum RetryTrigger
+{
+    AppStart,
+    DiscInserted,
+    OtherRequestSucceeded,
+}
+
+/// <summary>
+/// Naming as the other components see it. It never delays reading; results are recorded in
+/// the disc record per part and applied through Library. Serves NAME-001..083.
+/// </summary>
+public interface INaming
+{
+    /// <summary>
+    /// Starts naming a part of a disc that has just been started: the decoded on-disc text in
+    /// the disc description, then the online lookup. Returns without waiting on the network. Serves NAME-010..029, NAME-040, NAME-050.
+    /// </summary>
+    Task BeginAsync(DiscIdentity disc, PartKind part, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Retries lookups for discs awaiting an answer; <paramref name="disc"/> is the inserted
+    /// disc for <see cref="RetryTrigger.DiscInserted"/> and null otherwise. Completes when the
+    /// retried lookups have answered or failed. Serves NAME-016, NAME-042..046, NAME-083, SES-035.
+    /// </summary>
+    Task RetryAsync(RetryTrigger trigger, DiscIdentity? disc, CancellationToken cancellationToken);
+
+    /// <summary>Serves NAME-029.</summary>
+    SuggestedText GetSuggestedText(DiscIdentity disc, PartKind part);
+
+    /// <summary>Search by album name and optional artist. Serves NAME-030, NAME-031, NAME-055, NAME-048.</summary>
+    Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken);
+
+    /// <summary>The person picked a candidate or a search result. Serves NAME-032, NAME-056, NAME-057, NAME-060..065.</summary>
+    Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken);
+
+    /// <summary>"Use this name anyway". Serves NAME-033, NAME-034, NAME-035, NAME-058.</summary>
+    Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes tags and cover into a file the app has just encoded, on local disk, before it is
+    /// placed; a null result means the placeholder names. Serves RIP-086, RIP-092, NAME-061,
+    /// NAME-070..077.
+    /// </summary>
+    Task WriteTagsToEncodedFileAsync(string localFilePath, DiscIdentity disc, int trackNumber, NamingResult? result, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Fills in cover and year for the disc's copied files that have names but lack them;
+    /// never delays placement. Serves COPY-053, NAME-051..054, NAME-078, NAME-079.
+    /// </summary>
+    Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Completes naming operations pending for discs whose save folder is reachable; called at
+    /// start and when a save folder becomes reachable. Serves NAME-063, SES-124, SES-125.
+    /// </summary>
+    Task CompletePendingAsync(CancellationToken cancellationToken);
+
+    event EventHandler<NamingChangedEvent>? NamingChanged;
+}
+
+/// <summary>
+/// Reply to one online request: answered with a value, or no answer (failed or timed out),
+/// which is never the same as "no match". Serves NAME-040, NAME-041.
+/// </summary>
+public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error);
+
+/// <summary>One track of a MusicBrainz medium. Serves NAME-030, NAME-055.</summary>
+public sealed record MbTrack(int Number, string Title, string? Artist, TimeSpan? Length);
+
+/// <summary>One disc of a MusicBrainz release. Serves NAME-030, NAME-053, NAME-055.</summary>
+public sealed record MbMedium(int Position, IReadOnlyList<MbTrack> Tracks);
+
+/// <summary>
+/// A MusicBrainz release as Naming needs it. <see cref="Date"/> is as MusicBrainz gives it
+/// (<c>yyyy</c>, <c>yyyy-MM</c> or <c>yyyy-MM-dd</c>), null when undated.
+/// Serves NAME-006, NAME-021, NAME-022, NAME-026, NAME-082.
+/// </summary>
+public sealed record MbRelease(
+    string Id,
+    string? ReleaseGroupId,
+    string Title,
+    string Artist,
+    bool IsVariousArtists,
+    string? Date,
+    bool HasCoverArt,
+    IReadOnlyList<MbMedium> Media);
+
+/// <summary>How a disc-ID lookup matched. Serves NAME-021..024.</summary>
+public enum MbDiscMatch
+{
+    Exact,
+    Approximate,
+    None,
+}
+
+/// <summary>Answer to a disc-ID lookup. Serves NAME-020..024.</summary>
+public sealed record MbDiscLookup(MbDiscMatch Match, IReadOnlyList<MbRelease> Releases);
+
+/// <summary>
+/// MusicBrainz web service, parsed. Implementations sit on <see cref="IHttpTransport"/>.
+/// Serves NAME-020, NAME-030, NAME-052, NAME-055.
+/// </summary>
+public interface IMusicBrainzClient
+{
+    /// <summary>Lookup by disc ID with the table of contents attached. Serves NAME-013, NAME-020.</summary>
+    Task<OnlineReply<MbDiscLookup>> LookupDiscAsync(string discId, TableOfContents tableOfContents, CancellationToken cancellationToken);
+
+    /// <summary>Release search by text, in the service's relevance order. Serves NAME-030, NAME-031, NAME-052.</summary>
+    Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(string album, string? artist, CancellationToken cancellationToken);
+
+    /// <summary>One release by its identifier, with its track titles. Serves NAME-086.</summary>
+    Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Cover Art Archive. An answered reply with a null value means there is no cover.
+/// Serves NAME-082, NAME-083.
+/// </summary>
+public interface ICoverArtClient
+{
+    Task<OnlineReply<byte[]>> GetFrontCoverForReleaseAsync(string releaseId, CancellationToken cancellationToken);
+    Task<OnlineReply<byte[]>> GetFrontCoverForReleaseGroupAsync(string releaseGroupId, CancellationToken cancellationToken);
+}
+
+/// <summary>Response to one HTTP GET. Serves NAME-040, DIAG-007.</summary>
+public sealed record HttpGetResponse(int StatusCode, byte[] Body);
+
+/// <summary>
+/// The single point where the app touches the network, so tests can observe every request's
+/// address, user-agent and timing. Serves NAME-001, NAME-040, NAME-080, NAME-081, DIAG-007.
+/// </summary>
+public interface IHttpTransport
+{
+    /// <summary>Throws or is cancelled when the request fails or times out.</summary>
+    Task<HttpGetResponse> GetAsync(Uri address, string userAgent, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Tag fields of an audio file; a field that is absent or blank is null. Names are the
+/// original, unsanitised ones. Serves COPY-030, COPY-047, COPY-048, NAME-072, NAME-077.
+/// </summary>
+public sealed record TagFields(
+    string? Title,
+    string? Artist,
+    string? AlbumArtist,
+    string? Album,
+    int? TrackNumber,
+    int? TrackTotal,
+    int? DiscNumber,
+    int? DiscTotal,
+    int? Year,
+    bool IsCompilation);
+
+/// <summary>
+/// What is known about a copied audio file from the information inside it.
+/// Serves COPY-030, COPY-031, COPY-053, NAME-055.
+/// </summary>
+public sealed record EmbeddedInfo(TagFields Fields, bool HasCover, TimeSpan? Duration);
+
+/// <summary>How tags are to be written. Serves NAME-051, NAME-070, NAME-078, NAME-079.</summary>
+public enum TagWriteMode
+{
+    /// <summary>A file the app encoded itself: ID3v2.3 with UTF-16 text plus ID3v1 for MP3, Vorbis comments for FLAC.</summary>
+    EncodedByApp,
+
+    /// <summary>A copied file: write only fields that are empty, keeping an existing ID3v2 tag in its version.</summary>
+    FillEmptyFieldsOnly,
+}
+
+/// <summary>
+/// One tag write: the fields, an optional front-cover JPEG already within the size limit for
+/// the file type, and the mode. Serves NAME-070..079.
+/// </summary>
+public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, TagWriteMode Mode);
+
+/// <summary>
+/// Image scaling supplied to Naming: given image bytes and a maximum width and height, returns
+/// JPEG bytes within that limit, preserving aspect ratio; an image already within the limit
+/// keeps its size, and a non-JPEG image is converted. Serves NAME-073..076, NAME-084.
+/// </summary>
+public interface IImageScaler
+{
+    Task<byte[]> ToJpegWithinAsync(byte[] image, int maxWidth, int maxHeight, CancellationToken cancellationToken);
+}
+
+/// <summary>Reads the information inside an audio file. Serves COPY-030, NAME-051, NAME-055.</summary>
+public interface ITagReader
+{
+    Task<EmbeddedInfo> ReadAsync(string filePath, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Writes tags into an audio file at a local path or a library <c>.part</c> copy; never given a
+/// library file under its final name. Returns false when the format's tags cannot be written.
+/// Serves NAME-059, NAME-064, NAME-070..079.
+/// </summary>
+public interface ITagWriter
+{
+    Task<bool> WriteAsync(string filePath, TagWriteRequest request, CancellationToken cancellationToken);
+}

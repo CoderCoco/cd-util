@@ -1,0 +1,94 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Tests.Session.Fakes;
+
+/// <summary>Shared behaviour of the two readers as Session uses them: queueing at start and Try again.</summary>
+internal abstract class FakeReaderBase
+{
+    private readonly List<string> _log;
+    private readonly string _name;
+    private readonly List<TaskCompletionSource<bool>> _heldTryAgain = new();
+
+    protected FakeReaderBase(List<string> log, string name)
+    {
+        _log = log;
+        _name = name;
+    }
+
+    public int QueueUnplacedCalls { get; private set; }
+
+    public List<DiscIdentity> TriedAgain { get; } = new();
+
+    /// <summary>When true a Try again stays running until the test calls <see cref="FinishTryAgain"/>.</summary>
+    public bool HoldTryAgain { get; set; }
+
+    public Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Session reads parts only through Disc handlers.");
+
+    public Task QueueUnplacedAsync(CancellationToken cancellationToken)
+    {
+        _log.Add($"{_name}.QueueUnplaced");
+        QueueUnplacedCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        TriedAgain.Add(disc);
+        if (!HoldTryAgain)
+        {
+            return Task.CompletedTask;
+        }
+
+        var tcs = new TaskCompletionSource<bool>();
+        _heldTryAgain.Add(tcs);
+        return tcs.Task;
+    }
+
+    public void FinishTryAgain()
+    {
+        foreach (var tcs in _heldTryAgain.ToList())
+        {
+            tcs.TrySetResult(true);
+        }
+
+        _heldTryAgain.Clear();
+    }
+}
+
+internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
+{
+    public FakeRipPipeline(List<string> log) : base(log, "Rip")
+    {
+    }
+}
+
+internal sealed class FakeFileDiscCopy : FakeReaderBase, IFileDiscCopy
+{
+    public FakeFileDiscCopy(List<string> log) : base(log, "Copy")
+    {
+    }
+}
+
+internal sealed class FakeWorkingFiles : IWorkingFiles
+{
+    public List<DiscIdentity> Deleted { get; } = new();
+
+    public string GetDiscFolder(DiscIdentity disc) => @"C:\LocalData\work\" + disc.Value;
+
+    public Task DeleteDiscAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        Deleted.Add(disc);
+        return Task.CompletedTask;
+    }
+
+    public Task WaitUntilReadingMayProceedAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public void SetHeld(ItemRef item, bool held)
+    {
+    }
+
+    public void QueueBackgroundWork(DiscIdentity disc, Func<CancellationToken, Task> job)
+    {
+    }
+}

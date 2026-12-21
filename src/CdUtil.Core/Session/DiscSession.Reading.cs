@@ -1,0 +1,450 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Session;
+
+public sealed partial class DiscSession
+{
+    private const string OpenTrayText = "Open the tray and take the disc out";
+    private const string NothingReadReason = "Nothing on this disc could be read";
+    private const string GaveUpReason = "The drive stopped being able to read this disc";
+    private static readonly TimeSpan TrayRetry = TimeSpan.FromSeconds(2);
+
+    private readonly HashSet<DiscIdentity> _signalling = new();
+    private readonly HashSet<DiscIdentity> _completionPending = new();
+    private readonly Dictionary<DiscIdentity, int> _completed = new();
+    private readonly HashSet<DiscIdentity> _tryingAgain = new();
+    private readonly Dictionary<DiscIdentity, string> _suffixed = new();
+    private readonly HashSet<ItemRef> _encoding = new();
+    private ReadingRun? _reading;
+
+    private sealed class ReadingRun
+    {
+        public required DiscIdentity Identity { get; init; }
+
+        public required ReadMode Mode { get; init; }
+
+        public CancellationTokenSource Cancellation { get; } = new();
+
+        public WaitingReason? Pause { get; set; }
+
+        public (ItemRef Item, ReadPass Pass, double Percent)? Progress { get; set; }
+    }
+
+    // @spec SES-020, SES-021
+    private void StartReading(DiscIdentity disc, DiscDescription description, ReadMode mode)
+    {
+        var run = new ReadingRun { Identity = disc, Mode = mode };
+        _reading = run;
+        _completed.Remove(disc);
+        if (_current is { } current && current.Identity == disc)
+        {
+            current.Showing = Showing.Nothing;
+            current.Removable = false;
+            current.Messages.Clear();
+        }
+
+        Changed();
+        Fire(ReadAsync(run, description));
+    }
+
+    // @spec SES-064, SES-091, SES-092
+    private async Task ReadAsync(ReadingRun run, DiscDescription description)
+    {
+        var disc = run.Identity;
+        DiscReadResult result;
+        try
+        {
+            result = await _handlers.ProcessAsync(disc, description, _settings.Drive!.Value, run.Mode, run.Cancellation.Token);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            _diagnostics.Log(LogLevel.Error, Component, disc, error.ToString());
+            result = new DiscReadResult(DiscReadEnd.Problem, error.Message);
+        }
+
+        if (Closed || !ReferenceEquals(_reading, run))
+        {
+            return;
+        }
+
+        _reading = null;
+        Log(disc, $"Reading ended: {result.End}");
+        if (run.Mode != ReadMode.Normal)
+        {
+            ReleaseReservation(disc);
+        }
+
+        _signalling.Add(disc);
+        try
+        {
+            Changed();
+            switch (result.End)
+            {
+                case DiscReadEnd.ReadingComplete:
+                    await ReadingCompleteAsync(disc, run.Mode);
+                    break;
+                case DiscReadEnd.Problem:
+                    await ListProblemAsync(new Problem(result.ProblemReason ?? "The disc could not be processed", disc, true, null, Holding(disc)));
+                    break;
+                case DiscReadEnd.GaveUp:
+                    _gaveUp = disc;
+                    var reason = result.ProblemReason is null ? GaveUpReason : $"{GaveUpReason}; {result.ProblemReason}";
+                    await ListProblemAsync(new Problem(reason, disc, true, null, Holding(disc)));
+                    break;
+                case DiscReadEnd.Superseded when result.ProblemReason is not null:
+                    await ListProblemAsync(new Problem(result.ProblemReason, disc, true, null, Holding(disc)));
+                    break;
+            }
+        }
+        finally
+        {
+            _signalling.Remove(disc);
+        }
+
+        if (_completionPending.Remove(disc))
+        {
+            OnPossiblyComplete(disc);
+        }
+
+        var waiting = _waitingArrival;
+        _waitingArrival = null;
+        if (waiting is not null && _mediaPresent)
+        {
+            await ProcessArrivedAsync(waiting);
+        }
+
+        Changed();
+    }
+
+    /// <summary>The disc in the drive when it is this one, else null.</summary>
+    private InDrive? Holding(DiscIdentity disc) => _current?.Identity == disc ? _current : null;
+
+    /// <summary>Waits up to 10 seconds for lookups still running; those still running then got no answer.</summary>
+    // @spec SES-058, SES-059, SES-066
+    private async Task AwaitLookupsAsync(DiscIdentity disc)
+    {
+        if (!LookingUp(disc))
+        {
+            return;
+        }
+
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
+        var deadline = _clock.DelayAsync(LookupWait, limit.Token);
+        while (LookingUp(disc) && !deadline.IsCompleted)
+        {
+            // One signal shared by every disc waiting.
+            if (_namingWait is not { Task.IsCompleted: false })
+            {
+                _namingWait = new TaskCompletionSource();
+            }
+
+            await Task.WhenAny(_namingWait.Task, deadline);
+        }
+
+        limit.Cancel();
+        _closing.Token.ThrowIfCancellationRequested();
+        foreach (var part in _records.Get(disc)!.Parts.Where(p => p.Naming.Status == NamingStatus.LookingUp))
+        {
+            _unanswered.Add((disc, part.Kind));
+        }
+    }
+
+    private bool LookingUp(DiscIdentity disc) => _records.Get(disc)!.Parts.Any(p => p.Naming.Status == NamingStatus.LookingUp);
+
+    // @spec SES-057, SES-060, SES-061, SES-062, SES-063, SES-064, SES-067, SES-075, SES-076, SES-077, SES-079, SES-083
+    private async Task ReadingCompleteAsync(DiscIdentity disc, ReadMode mode)
+    {
+        var entry = _records.Get(disc)!;
+        var items = entry.Parts.SelectMany(p => p.Items).ToList();
+        if (mode == ReadMode.Normal && items.Count > 0 && items.All(i => i.State == ItemState.Unreadable))
+        {
+            await ListProblemAsync(new Problem(NothingReadReason, disc, true, null, Holding(disc)));
+            return;
+        }
+
+        var drive = Holding(disc);
+        if (mode == ReadMode.Normal)
+        {
+            await AwaitLookupsAsync(disc);
+            entry = _records.Get(disc)!;
+        }
+
+        // A disc read again keeps its names, so it is signalled as a named one.
+        var unnamed = mode == ReadMode.Normal ? UnnamedParts(entry) : new List<PartKind>();
+        var needsName = entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName);
+        var named = unnamed.Count == 0;
+
+        var text = !named
+            ? needsName ? "Needs a name — check the label" : "Couldn't look this one up — check the label"
+            : $"{NameOf(entry)} is read. Next disc.";
+        var toCheck = ToCheck(entry);
+        if (named && toCheck > 0)
+        {
+            text += $" {toCheck} need checking";
+        }
+
+        foreach (var note in Notes(entry))
+        {
+            text += $" — {note}";
+        }
+
+        _events!.PlaySound(named ? SoundKind.Done : SoundKind.NeedsName);
+        _events.ShowNotification(new NotificationRequest(named ? NotificationKind.DiscRead : NotificationKind.NeedsName, text, disc));
+
+        var eject = !named || _settings.EjectWhenRead;
+        var here = drive is not null && ReferenceEquals(_current, drive) && _mediaPresent;
+        if (here)
+        {
+            drive!.Showing = Showing.Read;
+            drive.Removable = !eject;
+        }
+
+        if (!named)
+        {
+            ShowQuestion(disc, unnamed[0], NamingQuestionOrigin.DiscJustCameOut, unnamed.Skip(1).ToList(), onlyUnnamed: true);
+        }
+
+        Changed();
+        if (eject && here)
+        {
+            await EjectAsync(drive!);
+        }
+    }
+
+    // @spec SES-074
+    private async Task EjectAsync(InDrive disc)
+    {
+        if (!ReferenceEquals(_current, disc) || !_mediaPresent || _settings.Drive is not { } key)
+        {
+            return;
+        }
+
+        var drive = _opticalDrives.Open(key, _settings.DriveLetter);
+        if (await drive.EjectAsync(_closing.Token) is null)
+        {
+            return;
+        }
+
+        await _clock.DelayAsync(TrayRetry, _closing.Token);
+        if (!ReferenceEquals(_current, disc) || !_mediaPresent || await drive.EjectAsync(_closing.Token) is null)
+        {
+            return;
+        }
+
+        Log(disc.Identity, "The tray did not open");
+        disc.Messages.Add(OpenTrayText);
+        _events!.ShowNotification(new NotificationRequest(NotificationKind.DiscRead, OpenTrayText, disc.Identity));
+        Changed();
+    }
+
+    // @spec SES-050, SES-051, SES-052, SES-055, SES-056
+    public Task RipAgainAsync(CancellationToken cancellationToken) => ReadAgainAsync(ReadMode.RipAgain);
+
+    // @spec SES-050, SES-053, SES-055, SES-056
+    public Task TryThoseAgainAsync(CancellationToken cancellationToken) => ReadAgainAsync(ReadMode.TryThoseAgain);
+
+    private async Task ReadAgainAsync(ReadMode mode)
+    {
+        var action = mode == ReadMode.RipAgain ? DiscAction.RipAgain : DiscAction.TryThoseAgain;
+        if (_current is not { Identity: { } identity } disc || !Actions().Contains(action))
+        {
+            return;
+        }
+
+        var entry = _records.Get(identity)!;
+        var (room, fits) = await CheckRoomAsync(entry.SaveFolder, entry.Description, entry.Parts.Select(p => p.Kind).ToList());
+        if (!ReferenceEquals(_current, disc) || _reading is not null)
+        {
+            return;
+        }
+
+        if (!fits)
+        {
+            disc.Messages.Clear();
+            disc.Messages.Add(NoRoomText(entry.SaveFolder, room));
+            _events!.PlaySound(SoundKind.Problem);
+            Changed();
+            return;
+        }
+
+        _library.Reserve(identity, entry.SaveFolder, room.NeededBytes);
+        Log(identity, mode == ReadMode.RipAgain ? "Ripping again" : "Trying flagged items again");
+        StartReading(identity, entry.Description, mode);
+    }
+
+    // @spec SES-082, SES-084
+    public async Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry)
+        {
+            return;
+        }
+
+        var failed = entry.Parts.Where(p => p.Items.Any(i => i.State == ItemState.Failed)).Select(p => p.Kind).ToList();
+        if (failed.Count == 0)
+        {
+            return;
+        }
+
+        _completed.Remove(disc);
+        _tryingAgain.Add(disc);
+        Log(disc, "Trying failed items again");
+        foreach (var kind in failed)
+        {
+            await (kind == PartKind.AudioTracks
+                ? _rip.TryFailedAgainAsync(disc, cancellationToken)
+                : _copy.TryFailedAgainAsync(disc, cancellationToken));
+        }
+
+        // The work may only be queued; anything still failed here is reported when the disc completes.
+        if (_records.Get(disc) is { State: DiscState.Finished } done && done.Parts.All(p => p.Items.All(i => i.State != ItemState.Failed)))
+        {
+            OnPossiblyComplete(disc);
+        }
+
+        Changed();
+    }
+
+    // @spec SES-080, SES-081, SES-084
+    private void OnPossiblyComplete(DiscIdentity disc)
+    {
+        // The end of reading is signalled first.
+        if (_reading?.Identity == disc || _signalling.Contains(disc))
+        {
+            _completionPending.Add(disc);
+            Changed();
+            return;
+        }
+
+        if (_records.Get(disc) is not { State: DiscState.Finished } entry)
+        {
+            Changed();
+            return;
+        }
+
+        var failed = entry.Parts.SelectMany(p => p.Items).Count(i => i.State == ItemState.Failed);
+        if (_completed.TryGetValue(disc, out var handled) && handled == failed)
+        {
+            Changed();
+            return;
+        }
+
+        _completed[disc] = failed;
+        _encoding.RemoveWhere(i => i.Disc == disc);
+        ForgetSaveWait(disc);
+        ReleaseReservation(disc);
+        Log(disc, $"Disc complete, {failed} failed");
+        if (failed > 0)
+        {
+            _tryingAgain.Remove(disc);
+            var items = failed == 1 ? "item" : "items";
+            var reason = $"{NameOf(entry)}: {failed} {items} could not be saved";
+            Fire(ListProblemAsync(new Problem(reason, disc, true, null, Holding(disc))));
+        }
+        else if (_tryingAgain.Remove(disc))
+        {
+            Fire(ClearProblemAsync(disc));
+        }
+
+        Changed();
+    }
+
+    private async Task ClearProblemAsync(DiscIdentity disc)
+    {
+        await _records.UpdateAsync(disc, e => e with { Problem = null }, _closing.Token);
+        Changed();
+    }
+
+    // @spec SES-106
+    public async Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        if (_reading?.Identity == disc || _records.Get(disc) is null)
+        {
+            return;
+        }
+
+        await _working.DeleteDiscAsync(disc, cancellationToken);
+        ReleaseReservation(disc);
+        await _records.UpdateAsync(
+            disc,
+            e => e with
+            {
+                SetAside = true,
+                Parts = e.Parts.Select(p => p with
+                {
+                    Items = p.Items.Select(i => i.State is ItemState.Read or ItemState.Reading ? i with { State = ItemState.Pending } : i).ToList(),
+                }).ToList(),
+            },
+            cancellationToken);
+        _encoding.RemoveWhere(i => i.Disc == disc);
+        ForgetSaveWait(disc);
+        Log(disc, "Forgotten");
+        await CheckSaveFoldersAsync();
+    }
+
+    // @spec SES-076
+    private void OnAlbumFolderSuffixed(AlbumFolderSuffixedEvent e)
+    {
+        _suffixed[e.Disc] = e.FolderUsed;
+        Changed();
+    }
+
+    // ---- milestones from the pipelines ----
+
+    public void ItemProgress(ItemRef item, ReadPass pass, double percent) => Run(() =>
+    {
+        if (_reading is { } run && run.Identity == item.Disc)
+        {
+            run.Progress = (item, pass, percent);
+            Changed();
+        }
+    });
+
+    // @spec SES-115
+    public void ReadingPaused(DiscIdentity disc, WaitingReason reason) => Run(() =>
+    {
+        if (_reading is { } run && run.Identity == disc && reason != WaitingReason.NotEnoughSpaceOnSaveDrive)
+        {
+            run.Pause = reason;
+            Log(disc, $"Reading paused: {reason}");
+            Changed();
+        }
+    });
+
+    public void ReadingResumed(DiscIdentity disc) => Run(() =>
+    {
+        if (_reading is { } run && run.Identity == disc)
+        {
+            run.Pause = null;
+            _driveAttached = true;
+            _mediaPresent = true;
+            _current ??= new InDrive(disc);
+            Log(disc, "Reading resumed");
+            Changed();
+        }
+    });
+
+    public void ItemEncoding(ItemRef item) => Run(() =>
+    {
+        _encoding.Add(item);
+        Changed();
+    });
+
+    public void ItemFlagged(ItemRef item) => Run(Changed);
+
+    public void ItemFailed(ItemRef item, string detail) => Run(() =>
+    {
+        Log(item.Disc, $"Item failed: {detail}");
+        Changed();
+    });
+
+    public void FilesPartNeedsName(DiscIdentity disc) => Run(Changed);
+
+    public void PartComplete(DiscIdentity disc, PartKind part) => Run(() => OnPossiblyComplete(disc));
+
+    public void ItemPlaced(DiscIdentity disc, ItemRef item) => Run(() =>
+    {
+        _encoding.Remove(item);
+        Changed();
+    });
+}

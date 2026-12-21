@@ -1,0 +1,158 @@
+---
+parent: high-level-design
+prefix: UI
+---
+
+# Window
+
+## Context and Design Philosophy
+
+The window is what the person sees. It is glanced at from across a room far more
+often than it is operated, so its first duty is to make the current state
+obvious at a distance: what is happening, whether anything needs them.
+
+It holds no decisions. Everything it shows comes from Session; everything it can
+do is a request to Session. View models are plain objects that tests can drive
+without a screen.
+
+## Views
+
+### Setup
+
+```
+┌ CD Ripper — setup ─────────────────────────────┐
+│ Which drive do the CDs go in?                  │
+│   (•) F:  ASUS BW-16D1HT  — Audio CD loaded    │
+│                                                │
+│ Where should the music be saved?               │
+│   [ I:\                          ] [Browse…]   │
+│   SANDISK USB · 233 GB free · about 550 discs  │
+│                                                │
+│                               [ Start ]        │
+└────────────────────────────────────────────────┘
+```
+
+**Start** is enabled only when both choices are valid. An invalid choice shows
+why beneath it. The drive list updates as drives are attached and removed.
+When setup was opened at the person's request, **Cancel** is offered.
+
+### Main
+
+```
+┌ CD Ripper ───────────────────────────────── ⚙ ─┐
+│ ● Reading · F:      Save to I:\  212 GB · ~470 │
+│────────────────────────────────────────────────│
+│ Artist – Album (1998)                          │
+│  ✔ 01 Track name                               │
+│  ◐ 02 Track name      checking  ██████░░  71%  │
+│    03 Track name                               │
+│  ⚠ 04 Track name      gap at 2:31              │
+│────────────────────────────────────────────────│
+│ Finishing (1)   Needs a name (2)   Problems (0)│
+│ Unfinished (0)  Finished (14)                  │
+└────────────────────────────────────────────────┘
+```
+
+- The status line shows the single current state or waiting reason, in words,
+  with a colour: working, waiting on the person, problem.
+- Track states: not started, reading, checking (second pass), read, encoding,
+  placed and checked (✔), placed but not checked (○, when the disc's Verify mode was off; copied files are always checked),
+  flagged (⚠ with the kind and time of each region), failed.
+- While Session offers **Rip again**, **Try those again** or **Try again** for
+  the disc in the drive, the view offers that action.
+- Unfinished entries offer **Forget this disc**. Finished entries offer **Wrong
+  album?** and **Make report**, and typed text filters them to those whose artist
+  or album matches, ignoring case.
+- Each list below opens in place. A count greater than zero for *Needs a name*
+  or *Problems* is emphasised.
+- ⚙ opens settings: change drive and save folder (disabled with a reason while
+  work is in flight), Verify, eject when read, open reports folder, open log
+  folder.
+
+### What album is this?
+
+```
+┌ What album is this? ───────────────────────────┐
+│ The disc that just came out                    │
+│ 15 tracks · 58:12 · inserted 3:42 pm           │
+│                                                │
+│ Possible matches:                              │
+│   ( ) Artist A – Album One (1998)              │
+│   ( ) Artist B – Album Two (2003)              │
+│                                                │
+│ Or tell me:                                    │
+│   Album  [                         ] [🎤]      │
+│   Artist [                         ] [🎤]      │
+│                              [Search]  [Later] │
+└────────────────────────────────────────────────┘
+```
+
+- The first line says which disc the question is for: "The disc that just came
+  out" when opened by a disc finishing, otherwise the time it was inserted. A
+  question opened because a lookup got no answer adds "I couldn't look this one
+  up. Type the name now, or leave it and I'll try again later."
+- Only one question window exists at a time.
+- Choosing a candidate and confirming applies it.
+- **Search** lists results in place of the candidates; each shows artist,
+  album, year and track count.
+- **Use this name anyway** is shown whenever the Album box has text other than
+  whitespace.
+- 🎤 shows a listening state while recording and can be clicked again to stop.
+  It is disabled, with the reason on hover, when speech is unavailable. Text it
+  produces replaces the contents of its box and is selected for editing. When
+  nothing was heard it shows "Didn't catch that" beside the button; when
+  listening failed it shows the reason there.
+- **Later** closes the window.
+- The window appears in front of other windows when opened by a disc finishing,
+  and does not take keyboard focus from another application.
+
+### Problem details
+
+Shows the reason, the time, and **Open report** and **Copy report**. Copy places
+the full report text, obtained from Session, on the clipboard. Both are disabled
+when the problem has no report path.
+
+## Notifications and sounds
+
+Windows notifications are raised for: a disc read, a disc that needs a name, a
+problem disc, and unfinished work at close. Clicking a notification brings the
+window forward: a needs-a-name notification shows that disc's naming question, a
+problem notification shows that problem's details, and any other shows the main
+view. Each of the three sounds plays once per
+event, whether or not the window is visible.
+
+## Details that fix the outcome
+
+- The status line shows one state or waiting reason and takes its colour from
+  that one. A save-drive message (disconnected, or full) is a separate banner,
+  so both can be seen at once.
+- A track or file can also show as unreadable.
+- While a disc is being read, the Verify setting says that a change takes effect
+  from the next disc.
+- The naming question says which part of the disc it is about when the disc has
+  both audio tracks and files, and shows that part's count and length. It opens
+  with any suggested text from incomplete on-disc text, or with what the person
+  typed before it was last closed, which takes precedence.
+- Notifications and sounds are raised only when Session asks, one for each
+  request. The window never decides to raise one itself.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|----------|--------|------------------------|-----------|
+| Toolkit | WPF | WinUI 3; Avalonia | Mature on .NET 8, no packaging requirements, and Windows is the only target. |
+| Logic in the window | None; view models over Session | Code-behind driving components directly | Keeps all behaviour testable without a screen. |
+| Lists | Collapsed counts in the main window | Separate windows or tabs | The counts are the at-a-glance signal; details are one click away. |
+| The naming question | A separate window that comes forward without stealing focus | A panel inside the main window; a modal dialog | It must be noticed when a disc ejects, must not swallow keystrokes meant for another program, and must not block the next disc. |
+
+## Open Questions & Future Decisions
+
+### Deferred
+1. Visual styling beyond layout: colours, fonts, icon.
+2. A tray icon for running minimised.
+
+## References
+
+- `docs/high-level-design.md`
+- `docs/intent/session/session-design.md`
+- `docs/intent/speech/speech-design.md`

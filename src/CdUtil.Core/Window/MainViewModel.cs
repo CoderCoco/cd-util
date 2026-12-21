@@ -1,0 +1,436 @@
+using System.Collections.ObjectModel;
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Window;
+
+/// <summary>The five lists of the main view, each shown as a count that opens in place.</summary>
+public enum MainList
+{
+    Finishing,
+    NeedsName,
+    Problems,
+    Unfinished,
+    Finished,
+}
+
+/// <summary>One flagged region as shown: its kind and its time position within the track.</summary>
+// @spec UI-024
+public sealed class FlaggedRegionViewModel
+{
+    private const double SectorsPerSecond = 75;
+
+    private readonly FlaggedRegion _region;
+
+    public FlaggedRegionViewModel(FlaggedRegion region)
+    {
+        _region = region;
+    }
+
+    public FlaggedRegionKind Kind => _region.Kind;
+
+    /// <summary>Where the region starts, as a time from the start of the track.</summary>
+    public TimeSpan Position => TimeSpan.FromSeconds(_region.StartSector / SectorsPerSecond);
+
+    /// <summary>The kind and time in words, for example "gap at 2:31".</summary>
+    public string Text => $"{KindText} at {TimeText.Length(Position)}";
+
+    private string KindText => _region switch
+    {
+        { SkippedForDrops: true } => "skipped",
+        { Kind: FlaggedRegionKind.Disagreement } => "reads disagreed",
+        { Kind: FlaggedRegionKind.Unchecked } => "not checked",
+        _ => "gap",
+    };
+}
+
+/// <summary>One track or file of the disc being read.</summary>
+// @spec UI-022, UI-023, UI-024, UI-025, UI-031
+public sealed class ItemViewModel : ViewModelBase
+{
+    private ItemView _item;
+    private IReadOnlyList<FlaggedRegionViewModel> _regions;
+
+    public ItemViewModel(ItemView item)
+    {
+        _item = item;
+        _regions = Wrap(item);
+    }
+
+    public int? TrackNumber => _item.TrackNumber;
+    public string Title => _item.Title;
+    public ItemDisplayState State => _item.State;
+
+    /// <summary>The state in words.</summary>
+    public string StateText => State switch
+    {
+        ItemDisplayState.NotStarted => "not started",
+        ItemDisplayState.Reading => "reading",
+        ItemDisplayState.Checking => "checking",
+        ItemDisplayState.Read => "read",
+        ItemDisplayState.Encoding => "encoding",
+        ItemDisplayState.PlacedChecked => "placed and checked",
+        ItemDisplayState.PlacedNotChecked => "placed, not checked",
+        ItemDisplayState.Flagged => "flagged",
+        ItemDisplayState.Unreadable => "unreadable",
+        _ => "failed",
+    };
+
+    /// <summary>The mark shown beside the item for its state.</summary>
+    public string Mark => MarkFor(State);
+
+    /// <summary>The mark for a state, also for the items of a Finished entry.</summary>
+    public static string MarkFor(ItemDisplayState state) => state switch
+    {
+        ItemDisplayState.NotStarted => "",
+        ItemDisplayState.Reading or ItemDisplayState.Checking => "◐",
+        ItemDisplayState.Read => "●",
+        ItemDisplayState.Encoding => "◒",
+        ItemDisplayState.PlacedChecked => "✔",
+        ItemDisplayState.PlacedNotChecked => "○",
+        ItemDisplayState.Flagged => "⚠",
+        ItemDisplayState.Unreadable => "⊘",
+        _ => "✖",
+    };
+
+    /// <summary>Percentage progress while being read or checked; otherwise null.</summary>
+    public double? Percent =>
+        State is ItemDisplayState.Reading or ItemDisplayState.Checking ? _item.Percent : null;
+
+    public IReadOnlyList<FlaggedRegionViewModel> FlaggedRegions => _regions;
+
+    /// <summary>True when both describe the same track or file, so one row can show either.</summary>
+    internal bool IsFor(ItemView item) =>
+        _item.Part == item.Part && _item.TrackNumber == item.TrackNumber && _item.Title == item.Title;
+
+    internal void Update(ItemView item)
+    {
+        var old = _item;
+        var oldPercent = Percent;
+        _item = item;
+
+        if (old.State != item.State)
+        {
+            Raise(nameof(State));
+            Raise(nameof(StateText));
+            Raise(nameof(Mark));
+        }
+
+        if (oldPercent != Percent)
+        {
+            Raise(nameof(Percent));
+        }
+
+        if (!old.FlaggedRegions.SequenceEqual(item.FlaggedRegions))
+        {
+            _regions = Wrap(item);
+            Raise(nameof(FlaggedRegions));
+        }
+    }
+
+    private static IReadOnlyList<FlaggedRegionViewModel> Wrap(ItemView item) =>
+        item.FlaggedRegions.Select(r => new FlaggedRegionViewModel(r)).ToArray();
+}
+
+/// <summary>The main view: status line, banner, the disc being read, the lists, settings.</summary>
+// @spec UI-001, UI-002
+public sealed class MainViewModel : ViewModelBase
+{
+    private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
+    private const string NextDiscNote = "A change takes effect from the next disc.";
+
+    private readonly ISession _session;
+    private readonly IDiagnostics _diagnostics;
+    private readonly IWindowShell _shell;
+
+    private readonly ObservableCollection<ItemViewModel> _items = new();
+    private readonly ObservableCollection<string> _messages = new();
+    private readonly ObservableCollection<DiscAction> _actions = new();
+    private readonly ObservableCollection<FinishingEntry> _finishing = new();
+    private readonly ObservableCollection<NeedsNameEntry> _needsName = new();
+    private readonly ObservableCollection<ProblemView> _problems = new();
+    private readonly ObservableCollection<UnfinishedEntry> _unfinished = new();
+    private readonly ObservableCollection<FinishedEntry> _finished = new();
+    private IReadOnlyList<FinishedEntry> _allFinished = Array.Empty<FinishedEntry>();
+
+    private string _statusText = "";
+    private StatusTone _statusTone;
+    private string? _saveDriveBanner;
+    private char? _selectedDriveLetter;
+    private string? _saveFolderPath;
+    private long? _freeBytes;
+    private int? _estimatedDiscsRemaining;
+    private DiscIdentity? _disc;
+    private string? _discName;
+    private int _finishingCount;
+    private int _needsNameCount;
+    private int _problemsCount;
+    private int _unfinishedCount;
+    private int _finishedCount;
+    private MainList? _openedList;
+    private string _finishedFilterText = "";
+    private bool _verify;
+    private bool _ejectWhenRead;
+    private bool _discBeingRead;
+
+    public MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell)
+    {
+        _session = session;
+        _diagnostics = diagnostics;
+        _shell = shell;
+    }
+
+    // @spec UI-020
+    public string StatusText => _statusText;
+    public StatusTone StatusTone => _statusTone;
+
+    /// <summary>The save-drive message, shown apart from the status line; null when there is none.</summary>
+    // @spec UI-030
+    public string? SaveDriveBanner => _saveDriveBanner;
+
+    // @spec UI-021
+    public char? SelectedDriveLetter => _selectedDriveLetter;
+    public string? SaveFolderPath => _saveFolderPath;
+    public long? FreeBytes => _freeBytes;
+    public int? EstimatedDiscsRemaining => _estimatedDiscsRemaining;
+
+    /// <summary>The name of the disc being read; null when there is none.</summary>
+    // @spec UI-022
+    public string? DiscName => _discName;
+
+    public IReadOnlyList<ItemViewModel> Items => _items;
+
+    /// <summary>What Session has to say about the disc in the drive.</summary>
+    public IReadOnlyList<string> Messages => _messages;
+
+    // @spec UI-026
+    public int FinishingCount => _finishingCount;
+    public int NeedsNameCount => _needsNameCount;
+    public int ProblemsCount => _problemsCount;
+    public int UnfinishedCount => _unfinishedCount;
+    public int FinishedCount => _finishedCount;
+
+    // @spec UI-027
+    public bool NeedsNameEmphasised => _needsNameCount > 0;
+    public bool ProblemsEmphasised => _problemsCount > 0;
+
+    /// <summary>The list open in place, or null.</summary>
+    public MainList? OpenedList => _openedList;
+
+    public IReadOnlyList<FinishingEntry> Finishing => _finishing;
+    public IReadOnlyList<NeedsNameEntry> NeedsName => _needsName;
+    public IReadOnlyList<ProblemView> Problems => _problems;
+    public IReadOnlyList<UnfinishedEntry> Unfinished => _unfinished;
+
+    /// <summary>The finished discs that match <see cref="FinishedFilterText"/>.</summary>
+    public IReadOnlyList<FinishedEntry> Finished => _finished;
+
+    /// <summary>The person clicked a list's count.</summary>
+    // @spec UI-026
+    public void OpenList(MainList list) => Set(ref _openedList, list, nameof(OpenedList));
+
+    public void CloseList() => Set(ref _openedList, null, nameof(OpenedList));
+
+    /// <summary>The person picked an entry of the Needs a name list.</summary>
+    public void AskForName(NeedsNameEntry entry) => _session.OpenNamingQuestion(entry.Disc, entry.Part);
+
+    /// <summary>The actions Session offers for the disc in the drive; empty when there are none.</summary>
+    // @spec UI-076
+    public IReadOnlyList<DiscAction> Actions => _actions;
+
+    public bool CanRipAgain => _actions.Contains(DiscAction.RipAgain);
+    public bool CanTryThoseAgain => _actions.Contains(DiscAction.TryThoseAgain);
+    public bool CanTryAgain => _actions.Contains(DiscAction.TryAgain);
+
+    public Task RipAgainAsync() =>
+        CanRipAgain ? _session.RipAgainAsync(CancellationToken.None) : Task.CompletedTask;
+
+    public Task TryThoseAgainAsync() =>
+        CanTryThoseAgain ? _session.TryThoseAgainAsync(CancellationToken.None) : Task.CompletedTask;
+
+    /// <summary>Try again for the disc in the drive.</summary>
+    public Task TryAgainAsync() =>
+        CanTryAgain && _disc is { } disc ? _session.TryAgainAsync(disc, CancellationToken.None) : Task.CompletedTask;
+
+    /// <summary>Try again, on an entry of the Problems list that offers it.</summary>
+    // @spec SES-081, SES-082
+    public Task TryAgainProblemAsync(ProblemView entry) =>
+        entry is { CanTryAgain: true, Disc: { } disc }
+            ? _session.TryAgainAsync(disc, CancellationToken.None)
+            : Task.CompletedTask;
+
+    /// <summary>Forget this disc, on an entry of the Unfinished list.</summary>
+    // @spec UI-077
+    public Task ForgetDiscAsync(UnfinishedEntry entry) => _session.ForgetDiscAsync(entry.Disc, CancellationToken.None);
+
+    /// <summary>What the person typed to filter the Finished list.</summary>
+    // @spec UI-079
+    public string FinishedFilterText
+    {
+        get => _finishedFilterText;
+        set
+        {
+            if (Set(ref _finishedFilterText, value ?? ""))
+            {
+                ApplyFinishedFilter();
+            }
+        }
+    }
+
+    /// <summary>Wrong album?, on an entry of the Finished list.</summary>
+    // @spec UI-078
+    public void WrongAlbum(FinishedEntry entry)
+    {
+        // A disc with both parts is asked about its audio tracks, whose name is the disc's.
+        var part = entry.Items.Count > 0 && entry.Items.All(i => i.Part == PartKind.AudioFiles)
+            ? PartKind.AudioFiles
+            : PartKind.AudioTracks;
+        _session.OpenNamingQuestion(entry.Disc, part);
+    }
+
+    /// <summary>Make report, on an entry of the Finished list; shows the folder the report is in.</summary>
+    // @spec UI-078
+    public async Task MakeReportAsync(FinishedEntry entry)
+    {
+        var path = await _session.MakeReportAsync(entry.Disc, CancellationToken.None);
+        var folder = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(folder))
+        {
+            _shell.OpenFolder(folder);
+        }
+    }
+
+    // @spec UI-028
+    public bool Verify => _verify;
+    public bool EjectWhenRead => _ejectWhenRead;
+
+    /// <summary>Shown beside the Verify setting while a disc is being read; otherwise null.</summary>
+    // @spec UI-032
+    public string? VerifyNote => _discBeingRead ? NextDiscNote : null;
+
+    // @spec UI-029
+    public bool CanChangeDriveAndSaveFolder => !_discBeingRead;
+
+    /// <summary>Why changing the drive and save folder is disabled; null when it is enabled.</summary>
+    public string? ChangeDriveAndSaveFolderDisabledReason => _discBeingRead ? BeingReadReason : null;
+
+    public Task SetVerifyAsync(bool verify) => _session.SetVerifyAsync(verify, CancellationToken.None);
+
+    public Task SetEjectWhenReadAsync(bool ejectWhenRead) =>
+        _session.SetEjectWhenReadAsync(ejectWhenRead, CancellationToken.None);
+
+    public void ChangeDriveAndSaveFolder()
+    {
+        if (CanChangeDriveAndSaveFolder)
+        {
+            _session.RequestSetup();
+        }
+    }
+
+    public void OpenReportsFolder() => _shell.OpenFolder(_diagnostics.ReportsFolder);
+    public void OpenLogFolder() => _shell.OpenFolder(_diagnostics.LogFolder);
+
+    /// <summary>Shows what Session gives.</summary>
+    internal void Update(SessionView view)
+    {
+        Set(ref _statusText, view.Status.Text, nameof(StatusText));
+        Set(ref _statusTone, view.Status.Tone, nameof(StatusTone));
+        Set(ref _saveDriveBanner, view.SaveDriveMessage?.Text, nameof(SaveDriveBanner));
+
+        var space = view.SaveFolderSpace is { Reachable: true } reachable ? reachable : null;
+        Set(ref _selectedDriveLetter, view.SelectedDrive?.Details.Letter, nameof(SelectedDriveLetter));
+        Set(ref _saveFolderPath, view.SaveFolder?.Path, nameof(SaveFolderPath));
+        Set(ref _freeBytes, space?.FreeBytes, nameof(FreeBytes));
+        Set(ref _estimatedDiscsRemaining, space?.EstimatedDiscsRemaining, nameof(EstimatedDiscsRemaining));
+
+        UpdateNow(view.Now);
+        UpdateLists(view);
+
+        Set(ref _verify, view.Verify, nameof(Verify));
+        Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
+        if (Set(ref _discBeingRead, view.DiscBeingRead, nameof(VerifyNote)))
+        {
+            Raise(nameof(CanChangeDriveAndSaveFolder));
+            Raise(nameof(ChangeDriveAndSaveFolderDisabledReason));
+        }
+    }
+
+    private void UpdateNow(NowView? now)
+    {
+        var sameDisc = now?.Disc == _disc;
+        _disc = now?.Disc;
+        Set(ref _discName, now?.Name, nameof(DiscName));
+
+        var items = now?.Items ?? Array.Empty<ItemView>();
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (i >= _items.Count)
+            {
+                _items.Add(new ItemViewModel(items[i]));
+            }
+            else if (sameDisc && _items[i].IsFor(items[i]))
+            {
+                _items[i].Update(items[i]);
+            }
+            else
+            {
+                _items[i] = new ItemViewModel(items[i]);
+            }
+        }
+
+        while (_items.Count > items.Count)
+        {
+            _items.RemoveAt(_items.Count - 1);
+        }
+
+        Sync(_messages, now?.Messages ?? Array.Empty<string>());
+
+        var actions = now?.Actions ?? Array.Empty<DiscAction>();
+        if (!_actions.SequenceEqual(actions))
+        {
+            Sync(_actions, actions);
+            Raise(nameof(CanRipAgain));
+            Raise(nameof(CanTryThoseAgain));
+            Raise(nameof(CanTryAgain));
+        }
+    }
+
+    private void UpdateLists(SessionView view)
+    {
+        Sync(_finishing, view.Finishing);
+        Sync(_needsName, view.NeedsName);
+        Sync(_problems, view.Problems);
+        Sync(_unfinished, view.Unfinished);
+        _allFinished = view.Finished;
+        ApplyFinishedFilter();
+
+        Set(ref _finishingCount, view.Finishing.Count, nameof(FinishingCount));
+        if (Set(ref _needsNameCount, view.NeedsName.Count, nameof(NeedsNameCount)))
+        {
+            Raise(nameof(NeedsNameEmphasised));
+        }
+
+        if (Set(ref _problemsCount, view.Problems.Count, nameof(ProblemsCount)))
+        {
+            Raise(nameof(ProblemsEmphasised));
+        }
+
+        Set(ref _unfinishedCount, view.Unfinished.Count, nameof(UnfinishedCount));
+        Set(ref _finishedCount, view.Finished.Count, nameof(FinishedCount));
+    }
+
+    private void ApplyFinishedFilter()
+    {
+        var text = _finishedFilterText.Trim();
+        var shown = text.Length == 0
+            ? _allFinished
+            : _allFinished.Where(e => e.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
+        Sync(_finished, shown, SameFinished);
+    }
+
+    private static bool SameFinished(FinishedEntry a, FinishedEntry b) =>
+        a.Disc == b.Disc && a.Name == b.Name && a.Inserted == b.Inserted
+        && a.Items.Count == b.Items.Count
+        && a.Items.Zip(b.Items).All(p =>
+            p.First.State == p.Second.State && p.First.Title == p.Second.Title
+            && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions));
+}

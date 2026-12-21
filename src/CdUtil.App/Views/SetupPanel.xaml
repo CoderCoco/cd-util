@@ -1,0 +1,64 @@
+<UserControl x:Class="CdUtil.App.Views.SetupPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White"
+             PreviewMouseDown="OnPreviewMouseDownAnywhere">
+    <UserControl.Resources>
+        <ResourceDictionary Source="Styles.xaml" />
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="20">
+            <TextBlock Text="Which drive do the CDs go in?" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ListBox x:Name="DriveList" Margin="0,8,0,0" BorderThickness="0"
+                     ItemsSource="{Binding Drives}"
+                     SelectedValuePath="Key"
+                     SelectedValue="{Binding SelectedDrive, Mode=OneWay}"
+                     SelectionChanged="OnDriveSelected"
+                     AutomationProperties.Name="Which drive do the CDs go in?">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <RadioButton IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=OneWay}"
+                                         IsHitTestVisible="False" Focusable="False"
+                                         VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock>
+                                <Run Text="{Binding Letter, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=":  " /><Run Text="{Binding Model, Mode=OneWay}" /><Run Text="  — " /><Run Text="{Binding LoadedText, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Style="{StaticResource Error}" Margin="0,4,0,0" Text="{Binding DriveInvalidReason}"
+                       Visibility="{Binding DriveInvalidReason, Converter={StaticResource PresentToVisibility}}" />
+
+            <TextBlock Text="Where should the music be saved?" FontSize="16" FontWeight="SemiBold"
+                       Margin="0,20,0,8" TextWrapping="Wrap" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="_Browse…" Style="{StaticResource ActionButton}"
+                        Margin="8,0,0,0" Click="OnBrowse" />
+                <TextBox x:Name="PathBox" Padding="4" VerticalContentAlignment="Center"
+                         Text="{Binding SaveFolderPath, Mode=OneWay}"
+                         LostKeyboardFocus="OnPathLostFocus" KeyDown="OnPathKeyDown"
+                         AutomationProperties.Name="Save folder" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Error}" Margin="0,4,0,0" Text="{Binding SaveFolderInvalidReason}"
+                       Visibility="{Binding SaveFolderInvalidReason, Converter={StaticResource PresentToVisibility}}" />
+            <WrapPanel Margin="0,4,0,0" Visibility="{Binding FreeBytes, Converter={StaticResource PresentToVisibility}}">
+                <TextBlock Style="{StaticResource Muted}" Text="{Binding VolumeLabel, StringFormat={}{0} · }"
+                           Visibility="{Binding VolumeLabel, Converter={StaticResource PresentToVisibility}}" />
+                <TextBlock Style="{StaticResource Muted}" Text="{Binding FreeBytes, Converter={StaticResource FileSize}}" />
+                <TextBlock Style="{StaticResource Muted}" Text=" free · about " />
+                <TextBlock Style="{StaticResource Muted}" Text="{Binding EstimatedDiscsRemaining}" />
+                <TextBlock Style="{StaticResource Muted}" Text=" discs" />
+            </WrapPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancel" IsCancel="True"
+                        Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Start" Style="{StaticResource ActionButton}" Margin="0" Click="OnStart"
+                        IsEnabled="{Binding CanStart, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
