@@ -101,7 +101,7 @@ Design: `naming-design.md`
 ## Online etiquette
 
 - [x] **NAME-080**: Naming shall send at most one online request per second across the whole app.
-- [x] **NAME-081**: Naming shall identify itself in online requests with a user-agent containing the app's name and version and no other information.
+- [x] **NAME-081**: Naming shall identify itself in every online request with the user-agent `<app name>/<app version> ( https://github.com/CoderCoco/cd-util )` and shall put no other information in it.
 - [x] **NAME-082**: Naming shall fetch a cover from the Cover Art Archive for the chosen release, and if that release has none, for its release group.
 - [x] **NAME-083**: If a cover download fails, then Naming shall let the disc complete without a cover and retry the cover with the discs awaiting an answer.
 - [x] **NAME-088**: Naming shall not treat a disc's own successful name lookup as the successful online request that retries that disc's failed cover download.

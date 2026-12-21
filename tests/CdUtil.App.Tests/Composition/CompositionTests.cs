@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CdUtil.App.Composition;
 using CdUtil.App.Platform;
 using CdUtil.App.Tests.Platform;
+using CdUtil.App.Tests.Shell;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.DriveAccess;
 
@@ -47,6 +48,34 @@ public class CompositionTests
             Assert.DoesNotContain(calls, c => c.Method is "ListVolumes" or "GetVolume");
             Assert.All(calls.Where(c => c.Path is not null), c => Assert.StartsWith(temp.Path, c.Path!));
         }
+    });
+
+    // @spec UI-082, UI-085, UI-086
+    [Fact]
+    public Task Only_the_one_instance_registers_for_notifications_and_leaving_only_unregisters() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var notifier = new FakeNotifier();
+        var options = Options(temp, new NoDrives(), new NoNetwork()) with { Notifier = notifier };
+        var first = new CompositionRoot(options, new FakeShell(), dispatcher);
+        Assert.True(await first.StartAsync(CancellationToken.None));
+        Assert.Equal(1, notifier.Registrations);
+
+        var secondNotifier = new FakeNotifier();
+        var second = new CompositionRoot(
+            options with { DeviceLayer = new NoDrives(), Notifier = secondNotifier }, new FakeShell(), dispatcher);
+        Assert.False(await second.StartAsync(CancellationToken.None));
+        await second.DisposeAsync();
+        Assert.Equal(0, secondNotifier.Registrations);
+        Assert.Equal(0, secondNotifier.Unregistrations);
+        Assert.Equal(0, notifier.Unregistrations);
+
+        await first.CloseAsync(CancellationToken.None);
+        await first.DisposeAsync();
+
+        Assert.Equal(1, notifier.Unregistrations);
+        var log = string.Concat(Directory.GetFiles(temp.File("logs")).Select(File.ReadAllText));
+        Assert.Contains("fake registration", log);
     });
 
     // @spec DIAG-012
@@ -94,6 +123,9 @@ public class CompositionTests
         Microphone = new NoMicrophone(),
         SpeechModel = new NoSpeechModel(),
         HttpTransport = transport,
+
+        // Never the real one: a test must not register with Windows or raise a notification.
+        Notifier = new FakeNotifier(),
     };
 
     /// <summary>Runs the body on a thread of its own with a dispatcher, as the app's UI thread.</summary>

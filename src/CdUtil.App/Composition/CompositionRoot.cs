@@ -29,6 +29,8 @@ public sealed class CompositionRoot : IAsyncDisposable
     private readonly DiscSession _session;
     private readonly List<IDisposable> _adapters = new();
     private readonly IDisposable? _speechModel;
+    private readonly IAppNotifier? _notifier;
+    private bool _registered;
     private Task<bool>? _start;
     private DiscIdentity? _discInDrive;
 
@@ -48,7 +50,15 @@ public sealed class CompositionRoot : IAsyncDisposable
         var deviceLayer = options.DeviceLayer ?? new WindowsOpticalDeviceLayer();
         var settings = new JsonSettingsStore(systemInfo.LocalDataFolder);
         var sleepBlocker = Owned(new SleepBlocker());
-        var singleInstance = Owned(new SingleInstance(options.SingleInstanceName));
+        ISingleInstance singleInstance = Owned(new SingleInstance(options.SingleInstanceName));
+        if (options.Notifier is { } notifier)
+        {
+            // Registered by the one instance only, as soon as it is known to be that.
+            _notifier = notifier;
+            notifier.Logged += LogNotifications;
+            singleInstance = new RegisteringSingleInstance(singleInstance, RegisterForNotifications);
+        }
+
         var transport = options.HttpTransport ?? new HttpClientTransport();
         var microphone = options.Microphone ?? new WasapiMicrophone();
         var speechModel = options.SpeechModel ?? new WhisperSpeechModel();
@@ -86,6 +96,9 @@ public sealed class CompositionRoot : IAsyncDisposable
 
     public WindowViewModel ViewModel { get; }
 
+    /// <summary>The reasons of the listed problems, which problem notifications carry as their text.</summary>
+    public IEnumerable<string> ProblemReasons => _session.View.Problems.Select(p => p.Reason).ToList();
+
     /// <summary>
     /// Starts Session. Already completed with false on return when another instance is running,
     /// so the caller can leave before showing a window.
@@ -109,8 +122,21 @@ public sealed class CompositionRoot : IAsyncDisposable
     public Task ReportUnhandledErrorAsync(Exception error) =>
         _diagnostics.ReportUnhandledErrorAsync(error, _discInDrive, CancellationToken.None);
 
+    // @spec UI-086
     public async ValueTask DisposeAsync()
     {
+        if (_notifier is { } notifier)
+        {
+            // Only unregistered: what was raised stays in the notification centre.
+            if (_registered)
+            {
+                _registered = false;
+                notifier.Unregister();
+            }
+
+            notifier.Logged -= LogNotifications;
+        }
+
         foreach (var adapter in _adapters)
         {
             adapter.Dispose();
@@ -145,6 +171,11 @@ public sealed class CompositionRoot : IAsyncDisposable
 
         return started;
     }
+
+    private void RegisterForNotifications() => _registered = _notifier!.TryRegister() || _registered;
+
+    private void LogNotifications(LogLevel level, string message) =>
+        _diagnostics.Log(level, "Notifications", null, message);
 
     private T Owned<T>(T adapter)
         where T : IDisposable

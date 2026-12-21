@@ -25,9 +25,11 @@ public partial class App : Application
 
         var window = new MainWindow();
         MainWindow = window;
-        _shell = new WindowShell(() => window);
-        _root = new CompositionRoot(CompositionOptions.FromEnvironment(), _shell, Dispatcher);
-        _shell.NotificationClicked = _root.ViewModel.NotificationClicked;
+        var options = CompositionOptions.FromEnvironment();
+        var notifier = options.Notifier ?? new WindowsAppNotifier();
+        _shell = new WindowShell(() => window, notifier);
+        _root = new CompositionRoot(options with { Notifier = notifier }, _shell, Dispatcher);
+        _shell.KnownNotificationTexts = () => _root.ProblemReasons;
         window.Attach(_root.ViewModel);
         window.Closing += OnWindowClosing;
 
@@ -43,6 +45,14 @@ public partial class App : Application
         if (!await start)
         {
             await ExitAsync();
+            return;
+        }
+
+        // Only now is there something to show for a click, such as the one that started the app.
+        // @spec UI-085
+        if (!_closing)
+        {
+            _shell.NotificationClicked = _root.ViewModel.NotificationClicked;
         }
     }
 
@@ -85,6 +95,7 @@ public partial class App : Application
     private async Task ExitAsync()
     {
         _closing = true;
+        _shell!.NotificationClicked = null;
         await _root!.DisposeAsync();
         _exiting = true;
 

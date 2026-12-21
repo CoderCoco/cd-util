@@ -61,9 +61,14 @@ Design: `window-design.md`
 
 ## Notifications and sounds
 
-- [ ] **UI-070**: The window shall raise one Windows notification each time Session asks for one, and none of its own accord.
+- [x] **UI-070**: The window shall raise one Windows notification each time Session asks for one, and none of its own accord.
 - [x] **UI-071**: When the person clicks a notification, the window shall come forward showing the view relevant to that notification.
 - [x] **UI-073**: When the person clicks a needs-a-name notification, the window shall show that disc's naming question.
 - [x] **UI-074**: When the person clicks a problem notification, the window shall show that problem's details.
 - [x] **UI-075**: When the person clicks a notification that is neither a needs-a-name nor a problem notification, the window shall show the main view.
+- [x] **UI-082**: The window shall raise each notification as a Windows app notification that Windows keeps in its notification centre.
+- [x] **UI-083**: If Windows does not accept a notification because the app could not register for notifications or because sending it failed, then the window shall show that notification's text in a pop-up of its own that acts as that notification when clicked.
+- [x] **UI-084**: While notifications for the app are switched off in Windows settings, the window shall not show a pop-up of its own in place of a notification.
+- [ ] **UI-085**: When the person clicks a notification after the app has closed, the app shall start.
+- [x] **UI-086**: When the app closes, the window shall leave notifications already raised in the notification centre.
 - [x] **UI-072**: The window shall play a done, needs-a-name or problem sound once each time Session asks for it, and none of its own accord, whether or not the window is visible.

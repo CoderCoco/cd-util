@@ -211,7 +211,11 @@ library writes for that format.
   These services answer busy for a moment far more often than they are down,
   and one busy answer should not leave a disc unnamed. A fourth busy answer
   counts as a failed request.
-- Requests carry a user-agent naming the app and its version and nothing else.
+- Requests carry a user-agent of the form `Name/Version ( contact )`, where the
+  contact is the address of the project's public web page,
+  `https://github.com/CoderCoco/cd-util`. MusicBrainz asks every client for a
+  contact and throttles those without one. Nothing else goes in it: nothing
+  about the person, the machine or the disc.
 - Covers come from the Cover Art Archive for the chosen release, falling back
   to its release group.
 - A cover that fails to download is not retried in a loop: the disc completes
@@ -237,16 +241,14 @@ tested without real image work.
 | Rewriting tags | Copy, modify, replace | Modify in place | In-place rewrites shift file contents; an interruption on a USB stick corrupts the file. |
 | Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
 | A "busy" answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
+| Contact in the user-agent | The project's public web page | No contact; an email address | Without a contact MusicBrainz answers "busy" far more often. A project page satisfies its rule without putting a personal address in every request. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |
 | Online source | MusicBrainz and Cover Art Archive | Commercial metadata services | No account or key, lookup by disc layout, open data. |
 
 ## Open Questions & Future Decisions
 
 ### Deferred
-1. MusicBrainz asks clients to include contact details in the user-agent. The
-   app sends name and version only; if requests are throttled, a contact
-   address that is not personal would be needed.
-2. Whether the 5-second track-length tolerance is right across pressings.
+1. Whether the 5-second track-length tolerance is right across pressings.
 
 ## References
 

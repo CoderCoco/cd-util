@@ -1,4 +1,5 @@
 using System.IO;
+using CdUtil.App.Shell;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.DriveAccess;
 
@@ -27,6 +28,12 @@ public sealed record CompositionOptions
     public ISpeechModel? SpeechModel { get; init; }
 
     public IHttpTransport? HttpTransport { get; init; }
+
+    /// <summary>
+    /// Unlike the others, null means none: the root registers nothing with Windows unless it
+    /// is given a notifier, so that only the app itself does.
+    /// </summary>
+    public IAppNotifier? Notifier { get; init; }
 
     public static CompositionOptions FromEnvironment() =>
         Environment.GetEnvironmentVariable(DataFolderVariable) is { Length: > 0 } folder

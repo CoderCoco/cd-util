@@ -6,11 +6,17 @@
 
   <ItemGroup>
     <PackageReference Include="CUETools.Codecs.FLAKE" Version="1.0.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="NAudio.Lame" Version="2.1.0" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="Whisper.net" Version="1.9.6" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.9.6" />
+  </ItemGroup>
+
+  <!-- The picture Windows shows on the app's notifications. -->
+  <ItemGroup>
+    <Content Include="Assets\notification-icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The speech model is large and may not have been fetched; the app runs without it. -->
@@ -21,7 +27,16 @@
   <PropertyGroup>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- The Windows App SDK is native code carried with the app, so one architecture is named; the
+         solution builds as Any CPU, and the SDK takes the architecture from this. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- .NET itself is still the installed one. -->
+    <SelfContained>false</SelfContained>
+    <!-- No installer and no runtime to install: no package identity, the SDK beside the exe. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>

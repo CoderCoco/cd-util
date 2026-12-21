@@ -10,6 +10,9 @@ namespace CdUtil.Core.Naming;
 // @spec NAME-001, NAME-040, NAME-080, NAME-081
 public sealed class OnlineGate
 {
+    /// <summary>The project's public web page, sent as the contact in the user-agent.</summary>
+    public const string ProjectPage = "https://github.com/CoderCoco/cd-util";
+
     private static readonly TimeSpan Spacing = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(10);
 
@@ -28,8 +31,9 @@ public sealed class OnlineGate
         this.transport = transport;
         this.clock = clock;
         this.diagnostics = diagnostics;
-        // The app's name and version and nothing else.
-        userAgent = $"{systemInfo.AppName}/{systemInfo.AppVersion}";
+        // Name, version and the project's public page as the contact the lookup services ask for;
+        // nothing about the person, the machine or the disc.
+        userAgent = $"{systemInfo.AppName}/{systemInfo.AppVersion} ( {ProjectPage} )";
     }
 
     /// <summary>

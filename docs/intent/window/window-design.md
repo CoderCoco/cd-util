@@ -121,6 +121,17 @@ problem notification shows that problem's details, and any other shows the main
 view. Each of the three sounds plays once per
 event, whether or not the window is visible.
 
+Notifications are Windows app notifications, so they appear as Windows shows
+every other app's and stay in the notification centre until dismissed. The app
+registers itself for them when it starts and needs no installer to do so. A
+click reaches the running app; when the app has closed since, the click starts
+it. If Windows will not take a notification (the app could not register, or
+sending fails), the window shows the same text in a small pop-up of its own in
+the corner of the screen, which behaves the same when clicked, so that a
+request from Session is never silently lost. Notifications the person has
+switched off for the app in Windows settings stay off: that is their choice,
+and no pop-up replaces them.
+
 ## Details that fix the outcome
 
 - The status line shows one state or waiting reason and takes its colour from
@@ -140,6 +151,7 @@ event, whether or not the window is visible.
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|
+| Notifications | Windows app notifications through the Windows App SDK, bundled with the app | The app's own pop-up only; tray icon balloon; the older toast toolkit | Only real Windows notifications are kept in the notification centre, which matters when the person is away from the screen while a stack is ripping. The SDK is Microsoft's recommended route for an app with no installer; the older toolkit is in maintenance only, and a balloon carries one line and crude click handling. Bundling the SDK keeps the app self-contained. |
 | Toolkit | WPF | WinUI 3; Avalonia | Mature on .NET 8, no packaging requirements, and Windows is the only target. |
 | Logic in the window | None; view models over Session | Code-behind driving components directly | Keeps all behaviour testable without a screen. |
 | Lists | Collapsed counts in the main window | Separate windows or tabs | The counts are the at-a-glance signal; details are one click away. |

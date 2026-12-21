@@ -244,7 +244,7 @@ public class OnlineClientTests
 
     // @spec NAME-081
     [Fact]
-    public async Task The_user_agent_holds_the_app_name_and_version_and_nothing_else()
+    public async Task The_user_agent_holds_the_app_name_version_and_project_page_and_nothing_else()
     {
         await Lookup();
         await Drive(coverArt.GetFrontCoverForReleaseAsync("r1", CancellationToken.None));
@@ -252,10 +252,7 @@ public class OnlineClientTests
         Assert.Equal(2, transport.Requests.Count);
         Assert.All(transport.Requests, r =>
         {
-            Assert.Contains("DiscTaker", r.UserAgent);
-            Assert.Contains("4.5.6", r.UserAgent);
-            var rest = r.UserAgent.Replace("DiscTaker", "").Replace("4.5.6", "");
-            Assert.DoesNotContain(rest, char.IsLetterOrDigit);
+            Assert.Equal("DiscTaker/4.5.6 ( https://github.com/CoderCoco/cd-util )", r.UserAgent);
         });
     }
 

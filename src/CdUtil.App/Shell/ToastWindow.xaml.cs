@@ -8,7 +8,7 @@ namespace CdUtil.App.Shell;
 /// An in-app notification in the screen corner. It takes no focus when shown and closes itself
 /// after a while, not while the pointer is over it.
 /// </summary>
-// @spec UI-070, UI-071
+// @spec UI-083
 public partial class ToastWindow : Window
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(15) };

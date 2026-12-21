@@ -4,6 +4,7 @@ using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Threading;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.App.Shell;
@@ -13,22 +14,35 @@ namespace CdUtil.App.Shell;
 /// not allowed to take the app down.
 /// </summary>
 // @spec UI-028, UI-060, UI-061, UI-070, UI-071, UI-072
-public sealed class WindowShell : IWindowShell
+public sealed class WindowShell : IWindowShell, INotificationPopups
 {
     private readonly Func<Window?> _window;
     private readonly List<ToastWindow> _toasts = new();
     private TaskCompletionSource? _toastsGone;
     private Task _sounds = Task.CompletedTask;
+    private readonly Notifications _notifications;
 
-    public WindowShell(Func<Window?> window)
+    public WindowShell(Func<Window?> window, IAppNotifier notifier)
     {
         _window = window;
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        _notifications = new Notifications(notifier, this, action => dispatcher.BeginInvoke(action));
     }
 
-    /// <summary>Set to <c>WindowViewModel.NotificationClicked</c> once that exists.</summary>
-    public Action<NotificationRequest>? NotificationClicked { get; set; }
+    /// <summary>Set to <c>WindowViewModel.NotificationClicked</c> once the app is ready for clicks.</summary>
+    public Action<NotificationRequest>? NotificationClicked
+    {
+        get => _notifications.Clicked;
+        set => _notifications.Clicked = value;
+    }
 
-    /// <summary>Completes when no notification is on screen; lets the app stay up to show one at close.</summary>
+    /// <summary>Texts a notification from an earlier run may have carried.</summary>
+    public Func<IEnumerable<string>>? KnownNotificationTexts
+    {
+        set => _notifications.KnownTexts = value;
+    }
+
+    /// <summary>Completes when no pop-up is on screen; lets the app stay up to show one at close.</summary>
     public Task NotificationsDismissedAsync() =>
         _toasts.Count == 0 ? Task.CompletedTask : (_toastsGone ??= new TaskCompletionSource()).Task;
 
@@ -92,10 +106,13 @@ public sealed class WindowShell : IWindowShell
         window.Focus();
     }
 
-    // @spec UI-070, UI-071
-    public void ShowNotification(NotificationRequest request)
+    // @spec UI-070
+    public void ShowNotification(NotificationRequest request) => _notifications.Show(request);
+
+    // @spec UI-083
+    void INotificationPopups.Show(string text, Action clicked)
     {
-        var toast = new ToastWindow(request.Text, () => NotificationClicked?.Invoke(request));
+        var toast = new ToastWindow(text, clicked);
         _toasts.Add(toast);
         toast.SizeChanged += (_, _) => Arrange();
         toast.Closed += (_, _) =>
