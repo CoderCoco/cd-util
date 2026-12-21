@@ -120,8 +120,12 @@ public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error);
 /// <summary>One track of a MusicBrainz medium. Serves NAME-030, NAME-055.</summary>
 public sealed record MbTrack(int Number, string Title, string? Artist, TimeSpan? Length);
 
-/// <summary>One disc of a MusicBrainz release. Serves NAME-030, NAME-053, NAME-055.</summary>
-public sealed record MbMedium(int Position, IReadOnlyList<MbTrack> Tracks);
+/// <summary>
+/// One disc of a MusicBrainz release. <see cref="HasLookedUpDiscId"/> is true when the medium's
+/// disc list holds the disc ID that was looked up; false outside a disc-ID lookup.
+/// Serves NAME-030, NAME-053, NAME-055, NAME-093, NAME-094.
+/// </summary>
+public sealed record MbMedium(int Position, IReadOnlyList<MbTrack> Tracks, bool HasLookedUpDiscId = false);
 
 /// <summary>
 /// A MusicBrainz release as Naming needs it. <see cref="Date"/> is as MusicBrainz gives it

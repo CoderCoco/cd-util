@@ -60,9 +60,26 @@ internal static class NameRules
 
     /// <summary>The medium of a release that is this disc, as nearly as can be told.</summary>
     public static MbMedium? MediumFor(MbRelease release, IReadOnlyList<TimeSpan?> lengths)
-        => release.Media.FirstOrDefault(m => Fits(m, lengths))
-           ?? release.Media.FirstOrDefault(m => m.Tracks.Count == lengths.Count)
-           ?? (release.Media.Count > 0 ? release.Media[0] : null);
+    {
+        // A medium carrying the looked-up disc ID wins among equals.
+        var media = release.Media.OrderBy(m => m.HasLookedUpDiscId ? 0 : 1).ToList();
+        return media.FirstOrDefault(m => Fits(m, lengths))
+               ?? media.FirstOrDefault(m => m.Tracks.Count == lengths.Count)
+               ?? media.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// True when the two releases have the same album artist and, on the medium carrying the
+    /// looked-up disc ID, the same track titles in the same order as the one-disc release.
+    /// </summary>
+    // @spec NAME-093, NAME-094
+    public static bool SameDisc(MbRelease set, MbRelease single)
+    {
+        var titles = single.Media[0].Tracks.Select(t => Normalise(t.Title)).ToList();
+        return titles.Count > 0
+               && Same(AlbumArtist(set), AlbumArtist(single))
+               && set.Media.Any(m => m.HasLookedUpDiscId && m.Tracks.Select(t => Normalise(t.Title)).SequenceEqual(titles));
+    }
 
     public static IReadOnlyList<TocTrack> AudioTracks(DiscDescription description)
         => description.TableOfContents.Value?.Tracks.Where(t => t.Type == TrackType.Audio).OrderBy(t => t.Number).ToList()

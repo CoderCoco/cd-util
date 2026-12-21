@@ -24,4 +24,8 @@
     <ProjectReference Include="..\..\src\CdUtil.Core\CdUtil.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Naming\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

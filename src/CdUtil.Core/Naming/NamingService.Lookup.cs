@@ -83,7 +83,8 @@ public sealed partial class NamingService
 
         var lookup = reply.Value!;
         var lengths = AudioLengths(entry.Description);
-        var albums = Albums(lookup.Releases);
+        var compared = Compared(disc, lookup);
+        var albums = Albums(compared);
         if (lookup.Match == MbDiscMatch.Exact && albums.Count == 1)
         {
             var release = NameRules.Preferred(albums[0]);
@@ -92,7 +93,7 @@ public sealed partial class NamingService
             var result = new NamingResult(
                 NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), medium?.Position, release.Media.Count,
                 ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id);
-            Decide(disc, $"exact disc ID match and {lookup.Releases.Count} release(s) agree: confident, using {release.Id}");
+            Decide(disc, $"exact disc ID match and {compared.Count} release(s) agree: confident, using {release.Id}");
             await ApplyAsync(disc, PartKind.AudioTracks, StillWaiting,
                 n => n with { Status = NamingStatus.Confident, AppliedResult = result, Candidates = Array.Empty<NamingCandidate>(), RetryDue = coverFailed },
                 PendingOperationKind.Rename);
@@ -101,7 +102,7 @@ public sealed partial class NamingService
         {
             var releases = lookup.Match == MbDiscMatch.Exact
                 ? albums.Select(NameRules.Preferred).ToList()
-                : lookup.Releases.ToList();
+                : compared.ToList();
             var partial = Blank(entry.Description.OnDiscText.Value?.Decoded.AlbumTitle);
             var candidates = releases
                 .OrderBy(r => partial is not null && NameRules.Same(r.Title, partial) ? 0 : 1)
@@ -141,7 +142,7 @@ public sealed partial class NamingService
             return;
         }
 
-        var albums = Albums(reply.Value!.Releases);
+        var albums = Albums(Compared(disc, reply.Value!));
         var release = reply.Value.Match == MbDiscMatch.Exact && albums.Count == 1 ? NameRules.Preferred(albums[0]) : null;
         if (release is null || !NameRules.Same(release.Title, applied.AlbumTitle))
         {
@@ -293,6 +294,37 @@ public sealed partial class NamingService
         {
             await YearAndCoverAsync(disc);
         }
+    }
+
+    // The releases to be compared: a multi-disc release is left out of an exact match when a
+    // single-disc release has its album artist and, for this disc, its track titles.
+    // @spec NAME-093, NAME-094, NAME-095
+    private IReadOnlyList<MbRelease> Compared(DiscIdentity disc, MbDiscLookup lookup)
+    {
+        if (lookup.Match != MbDiscMatch.Exact)
+        {
+            return lookup.Releases;
+        }
+
+        var singles = lookup.Releases.Where(r => r.Media.Count == 1).ToList();
+        var kept = new List<MbRelease>();
+        foreach (var release in lookup.Releases)
+        {
+            var same = release.Media.Count > 1
+                ? singles.FirstOrDefault(s => NameRules.SameDisc(release, s))
+                : null;
+            if (same is null)
+            {
+                kept.Add(release);
+            }
+            else
+            {
+                Decide(disc, $"left out release {release.Id} \"{release.Title}\" ({release.Media.Count} discs): " +
+                             $"single-disc release {same.Id} \"{same.Title}\" has the same artist and track titles");
+            }
+        }
+
+        return kept;
     }
 
     // The releases grouped into distinct albums, in the order first seen.

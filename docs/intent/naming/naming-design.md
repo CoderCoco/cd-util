@@ -70,6 +70,16 @@ can fall back to an approximate layout match.
 | No matches | Not confident; no candidates |
 | Request failed or timed out | **No answer yet** (below) |
 
+**Box sets are set aside first.** A disc reissued inside a multi-disc set is
+listed under the set's title as well as its own, which would turn a certain
+match into a question. So before the releases are compared, a release made up
+of more than one disc is set aside when a single-disc release in the same
+answer has the same album artist and, for this disc, the same track titles in
+the same order (compared after normalisation). The table above is then applied
+to the releases that remain. A multi-disc release that differs in artist or in
+any track title stays in, since it may be a different recording of the album,
+and when no single-disc release is listed nothing is set aside.
+
 Normalisation for comparison, applied to titles and artists alike: fold case,
 remove diacritics, read `&` as `and`, drop a leading "the", then delete
 everything that is not a letter or digit, spaces included. `Up-Beat`, `Up Beat`
@@ -242,6 +252,7 @@ tested without real image work.
 | Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
 | A "busy" answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
 | Contact in the user-agent | The project's public web page | No contact; an email address | Without a contact MusicBrainz answers "busy" far more often. A project page satisfies its rule without putting a personal address in every request. |
+| A disc also listed inside a box set | Set the multi-disc release aside when a single-disc release has the same artist and track titles | Ask the person whenever titles differ; always prefer the earliest release | The disc in hand carries its own album's name, not the set's; asking for every reissued album stalls the stack. Requiring the same artist and track titles keeps a different recording from being set aside. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |
 | Online source | MusicBrainz and Cover Art Archive | Commercial metadata services | No account or key, lookup by disc layout, open data. |
 

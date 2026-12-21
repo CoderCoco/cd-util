@@ -24,8 +24,11 @@ Design: `naming-design.md`
 ## Audio CDs: online lookup
 
 - [x] **NAME-020**: When an audio CD's on-disc text is absent or incomplete, Naming shall ask MusicBrainz for the disc ID with the table of contents attached.
-- [x] **NAME-021**: When a MusicBrainz disc-ID lookup returns an exact disc ID match and every release listed has the same album title and album artist after normalisation, Naming shall treat the result as confident.
-- [x] **NAME-022**: When a MusicBrainz disc-ID lookup returns an exact disc ID match whose releases differ in album title or album artist after normalisation, Naming shall treat the result as not confident and offer each distinct album as a candidate.
+- [x] **NAME-021**: When a MusicBrainz disc-ID lookup returns an exact disc ID match and every release listed and not left out as a multi-disc release has the same album title and album artist after normalisation, Naming shall treat the result as confident.
+- [x] **NAME-022**: When a MusicBrainz disc-ID lookup returns an exact disc ID match whose releases, apart from any left out as multi-disc releases, differ in album title or album artist after normalisation, Naming shall treat the result as not confident and offer each distinct album as a candidate.
+- [x] **NAME-093**: When a MusicBrainz disc-ID lookup returns an exact disc ID match listing both a release of exactly one disc and a release of more than one disc, and the two have the same album artist and the same track titles in the same order for the matched disc after normalisation, Naming shall leave that multi-disc release out before deciding whether the result is confident and before choosing candidates.
+- [x] **NAME-094**: When a multi-disc release in an exact disc ID match differs from every single-disc release listed in album artist or in any track title of the matched disc after normalisation, Naming shall keep that multi-disc release in the comparison.
+- [x] **NAME-095**: When an exact disc ID match lists no release of exactly one disc, Naming shall leave no release out on account of its number of discs.
 - [x] **NAME-023**: When a MusicBrainz disc-ID lookup returns only approximate table-of-contents matches, Naming shall treat the result as not confident and offer each as a candidate.
 - [x] **NAME-024**: When a MusicBrainz disc-ID lookup returns no matches, Naming shall treat the result as not confident with no candidates.
 - [x] **NAME-025**: When comparing album titles or artists for equality, Naming shall first normalise both: fold letter case, remove diacritics, replace `&` with `and`, remove a leading "the" as a whole word, then delete every character that is not a letter or digit, including all whitespace and punctuation; this applies to album titles and to artists alike.

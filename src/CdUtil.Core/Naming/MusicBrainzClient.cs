@@ -135,11 +135,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
     private static MbRelease Release(JsonElement release, string? discId)
     {
-        // The medium carrying the looked-up disc ID goes first, so it wins among equals.
-        var media = Items(release, "media")
-            .OrderBy(m => discId is not null && Items(m, "discs").Any(d => Text(d, "id") == discId) ? 0 : 1)
-            .Select(Medium)
-            .ToList();
+        var media = Items(release, "media").Select(m => Medium(m, discId)).ToList();
 
         string? group = null;
         if (Object(release, "release-group") is { } releaseGroup)
@@ -164,10 +160,11 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             media);
     }
 
-    private static MbMedium Medium(JsonElement medium)
+    private static MbMedium Medium(JsonElement medium, string? discId)
         => new(
             Number(medium, "position") ?? 1,
-            Items(medium, "tracks").Select(Track).ToList());
+            Items(medium, "tracks").Select(Track).ToList(),
+            discId is not null && Items(medium, "discs").Any(d => Text(d, "id") == discId));
 
     private static MbTrack Track(JsonElement track)
     {
