@@ -79,7 +79,7 @@ public sealed partial class AudioRipPipeline
         {
             if (job.Obsolete) return;
             var item = AudioItems(job.Disc).FirstOrDefault(i => i.TrackNumber == job.Track);
-            if (item is null || (!job.Candidate && item.State != ItemState.Read))
+            if (item is null || (!job.Candidate && item.State != ItemState.Read && !(job.Update && item.State == ItemState.Placed)))
             {
                 Remove(job);
                 return;
@@ -94,7 +94,7 @@ public sealed partial class AudioRipPipeline
 
             foreach (var format in formats.Where(f => !job.Encoded.Contains(f)))
             {
-                var failure = await AttemptAsync(job, () => EncodeAsync(job.Pcm, format, cancellationToken), cancellationToken);
+                var failure = await AttemptAsync(job, () => EncodeAsync(job.Disc, job.Pcm, format, cancellationToken), cancellationToken);
                 if (failure is not null)
                 {
                     await FailAsync(job, failure, cancellationToken);
@@ -142,9 +142,43 @@ public sealed partial class AudioRipPipeline
     }
 
     // @spec RIP-083, RIP-084, RIP-085
-    private async Task EncodeAsync(string pcm, AudioFormat format, CancellationToken cancellationToken)
+    private async Task EncodeAsync(DiscIdentity disc, string pcm, AudioFormat format, CancellationToken cancellationToken)
     {
         var path = EncodedPath(pcm, format);
+        // While the disc is being read its audio may still change, so a copy of it is encoded.
+        var source = pcm;
+        if (_record.Get(disc) is { Stage: not null })
+        {
+            source = path + ".pcm";
+            await CopyAudioAsync(pcm, source, cancellationToken);
+        }
+        try
+        {
+            await EncodeFromAsync(source, path, format, cancellationToken);
+        }
+        finally
+        {
+            if (source != pcm) DeleteIfExists(source);
+        }
+    }
+
+    private async Task CopyAudioAsync(string from, string to, CancellationToken cancellationToken)
+    {
+        await _audioGate.WaitAsync(cancellationToken);
+        try
+        {
+            using var input = _fs.OpenRead(from);
+            using var output = _fs.OpenWrite(to, WriteMode.Create);
+            await input.CopyToAsync(output, cancellationToken);
+        }
+        finally
+        {
+            _audioGate.Release();
+        }
+    }
+
+    private async Task EncodeFromAsync(string pcm, string path, AudioFormat format, CancellationToken cancellationToken)
+    {
         using (var input = _fs.OpenRead(pcm))
         using (var output = _fs.OpenWrite(path, WriteMode.Create))
         {
@@ -272,13 +306,20 @@ public sealed partial class AudioRipPipeline
         _events.ItemPlaced(job.Disc, Ref(job.Disc, job.Track));
         if (job.Candidate && job.Regions.Count > 0) _events.ItemFlagged(Ref(job.Disc, job.Track));
 
-        // Audio a comparison still needs stays until that comparison is made.
-        // @spec RIP-189
-        if (!job.Candidate && AudioNeeded(job.Disc, job.Track)) DeleteMadeFrom(job.Disc, job.Pcm);
+        // While the disc is being read its audio and checkpoints stay; after that, audio a
+        // comparison still needs stays until that comparison is made.
+        // @spec RIP-003, RIP-189
+        if (!job.Candidate && (job.Redo || _record.Get(job.Disc) is { Stage: not null }))
+        {
+            DeleteIfExists(EncodedPath(job.Pcm, AudioFormat.Flac));
+            DeleteIfExists(EncodedPath(job.Pcm, AudioFormat.Mp3));
+        }
+        else if (!job.Candidate && AudioNeeded(job.Disc, job.Track)) DeleteMadeFrom(job.Disc, job.Pcm);
         else DeleteTrackFiles(job.Disc, job.Pcm);
         // Audio kept from an earlier failure is superseded by what has now been placed.
         if (job.Candidate) DeleteTrackFiles(job.Disc, PcmPath(job.Disc, job.Track));
         Remove(job);
+        if (job.Redo) Replace(job.Disc, job.Track, job.Pcm);
         // The last comparison may have been made while the files were being dealt with.
         ReleaseAudio(job.Disc);
         CheckComplete(job.Disc);
@@ -372,6 +413,12 @@ public sealed partial class AudioRipPipeline
         public readonly HashSet<AudioFormat> Encoded = new();
         public readonly Dictionary<AudioFormat, LibraryFile> Placed = new();
         public volatile bool Obsolete;
+
+        /// <summary>Makes again the files of a track already saved, from audio that has changed.</summary>
+        public bool Update { get; init; }
+
+        /// <summary>The audio changed after these files were begun, so another set follows.</summary>
+        public volatile bool Redo;
 
         /// <summary>Placing has begun, so a stopped re-read no longer takes it back.</summary>
         public bool Committed;

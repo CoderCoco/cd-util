@@ -29,7 +29,7 @@ internal sealed record TrackReading(bool AnyRead, IReadOnlyList<FlaggedRegion> R
 internal delegate Task ChangeSpots(int track, Func<DiscItem, DiscItem> change);
 
 /// <summary>Reads the audio tracks of one disc into working files, for one call to the pipeline.</summary>
-internal sealed class DiscReader
+internal sealed partial class DiscReader
 {
     private const int ChunkSectors = 26;
     private const int SectorBytes = 2352;
@@ -101,12 +101,6 @@ internal sealed class DiscReader
     /// <summary>The next chunk read starts or resumes a pass.</summary>
     private bool _announcePass;
 
-    /// <summary>
-    /// Asked when a first pass that stored no silence has ended and a second is due. True takes the
-    /// track as checked without it.
-    /// </summary>
-    public Func<Task<bool>>? AfterFirstPass { get; set; }
-
     // The track being read.
     private string? _ahead;
     private TocTrack _track = null!;
@@ -126,6 +120,7 @@ internal sealed class DiscReader
         IPipelineEvents events,
         IDiagnostics diagnostics,
         object folderGate,
+        SemaphoreSlim audioGate,
         ChangeSpots changeSpots,
         CancellationToken cancellationToken)
     {
@@ -138,6 +133,7 @@ internal sealed class DiscReader
         _events = events;
         _diagnostics = diagnostics;
         _folderGate = folderGate;
+        _audioGate = audioGate;
         _cancellation = cancellationToken;
         _meter = new ReadSpeedMeter(clock);
         _good = new bool[audioTracks.Count == 0 ? 0 : audioTracks.Max(t => t.StartSector + t.LengthSectors)];
@@ -178,43 +174,6 @@ internal sealed class DiscReader
         }
     }
 
-    /// <summary>
-    /// Reads one track into <paramref name="pcmPath"/>, continuing from the checkpoint at
-    /// <paramref name="statePath"/> when <paramref name="resume"/>.
-    /// </summary>
-    // @spec RIP-011, RIP-064, RIP-065, RIP-066, RIP-067, RIP-095
-    public async Task<TrackReading> ReadTrackAsync(
-        TocTrack track, string pcmPath, string statePath, bool verify, bool resume, string? aheadPath = null)
-    {
-        _ahead = aheadPath;
-        _track = track;
-        _pcm = pcmPath;
-        _state = statePath;
-        _verify = verify;
-
-        while (true)
-        {
-            try
-            {
-                await StartTrackAsync(resume);
-                await ReadPassesAsync();
-                return new TrackReading(_checkpoint.AnyRead, _checkpoint.Regions.ToList());
-            }
-            catch (FileSystemException error) when (error.Kind == FileFailureKind.VolumeFull)
-            {
-                // Low space is waited out; reading goes back to the last checkpoint.
-                _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc, "Reading paused: the local disk is full");
-                _events.ReadingPaused(Disc, WaitingReason.LocalDiskNearlyFull);
-                _meter.Pause();
-                await _clock.DelayAsync(DiskFullInterval, _cancellation);
-                _meter.Resume();
-                _events.ReadingResumed(Disc);
-                _confirmNeeded = true;
-                resume = true;
-            }
-        }
-    }
-
     private async Task StartTrackAsync(bool resume)
     {
         _work = null;
@@ -229,7 +188,7 @@ internal sealed class DiscReader
         var length = _fs.GetFileSize(_pcm);
         var needed = loaded is null ? 0L
             : (long)(loaded.Pass == ReadPass.First ? loaded.NextSector : _track.LengthSectors) * SectorBytes;
-        if (loaded is null || length < needed || (loaded.Pass == ReadPass.Second && !_verify))
+        if (loaded is null || length < needed)
         {
             // Drop tallies and skip doubling belong to the disc and carry over between tracks.
             loaded = new TrackCheckpoint
@@ -319,62 +278,6 @@ internal sealed class DiscReader
         }
     }
 
-    // @spec RIP-020, RIP-030, RIP-072, RIP-152
-    private async Task ReadPassesAsync()
-    {
-        while (true)
-        {
-            while (_checkpoint.NextSector < _track.LengthSectors)
-            {
-                await GateAsync();
-                if (_passStarting)
-                {
-                    _passStarting = false;
-                    await StartPassSpeedAsync();
-                }
-                if (_announcePass)
-                {
-                    _announcePass = false;
-                    Report(new Activity(ActivityKind.PassStarted, _track.Number, Pass: _checkpoint.Pass));
-                }
-
-                var regions = _checkpoint.Regions.ToList();
-                var hard = _checkpoint.HardRegions.Count;
-                try
-                {
-                    if (_checkpoint.Pass == ReadPass.First) await FirstPassChunkAsync();
-                    else await SecondPassChunkAsync();
-                }
-                catch (DriveDropException drop)
-                {
-                    await HandleDropAsync(drop.Kind);
-                    continue;
-                }
-
-                ReportProgress();
-                // @spec RIP-061
-                var newHard = hard != _checkpoint.HardRegions.Count;
-                if (newHard || !regions.SequenceEqual(_checkpoint.Regions)) await SaveCheckpointAsync();
-                if (newHard) await RecordHardToReadAsync();
-            }
-
-            if (_checkpoint.Pass == ReadPass.Second || !_verify) break;
-            // @spec RIP-185, RIP-186
-            if (AfterFirstPass is not null
-                && !_checkpoint.Regions.Any(r => r.Kind == FlaggedRegionKind.Unreadable)
-                && await AfterFirstPass()) break;
-            _checkpoint.Pass = ReadPass.Second;
-            _checkpoint.NextSector = 0;
-            // The last chunk of one pass and the first of the next are not consecutive.
-            _checkpoint.SlowGivenUp = 0;
-            _work = null;
-            _announcePass = true;
-            _passStarting = true;
-            await SaveCheckpointAsync();
-        }
-        await SaveCheckpointAsync();
-    }
-
     private void Report(Activity activity) => _events.ActivityReported(Disc, activity);
 
     /// <summary>Reports something about a spot of the track being read.</summary>
@@ -386,7 +289,7 @@ internal sealed class DiscReader
     /// for the activity list; the rest keep the attempt number current.
     /// </summary>
     // @spec RIP-156, RIP-165
-    private void ReportRetrying(ChunkWork work, int position)
+    private void ReportRetrying(ChunkWork work, int position, int limit = Retries + 1)
     {
         var attempt = work.Unread + 2;
         Report(new Activity(
@@ -395,7 +298,7 @@ internal sealed class DiscReader
             position,
             Attempt: attempt,
             // After a slow failure the attempt about to be made is the last.
-            AttemptLimit: work.OneMoreOnly ? attempt : Retries + 1,
+            AttemptLimit: work.OneMoreOnly ? attempt : limit,
             FurtherRetry: work.RetryReported));
         work.RetryReported = true;
     }
@@ -476,7 +379,7 @@ internal sealed class DiscReader
     private ChunkWork Work(int position)
         => _work is { } work && work.Position == position ? work : _work = new ChunkWork(position);
 
-    // @spec RIP-040, RIP-041, RIP-042, RIP-126, RIP-127, RIP-133, RIP-134, RIP-170, RIP-183
+    // @spec RIP-126, RIP-127, RIP-133, RIP-170, RIP-196, RIP-197
     private async Task FirstPassChunkAsync()
     {
         var position = _checkpoint.NextSector;
@@ -484,7 +387,7 @@ internal sealed class DiscReader
         var start = _track.StartSector + position;
         var work = Work(position);
 
-        while (!work.BySector && !work.GivenUp)
+        while (!work.GivenUp)
         {
             if (work.WasUnreadable) await HoldAtFourAsync();
             var (data, slow) = await ReadTimedAsync(start, count);
@@ -498,87 +401,30 @@ internal sealed class DiscReader
             }
 
             work.WasUnreadable = true;
-            var lastAttempt = work.OneMoreOnly;
+            var lastAttempt = work.OneMoreOnly || work.Failures > 0;
             if (slow) NoteSlowFailure(work);
-            if (!lastAttempt && (slow || work.Failures < Retries)) ReportRetrying(work, position);
+            if (!lastAttempt) ReportRetrying(work, position, limit: 2);
 
             // Nothing is declared unreadable unless a read elsewhere has succeeded since the failure.
             await ReadElsewhereAsync(start, count);
             work.Unread++;
-            if (lastAttempt)
+            if (!lastAttempt)
             {
-                WriteAudio(position, new byte[count * SectorBytes]);
-                Flag(FlaggedRegionKind.Unreadable, position, count, skipped: false);
+                if (!slow) work.Failures++;
+                _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+                    $"Track {_track.Number}: chunk at sector {position} unreadable; one more attempt");
+                continue;
+            }
+
+            WriteAudio(position, new byte[count * SectorBytes]);
+            Flag(FlaggedRegionKind.Unreadable, position, count, skipped: false);
+            // Only a slow failure counts toward skipping ahead.
+            if (work.HadSlow)
+            {
+                _checkpoint.Slow.Add(new[] { position, position + count });
                 GiveUp(work, position, count);
             }
-            else if (slow)
-            {
-                _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
-                    $"Track {_track.Number}: slow failure at sector {position}; one more attempt");
-            }
-            else if (++work.Failures > Retries)
-            {
-                work.BySector = true;
-                work.Audio = new byte[count * SectorBytes];
-                _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-                    $"Track {_track.Number}: chunk at sector {position} still unreadable; reading it sector by sector");
-            }
-            else
-            {
-                _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
-                    $"Track {_track.Number}: retry {work.Failures} of chunk at sector {position}");
-            }
-        }
-
-        if (work.BySector)
-        {
-            // Said again when a drop has interrupted it.
-            // @spec RIP-168
-            ReportSpot(ActivityKind.ReadingBySector, position);
-            await HoldAtFourAsync();
-            while (work.Index < count)
-            {
-                var (data, slow) = await ReadTimedAsync(start + work.Index, 1);
-                if (data is not null)
-                {
-                    data.CopyTo(work.Audio, work.Index * SectorBytes);
-                    Cleanly(1);
-                    work.Index++;
-                    work.Attempts = 0;
-                    continue;
-                }
-
-                if (slow) NoteSlowFailure(work);
-                await ReadElsewhereAsync(start, count);
-                if (slow)
-                {
-                    // The rest of the chunk is given up without being attempted.
-                    GiveUp(work, position + work.Index, count - work.Index);
-                    for (; work.Index < count; work.Index++) work.Silent.Add(work.Index);
-                    break;
-                }
-                if (++work.Attempts < SectorAttempts) continue;
-                work.Silent.Add(work.Index);
-                work.Index++;
-                work.Attempts = 0;
-            }
-
-            WriteAudio(position, work.Audio);
-            if (!work.GivenUp && work.Silent.Count == 0)
-            {
-                ReportReadAfterFailures(work, position);
-                _checkpoint.AddHardRegion(position, count);
-            }
-            // With some of the chunk lost, what was delivered around it is suspect too.
-            if (work.Silent.Count > 0) AddHardRuns(work.Silent, position, count);
-            foreach (var sector in work.Silent)
-            {
-                _checkpoint.AddRegion(FlaggedRegionKind.Unreadable, position + sector, 1, skipped: false);
-                // Sectors side by side make one region, reported where it starts.
-                if (!work.Silent.Contains(sector - 1)) ReportSpot(ActivityKind.RegionSkipped, position + sector);
-                _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-                    $"Track {_track.Number}: unreadable sector {position + sector} stored as silence");
-            }
+            break;
         }
 
         FinishChunk(work, position, count);
@@ -598,10 +444,10 @@ internal sealed class DiscReader
     }
 
     // @spec RIP-128
-    private async Task SecondPassChunkAsync()
+    private async Task SecondPassChunkAsync(int end)
     {
         var position = _checkpoint.NextSector;
-        var count = Math.Min(ChunkSectors, _track.LengthSectors - position);
+        var count = Math.Min(ChunkSectors, end - position);
         var work = Work(position);
         work.FirstPassSilent ??= Enumerable.Range(position, count).Select(_checkpoint.IsSilent).ToArray();
 
@@ -686,6 +532,7 @@ internal sealed class DiscReader
         if (length <= 0) return;
 
         LeaveOut(first, length, skippedForDrops: false);
+        _checkpoint.Slow.Add(new[] { first, first + length });
         _checkpoint.SlowSkip = sectors;
         _checkpoint.SlowPassed = 0;
         // The skipped audio stands as a given-up chunk, so one more skips again at once.
@@ -695,7 +542,7 @@ internal sealed class DiscReader
             $"Track {_track.Number}: skipped {length} sectors at sector {first} after slow failures");
     }
 
-    // @spec RIP-021, RIP-022, RIP-023, RIP-024, RIP-126, RIP-128, RIP-153, RIP-154, RIP-155, RIP-164, RIP-172, RIP-173
+    // @spec RIP-021, RIP-024, RIP-126, RIP-128, RIP-153, RIP-172
     private async Task CompareAsync(ChunkWork work, int first, int chunk, int chunkLength)
     {
         var length = work.SegmentLength;
@@ -703,111 +550,57 @@ internal sealed class DiscReader
         var chunkStart = _track.StartSector + chunk;
         // Audio got with difficulty must be seen three times over, not twice.
         var hard = _checkpoint.OverlapsHardRegion(chunk, chunkLength);
-        var needed = hard ? 3 : 2;
 
-        if (work.Reads is null)
+        var stored = ReadStored(first, length);
+        if (work.Unread > 0) await HoldAtFourAsync();
+        var (data, slow) = await ReadTimedAsync(start, length);
+        while (data is null)
         {
-            var stored = ReadStored(first, length);
-            if (work.Unread > 0) await HoldAtFourAsync();
-            var (data, slow) = await ReadTimedAsync(start, length);
-            while (data is null)
-            {
-                var lastAttempt = work.OneMoreOnly;
-                if (slow) NoteSlowFailure(work);
-                if (!lastAttempt && (slow || work.Failures < Retries)) ReportRetrying(work, chunk);
-                await ReadElsewhereAsync(chunkStart, chunkLength);
-                work.Unread++;
-                if (lastAttempt)
-                {
-                    GiveUp(work, first, length);
-                    return;
-                }
-                if (!slow && ++work.Failures > Retries)
-                {
-                    Flag(FlaggedRegionKind.Unchecked, first, length, skipped: false);
-                    _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-                        $"Track {_track.Number}: unchecked region at sector {first}, {length} sectors");
-                    return;
-                }
-                _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
-                    $"Track {_track.Number}: retry {work.Failures} of chunk at sector {first} in the second pass");
-                await HoldAtFourAsync();
-                (data, slow) = await ReadTimedAsync(start, length);
-            }
-
-            work.OneMoreOnly = false;
-            Cleanly(length);
-            ReportReadAfterFailures(work, chunk);
-            var same = data.AsSpan().SequenceEqual(stored);
-            if (same && !hard) return;
-            work.Reads = new List<byte[]> { stored, data };
-            _rereading = true;
-            if (!same) await NoteDifferenceAsync(work, first, chunk);
-        }
-
-        while (work.OneMoreOnly || work.ReReads < Retries)
-        {
-            // The further attempt after a slow failure can be a re-read beyond the eighth.
-            // @spec RIP-166
-            var reRead = work.ReReads + 1;
-            Report(new Activity(
-                ActivityKind.ReReadStarting, _track.Number, chunk, Attempt: reRead, AttemptLimit: Math.Max(Retries, reRead)));
+            var lastAttempt = work.OneMoreOnly;
+            if (slow) NoteSlowFailure(work);
+            if (!lastAttempt && (slow || work.Failures < Retries)) ReportRetrying(work, chunk);
             await ReadElsewhereAsync(chunkStart, chunkLength);
-            // A chunk held to three reads whose reads all match so far is not damaged.
-            if (work.Differed || work.Unread > 0) await HoldAtFourAsync();
-            var (data, slow) = await ReadTimedAsync(start, length);
-            work.ReReads++;
-            if (data is null)
+            work.Unread++;
+            if (lastAttempt)
             {
-                var lastAttempt = work.OneMoreOnly;
-                if (slow) NoteSlowFailure(work);
-                if (!lastAttempt)
-                {
-                    // Later tries are re-reads and are reported as such.
-                    if (!work.RetryReported && (work.OneMoreOnly || work.ReReads < Retries)) ReportRetrying(work, chunk);
-                    work.Unread++;
-                    continue;
-                }
-                await ReadElsewhereAsync(chunkStart, chunkLength);
                 GiveUp(work, first, length);
                 return;
             }
-            work.OneMoreOnly = false;
-            ReportReadAfterFailures(work, chunk);
-            _rereading = true;
-            // Until some read differs, every one of them is the stored copy.
-            if (!work.Differed && !data.AsSpan().SequenceEqual(work.Reads[0])) await NoteDifferenceAsync(work, first, chunk);
-            if (work.Reads.Count(r => r.AsSpan().SequenceEqual(data)) >= needed - 1)
+            if (!slow && ++work.Failures > Retries)
             {
-                WriteAudio(first, data);
-                _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
-                    $"Track {_track.Number}: sector {first} settled after {work.ReReads} re-reads");
-                if (work.Differed)
-                {
-                    await RecordRecoveredAsync(chunk, chunkLength);
-                    ReportSpot(ActivityKind.SpotSettled, chunk, work.ReReads);
-                }
+                Flag(FlaggedRegionKind.Unchecked, first, length, skipped: false);
+                _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
+                    $"Track {_track.Number}: unchecked region at sector {first}, {length} sectors");
                 return;
             }
-            work.Reads.Add(data);
+            _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+                $"Track {_track.Number}: retry {work.Failures} of chunk at sector {first} in the second pass");
+            await HoldAtFourAsync();
+            (data, slow) = await ReadTimedAsync(start, length);
         }
 
-        // Too few reads agreed, so every read that returned audio is in the list once, oldest first.
-        WriteAudio(first, SampleVote.Combine(work.Reads));
-        _checkpoint.AddVotedRegion(first, length, work.Reads.Count);
-        _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-            $"Track {_track.Number}: disagreement region at sector {first}, {length} sectors, voted over {work.Reads.Count} reads");
-        // @spec RIP-155
-        Report(new Activity(ActivityKind.DisagreementRecorded, _track.Number, chunk, VotedReads: work.Reads.Count));
+        work.OneMoreOnly = false;
+        Cleanly(length);
+        ReportReadAfterFailures(work, chunk);
+        var same = data.AsSpan().SequenceEqual(stored);
+        if (same && !hard) return;
+
+        var spot = new Spot { Start = first, Length = length, ChunkStart = chunk, ChunkLength = chunkLength, Needed = hard ? 3 : 2 };
+        WriteReads(spot, stored, data);
+        _checkpoint.Spots.RemoveAll(x => x.Start == first);
+        _checkpoint.Spots.Add(spot);
+        _rereading = true;
+        if (!same) await NoteDifferenceAsync(work, spot);
+        await SaveCheckpointAsync();
     }
 
     /// <summary>Notes the first read of a chunk that differs from what is stored.</summary>
-    private async Task NoteDifferenceAsync(ChunkWork work, int first, int chunk)
+    private async Task NoteDifferenceAsync(ChunkWork work, Spot spot)
     {
-        work.Differed = true;
+        spot.Differed = true;
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-            $"Track {_track.Number}: the passes differ at sector {first}");
-        ReportSpot(ActivityKind.PassesDiffer, chunk);
+            $"Track {_track.Number}: the passes differ at sector {spot.Start}");
+        ReportSpot(ActivityKind.PassesDiffer, spot.ChunkStart);
         await StepDownAsync(work);
     }
 
@@ -839,6 +632,10 @@ internal sealed class DiscReader
         // @spec RIP-169
         ReportSpot(ActivityKind.TryingSilenceAgain, first);
         await HoldAtFourAsync();
+        // The first read stores whole chunks as silence: they are asked for whole before any
+        // sector is asked for on its own.
+        // @spec RIP-040, RIP-041
+        if (!work.BySector && await RecoverWholeAsync(work, first, chunk, chunkLength)) return;
         work.SectorReads ??= Enumerable.Range(0, length).Select(_ => new List<byte[]>()).ToArray();
         work.Recovered ??= new byte[length][];
 
@@ -869,7 +666,9 @@ internal sealed class DiscReader
                 }
                 work.OneMoreOnly = false;
                 work.Sector++;
-                if (work.SectorReads[i].Any(r => r.AsSpan().SequenceEqual(data))) work.Recovered[i] = data;
+                // A sector of a chunk that would not read whole is hard to read: three reads must agree.
+                // @spec RIP-172
+                if (work.SectorReads[i].Count(r => r.AsSpan().SequenceEqual(data)) >= 2) work.Recovered[i] = data;
                 else work.SectorReads[i].Add(data);
             }
             if (work.GivenUp) break;
@@ -882,10 +681,66 @@ internal sealed class DiscReader
             if (work.Recovered[i] is not { } audio) continue;
             WriteAudio(first + i, audio);
             _checkpoint.RemoveSilence(first + i);
+            _checkpoint.Changed = true;
             Cleanly(1);
             _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
                 $"Track {_track.Number}: sector {first + i} read in the second pass; silence replaced");
         }
+
+        // With some of the chunk lost, what was delivered around it is suspect too.
+        // @spec RIP-183
+        var silent = Enumerable.Range(0, length).Where(i => work.Recovered[i] is null).ToHashSet();
+        if (work.BySector && silent.Count < length)
+        {
+            if (silent.Count == 0) _checkpoint.AddHardRegion(first, length);
+            else AddHardRuns(silent, first, length);
+            await RecordHardToReadAsync();
+        }
+    }
+
+    /// <summary>
+    /// Asks for silent audio whole, up to 8 retries. False where the drive never delivered it, so it
+    /// is to be read sector by sector.
+    /// </summary>
+    // @spec RIP-026, RIP-126
+    private async Task<bool> RecoverWholeAsync(ChunkWork work, int first, int chunk, int chunkLength)
+    {
+        var length = work.SegmentLength;
+        var start = _track.StartSector + first;
+        var reads = new List<byte[]>();
+        for (var attempt = 0; attempt <= Retries; attempt++)
+        {
+            if (attempt > 0) await ReadElsewhereAsync(_track.StartSector + chunk, chunkLength);
+            var lastAttempt = work.OneMoreOnly;
+            var (data, slow) = await ReadTimedAsync(start, length);
+            if (data is not null)
+            {
+                work.OneMoreOnly = false;
+                if (reads.Any(r => r.AsSpan().SequenceEqual(data)))
+                {
+                    WriteAudio(first, data);
+                    for (var i = 0; i < length; i++) _checkpoint.RemoveSilence(first + i);
+                    _checkpoint.Changed = true;
+                    Cleanly(length);
+                    _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+                        $"Track {_track.Number}: {length} sectors at sector {first} read in the second pass; silence replaced");
+                    return true;
+                }
+                reads.Add(data);
+                continue;
+            }
+
+            if (slow) NoteSlowFailure(work);
+            if (!lastAttempt) continue;
+            await ReadElsewhereAsync(_track.StartSector + chunk, chunkLength);
+            GiveUp(work, first, length);
+            return true;
+        }
+
+        if (reads.Count > 0) return true;
+        work.BySector = true;
+        ReportSpot(ActivityKind.ReadingBySector, first);
+        return false;
     }
 
     /// <summary>Reads audio. Null means unreadable; a drop is thrown.</summary>
@@ -902,6 +757,7 @@ internal sealed class DiscReader
         if (result.Failure is null)
         {
             _meter.Delivered(measuredFrom, count);
+            _delivered += count;
             Array.Fill(_good, true, start, count);
             await CheckpointIfDueAsync();
             return (result.Value!, false);
@@ -951,11 +807,14 @@ internal sealed class DiscReader
     /// </summary>
     private List<List<(int Start, int Count)>> Places(int excludeStart, int excludeCount)
     {
-        bool Excluded(int s) => s >= excludeStart && s < excludeStart + excludeCount;
+        bool Excluded(int s) => (s >= excludeStart && s < excludeStart + excludeCount) || _avoid.Contains(s);
         static List<(int, int)> From(List<(int, int)> pieces, int first) => pieces.Skip(first).Concat(pieces.Take(first)).ToList();
 
         var places = new List<List<(int, int)>>();
         var good = Pieces(_audioTracks, s => _good[s] && !Excluded(s));
+        // In a round, the spot's own track is near enough and is what was read last.
+        if (_prefer is not null && Pieces(new[] { _prefer }, s => _good[s] && !Excluded(s)) is { Count: >= ElsewherePlaces } near)
+            good = near;
         if (good.Count >= ElsewherePlaces)
         {
             var spacing = Math.Max(1, Math.Min((ElsewhereSectors + ChunkSectors - 1) / ChunkSectors, good.Count / ElsewherePlaces));
@@ -1111,11 +970,12 @@ internal sealed class DiscReader
     // @spec RIP-070, RIP-071, RIP-074, RIP-075, RIP-078
     private async Task HandleDropAsync(DriveFailureKind kind)
     {
-        var position = _track.StartSector + _checkpoint.NextSector;
+        var at = _spot?.Start ?? _checkpoint.NextSector;
+        var position = _track.StartSector + at;
         var stretch = position / StretchSectors;
         var counts = _checkpoint.DropCounts;
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-            $"Drop ({kind}) at track {_track.Number} sector {_checkpoint.NextSector}");
+            $"Drop ({kind}) at track {_track.Number} sector {at}");
 
         var skip = 0;
         if (_checkpoint.LastSkip > 0)
@@ -1137,9 +997,10 @@ internal sealed class DiscReader
         }
 
         // The drive is not there to be asked; the level is taken up once the disc is back.
-        var steppedDown = LowerLevel(Work(_checkpoint.NextSector));
+        var steppedDown = LowerLevel(Work(_spot?.ChunkStart ?? _checkpoint.NextSector));
         _checkpoint.CleanSectors = 0;
-        if (skip > 0) Skip(skip);
+        if (skip > 0 && _spot is not null) SkipSpot(_spot, skip);
+        else if (skip > 0) Skip(skip);
         await SaveCheckpointAsync();
         await WaitForDiscAsync(kind, steppedDown);
     }
@@ -1298,9 +1159,17 @@ internal sealed class DiscReader
 
     private void WriteAudio(int sector, byte[] data)
     {
-        using var stream = _fs.OpenWrite(_pcm, WriteMode.OpenOrCreate);
-        stream.Position = (long)sector * SectorBytes;
-        stream.Write(data, 0, data.Length);
+        _audioGate.Wait(_cancellation);
+        try
+        {
+            using var stream = _fs.OpenWrite(_pcm, WriteMode.OpenOrCreate);
+            stream.Position = (long)sector * SectorBytes;
+            stream.Write(data, 0, data.Length);
+        }
+        finally
+        {
+            _audioGate.Release();
+        }
     }
 
     // @spec RIP-060
@@ -1310,8 +1179,16 @@ internal sealed class DiscReader
     // @spec RIP-060, RIP-062, RIP-063, RIP-192, RIP-193, RIP-194
     private async Task SaveCheckpointAsync()
     {
-        using (var audio = _fs.OpenWrite(_pcm, WriteMode.OpenOrCreate))
+        await _audioGate.WaitAsync(_cancellation);
+        try
+        {
+            using var audio = _fs.OpenWrite(_pcm, WriteMode.OpenOrCreate);
             await _fs.FlushToDeviceAsync(audio, _cancellation);
+        }
+        finally
+        {
+            _audioGate.Release();
+        }
 
         var temporary = _state + ".tmp";
         using (var stream = _fs.OpenWrite(temporary, WriteMode.Create))
@@ -1367,9 +1244,6 @@ internal sealed class DiscReader
         /// <summary>An attempt at the chunk was answered unreadable.</summary>
         public bool WasUnreadable;
 
-        /// <summary>A read of the segment has differed from what is stored.</summary>
-        public bool Differed;
-
         /// <summary>Unreadable answers since the chunk was last read, those cut short by a drop apart.</summary>
         public int Unread;
 
@@ -1388,8 +1262,6 @@ internal sealed class DiscReader
         // Second pass.
         public int SegmentLength;
         public bool SegmentSilent;
-        public List<byte[]>? Reads;
-        public int ReReads;
         public List<byte[]>[]? SectorReads;
         public byte[]?[]? Recovered;
         public int Round;
@@ -1401,9 +1273,6 @@ internal sealed class DiscReader
             SegmentLength = 0;
             Failures = 0;
             Unread = 0;
-            Reads = null;
-            ReReads = 0;
-            Differed = false;
             SectorReads = null;
             Recovered = null;
             Round = 0;

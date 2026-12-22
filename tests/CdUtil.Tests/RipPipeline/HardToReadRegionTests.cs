@@ -80,9 +80,10 @@ public class HardToReadRegionTests
 
         await rig.ReadToEnd();
 
-        // Each run is read by the second pass and once more, to make three with the stored copy.
-        Assert.Equal(2, rig.Drive.Reads.Count(r => r.Start == BadChunk && r.Count == Bad - BadChunk));
-        Assert.Equal(2, rig.Drive.Reads.Count(r => r.Start == Bad + 1 && r.Count == BadChunk + Chunk - Bad - 1));
+        // Nothing is stored of them, so each is read three times on its own.
+        Assert.All(
+            Enumerable.Range(BadChunk, Chunk).Where(s => s != Bad),
+            s => Assert.Equal(3, rig.Drive.Reads.Count(r => r.Start == s && r.Count == 1)));
     }
 
     // @spec RIP-170

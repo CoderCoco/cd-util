@@ -11,55 +11,51 @@ public class RegionsSoFarTests
     private const int Bad = 540;
     private const int BadChunk = 520;
 
+    private static readonly FlaggedRegion Silent = new(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false);
     private static readonly FlaggedRegion Voted = new(FlaggedRegionKind.Disagreement, BadChunk, Chunk, false, 10);
     private static readonly FlaggedRegion Old = new(FlaggedRegionKind.Unchecked, 26, 26, false);
 
     private static IReadOnlyList<FlaggedRegion>? SoFar(RipRig rig) => rig.ItemOf(1).RegionsSoFar;
 
-    /// <summary>Holds the read in the second pass, well past the bad chunk, until released.</summary>
+    /// <summary>Holds the first read well past the bad chunk until released.</summary>
     private static TaskCompletionSource HoldPastTheSpot(RipRig rig)
     {
         var hold = new TaskCompletionSource();
-        rig.Drive.Gate = (start, _) => start == 1560 && rig.Drive.SectorReadCount(1560) > 0 ? hold.Task : null;
+        rig.Drive.Gate = (start, _) => start == 1586 ? hold.Task : null;
         return hold;
     }
 
     // @spec RIP-192
     [Fact]
-    public async Task A_voted_chunk_is_recorded_while_its_track_is_still_being_read()
+    public async Task Silence_is_recorded_while_its_track_is_still_being_read()
     {
         var rig = new RipRig().Insert(verify: true, Long);
-        rig.Drive.VarySector(Bad);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
         var hold = HoldPastTheSpot(rig);
 
         var reading = rig.Read();
-        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the second pass past the spot");
+        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the first read past the spot");
         await rig.Settle();
 
-        Assert.Equal(new[] { Voted }, SoFar(rig));
+        Assert.Equal(new[] { Silent }, SoFar(rig));
         Assert.Empty(rig.Regions(1));
         Assert.Equal(ItemState.Reading, rig.ItemOf(1).State);
         hold.SetResult();
         await rig.Finish(reading);
     }
 
-    // @spec RIP-192
+    // @spec RIP-026, RIP-195
     [Fact]
-    public async Task Silence_that_the_second_pass_recovers_is_taken_out_again()
+    public async Task Silence_that_the_second_read_recovers_is_not_flagged()
     {
         var rig = new RipRig().Insert(verify: true, Long);
-        // Unreadable through the first pass, delivered afterwards.
-        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, toRead: 13);
-        var hold = HoldPastTheSpot(rig);
+        // Unreadable through the first read, delivered afterwards.
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, toRead: 2);
 
-        var reading = rig.Read();
-        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the second pass past the spot");
-        await rig.Settle();
+        await rig.ReadToEnd();
 
-        Assert.NotNull(SoFar(rig));
-        Assert.DoesNotContain(SoFar(rig)!, r => r.Kind == FlaggedRegionKind.Unreadable);
-        hold.SetResult();
-        await rig.Finish(reading);
+        Assert.Empty(rig.Regions(1));
+        Assert.Null(SoFar(rig));
     }
 
     // @spec RIP-193
@@ -67,10 +63,10 @@ public class RegionsSoFarTests
     public async Task A_resumed_read_takes_them_from_its_checkpoint()
     {
         var rig = new RipRig().Insert(verify: true, Long);
-        rig.Drive.VarySector(Bad);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
         HoldPastTheSpot(rig);
         _ = rig.Read();
-        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the second pass past the spot");
+        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the first read past the spot");
         await rig.Settle();
 
         var next = rig.Restart();
@@ -81,14 +77,12 @@ public class RegionsSoFarTests
                 .Select(p => p with { Items = p.Items.Select(i => i with { RegionsSoFar = new[] { Old } }).ToList() })
                 .ToList(),
         });
-        // The first pass is done, so the next read of this sector is the one the second pass makes.
-        var hold = new TaskCompletionSource();
-        next.Drive.Gate = (start, _) => start == 1560 ? hold.Task : null;
+        var hold = HoldPastTheSpot(next);
         var reading = next.Read();
         await next.Until(() => next.Drive.Reads.Count > 0, "the resumed read");
         await next.Settle();
 
-        Assert.Equal(new[] { Voted }, SoFar(next));
+        Assert.Equal(new[] { Silent }, SoFar(next));
         hold.SetResult();
         await next.Finish(reading);
     }
@@ -104,7 +98,7 @@ public class RegionsSoFarTests
         var hold = HoldPastTheSpot(rig);
 
         var reading = rig.Read(rig.Context(mode));
-        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the second pass");
+        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the read past the spot");
         await rig.Settle();
 
         Assert.NotNull(SoFar(rig));
@@ -154,7 +148,7 @@ public class RegionsSoFarTests
         var hold = HoldPastTheSpot(rig);
         using var cancel = new CancellationTokenSource();
         var reading = rig.Read(rig.Context(ReadMode.RipAgain), cancel.Token);
-        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the second pass");
+        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the read past the spot");
 
         cancel.Cancel();
         hold.SetResult();

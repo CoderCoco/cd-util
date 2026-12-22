@@ -52,6 +52,27 @@ internal sealed class TrackCheckpoint
 
     public bool AnyRead { get; set; }
 
+    /// <summary>Spots the second read found, waiting to be settled in the rounds.</summary>
+    public List<Spot> Spots { get; set; } = new();
+
+    /// <summary>The second read has nothing left to do.</summary>
+    /// <summary>Audio left unread after slow failures, as start and end sectors: it is not retried at the end.</summary>
+    public List<int[]> Slow { get; set; } = new();
+
+    public bool SecondDone { get; set; }
+
+    /// <summary>The parts the second read covers, as start and end sectors; null until it starts.</summary>
+    public List<int[]>? SecondRanges { get; set; }
+
+    /// <summary>Stored audio has changed since the track's files were last made.</summary>
+    public bool Changed { get; set; }
+
+    /// <summary>A spot has settled or been voted since the track was last compared.</summary>
+    public bool Settled { get; set; }
+
+    /// <summary>Disc repair has put the track right.</summary>
+    public bool Repaired { get; set; }
+
     // @spec RIP-045
     public void AddRegion(FlaggedRegionKind kind, int start, int length, bool skipped)
     {
@@ -116,5 +137,35 @@ internal sealed class TrackCheckpoint
                 kept.Add(r with { LengthSectors = NextSector - r.StartSector });
         }
         Regions = kept;
+        if (Pass == ReadPass.Second) Spots.RemoveAll(s => s.Start >= NextSector);
     }
+}
+
+/// <summary>A piece of a track whose reads have not agreed. The reads themselves are in a file beside the audio.</summary>
+internal sealed class Spot
+{
+    /// <summary>The piece compared, within the track.</summary>
+    public int Start { get; set; }
+    public int Length { get; set; }
+
+    /// <summary>The chunk it is part of.</summary>
+    public int ChunkStart { get; set; }
+    public int ChunkLength { get; set; }
+
+    /// <summary>Identical reads needed to settle it.</summary>
+    public int Needed { get; set; } = 2;
+
+    /// <summary>Re-reads made.</summary>
+    public int Tries { get; set; }
+
+    /// <summary>Some read has differed from what is stored.</summary>
+    public bool Differed { get; set; }
+
+    /// <summary>Unreadable answers since it was last read.</summary>
+    public int Unread { get; set; }
+
+    /// <summary>A slow failure has left it one more attempt.</summary>
+    public bool OneMore { get; set; }
+
+    public bool RetryReported { get; set; }
 }

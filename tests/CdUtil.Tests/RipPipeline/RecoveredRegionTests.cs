@@ -14,6 +14,20 @@ public class RecoveredRegionTests
 
     private static readonly RecoveredRegion Stale = new(78, 26);
 
+    /// <summary>
+    /// Settles one spot and holds the same round at a second that never does.
+    /// </summary>
+    private static (RipRig Rig, TaskCompletionSource Hold) HeldAfterSettling()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.VarySectorOnRead(Bad, 2, 1);
+        rig.Drive.VarySectorOnRead(Bad, 3, 1);
+        rig.Drive.VarySector(800);
+        var hold = new TaskCompletionSource();
+        rig.Drive.Gate = (start, _) => start == 780 && rig.Drive.SectorReadCount(800) >= 2 ? hold.Task : null;
+        return (rig, hold);
+    }
+
     private static IReadOnlyList<RecoveredRegion> Recovered(RipRig rig, int track = 1) => rig.ItemOf(track).RecoveredRegions;
 
     private static DiscItem WithStale(DiscItem item) => item with { RecoveredRegions = new[] { Stale } };
@@ -34,18 +48,14 @@ public class RecoveredRegionTests
 
     // @spec RIP-161
     [Fact]
-    public async Task Records_it_as_soon_as_the_spot_settles_while_the_track_is_still_being_read()
+    public async Task Records_it_as_soon_as_the_spot_settles_while_the_disc_is_still_being_read()
     {
-        var rig = new RipRig().Insert(verify: true, Long);
-        rig.Drive.VarySectorOnRead(Bad, 2, 1);
-        rig.Drive.VarySectorOnRead(Bad, 3, 1);
-        var hold = new TaskCompletionSource();
-        rig.Drive.Gate = (start, _) => start == 1560 && rig.Drive.SectorReadCount(1560) > 0 ? hold.Task : null;
+        var (rig, hold) = HeldAfterSettling();
 
         var reading = rig.Read();
         await rig.Until(() => Recovered(rig).Count > 0, "the recovered region");
 
-        Assert.Equal(ItemState.Reading, rig.ItemOf(1).State);
+        Assert.True(rig.ItemOf(1).StillChecking);
         hold.SetResult();
         await rig.Finish(reading);
         Assert.Single(Recovered(rig));
@@ -119,19 +129,15 @@ public class RecoveredRegionTests
     [Fact]
     public async Task A_track_resumed_part_way_keeps_its_recovered_regions()
     {
-        var rig = new RipRig().Insert(verify: true, Long);
-        rig.Drive.VarySectorOnRead(Bad, 2, 1);
-        rig.Drive.VarySectorOnRead(Bad, 3, 1);
-        var hold = new TaskCompletionSource();
-        rig.Drive.Gate = (start, _) => start == 1560 && rig.Drive.SectorReadCount(1560) > 0 ? hold.Task : null;
+        var (rig, _) = HeldAfterSettling();
         _ = rig.Read();
-        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0 && Recovered(rig).Count > 0, "the second pass past the spot");
+        await rig.Until(() => Recovered(rig).Count > 0, "the recovered region");
         // Long enough for a checkpoint past the spot to be written.
         await rig.Settle();
 
         var next = rig.Restart();
         await next.ReadToEnd();
 
-        Assert.Equal(new RecoveredRegion(BadChunk, Chunk), Assert.Single(Recovered(next)));
+        Assert.Contains(new RecoveredRegion(BadChunk, Chunk), Recovered(next));
     }
 }

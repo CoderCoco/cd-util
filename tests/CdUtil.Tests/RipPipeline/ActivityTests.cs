@@ -30,7 +30,7 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            new[] { Pass(1, ReadPass.First), Pass(1, ReadPass.Second), Pass(2, ReadPass.First), Pass(2, ReadPass.Second) },
+            new[] { Pass(1, ReadPass.First), Pass(2, ReadPass.First), Pass(1, ReadPass.Second), Pass(2, ReadPass.Second) },
             rig.Events.Activities);
     }
 
@@ -101,8 +101,9 @@ public class ActivityTests
 
         await rig.ReadToEnd();
 
+        // The first read tries once more; reading it again at the end counts afresh.
         Assert.Equal(
-            new[] { Retrying(2, 9) },
+            new[] { Retrying(2, 2), At(ActivityKind.RegionSkipped, BadChunk), Retrying(2, 9) },
             Of(rig, ActivityKind.UnreadableRetrying, ActivityKind.RegionSkipped));
     }
 
@@ -116,7 +117,7 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            new[] { Retrying(2, 9), At(ActivityKind.RegionSkipped, 540) },
+            new[] { Retrying(2, 2), At(ActivityKind.RegionSkipped, BadChunk), Retrying(2, 9) },
             Of(rig, ActivityKind.UnreadableRetrying, ActivityKind.RegionSkipped));
     }
 
@@ -171,13 +172,13 @@ public class ActivityTests
     public async Task Reports_each_retry_with_the_attempt_about_to_be_made_out_of_nine()
     {
         var rig = Rig(verify: false);
-        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, toRead: 3);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, toRead: 5);
 
         await rig.ReadToEnd();
 
         Assert.Equal(
             new[] { Retrying(2, 9), Retrying(3, 9, further: true), Retrying(4, 9, further: true) },
-            Of(rig, ActivityKind.UnreadableRetrying).Concat(rig.Events.Activities.Where(a => a.FurtherRetry)).ToList());
+            rig.Events.Activities.Where(a => a.Kind == ActivityKind.UnreadableRetrying && a.AttemptLimit == 9));
     }
 
     // @spec RIP-165
@@ -191,7 +192,8 @@ public class ActivityTests
 
         Assert.Equal(
             Enumerable.Range(2, 8),
-            rig.Events.Activities.Where(a => a.Kind == ActivityKind.UnreadableRetrying).Select(a => a.Attempt!.Value));
+            rig.Events.Activities.Where(a => a.Kind == ActivityKind.UnreadableRetrying && a.AttemptLimit == 9)
+                .Select(a => a.Attempt!.Value));
     }
 
     // @spec RIP-165
@@ -235,7 +237,7 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            new[] { new Activity(ActivityKind.SpotRead, 2, BadChunk, Attempt: failures + 1) },
+            new[] { new Activity(ActivityKind.SpotRead, 2, BadChunk, Attempt: !secondPass && failures == 3 ? 2 : failures + 1) },
             Of(rig, ActivityKind.SpotRead));
     }
 
@@ -272,6 +274,6 @@ public class ActivityTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new[] { At(ActivityKind.TryingSilenceAgain, Bad - First) }, Of(rig, ActivityKind.TryingSilenceAgain));
+        Assert.Equal(new[] { At(ActivityKind.TryingSilenceAgain, BadChunk) }, Of(rig, ActivityKind.TryingSilenceAgain));
     }
 }

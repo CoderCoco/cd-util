@@ -97,12 +97,6 @@ the whole disc, and every other track is compared at that shift only.
 | What a match allows | Skipping the track's second read | Always reading twice | The match is stronger evidence than a second read by the same drive, and halves the time a clean disc takes. |
 | Repair | Left to Disc repair | Repair here | This component verifies only. |
 
-## Open Questions & Future Decisions
-
-- Where the first and last tracks are cut is taken from the CUETools source, not from a
-  published description. The first disc on which every track matches settles
-  it; until a track matches, nothing is claimed.
-
 ## References
 
 - CUETools Database: http://cue.tools/wiki/CUETools_Database

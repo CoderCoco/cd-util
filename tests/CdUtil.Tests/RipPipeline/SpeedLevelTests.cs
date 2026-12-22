@@ -48,15 +48,20 @@ public class SpeedLevelTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new[] { Own, Own, Eight, Four, Eight }, Requests(rig));
+        // A chunk the first read cannot get is held to 4x again when it is read once more.
+        Assert.Equal(
+            failures < 2 ? new[] { Own, Own, Eight, Four, Eight } : new[] { Own, Own, Eight, Four, Eight, Four },
+            Requests(rig));
         var held = rig.Drive.SpeedRequests[3].Seq;
         var restored = rig.Drive.SpeedRequests[4].Seq;
         var attempts = rig.ReadsCovering(Early);
         Assert.True(attempts[0].Seq < held);
-        Assert.All(attempts.Skip(1), r => Assert.InRange(r.Seq, held, restored));
+        Assert.All(attempts.Skip(1), r => Assert.True(r.Seq > held));
         // The level in force is asked for again before the next chunk.
         Assert.True(restored < rig.ReadsCovering(26).Last().Seq);
-        Assert.Equal(new[] { Down(ReadSpeedLevel.Eight) }, Changes(rig));
+        Assert.Equal(
+            failures < 2 ? new[] { Down(ReadSpeedLevel.Eight) } : new[] { Down(ReadSpeedLevel.Eight), Down(ReadSpeedLevel.Four) },
+            Changes(rig));
     }
 
     // @spec RIP-050, RIP-181
@@ -68,8 +73,9 @@ public class SpeedLevelTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new[] { Own, Own, Eight, Four, Eight }, Requests(rig));
-        Assert.True(rig.ReadsCovering(Early).Last().Seq < rig.Drive.SpeedRequests[4].Seq);
+        // Read once more at the end, it goes down to 4x and stays there while read a sector at a time.
+        Assert.Equal(new[] { Own, Own, Eight, Four, Eight, Four }, Requests(rig));
+        Assert.True(rig.ReadsCovering(Early).Last().Seq > rig.Drive.SpeedRequests[^1].Seq);
     }
 
     // @spec RIP-050, RIP-181, RIP-182
@@ -96,9 +102,10 @@ public class SpeedLevelTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new[] { Own, Own, Own, Eight, Four, Eight, Own, Own }, Requests(rig));
-        var held = rig.Drive.SpeedRequests[4].Seq;
-        var restored = rig.Drive.SpeedRequests[5].Seq;
+        // Both tracks are read, then read again, and only then is the spot re-read.
+        Assert.Equal(new[] { Own, Own, Own, Own, Eight, Own, Eight, Four, Eight }, Requests(rig));
+        var held = rig.Drive.SpeedRequests[7].Seq;
+        var restored = rig.Drive.SpeedRequests[8].Seq;
         var reads = rig.ReadsCovering(Early);
         Assert.True(reads[1].Seq < held);
         Assert.InRange(reads[^1].Seq, held, restored);

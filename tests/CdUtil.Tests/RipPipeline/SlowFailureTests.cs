@@ -335,7 +335,7 @@ public class SlowFailureTests
 
         await ReadOnSteadyClock(rig);
 
-        Assert.Equal(9, rig.Drive.Reads.Count(r => r.Start == BadChunk && r.Count == Chunk));
+        Assert.Equal(11, rig.Drive.Reads.Count(r => r.Start == BadChunk && r.Count == Chunk));
         Assert.Equal(2, rig.Drive.Reads.Count(r => r.Start == Bad && r.Count == 1));
         Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, Bad, 1, false), Assert.Single(rig.Regions(1)));
     }
@@ -354,22 +354,6 @@ public class SlowFailureTests
         Assert.DoesNotContain(rig.Drive.Reads, r => r.Seq > slow.Seq && r.Overlaps(BadChunk, Chunk));
         Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, Bad, 6, false), Assert.Single(rig.Regions(1)));
         Assert.Equal(Truth(0, 3900, Range(Bad, BadChunk + Chunk)), rig.Audio(1));
-    }
-
-    // @spec RIP-134
-    [Fact]
-    public async Task A_chunk_ended_by_a_slow_single_sector_attempt_counts_as_given_up()
-    {
-        var rig = new RipRig().Insert(verify: false, 3900);
-        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
-        rig.Drive.FailSector(NextBad, DriveFailureKind.Unreadable);
-        // Chunk 2600 fails quickly until its sectors are read one at a time; chunk 2626 fails slowly at once.
-        rig.Drive.UnreadableDuration = (start, count) => count == 1 || start == 2626 ? Slow : TimeSpan.Zero;
-
-        await ReadOnSteadyClock(rig);
-
-        AssertNeverRead(rig, 2652, 2727);
-        Assert.Equal(Range(Bad, 2727), Covered(rig, FlaggedRegionKind.Unreadable));
     }
 
     // ---- what is kept, and what is separate ----

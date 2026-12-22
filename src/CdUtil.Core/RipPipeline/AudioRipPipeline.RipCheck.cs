@@ -140,29 +140,10 @@ public sealed partial class AudioRipPipeline
         _events.RipCheckChanged(comparing.Disc);
     }
 
-    /// <summary>
-    /// What is done for one track as it is read: compared after its first pass, where that can save
-    /// the second, and, when read again, compared once read.
-    /// </summary>
+    /// <summary>The match found for a track after its first read, where one was.</summary>
     private sealed class TrackCheck
     {
         public TrackVerdict? Matched;
-    }
-
-    // @spec RIP-185, RIP-186
-    private TrackCheck Check(DiscReader reader, Comparing? comparing, TocTrack track, string pcm, bool readAgain)
-    {
-        var check = new TrackCheck();
-        reader.AfterFirstPass = comparing is null ? null : async () =>
-        {
-            var verdict = await CompareNowAsync(reader, comparing, track, pcm, readAgain);
-            if (verdict is not { Kind: TrackVerdictKind.Matches, Rips: >= RipsThatProve }) return false;
-            check.Matched = verdict;
-            _events.ActivityReported(comparing.Disc,
-                new Activity(ActivityKind.MatchedOtherRips, track.Number, Rips: verdict.Rips));
-            return true;
-        };
-        return check;
     }
 
     /// <summary>
@@ -252,6 +233,8 @@ public sealed partial class AudioRipPipeline
     // @spec RIP-189, RIP-003
     private void ReleaseAudio(DiscIdentity disc)
     {
+        // Repair works on the whole disc at once, so nothing goes before the reading has ended.
+        if (_record.Get(disc) is { Stage: not null }) return;
         foreach (var item in AudioItems(disc).Where(i => i.State == ItemState.Placed && i.ReadingAgain is null).ToList())
         {
             var track = item.TrackNumber!.Value;
@@ -316,6 +299,23 @@ public sealed partial class AudioRipPipeline
 
         private readonly HashSet<int> _provisional = new();
 
+        /// <summary>Tracks of which nothing has been read, whose working files hold only silence.</summary>
+        private readonly HashSet<int> _nothingRead = new();
+
+        public void SetNothingRead(int track, bool nothing)
+        {
+            lock (_nothingRead)
+            {
+                if (nothing) _nothingRead.Add(track);
+                else _nothingRead.Remove(track);
+            }
+        }
+
+        public bool NothingRead(int track)
+        {
+            lock (_nothingRead) return _nothingRead.Contains(track);
+        }
+
         public void SetProvisional(int track, bool provisional)
         {
             lock (_provisional)
@@ -349,8 +349,12 @@ public sealed partial class AudioRipPipeline
         private readonly int _track;
         private readonly string _pcm;
 
-        public WorkingAudio(AudioRipPipeline pipeline, Comparing comparing, int track, string pcm)
+        /// <summary>Repair works on the disc as stored, silence included.</summary>
+        private readonly bool _whole;
+
+        public WorkingAudio(AudioRipPipeline pipeline, Comparing comparing, int track, string pcm, bool whole = false)
         {
+            _whole = whole;
             _pipeline = pipeline;
             _comparing = comparing;
             _track = track;
@@ -382,6 +386,11 @@ public sealed partial class AudioRipPipeline
 
             var offset = sector - track.StartSector;
             var disc = _comparing.Disc;
+            // A track with no audio at all is none to compare a neighbour with.
+            if (!_whole && track.Number != _track
+                && (_comparing.NothingRead(track.Number)
+                    || _pipeline.AudioItems(disc).FirstOrDefault(i => i.TrackNumber == track.Number)?.State == ItemState.Unreadable))
+                return null;
             var path = track.Number == _track ? _pcm : _pipeline.PcmPath(disc, track.Number);
             if (Sectors(path) is var held && offset < held) return (path, offset, held - offset);
             if (track.Number == _track) return null;

@@ -12,6 +12,11 @@ public class StageTests
     private static RipRig Rig(bool verify = true, int tracks = 3, bool compare = false)
         => new RipRig { Compare = compare }.Insert(verify, Enumerable.Repeat(Length, tracks).ToArray());
 
+    /// <summary>A first track long enough that reading elsewhere within it never reaches the second.</summary>
+    private const int Long = 1000;
+
+    private static RipRig LongFirst(bool verify = true) => new RipRig().Insert(verify, Long, Length);
+
     /// <summary>The read, by its place among all reads, of the nth time this sector was asked for.</summary>
     private static int Nth(RipRig rig, int sector, int n) => rig.ReadsCovering(sector)[n - 1].Index;
 
@@ -68,12 +73,12 @@ public class StageTests
     [Fact]
     public async Task The_first_read_gives_up_after_one_more_attempt()
     {
-        var rig = Rig();
+        var rig = LongFirst();
         rig.Drive.FailSector(5, DriveFailureKind.Unreadable);
 
         await rig.ReadToEnd();
 
-        var firstOfTrack2 = Nth(rig, Length, 1);
+        var firstOfTrack2 = Nth(rig, Long, 1);
         var before = rig.ReadsCovering(5).Where(r => r.Index < firstOfTrack2).ToList();
         Assert.Equal(2, before.Count);
         Assert.All(before, r => Assert.Equal(Chunk, r.Count));
@@ -129,14 +134,14 @@ public class StageTests
     [Fact]
     public async Task With_verify_off_only_what_could_not_be_read_is_read_again()
     {
-        var rig = Rig(verify: false);
+        var rig = LongFirst(verify: false);
         rig.Drive.FailSector(5, DriveFailureKind.Unreadable, toRead: 2);
 
         await rig.ReadToEnd();
 
-        Assert.Single(rig.ReadsCovering(Length));
+        Assert.Single(rig.ReadsCovering(Long));
         Assert.Equal(3, rig.ReadsCovering(5).Count);
-        Assert.Equal(RipRig.Truth(0, Length), rig.Audio(1));
+        Assert.Equal(RipRig.Truth(0, Long), rig.Audio(1));
     }
 
     // @spec RIP-186, RIP-202

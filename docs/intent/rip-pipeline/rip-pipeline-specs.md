@@ -178,7 +178,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-157**: When an unreadable or unchecked region is recorded for a track, the rip pipeline shall report as an activity the track number and the region's position.
 - [x] **RIP-158**: When the drive accepts the lower read speed requested for a disc, the rip pipeline shall report it as an activity.
 - [x] **RIP-161**: When re-reads of a chunk whose passes differed produce two byte-identical reads, the rip pipeline shall record in the disc record a recovered region for that track covering the chunk.
-- [x] **RIP-192**: When the rip pipeline records or removes a disagreement, unchecked or unreadable region of a track it is reading, it shall keep in the disc record, as the regions that read has so far and apart from the track's flagged regions, every such region that read holds, and shall not mark the track flagged by doing so.
+- [x] **RIP-192**: When the rip pipeline records or removes a disagreement, unchecked or unreadable region of a track in its first read, it shall keep in the disc record, as the regions that read has so far and apart from the track's flagged regions, every such region that read holds, and shall not mark the track flagged by doing so.
 - [x] **RIP-193**: When the rip pipeline resumes a read of a track from its checkpoint, it shall make the regions so far in the disc record those the checkpoint holds.
 - [x] **RIP-194**: When the rip pipeline starts a read of a track from its first sector, it shall keep in the disc record that the read has no regions so far.
 - [x] **RIP-195**: When the regions of a read become the track's flagged regions, or that read's result is not kept, the rip pipeline shall remove the track's regions so far from the disc record.

@@ -74,8 +74,9 @@ public class ReadingTests
         await rig.ReadToEnd();
 
         var tracksRead = rig.Drive.Reads.Select(r => r.Start / 60 + 1).ToList();
-        Assert.Equal(tracksRead.OrderBy(t => t).ToList(), tracksRead);
-        Assert.Equal(new[] { 1, 2, 3 }, tracksRead.Distinct().ToArray());
+        // Every track read once in turn, then every track again.
+        var turns = tracksRead.Where((t, i) => i == 0 || tracksRead[i - 1] != t).ToArray();
+        Assert.Equal(new[] { 1, 2, 3, 1, 2, 3 }, turns);
     }
 
     // @spec RIP-011

@@ -69,8 +69,9 @@ public class UnreadableTests
 
         await rig.ReadToEnd();
 
+        // Two in the first read, then the read again and its 8 retries.
         var attempts = rig.Drive.Reads.Where(r => IsChunk(r)).ToList();
-        Assert.Equal(9, attempts.Count);
+        Assert.Equal(11, attempts.Count);
         for (var i = 1; i < attempts.Count; i++)
             Assert.Contains(rig.Drive.Reads, r => r.Seq > attempts[i - 1].Seq && r.Seq < attempts[i].Seq && !r.Overlaps(BadChunk, Chunk));
     }
@@ -114,7 +115,8 @@ public class UnreadableTests
         await rig.ReadToEnd();
 
         var attempts = rig.Drive.Reads.Where(r => IsChunk(r)).ToList();
-        var between = rig.Drive.Reads.Where(r => r.Seq > attempts[0].Seq && r.Seq < attempts[^1].Seq && !IsChunk(r)).ToList();
+        // Between the first read's two attempts; by the time of the later retries the whole disc has been read.
+        var between = rig.Drive.Reads.Where(r => r.Seq > attempts[0].Seq && r.Seq < attempts[1].Seq && !IsChunk(r)).ToList();
         Assert.NotEmpty(between);
         Assert.All(between, r => Assert.True(r.End <= BadChunk, $"read {r.Start}..{r.End} had not been read before"));
     }
