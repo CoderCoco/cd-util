@@ -184,7 +184,8 @@ Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be c
 
 Under the disc being read, the main view shows one line built from the read speed Session provides, with speeds rounded to whole multiples and a measured speed under 0.5x written as `under 1x`:
 
-- `Reading at 38x`, always;
+- `Reading at 38x (6.4 MB/s)`, always;
+- then ` · 412 of 702 MB read` while the disc has audio tracks;
 - then ` · this disc up to 40x` when the drive states a maximum for the loaded disc;
 - then ` · drive up to 48x` when the drive's best is known;
 - then ` — ` and the reason when one is given: `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed`.
