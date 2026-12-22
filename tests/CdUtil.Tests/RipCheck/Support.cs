@@ -7,7 +7,7 @@ using CdUtil.Tests.Naming.Fakes;
 
 namespace CdUtil.Tests.RipCheck;
 
-/// <summary>CRC-32 and the compared window written out plainly, apart from the code under test.</summary>
+/// <summary>CRC-32 and the stretch of each track written out plainly, apart from the code under test.</summary>
 internal static class Brute
 {
     public const int Margin = 5879;
@@ -31,8 +31,10 @@ internal static class Brute
     public static uint Track(byte[] disc, int startSector, int lengthSectors, int shift)
     {
         long samples = disc.Length / 4;
-        var from = Math.Max(5880L, (long)startSector * PerSector + shift);
-        var to = Math.Min(samples - 5880 - samples % 5880, (long)(startSector + lengthSectors) * PerSector + shift);
+        // The ends of the disc are left out as the shifted rip has them, so the cut moves with the shift.
+        var from = (startSector == 0 ? 5880L : (long)startSector * PerSector) + shift;
+        var end = (long)(startSector + lengthSectors) * PerSector;
+        var to = (end == samples ? samples - 5880 - samples % 5880 : end) + shift;
         return Crc(to > from ? disc.AsSpan((int)from * 4, (int)(to - from) * 4) : default);
     }
 }

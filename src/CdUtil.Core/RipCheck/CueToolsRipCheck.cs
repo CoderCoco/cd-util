@@ -207,9 +207,11 @@ public sealed class CueToolsRipCheck : IRipCheck
         var index = tracks.FindIndex(t => t.Number == trackNumber);
         var firstSector = tracks[0].StartSector;
         var samples = (long)(tracks[^1].StartSector + tracks[^1].LengthSectors - firstSector) * SamplesPerSector;
-        long windowStart = Stride, windowEnd = samples - Stride - samples % Stride;
         var trackStart = (long)(tracks[index].StartSector - firstSector) * SamplesPerSector;
         var trackEnd = trackStart + (long)tracks[index].LengthSectors * SamplesPerSector;
+        // The database leaves out the ends of the disc as each rip has them, so the cut moves with the shift.
+        var start = index == 0 ? Stride : trackStart;
+        var end = index == tracks.Count - 1 ? samples - Stride - samples % Stride : trackEnd;
 
         var known = lookup.Offsets;
         // Every shift while an entry's offset is still to be found, nearest zero first.
@@ -217,7 +219,7 @@ public sealed class CueToolsRipCheck : IRipCheck
             ? known.Values.Distinct().OrderBy(Math.Abs).ToArray()
             : Enumerable.Range(0, 2 * MaxShift + 1).Select(i => i % 2 == 0 ? i / 2 : -(i + 1) / 2).ToArray();
         var ranges = shifts
-            .Select(o => (Shift: o, From: Math.Max(windowStart, trackStart + o), To: Math.Min(windowEnd, trackEnd + o)))
+            .Select(o => (Shift: o, From: start + o, To: end + o))
             .Where(r => r.To > r.From)
             .ToArray();
 

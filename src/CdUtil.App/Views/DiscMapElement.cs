@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
@@ -17,6 +18,9 @@ namespace CdUtil.App.Views;
 public sealed class DiscMapElement : FrameworkElement
 {
     private readonly DrawingVisual _mark = new();
+    private readonly MarkGlide _glide = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private bool _gliding;
     private int[] _pixels = Array.Empty<int>();
     private WriteableBitmap? _picture;
 
@@ -34,6 +38,8 @@ public sealed class DiscMapElement : FrameworkElement
         AddVisualChild(_mark);
         DataContextChanged += (_, _) => Follow(DataContext as DiscMapViewModel);
         SizeChanged += (_, _) => _model?.Resize(ActualWidth, ActualHeight);
+        Loaded += (_, _) => DrawMark();
+        Unloaded += (_, _) => Glide(false);
     }
 
     /// <summary>The colour of a status, also used to name it in the legend.</summary>
@@ -84,11 +90,15 @@ public sealed class DiscMapElement : FrameworkElement
     protected override Visual GetVisualChild(int index) => _mark;
 
     // A layer of its own, so that it moves without the disc being painted again.
-    // @spec UI-225, UI-226
+    // @spec UI-225, UI-226, UI-227, UI-228
     private void DrawMark()
     {
+        var now = _clock.Elapsed;
+        _glide.MoveTo(_model?.MarkedSector, now);
+        Glide(_glide.Moving(now));
+
         using var context = _mark.RenderOpen();
-        if (_model?.Mark is not { } mark)
+        if (_glide.At(now) is not { } sector || _model?.PointOfSector(sector) is not { } mark)
         {
             return;
         }
@@ -98,6 +108,27 @@ public sealed class DiscMapElement : FrameworkElement
         context.DrawEllipse(AppTheme.Brush("SurfaceBrush"), new Pen(text, 2), at, 8, 8);
         context.DrawEllipse(text, null, at, 4, 4);
     }
+
+    // Frames are asked for only while the mark is on its way.
+    private void Glide(bool moving)
+    {
+        if (moving == _gliding)
+        {
+            return;
+        }
+
+        _gliding = moving;
+        if (moving)
+        {
+            CompositionTarget.Rendering += OnFrame;
+        }
+        else
+        {
+            CompositionTarget.Rendering -= OnFrame;
+        }
+    }
+
+    private void OnFrame(object? sender, EventArgs e) => DrawMark();
 
     protected override void OnRender(DrawingContext drawingContext)
     {
