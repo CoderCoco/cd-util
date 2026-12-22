@@ -9,6 +9,16 @@ internal static class TagPlan
     public static string PlaceholderTitle(int number) => "Track " + number.ToString("00", CultureInfo.InvariantCulture);
 
     /// <summary>
+    /// The number and title a result gives the file of the audio-file part at
+    /// <paramref name="position"/> (from 0) in file order; its own name where the result has none.
+    /// </summary>
+    // @spec NAME-085
+    public static GivenName Given(NamingResult result, int position, string discPath)
+        => position < result.Tracks.Count
+            ? new GivenName(result.Tracks[position].Number, result.Tracks[position].Title)
+            : new GivenName(position + 1, NameRules.FileTitle(discPath));
+
+    /// <summary>
     /// A result typed by the person with no artist: "Unknown Artist" names the folder only.
     /// </summary>
     // @spec NAME-087

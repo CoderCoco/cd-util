@@ -145,14 +145,24 @@ public sealed partial class NamingService
         }
     }
 
-    private Task ApplyByPersonAsync(DiscIdentity disc, PartKind part, NamingResult result, bool retryCover)
-        => ApplyAsync(disc, part, _ => true,
-            n => n with { Status = NamingStatus.ByPerson, AppliedResult = result, RetryDue = retryCover },
+    // False when the answer was not written: `stillWanted` is asked as it is about to be.
+    private Task<bool> ApplyByPersonAsync(
+        DiscIdentity disc, PartKind part, int answer, Func<bool> stillWanted, NamingResult result, bool retryCover)
+        => ApplyAsync(disc, part, _ => stillWanted(),
+            n =>
+            {
+                lock (gate)
+                {
+                    written[(disc, part)] = answer;
+                }
+
+                return n with { Status = NamingStatus.ByPerson, AppliedResult = result, RetryDue = retryCover };
+            },
             PendingOperationKind.Rename);
 
     // Stores the result with a pending operation, then carries it out.
-    // @spec NAME-002, NAME-004, NAME-060, NAME-062, NAME-065
-    private async Task ApplyAsync(
+    // @spec NAME-002, NAME-004, NAME-060, NAME-062, NAME-065, NAME-097, NAME-100
+    private async Task<bool> ApplyAsync(
         DiscIdentity disc,
         PartKind kind,
         Func<DiscPart, bool> guard,
@@ -170,17 +180,20 @@ public sealed partial class NamingService
                 var pendingKind = p.PendingOperation?.Kind == PendingOperationKind.Rename ? PendingOperationKind.Rename : operation;
                 return p with
                 {
+                    // Recorded with the result itself, for the files not yet in the library.
+                    Items = kind == PartKind.AudioFiles ? WithGivenNames(p, naming.AppliedResult!, _ => true) : p.Items,
                     Naming = naming,
                     PendingOperation = new PendingOperation(pendingKind, naming.AppliedResult!, Paths(p)),
                 };
             });
             if (stored is null)
             {
-                return;
+                return false;
             }
 
             Raise(disc, kind, stored.Naming.Status);
             await PerformAsync(disc, kind, CancellationToken.None);
+            return true;
         }
         finally
         {
@@ -205,9 +218,11 @@ public sealed partial class NamingService
             var files = kind == PartKind.AudioTracks
                 ? null
                 : FileOrder(part)
-                    .Select((item, i) => i < result.Tracks.Count
-                        ? new RenamedFile(item.DiscPath!, result.Tracks[i].Number, result.Tracks[i].Title)
-                        : new RenamedFile(item.DiscPath!, i + 1, NameRules.FileTitle(item.DiscPath!)))
+                    .Select((item, i) =>
+                    {
+                        var given = TagPlan.Given(result, i, item.DiscPath!);
+                        return new RenamedFile(item.DiscPath!, given.TrackNumber, given.Title);
+                    })
                     .ToList();
             var error = await library.RenamePartAsync(disc, kind, result, files, cancellationToken);
             if (error is not null)
@@ -291,17 +306,35 @@ public sealed partial class NamingService
 
         if (!written)
         {
-            Decide(disc, $"tags of {relativePath} cannot be written in this format");
-            var kind = item.DiscPath is null ? PartKind.AudioTracks : PartKind.AudioFiles;
-            await UpdatePartAsync(disc, kind, _ => true, p => p with
-            {
-                Items = p.Items
-                    .Select(i => i.TrackNumber == item.TrackNumber && i.DiscPath == item.DiscPath ? i with { TagsNotWritable = true } : i)
-                    .ToList(),
-            });
+            await MarkTagsNotWritableAsync(disc, item, relativePath);
         }
 
         return true;
+    }
+
+    // @spec NAME-059
+    private async Task MarkTagsNotWritableAsync(DiscIdentity disc, DiscItem item, string path)
+    {
+        Decide(disc, $"tags of {path} cannot be written in this format");
+        var kind = item.DiscPath is null ? PartKind.AudioTracks : PartKind.AudioFiles;
+        await UpdatePartAsync(disc, kind, _ => true, p => p with
+        {
+            Items = p.Items
+                .Select(i => i.TrackNumber == item.TrackNumber && i.DiscPath == item.DiscPath ? i with { TagsNotWritable = true } : i)
+                .ToList(),
+        });
+    }
+
+    // The part's items, with a number and title given to those chosen that lacked names.
+    // @spec NAME-097, NAME-099, NAME-100
+    private static List<DiscItem> WithGivenNames(DiscPart part, NamingResult result, Func<DiscItem, bool> chosen)
+    {
+        var order = FileOrder(part).Select(i => i.DiscPath!).ToList();
+        return part.Items
+            .Select(i => i.LackedNames == true && chosen(i)
+                ? i with { Given = TagPlan.Given(result, order.IndexOf(i.DiscPath!), i.DiscPath!) }
+                : i)
+            .ToList();
     }
 
     // @spec NAME-073, NAME-074, NAME-075, NAME-076, NAME-084

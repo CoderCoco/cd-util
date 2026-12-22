@@ -125,6 +125,8 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     private const string JustCameOutLine = "The disc that just came out";
     private const string CouldNotLookUpSentence =
         "I couldn't look this one up. Type the name now, or leave it and I'll try again later.";
+    private const string PickFailedSentence =
+        "Couldn't get that album's details. Check the internet connection and pick it again.";
 
     private readonly ISession _session;
     private readonly NamingQuestion _question;
@@ -135,6 +137,8 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     private string _albumText;
     private string _artistText;
     private int _searchNumber;
+    private bool _fetchingPick;
+    private string? _pickFailedMessage;
     private bool _closed;
 
     public NamingQuestionViewModel(ISession session, ISpeechToText speech, NamingQuestion question)
@@ -221,7 +225,16 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         }
     }
 
-    public bool CanConfirm => _selectedMatch is not null;
+    // @spec UI-088
+    public bool CanConfirm => _selectedMatch is not null && !_fetchingPick;
+
+    /// <summary>False while a pick is being fetched: no searching, no Use this name anyway.</summary>
+    // @spec UI-088
+    public bool CanAnswer => !_fetchingPick;
+
+    /// <summary>What is shown after a pick that did not succeed; otherwise null.</summary>
+    // @spec UI-087
+    public string? PickFailedMessage => _pickFailedMessage;
 
     public string AlbumText
     {
@@ -255,20 +268,38 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     public bool CanUseThisNameAnyway => !string.IsNullOrWhiteSpace(_albumText);
 
     /// <summary>Confirms the selected match.</summary>
-    // @spec UI-043
-    public Task ConfirmAsync() =>
-        !_closed && _selectedMatch is { } choice
-            ? _session.ChooseAsync(choice, CancellationToken.None)
-            : Task.CompletedTask;
-
-    // @spec UI-044
-    public async Task SearchAsync()
+    // @spec UI-043, UI-087, UI-088
+    public async Task ConfirmAsync()
     {
-        if (_closed)
+        if (_closed || _fetchingPick || _selectedMatch is not { } choice)
         {
             return;
         }
 
+        SetPickFailed(null);
+        SetFetchingPick(true);
+        try
+        {
+            if (!await _session.ChooseAsync(choice, CancellationToken.None) && !_closed)
+            {
+                SetPickFailed(PickFailedSentence);
+            }
+        }
+        finally
+        {
+            SetFetchingPick(false);
+        }
+    }
+
+    // @spec UI-044
+    public async Task SearchAsync()
+    {
+        if (_closed || _fetchingPick)
+        {
+            return;
+        }
+
+        SetPickFailed(null);
         var number = ++_searchNumber;
         var result = await _session.SearchAsync(_albumText, ArtistOrNull, CancellationToken.None);
 
@@ -283,10 +314,16 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         Set(ref _showingSearchResults, true, nameof(ShowingSearchResults));
     }
 
-    public Task UseThisNameAnywayAsync() =>
-        !_closed && CanUseThisNameAnyway
-            ? _session.UseThisNameAnywayAsync(_albumText, ArtistOrNull, CancellationToken.None)
-            : Task.CompletedTask;
+    public Task UseThisNameAnywayAsync()
+    {
+        if (_closed || _fetchingPick || !CanUseThisNameAnyway)
+        {
+            return Task.CompletedTask;
+        }
+
+        SetPickFailed(null);
+        return _session.UseThisNameAnywayAsync(_albumText, ArtistOrNull, CancellationToken.None);
+    }
 
     // @spec UI-053
     public void Later()
@@ -323,8 +360,18 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     internal void Close()
     {
         _closed = true;
+        SetPickFailed(null);
         AlbumSpeak.Close();
         ArtistSpeak.Close();
+    }
+
+    private void SetPickFailed(string? message) => Set(ref _pickFailedMessage, message, nameof(PickFailedMessage));
+
+    private void SetFetchingPick(bool fetching)
+    {
+        _fetchingPick = fetching;
+        Raise(nameof(CanConfirm));
+        Raise(nameof(CanAnswer));
     }
 
     private void KeepText()

@@ -89,11 +89,11 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
         {
             foreach (var file in AudioFilesOf(context.Description))
             {
-                await CopyOneAsync(reading, run, file);
+                await CopyOneAsync(reading, file);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            await FinishPartAsync(disc, run);
+            await FinishPartAsync(disc);
         }
         catch (ReadStopped stopped)
         {
@@ -135,8 +135,8 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
             .Where(e => !e.IsFolder && !e.IsStub && AudioExtensions.Contains(e.Extension.TrimStart('.')))
             .OrderBy(e => e.RelativePath, StringComparer.OrdinalIgnoreCase);
 
-    // @spec COPY-017, COPY-023, COPY-041, COPY-054, COPY-055, COPY-059
-    private async Task CopyOneAsync(Reading reading, DiscRun run, FileListingEntry file)
+    // @spec COPY-017, COPY-023, COPY-041, COPY-054, COPY-055, COPY-059, COPY-065
+    private async Task CopyOneAsync(Reading reading, FileListingEntry file)
     {
         var disc = reading.Disc;
         var path = file.RelativePath;
@@ -186,10 +186,8 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
 
         var info = await _tagReader.ReadAsync(target.Data, reading.Token);
         var names = NamesOf(info.Fields);
-        lock (_gate)
-        {
-            run.LacksNames[path] = names == null;
-        }
+        // Noted now: Naming may later fill the working copy's tags in.
+        await UpdateItemAsync(disc, path, i => i with { LackedNames = names == null });
 
         if (again && item.LibraryFiles.Count > 0)
         {
@@ -460,7 +458,7 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
     };
 
     // @spec COPY-052, COPY-061
-    private async Task FinishPartAsync(DiscIdentity disc, DiscRun run)
+    private async Task FinishPartAsync(DiscIdentity disc)
     {
         var folder = _workingFiles.GetDiscFolder(disc);
         var copied = 0;
@@ -473,18 +471,7 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
             }
 
             copied++;
-            bool known, lacks;
-            lock (_gate)
-            {
-                known = run.LacksNames.TryGetValue(item.DiscPath!, out lacks);
-            }
-
-            if (!known)
-            {
-                lacks = await LacksNamesAsync(folder, item);
-            }
-
-            if (lacks)
+            if (item.LackedNames ?? await LacksNamesAsync(folder, item))
             {
                 unnamed++;
             }
@@ -513,7 +500,7 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
         }
     }
 
-    /// <summary>For a file copied by an earlier read: from its working file, or else from where it was placed.</summary>
+    /// <summary>For an item with no note of it: from its working file, or else from where it was placed.</summary>
     private async Task<bool> LacksNamesAsync(string discFolder, DiscItem item)
     {
         var working = CopyTarget.Working(discFolder, item.DiscPath!).Data;

@@ -31,6 +31,9 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding PickFailedMessage, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+                       AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding PickFailedMessage, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
             <Button Content="Use this match" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
                     IsEnabled="{Binding CanConfirm, Mode=OneWay}" Click="OnConfirm" />
 
@@ -101,9 +104,9 @@
             </Grid>
 
             <WrapPanel HorizontalAlignment="Right" Margin="0,16,0,0">
-                <Button Content="_Use this name anyway" Style="{StaticResource ActionButton}" Click="OnUseThisName"
+                <Button Content="_Use this name anyway" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanAnswer, Mode=OneWay}" Click="OnUseThisName"
                         Visibility="{Binding CanUseThisNameAnyway, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                <Button Content="_Search" Style="{StaticResource ActionButton}" Click="OnSearch" IsDefault="True" />
+                <Button Content="_Search" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanAnswer, Mode=OneWay}" Click="OnSearch" IsDefault="True" />
                 <Button Content="_Later" Style="{StaticResource ActionButton}" Margin="0" Click="OnLater" IsCancel="True" />
             </WrapPanel>
         </StackPanel>

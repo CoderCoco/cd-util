@@ -192,4 +192,18 @@ public class RenameTests : LibraryTestBase
         Assert.True(Fs.HasFile(Abs(result.Placed.RelativePath)));
         Assert.False(Fs.HasFolder(Abs(@"Discs\MIXTAPE")));
     }
+
+    // @spec LIB-053, NAME-061
+    [Fact]
+    public async Task A_file_placed_by_name_after_a_rename_joins_the_renamed_files_even_in_a_suffixed_folder()
+    {
+        SeedOtherDiscOwning("other", @"MP3\Blur\Parklife", "01 - Theirs.mp3");
+        var disc = SeedFileDisc("f1", "MIXTAPE", "a.mp3", "b.mp3");
+        SeedPlaced(disc, LibraryTree.Discs, @"Discs\MIXTAPE\a.mp3", "a.mp3");
+        await Rename(disc, PartKind.AudioFiles, Named("Blur", "Parklife", Titles), new RenamedFile("a.mp3", 1, "Girls & Boys"));
+
+        var result = await PlaceCopied(disc, "b.mp3", new CopiedFileNames("Blur", "Parklife", 2, "Tracy Jacks", null));
+
+        AssertPlacedAt(result, LibraryTree.Mp3, @"MP3\Blur\Parklife (2)\02 - Tracy Jacks.mp3");
+    }
 }

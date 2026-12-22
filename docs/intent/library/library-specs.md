@@ -55,7 +55,7 @@ Design: `library-design.md`
 - [x] **LIB-054**: When a naming result is applied to the audio-file part of a disc, Library shall move only that part's files that were placed under `Discs\<Disc label>\` to the new album path under the names given in the rename request, and shall leave that part's other files where they are.
 - [x] **LIB-051**: When renaming a disc's folders, Library shall apply the folder ownership and collision rule to the new folder.
 - [x] **LIB-052**: When renaming a disc leaves a folder empty, Library shall remove it and any parent folders left empty, without removing a tree root.
-- [ ] **LIB-053**: When a part of a disc has been renamed, Library shall place that part's remaining files at the new location.
+- [x] **LIB-053**: When a part of a disc has been renamed, Library shall place that part's remaining files at the new location.
 
 ## Space
 

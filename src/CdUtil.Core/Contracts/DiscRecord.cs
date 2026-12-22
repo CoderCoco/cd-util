@@ -68,9 +68,18 @@ public enum LibraryTree
 public sealed record LibraryFile(LibraryTree Tree, string RelativePath);
 
 /// <summary>
+/// The track number and title a naming result gave an audio file, kept so that a file placed
+/// later still goes where the name says. Serves REC-041, NAME-097, COPY-062.
+/// </summary>
+public sealed record GivenName(int? TrackNumber, string Title);
+
+/// <summary>
 /// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and
 /// <see cref="DiscPath"/> is set. <see cref="TagsNotWritable"/> says its tags could not be
-/// written because of its format. Serves REC-012, REC-014, RIP-025, RIP-031, COPY-045, NAME-059.
+/// written because of its format. <see cref="Given"/> is what a naming result gave an audio-file
+/// item, null when none has. <see cref="LackedNames"/> says whether an audio file lacked names when
+/// it was read, null when that has not been noted.
+/// Serves REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
 /// </summary>
 public sealed record DiscItem(
     int? TrackNumber,
@@ -79,7 +88,9 @@ public sealed record DiscItem(
     bool Checked,
     IReadOnlyList<FlaggedRegion> FlaggedRegions,
     IReadOnlyList<LibraryFile> LibraryFiles,
-    bool TagsNotWritable);
+    bool TagsNotWritable,
+    GivenName? Given = null,
+    bool? LackedNames = null);
 
 /// <summary>
 /// Naming of one part: its status, the applied naming result, the candidates found, and

@@ -119,6 +119,19 @@ typed, whatever a search returned, so a disc that is not in the online database
 can always be named. When no artist was typed, the album artist is
 `Unknown Artist`, which names the folder and is not written to artist tags.
 
+### A pick that cannot be completed
+
+Picking a candidate needs one more request, for the release's track titles. If
+that request fails, nothing about the disc changes: it still needs a name, its
+candidates stand, and Naming tells its caller the pick did not succeed so that
+the person is told and can pick again. A pick is never half applied.
+
+The latest answer wins. A pick takes a few seconds to fetch, and in that time
+the person can close the question, reopen it and answer differently. An earlier
+pick whose release arrives after a later answer for the same part is dropped,
+whatever order the replies come in, so a slow reply can never put back a name
+the person has already replaced.
+
 ### No answer yet
 
 A failed or timed-out request (10-second timeout) means nothing is known, which
@@ -186,6 +199,19 @@ library and every file placed later:
 
 1. Library moves it to the path the new names give.
 2. Tags and cover are rewritten.
+
+For the audio-file part, "every file placed later" includes files still being
+copied or waiting for the save drive when the name is chosen, and files placed
+after the app has been restarted. So when a result is applied to that part,
+Naming writes into the disc record, for every file that lacks names, the track
+number and title the result gives it. Whether a file lacks names is noted on
+the record by File-disc copy when it reads the file, so it is known for files
+not yet in the library and stays true after the file's tags have been filled
+in. A file read only after the name was chosen is given its number and title
+when File-disc copy asks for them. File-disc copy places such a file from
+what the record says: in the album's folder under its library name, after
+Naming has written the result's fields into the working copy, each only where
+the file's own field is empty.
 
 Both are recorded as a pending operation in the disc record before they start.
 An interrupted operation is completed as soon as it can be: when the save drive

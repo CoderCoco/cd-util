@@ -198,7 +198,8 @@ internal sealed class Harness
             true,
             Array.Empty<FlaggedRegion>(),
             new[] { new LibraryFile(named ? tree : LibraryTree.Discs, path) },
-            false);
+            false,
+            LackedNames: !named);
     }
 
     public static DiscPart FilesPart(NamingStatus status, params DiscItem[] items)

@@ -72,12 +72,29 @@ internal sealed class FakeNaming : INaming
         return Task.FromResult(SearchAnswer);
     }
 
-    public Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
+    /// <summary>When true, a pick does not succeed: nothing is recorded and false is returned.</summary>
+    public bool PickFails { get; set; }
+
+    /// <summary>When set, a pick is still being fetched until the test completes this; true applies it.</summary>
+    public TaskCompletionSource<bool>? HeldPick { get; set; }
+
+    public async Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
     {
         ChooseCalls.Add((disc, part, choice));
+        if (PickFails || (HeldPick is { } held && !await held.Task))
+        {
+            return false;
+        }
+
         OnAnswered?.Invoke(disc, part, choice.AlbumArtist, choice.AlbumTitle);
-        return Task.CompletedTask;
+        return true;
     }
+
+    public Task<GivenName?> GiveNameToCopiedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Session names no files.");
+
+    public Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Session writes no tags.");
 
     public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
     {

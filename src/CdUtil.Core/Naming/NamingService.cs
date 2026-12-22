@@ -22,6 +22,11 @@ public sealed partial class NamingService : INaming
     private readonly HashSet<(DiscIdentity, PartKind)> retried = new();
     private readonly HashSet<Task> background = new();
 
+    // The person's answers for a part, numbered in the order given: the latest one given, and
+    // the latest one written to the record.
+    private readonly Dictionary<(DiscIdentity, PartKind), int> answered = new();
+    private readonly Dictionary<(DiscIdentity, PartKind), int> written = new();
+
     public NamingService(
         IMusicBrainzClient musicBrainz,
         ICoverArtClient coverArt,
@@ -121,25 +126,48 @@ public sealed partial class NamingService : INaming
         return new TextSearchResult(true, results);
     }
 
-    // @spec NAME-005, NAME-032, NAME-056, NAME-057, NAME-086
-    public async Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
+    // @spec NAME-005, NAME-032, NAME-056, NAME-057, NAME-086, NAME-096, NAME-101, NAME-102
+    public async Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
     {
         var entry = records.Get(disc);
         if (entry is null || PartOf(entry, part) is null)
         {
-            return;
+            return true;
+        }
+
+        var answer = NextAnswer(disc, part);
+        bool Latest() => IsLatestAnswer(disc, part, answer);
+        bool Dropped()
+        {
+            Decide(disc, $"{part}: release {choice.ReleaseId} not applied, the person has answered again since");
+            return false;
         }
 
         var reply = await musicBrainz.GetReleaseAsync(choice.ReleaseId, cancellationToken);
+        if (!Latest())
+        {
+            return Dropped();
+        }
+
         if (!reply.Answered || reply.Value is null)
         {
             Decide(disc, $"chosen release {choice.ReleaseId} could not be fetched, nothing changed: {reply.Error}");
-            return;
+            return false;
         }
 
         var release = reply.Value;
         var lengths = await LengthsAsync(entry, part, cancellationToken);
+        if (!Latest())
+        {
+            return Dropped();
+        }
+
         var (cover, coverFailed) = await CoverAsync(release, cancellationToken);
+        if (!Latest())
+        {
+            return Dropped();
+        }
+
         var medium = NameRules.MediumFor(release, lengths);
 
         List<NamedTrack> tracks;
@@ -159,9 +187,15 @@ public sealed partial class NamingService : INaming
         var result = new NamingResult(
             NameRules.AlbumArtist(release), release.Title, NameRules.Year(release),
             medium?.Position, release.Media.Count, tracks, cover, NamingSource.ByPerson, release.Id);
+        // Asked again at the moment of writing, since another apply may have to finish first.
+        if (!await ApplyByPersonAsync(disc, part, answer, Latest, result, coverFailed) && !Latest())
+        {
+            return Dropped();
+        }
+
         Decide(disc, $"{part}: named by the person's choice of release {release.Id}");
-        await ApplyByPersonAsync(disc, part, result, coverFailed);
         Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
+        return true;
     }
 
     // @spec NAME-005, NAME-033, NAME-034, NAME-035, NAME-058, NAME-085
@@ -181,7 +215,33 @@ public sealed partial class NamingService : INaming
         var result = new NamingResult(
             Blank(artist) ?? NameRules.UnknownArtist, album.Trim(), null, null, null, tracks, null, NamingSource.ByPerson, null);
         Decide(disc, $"{part}: named from what the person typed");
-        await ApplyByPersonAsync(disc, part, result, false);
+        // Given way only to a later answer already written: a later pick may yet fail.
+        var answer = NextAnswer(disc, part);
+        await ApplyByPersonAsync(disc, part, answer, () => IsNewerThanWritten(disc, part, answer), result, false);
+    }
+
+    private int NextAnswer(DiscIdentity disc, PartKind part)
+    {
+        lock (gate)
+        {
+            return answered[(disc, part)] = answered.GetValueOrDefault((disc, part)) + 1;
+        }
+    }
+
+    private bool IsLatestAnswer(DiscIdentity disc, PartKind part, int answer)
+    {
+        lock (gate)
+        {
+            return answered[(disc, part)] == answer;
+        }
+    }
+
+    private bool IsNewerThanWritten(DiscIdentity disc, PartKind part, int answer)
+    {
+        lock (gate)
+        {
+            return answer > written.GetValueOrDefault((disc, part));
+        }
     }
 
     // @spec NAME-061, NAME-070, NAME-071, NAME-072, NAME-075, NAME-076, NAME-084
@@ -198,6 +258,42 @@ public sealed partial class NamingService : INaming
         if (!await tagWriter.WriteAsync(localFilePath, new TagWriteRequest(fields, cover, TagWriteMode.EncodedByApp), cancellationToken))
         {
             diagnostics.Log(LogLevel.Warning, Component, disc, $"tags of track {trackNumber} could not be written");
+        }
+    }
+
+    // @spec NAME-099, NAME-100
+    public async Task<GivenName?> GiveNameToCopiedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        bool Nameable(DiscPart p) => p.Naming.AppliedResult is not null
+            && p.Items.Any(i => SamePath(i.DiscPath, discPath) && i.LackedNames == true);
+
+        var stored = await UpdatePartAsync(disc, PartKind.AudioFiles, Nameable,
+            p => p with { Items = WithGivenNames(p, p.Naming.AppliedResult!, i => SamePath(i.DiscPath, discPath)) });
+        return stored?.Items.First(i => SamePath(i.DiscPath, discPath)).Given;
+    }
+
+    // @spec NAME-061, NAME-098
+    public async Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken)
+    {
+        if (PartOf(records.Get(disc), PartKind.AudioFiles) is not { Naming.AppliedResult: { } result } part)
+        {
+            return;
+        }
+
+        var items = FileOrder(part);
+        var position = items.FindIndex(i => SamePath(i.DiscPath, discPath));
+        if (position < 0)
+        {
+            return;
+        }
+
+        // The local path need not say the format; the path on the disc does.
+        var cover = await ScaledAsync(disc, result.FrontCover, TagPlan.CoverLimit(discPath), cancellationToken);
+        var request = new TagWriteRequest(TagPlan.Copied(result, position), cover, TagWriteMode.FillEmptyFieldsOnly);
+        if (!await tagWriter.WriteAsync(localFilePath, request, cancellationToken))
+        {
+            await MarkTagsNotWritableAsync(disc, items[position], discPath);
         }
     }
 
@@ -292,6 +388,8 @@ public sealed partial class NamingService : INaming
     private void Decide(DiscIdentity disc, string message) => diagnostics.Log(LogLevel.Info, Component, disc, message);
 
     private static DiscPart? PartOf(DiscRecordEntry? entry, PartKind kind) => entry?.Parts.FirstOrDefault(p => p.Kind == kind);
+
+    private static bool SamePath(string? one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

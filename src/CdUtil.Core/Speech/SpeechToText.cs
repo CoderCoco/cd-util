@@ -16,7 +16,7 @@ public sealed class SpeechToText : ISpeechToText
 
     private readonly object gate = new();
     private bool deviceExists;
-    private string? modelFailure;
+
     private string? accessDenied;
     private Listen? current;
 
@@ -45,7 +45,7 @@ public sealed class SpeechToText : ISpeechToText
 
     public event EventHandler? AvailabilityChanged;
 
-    private string? Reason => deviceExists ? modelFailure ?? accessDenied : NoDeviceReason;
+    private string? Reason => deviceExists ? accessDenied : NoDeviceReason;
 
     // @spec SPEECH-008, SPEECH-020
     public async Task<ListenResult> ListenAsync(CancellationToken cancellationToken)
@@ -137,7 +137,7 @@ public sealed class SpeechToText : ISpeechToText
             : await TranscribeAsync(samples, token);
     }
 
-    // @spec SPEECH-010, SPEECH-014, SPEECH-022
+    // @spec SPEECH-010, SPEECH-022, SPEECH-024
     private async Task<string?> LoadModelAsync(CancellationToken token)
     {
         // A successful or still running load is reused; a failed one is replaced. The load is
@@ -153,19 +153,14 @@ public sealed class SpeechToText : ISpeechToText
 
     private async Task<string?> LoadOnceAsync()
     {
-        string? failure;
         try
         {
-            failure = await model.LoadAsync(CancellationToken.None);
+            return await model.LoadAsync(CancellationToken.None);
         }
         catch (Exception ex)
         {
-            failure = ex.Message;
+            return ex.Message;
         }
-
-        // Recorded here so that it counts even when the listen that asked was cancelled.
-        Change(() => modelFailure = failure);
-        return failure;
     }
 
     /// <summary>

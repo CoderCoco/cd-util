@@ -535,9 +535,9 @@ public class SpeechToTextTests
         Assert.Empty(model.Transcribed);
     }
 
-    // @spec SPEECH-014
+    // @spec SPEECH-024
     [Fact]
-    public async Task Returns_Failed_and_becomes_unavailable_when_the_model_fails_to_load()
+    public async Task Returns_Failed_and_stays_available_when_the_model_fails_to_load()
     {
         model.LoadFailure = "The speech model file is missing";
         ScriptOnePhrase();
@@ -551,10 +551,37 @@ public class SpeechToTextTests
         Assert.Equal(ListenOutcome.Failed, result.Outcome);
         Assert.Null(result.Text);
         Assert.Contains("The speech model file is missing", result.FailureReason);
-        Assert.False(speech.IsAvailable);
-        Assert.Contains("The speech model file is missing", speech.UnavailableReason);
-        Assert.Equal(1, changes);
+        Assert.True(speech.IsAvailable);
+        Assert.Null(speech.UnavailableReason);
+        Assert.Equal(0, changes);
         Assert.Empty(model.Transcribed);
+    }
+
+    // @spec SPEECH-022, SPEECH-024
+    [Fact]
+    public async Task A_second_failed_load_is_reported_like_the_first_and_a_later_listen_can_still_succeed()
+    {
+        model.LoadFailure = "The speech model file is missing";
+        ScriptOnePhrase();
+        var speech = CreateSpeech();
+        var changes = 0;
+        speech.AvailabilityChanged += (_, _) => changes++;
+
+        await Guard(speech.ListenAsync(CancellationToken.None));
+        model.LoadFailure = "Not enough memory for the speech model";
+        var second = await Guard(speech.ListenAsync(CancellationToken.None));
+
+        Assert.Equal(ListenOutcome.Failed, second.Outcome);
+        Assert.Contains("Not enough memory for the speech model", second.FailureReason);
+        Assert.True(speech.IsAvailable);
+
+        model.LoadFailure = null;
+        var third = await Guard(speech.ListenAsync(CancellationToken.None));
+
+        Assert.Equal(3, model.LoadCount);
+        Assert.Equal(ListenOutcome.Text, third.Outcome);
+        Assert.True(speech.IsAvailable);
+        Assert.Equal(0, changes);
     }
 
     // @spec SPEECH-014

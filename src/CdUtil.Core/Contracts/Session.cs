@@ -281,8 +281,14 @@ public interface ISession
     /// <summary>Search from the open question. Serves NAME-030, NAME-055, UI-044.</summary>
     Task<TextSearchResult> SearchAsync(string album, string? artist, CancellationToken cancellationToken);
 
-    /// <summary>A candidate or search result was chosen and confirmed in the open question. Serves NAME-032, UI-043.</summary>
-    Task ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken);
+    /// <summary>
+    /// A candidate or search result was chosen and confirmed in the open question. False when
+    /// the pick did not succeed and the question it was made from is still open, in which case
+    /// that question stays open as it was. A pick whose question has since been closed reports
+    /// nothing to the window and returns true.
+    /// Serves NAME-032, UI-043, SES-129, SES-131, UI-087.
+    /// </summary>
+    Task<bool> ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken);
 
     /// <summary>Use this name anyway, from the open question. Serves NAME-033..035, UI-045.</summary>
     Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken);

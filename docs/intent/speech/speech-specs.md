@@ -19,11 +19,12 @@ SPEECH-001 and SPEECH-016 are verified by inspection.
 - [x] **SPEECH-009**: Speech to text shall transcribe with a multilingual Whisper "base" model that ships with the app, detecting the spoken language automatically.
 - [x] **SPEECH-010**: Speech to text shall load the speech model at the first listen, before recording starts, and keep it loaded for the rest of the run.
 - [x] **SPEECH-021**: While no recording device exists, Speech to text shall not load the speech model.
-- [ ] **SPEECH-022**: If loading the speech model fails, then Speech to text shall try to load it again at the next listen.
+- [x] **SPEECH-022**: If loading the speech model fails, then Speech to text shall try to load it again at the next listen.
+- [x] **SPEECH-024**: If loading the speech model fails, then Speech to text shall return `Failed` with the reason for that listen and shall remain available.
 - [x] **SPEECH-011**: When returning transcribed text, Speech to text shall clean it in this order: remove annotations in `[...]`, `(...)` and `*...*`; collapse each run of whitespace to one space; remove surrounding whitespace; then remove one trailing full stop.
 - [x] **SPEECH-012**: If the transcribed text is empty after cleaning, then Speech to text shall return `NothingHeard`.
 - [x] **SPEECH-013**: If no recording device exists, then Speech to text shall report itself unavailable with the reason and return `NoMicrophone` to any listen request.
-- [x] **SPEECH-014**: If the speech model fails to load or Windows denies microphone access, then Speech to text shall report itself unavailable with the reason and return `Failed` with that reason.
+- [x] **SPEECH-014**: If Windows denies microphone access, then Speech to text shall report itself unavailable with the reason and return `Failed` with that reason.
 - [x] **SPEECH-015**: When recording devices are added or removed, Speech to text shall re-evaluate whether it is available.
 - [x] **SPEECH-023**: Speech to text shall raise `AvailabilityChanged` only when its availability changes.
 - [x] **SPEECH-016**: Speech to text shall take no action on transcribed text other than returning it to the caller.

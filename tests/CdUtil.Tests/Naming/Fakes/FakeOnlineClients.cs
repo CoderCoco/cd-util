@@ -64,7 +64,23 @@ internal sealed class FakeMusicBrainz : IMusicBrainzClient
         return Remember(answer(album, artist), r => r);
     }
 
-    public Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken)
+    private readonly Dictionary<string, TaskCompletionSource> held = new();
+
+    /// <summary>The fetch of this release stays open until the returned source is completed.</summary>
+    public TaskCompletionSource HoldRelease(string releaseId)
+        => held[releaseId] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken)
+    {
+        if (held.TryGetValue(releaseId, out var hold))
+        {
+            await hold.Task;
+        }
+
+        return await FetchAsync(releaseId);
+    }
+
+    private Task<OnlineReply<MbRelease>> FetchAsync(string releaseId)
     {
         lock (seen)
         {
@@ -124,7 +140,20 @@ internal sealed class FakeCoverArt : ICoverArtClient
     public static OnlineReply<byte[]> NoCover() => new(true, null, null);
     public static OnlineReply<byte[]> NoAnswer() => new(false, null, "timed out");
 
-    public Task<OnlineReply<byte[]>> GetFrontCoverForReleaseAsync(string releaseId, CancellationToken cancellationToken)
+    /// <summary>When set, a release's cover does not arrive until this is completed.</summary>
+    public TaskCompletionSource? Hold { get; set; }
+
+    public async Task<OnlineReply<byte[]>> GetFrontCoverForReleaseAsync(string releaseId, CancellationToken cancellationToken)
+    {
+        if (Hold is { } hold)
+        {
+            await hold.Task;
+        }
+
+        return await CoverForAsync(releaseId);
+    }
+
+    private Task<OnlineReply<byte[]>> CoverForAsync(string releaseId)
     {
         lock (ReleaseRequests)
         {

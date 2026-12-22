@@ -105,10 +105,13 @@ internal sealed class FakeSession : ISession
         return Task.FromResult(SearchResult);
     }
 
-    public Task ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken)
+    /// <summary>What a pick reports; a test can hold it unfinished.</summary>
+    public Task<bool> ChooseResult { get; set; } = Task.FromResult(true);
+
+    public Task<bool> ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken)
     {
         Choices.Add(choice);
-        return Task.CompletedTask;
+        return ChooseResult;
     }
 
     public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)

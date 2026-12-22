@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CdUtil.Core.Contracts;
 using CdUtil.Tests.DiscRecord.Fakes;
 
@@ -604,5 +606,103 @@ public class ContentTests
         }
 
         return entry;
+    }
+
+    // @spec REC-041
+    [Fact]
+    public async Task A_files_given_track_number_and_title_survive_a_restart_and_later_updates()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscB, tracks: 0, files: 2), None);
+        await store.UpdateAsync(
+            Sample.DiscB,
+            e => e.WithPart(PartKind.AudioFiles, p => p with
+            {
+                Items = new[]
+                {
+                    p.Items[0] with { Given = new GivenName(7, "Jóga: \"live\"") },
+                    p.Items[1] with { Given = new GivenName(null, "Untitled") },
+                },
+            }),
+            None);
+
+        var restarted = await world.StartAppAsync();
+        await restarted.SetItemStatesAsync(Sample.DiscB, PartKind.AudioFiles, ItemState.Read, ItemState.Pending);
+
+        var items = (await world.StartAppAsync()).Get(Sample.DiscB)!.Part(PartKind.AudioFiles).Items;
+        Assert.Equal(new GivenName(7, "Jóga: \"live\""), items[0].Given);
+        Assert.Equal(new GivenName(null, "Untitled"), items[1].Given);
+    }
+
+    // @spec REC-042
+    [Fact]
+    public async Task Whether_a_file_lacked_names_survives_a_restart_and_later_updates()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscB, tracks: 0, files: 3), None);
+        await store.UpdateAsync(
+            Sample.DiscB,
+            e => e.WithPart(PartKind.AudioFiles, p => p with
+            {
+                Items = new[]
+                {
+                    p.Items[0] with { LackedNames = true },
+                    p.Items[1] with { LackedNames = false },
+                    p.Items[2],
+                },
+            }),
+            None);
+
+        var restarted = await world.StartAppAsync();
+        await restarted.SetItemStatesAsync(Sample.DiscB, PartKind.AudioFiles, ItemState.Read, ItemState.Read, ItemState.Pending);
+
+        var items = (await world.StartAppAsync()).Get(Sample.DiscB)!.Part(PartKind.AudioFiles).Items;
+        Assert.Equal(new bool?[] { true, false, null }, items.Select(i => i.LackedNames));
+    }
+
+    // @spec REC-042
+    [Fact]
+    public async Task A_record_written_without_the_lacked_names_mark_loads_with_none()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscB, tracks: 0, files: 2), None);
+        var path = world.RecordFileOf(Sample.DiscB);
+        var root = JsonNode.Parse(world.Fs.ReadAllBytes(path))!;
+        foreach (var item in root["entry"]!["parts"]![0]!["items"]!.AsArray())
+        {
+            Assert.True(item!.AsObject().Remove("lackedNames"));
+        }
+
+        world.Fs.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(root));
+
+        var entry = (await world.StartAppAsync()).Get(Sample.DiscB);
+
+        Assert.NotNull(entry);
+        Assert.All(entry.Part(PartKind.AudioFiles).Items, i => Assert.Null(i.LackedNames));
+    }
+
+    // @spec REC-041
+    [Fact]
+    public async Task A_record_written_without_given_names_loads_with_none()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscB, tracks: 0, files: 2), None);
+        var path = world.RecordFileOf(Sample.DiscB);
+        var root = JsonNode.Parse(world.Fs.ReadAllBytes(path))!;
+        foreach (var item in root["entry"]!["parts"]![0]!["items"]!.AsArray())
+        {
+            item!.AsObject().Remove("given");
+        }
+
+        world.Fs.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(root));
+
+        var entry = (await world.StartAppAsync()).Get(Sample.DiscB);
+
+        Assert.NotNull(entry);
+        Assert.All(entry.Part(PartKind.AudioFiles).Items, i => Assert.Null(i.Given));
     }
 }

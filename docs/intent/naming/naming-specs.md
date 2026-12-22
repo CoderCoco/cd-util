@@ -43,6 +43,9 @@ Design: `naming-design.md`
 - [x] **NAME-031**: Naming shall return text-search results in the order MusicBrainz ranked them.
 - [x] **NAME-032**: When the person picks a candidate or a text-search result, Naming shall make it the disc's naming result with source "supplied by the person".
 - [x] **NAME-086**: When the person picks a candidate, Naming shall fetch that release by its identifier to obtain the track titles.
+- [x] **NAME-096**: If fetching the release the person picked fails or is not answered, then Naming shall leave the part's naming result, naming status and candidates unchanged and shall report to its caller that the pick did not succeed.
+- [x] **NAME-101**: If, while the release for a pick is being fetched, the person gives another answer for the same part of the same disc (another pick or "Use this name anyway"), then Naming shall not apply the earlier pick when its release arrives and shall report to its caller that the earlier pick was not applied.
+- [x] **NAME-102**: When two picks for the same part of the same disc are being fetched at once, Naming shall apply only the one the person made last, whichever release arrives first.
 - [x] **NAME-033**: When the person chooses "Use this name anyway" for an audio CD, Naming shall make the typed album and artist the naming result with track titles `Track NN`.
 - [x] **NAME-034**: Naming shall accept "Use this name anyway" whenever an album name has been typed, regardless of what any search returned.
 - [x] **NAME-035**: If "Use this name anyway" is chosen with no artist typed, then Naming shall use `Unknown Artist` as the album artist.
@@ -81,7 +84,11 @@ Design: `naming-design.md`
 
 - [x] **NAME-060**: When a naming result is applied to the audio-track part of a disc, Naming shall have every ripped file of that part already in the library moved to the path the new names give and have its tags and cover rewritten.
 - [x] **NAME-065**: When a naming result is applied to the audio-file part of a disc, Naming shall have moved only the copied files that lacked names, and shall leave copied files that already had names in the folders and under the file names they were placed with.
-- [ ] **NAME-061**: When a naming result has been applied to a part of a disc, files of that part placed afterwards shall be placed and tagged according to that result, including files that were encoded before it was applied.
+- [x] **NAME-061**: When a naming result has been applied to a part of a disc, files of that part placed afterwards shall be placed and tagged according to that result, including files that were encoded before it was applied.
+- [x] **NAME-097**: When a naming result is applied to the audio-file part of a disc, Naming shall record in the disc record, for every audio file of that part that the disc record marks as lacking names, whether or not it has been placed, the track number and title that result gives it.
+- [x] **NAME-098**: When File-disc copy hands Naming the working copy of a copied audio file that lacks names and whose part has an applied naming result, Naming shall write into that copy the fields that result offers (NAME-056 for a picked release, NAME-058 for "Use this name anyway"), each only where the file's own field is empty.
+- [x] **NAME-099**: When File-disc copy asks for the name of an audio file that it has read after a naming result was applied to the file's part and that lacks names, Naming shall record in the disc record the track number and title that result gives the file and return them.
+- [x] **NAME-100**: Naming shall record a track number and title given by a naming result only for an audio file that the disc record marks as lacking names.
 - [x] **NAME-062**: Before starting to apply a naming result to a part of a disc, Naming shall record the operation as pending on that part in the disc record, and shall clear it when the operation ends.
 - [x] **NAME-063**: When the save folder becomes reachable or the app starts while a naming operation is pending for a disc, Naming shall complete that operation.
 - [x] **NAME-066**: Naming shall not record the adding of missing cover and year to copied files as a pending operation; if it is interrupted, the files not yet reached shall simply remain without the added fields.

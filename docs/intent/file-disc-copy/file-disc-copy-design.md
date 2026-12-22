@@ -60,6 +60,7 @@ A file **has names** when both album and title are present and non-blank.
 |---|---|
 | Has names | The format tree for its type (`MP3`, `FLAC`, or `Other`), under its album artist folder and album, named by track number and title |
 | Lacks names | `Discs\<disc label>\`, keeping the disc's folder layout and the file's own name. Placed as soon as it is read; it does not wait to be named. |
+| Lacks names, and its part has since been named | The album's folder in the tree for its type, under the track number and title the disc record holds for it, after Naming has written the name's fields into the working copy. This is so whether the file finishes copying a moment after the name is chosen or is placed after a restart. |
 
 The album artist folder is `Various Artists` when the file is marked as part of
 a compilation; otherwise the file's album artist; otherwise its artist;

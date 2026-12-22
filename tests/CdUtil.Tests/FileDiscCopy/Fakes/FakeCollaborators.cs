@@ -371,9 +371,37 @@ public sealed class FakeNaming : INaming
         return Task.FromResult(new TextSearchResult(false, Array.Empty<NamingCandidate>()));
     }
 
-    public Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
+    public Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
     {
         OtherCalls.Add(nameof(ChooseAsync));
+        return Task.FromResult(true);
+    }
+
+    /// <summary>Every copied file whose name was asked for.</summary>
+    public List<(DiscIdentity Disc, string DiscPath)> NameRequests { get; } = new();
+
+    /// <summary>
+    /// Answers a name request; a real Naming also records the answer on the item before returning
+    /// it, so a test that answers with a name does the same here.
+    /// </summary>
+    public Func<string, Task<GivenName?>> OnNameRequested { get; set; } = _ => Task.FromResult<GivenName?>(null);
+
+    public Task<GivenName?> GiveNameToCopiedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken)
+    {
+        NameRequests.Add((disc, discPath));
+        return OnNameRequested(discPath);
+    }
+
+    /// <summary>Every copied file handed over to have the name's fields written into it.</summary>
+    public List<(string LocalFilePath, DiscIdentity Disc, string DiscPath)> CopiedTagCalls { get; } = new();
+
+    /// <summary>Runs as a copied file is handed over.</summary>
+    public Action<string, string>? OnTagCopied { get; set; }
+
+    public Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken)
+    {
+        CopiedTagCalls.Add((localFilePath, disc, discPath));
+        OnTagCopied?.Invoke(localFilePath, discPath);
         return Task.CompletedTask;
     }
 

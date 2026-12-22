@@ -46,10 +46,12 @@ Design: `window-design.md`
 - [x] **UI-045**: While the naming question's Album box contains text other than whitespace, it shall show Use this name anyway.
 - [x] **UI-046**: The naming question shall offer a speak button beside the Album box and beside the Artist box.
 - [x] **UI-047**: While speech is listening for a box of the naming question, that box's speak button shall show a listening state and stop the listening when clicked.
-- [ ] **UI-048**: While speech is unavailable, the naming question's speak buttons shall be disabled and show the reason on hover.
+- [x] **UI-048**: While speech is unavailable, the naming question's speak buttons shall be disabled and show the reason on hover.
 - [x] **UI-049**: When speech returns text for a box of the naming question, that text shall replace the box's contents and be selected for editing, and no search or naming action shall be triggered.
 - [x] **UI-050**: If speech returns `NothingHeard` for a box of the naming question, then "Didn't catch that" shall be shown beside that box's speak button.
 - [x] **UI-051**: If speech returns `Failed` for a box of the naming question, then the failure reason shall be shown beside that box's speak button.
+- [x] **UI-087**: If a pick made in the naming question did not succeed, then the naming question shall stay open and show `Couldn't get that album's details. Check the internet connection and pick it again.` until the person next confirms a pick, searches, chooses Use this name anyway or closes it.
+- [x] **UI-088**: While a pick made in the naming question is being fetched, the naming question shall disable confirming a pick, searching and Use this name anyway, and shall keep Later available.
 - [x] **UI-052**: When the naming question is opened by a disc's reading completing, it shall appear in front of other windows without taking keyboard focus from another application.
 - [x] **UI-053**: The naming question shall offer Later, which closes it.
 

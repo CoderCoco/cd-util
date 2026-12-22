@@ -126,7 +126,7 @@ public sealed partial class FileDiscCopier
         }
     }
 
-    // @spec COPY-017, COPY-030, COPY-043, COPY-044, COPY-045, COPY-054
+    // @spec COPY-017, COPY-030, COPY-043, COPY-044, COPY-045, COPY-054, COPY-064
     private async Task PlaceAsync(Placement placement, CancellationToken cancellationToken)
     {
         var (disc, path, candidate) = (placement.Disc, placement.Path, placement.Candidate);
@@ -151,10 +151,17 @@ public sealed partial class FileDiscCopier
 
             PlacementResult result;
             CopiedFileNames? names = null;
+            var ownNames = false;
             try
             {
-                placement.Info ??= await _tagReader.ReadAsync(target.Data, cancellationToken);
-                names = NamesOf(placement.Info.Fields);
+                names = await GivenNamesAsync(disc, path, target.Data, cancellationToken);
+                if (names == null)
+                {
+                    placement.Info ??= await _tagReader.ReadAsync(target.Data, cancellationToken);
+                    names = NamesOf(placement.Info.Fields);
+                    ownNames = names != null;
+                }
+
                 result = await _library.PlaceCopiedFileAsync(
                     new PlaceCopiedFileRequest(disc, path, target.Data, names), cancellationToken);
             }
@@ -165,7 +172,7 @@ public sealed partial class FileDiscCopier
 
             if (result.Placed is { } placed)
             {
-                await PlacedAsync(placement, target, placed, names);
+                await PlacedAsync(placement, target, placed, ownNames);
                 return;
             }
 
@@ -215,8 +222,37 @@ public sealed partial class FileDiscCopier
             && _files.FileExists(target.Data);
     }
 
+    /// <summary>
+    /// The names a naming result gave a file that lacked its own, with the result's fields written
+    /// into the copy about to be placed. Null when the record holds none for it: whatever the
+    /// copy's tags say, the record's word comes first.
+    /// </summary>
+    // @spec COPY-062, COPY-063, COPY-066, COPY-067
+    private async Task<CopiedFileNames?> GivenNamesAsync(DiscIdentity disc, string path, string localPath, CancellationToken cancellationToken)
+    {
+        var item = ItemOf(disc, path);
+        var given = item?.Given;
+        if (given == null && item?.LackedNames == true && AppliedResultOf(disc) != null)
+        {
+            // Read after the part was named.
+            given = await _naming.GiveNameToCopiedFileAsync(disc, path, cancellationToken);
+        }
+
+        if (given == null || AppliedResultOf(disc) is not { } result)
+        {
+            return null;
+        }
+
+        await _naming.WriteTagsToCopiedFileAsync(localPath, disc, path, cancellationToken);
+        var discFolder = result.DiscCount > 1 ? result.DiscNumber ?? 1 : (int?)null;
+        return new CopiedFileNames(result.AlbumArtist, result.AlbumTitle, given.TrackNumber, given.Title, discFolder);
+    }
+
+    private NamingResult? AppliedResultOf(DiscIdentity disc)
+        => _record.Get(disc)?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioFiles)?.Naming.AppliedResult;
+
     // @spec COPY-045, COPY-053
-    private async Task PlacedAsync(Placement placement, CopyTarget target, LibraryFile placed, CopiedFileNames? names)
+    private async Task PlacedAsync(Placement placement, CopyTarget target, LibraryFile placed, bool ownNames)
     {
         var (disc, path) = (placement.Disc, placement.Path);
         await UpdateItemAsync(disc, path, item => item with
@@ -227,10 +263,10 @@ public sealed partial class FileDiscCopier
         });
         _diagnostics.Log(LogLevel.Info, Component, disc, $"{path} is Placed and checked");
 
-        var info = placement.Info!;
+        // Fill-in is for files with names of their own.
         lock (_gate)
         {
-            if (names != null && (!info.HasCover || info.Fields.Year == null))
+            if (ownNames && placement.Info is { } info && (!info.HasCover || info.Fields.Year == null))
             {
                 RunOf(disc).NeedsFillIn = true;
             }
@@ -470,7 +506,6 @@ public sealed partial class FileDiscCopier
         public bool Reading { get; set; }
         public bool Reported { get; set; }
         public bool NeedsFillIn { get; set; }
-        public Dictionary<string, bool> LacksNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Candidates of a copy again that are neither placed nor discarded.</summary>
         public HashSet<Placement> Candidates { get; } = new(ReferenceEqualityComparer.Instance);

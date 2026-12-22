@@ -83,6 +83,9 @@ Design: `session-design.md`
 - [x] **SES-079**: When naming a disc in a notification or message, Session shall use the artist and album of its audio-track part, or of its audio-file part when it has no audio-track part or that part has no name.
 - [x] **SES-083**: When reading completes for a disc whose file listing was capped, Session shall state in its notification and in its entry in the main view how many items on the disc were not examined.
 - [x] **SES-128**: Session shall write dates in its messages in the system short date format.
+- [x] **SES-129**: If Naming reports that a pick did not succeed, then Session shall keep the naming question open with its candidates, search results and typed text unchanged and shall report to the window that the pick did not succeed.
+- [x] **SES-130**: When the person chooses Later while a pick is being fetched, Session shall close the naming question and shall let that pick be applied if it succeeds.
+- [x] **SES-131**: When a pick is reported as not succeeded or not applied after the naming question it was made from has been closed, Session shall not report it to the window and shall not change any naming question then open.
 
 ## When a disc completes
 

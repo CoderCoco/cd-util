@@ -42,7 +42,7 @@ or to update an entry for a disc that has none, throws
 | Description | The full disc description as first gathered, so naming, text search and reports work without the disc |
 | State | See below |
 | Parts | One per claiming handler: its items and its naming |
-| Items | One per track or file: state (below), whether it was checked, flagged regions, library paths relative to the save folder |
+| Items | One per track or file: state (below), whether it was checked, flagged regions, library paths relative to the save folder; for a file, the track number and title a naming result gave it, so that a file placed after the app restarts still goes where the name says |
 | Naming | Per part: status (below), the applied result, candidates found, whether a retry is due |
 | Save folder | Path and volume serial number of the save folder in use when the disc was started |
 | Owned folders | Leaf folders in the library belonging to this disc |

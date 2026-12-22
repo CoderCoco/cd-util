@@ -161,7 +161,9 @@ public sealed class FakeNaming : INaming
     public Task RetryAsync(RetryTrigger trigger, DiscIdentity? disc, CancellationToken cancellationToken) => Task.CompletedTask;
     public SuggestedText GetSuggestedText(DiscIdentity disc, PartKind part) => new(null, null);
     public Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken) => throw new InvalidOperationException();
-    public Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken) => throw new InvalidOperationException();
+    public Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken) => throw new InvalidOperationException();
+    public Task<GivenName?> GiveNameToCopiedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken) => throw new InvalidOperationException();
+    public Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task CompletePendingAsync(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -24,8 +24,10 @@ Recognition runs entirely on the computer. No audio leaves it.
 `Cancelled`.
 
 `IsAvailable` → whether a recording device exists, re-evaluated when devices
-change. It also becomes false, with a reason, if the model fails to load or
-Windows denies microphone access. `AvailabilityChanged` is raised only when
+change. It also becomes false, with a reason, if
+Windows denies microphone access. A model that fails to load does not make
+speech unavailable: that listen returns `Failed` with the reason, and the next
+listen loads the model again, so the person can simply press the button again. `AvailabilityChanged` is raised only when
 availability actually changes.
 
 Text returned by `Listen()` replaces whatever is in the box it was requested

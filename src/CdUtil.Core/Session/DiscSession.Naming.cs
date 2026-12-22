@@ -9,10 +9,11 @@ public sealed partial class DiscSession
 
     private readonly Dictionary<(DiscIdentity Disc, PartKind Part), (string Album, string Artist)> _typed = new();
     private OpenQuestion? _question;
+    private int _questionsShown;
     private TaskCompletionSource? _namingWait;
 
     /// <summary>The question on screen, and the parts of its disc to be asked about after it.</summary>
-    private sealed record OpenQuestion(NamingQuestion Question, IReadOnlyList<PartKind> Next, bool OnlyUnnamed, bool WasUnnamed);
+    private sealed record OpenQuestion(int Number, NamingQuestion Question, IReadOnlyList<PartKind> Next, bool OnlyUnnamed, bool WasUnnamed);
 
     private bool NoAnswer(DiscIdentity disc, DiscPart part) =>
         part.Naming.Status == NamingStatus.AwaitingAnswer
@@ -65,7 +66,7 @@ public sealed partial class DiscSession
             part.Naming.Candidates,
             album,
             artist);
-        _question = new OpenQuestion(question, next, onlyUnnamed, Unnamed(disc, part));
+        _question = new OpenQuestion(++_questionsShown, question, next, onlyUnnamed, Unnamed(disc, part));
         _events!.OpenNamingQuestion(question);
         Changed();
     }
@@ -85,14 +86,38 @@ public sealed partial class DiscSession
             ? await _naming.SearchAsync(q.Disc, q.Part, album, artist, cancellationToken)
             : new TextSearchResult(true, Array.Empty<NamingCandidate>());
 
-    public Task ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken) =>
-        AnswerAsync(q => _naming.ChooseAsync(q.Disc, q.Part, choice, cancellationToken));
+    /// <summary>
+    /// The question stays open while the pick is fetched, and is closed only by success. One
+    /// closed or replaced in the meantime is left to whatever did that, and a pick from it that
+    /// did not succeed is not reported.
+    /// </summary>
+    // @spec SES-078, SES-129, SES-130, SES-131
+    public async Task<bool> ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken)
+    {
+        if (_question is not { Number: var number, Question: var q })
+        {
+            return true;
+        }
 
-    public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken) =>
-        AnswerAsync(q => _naming.UseThisNameAnywayAsync(q.Disc, q.Part, album, artist, cancellationToken));
+        if (!await _naming.ChooseAsync(q.Disc, q.Part, choice, cancellationToken))
+        {
+            // False tells the window the pick failed, which only the question it was made from shows.
+            return _question?.Number != number;
+        }
+
+        _typed.Remove((q.Disc, q.Part));
+        if (_question is { } open && open.Number == number)
+        {
+            CloseQuestion();
+            OpenNext(open);
+        }
+
+        Changed();
+        return true;
+    }
 
     // @spec SES-078
-    private async Task AnswerAsync(Func<NamingQuestion, Task> answer)
+    public async Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)
     {
         if (_question is not { } open)
         {
@@ -100,7 +125,7 @@ public sealed partial class DiscSession
         }
 
         CloseQuestion();
-        await answer(open.Question);
+        await _naming.UseThisNameAnywayAsync(open.Question.Disc, open.Question.Part, album, artist, cancellationToken);
         _typed.Remove((open.Question.Disc, open.Question.Part));
         if (_question is null)
         {

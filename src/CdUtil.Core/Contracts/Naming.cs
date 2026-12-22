@@ -83,8 +83,13 @@ public interface INaming
     /// <summary>Search by album name and optional artist. Serves NAME-030, NAME-031, NAME-055, NAME-048.</summary>
     Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken);
 
-    /// <summary>The person picked a candidate or a search result. Serves NAME-032, NAME-056, NAME-057, NAME-060..065.</summary>
-    Task ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken);
+    /// <summary>
+    /// The person picked a candidate or a search result. True when the pick was applied; false
+    /// when it did not succeed or a later answer for the same part replaced it, in which case
+    /// the pick has changed nothing.
+    /// Serves NAME-032, NAME-056, NAME-057, NAME-060..065, NAME-096, NAME-101, NAME-102.
+    /// </summary>
+    Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken);
 
     /// <summary>"Use this name anyway". Serves NAME-033, NAME-034, NAME-035, NAME-058.</summary>
     Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken);
@@ -95,6 +100,21 @@ public interface INaming
     /// NAME-070..077.
     /// </summary>
     Task WriteTagsToEncodedFileAsync(string localFilePath, DiscIdentity disc, int trackNumber, NamingResult? result, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The name of a copied file read after a naming result was applied to its part: records on
+    /// its item the track number and title that result gives it, and returns them. Null, with
+    /// nothing recorded, when the part has no applied result or the record does not mark the file
+    /// as lacking names. Serves NAME-099, NAME-100, COPY-066.
+    /// </summary>
+    Task<GivenName?> GiveNameToCopiedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes into the working copy of a copied file that lacks names, before it is placed, the
+    /// fields its part's applied naming result offers, each only where the file's own field is
+    /// empty; does nothing when the part has no applied result. Serves NAME-061, NAME-098, COPY-063.
+    /// </summary>
+    Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken);
 
     /// <summary>
     /// Fills in cover and year for the disc's copied files that have names but lack them;

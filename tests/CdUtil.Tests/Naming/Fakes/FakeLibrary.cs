@@ -71,7 +71,20 @@ internal sealed class FakeLibrary : ILibrary
         }
     }
 
-    public Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken)
+    /// <summary>When set, a rename does not finish until this is completed.</summary>
+    public TaskCompletionSource? HoldRename { get; set; }
+
+    public async Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken)
+    {
+        if (HoldRename is { } hold)
+        {
+            await hold.Task;
+        }
+
+        return await RenameAsync(disc, part, result, files);
+    }
+
+    private Task<LibraryError?> RenameAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files)
     {
         var pending = records.Part(disc, part).PendingOperation;
         LibraryError? error = Reachable ? null : new LibraryError(LibraryErrorKind.SaveGone, "save folder gone");
