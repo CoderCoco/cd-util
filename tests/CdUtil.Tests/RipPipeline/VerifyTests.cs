@@ -63,9 +63,48 @@ public class VerifyTests
         }
     }
 
-    // @spec RIP-023
+    /// <summary>The true sector with one sample, chosen by the read number, got wrong.</summary>
+    private static byte[] WrongInOneSample(int sector, int readNumber)
+    {
+        var bytes = ScriptedDrive.SectorBytes(sector);
+        bytes[readNumber * 4] ^= 0xFF;
+        return bytes;
+    }
+
+    // @spec RIP-023, RIP-163, RIP-164
     [Fact]
-    public async Task Keeps_the_last_read_and_records_a_disagreement_after_8_re_reads()
+    public async Task Stores_a_vote_of_all_the_reads_when_no_two_are_identical()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.Content = (sector, n) => sector == Bad ? WrongInOneSample(sector, n) : null;
+
+        await rig.ReadToEnd();
+
+        // Each of the 10 reads is wrong somewhere else, so every sample is right in 9 of them.
+        Assert.Equal(10, ChunkReads(rig).Count);
+        Assert.Equal(Truth(0, Long), rig.Audio(1));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Disagreement, BadChunk, 26, false, 10), Assert.Single(rig.Regions(1)));
+        Assert.False(rig.ItemOf(1).Checked);
+    }
+
+    // @spec RIP-023, RIP-164
+    [Fact]
+    public async Task Re_reads_that_return_no_audio_are_not_voted_on()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.Content = (sector, n) => sector == Bad ? WrongInOneSample(sector, n) : null;
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, fromRead: 6);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(10, ChunkReads(rig).Count);
+        Assert.Equal(Truth(0, Long), rig.Audio(1));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Disagreement, BadChunk, 26, false, 5), Assert.Single(rig.Regions(1)));
+    }
+
+    // @spec RIP-023, RIP-163
+    [Fact]
+    public async Task Takes_the_last_read_where_every_read_differs_and_records_a_disagreement_after_8_re_reads()
     {
         var rig = new RipRig().Insert(verify: true, Long);
         rig.Drive.VarySector(Bad);
@@ -75,7 +114,7 @@ public class VerifyTests
         // First pass, second pass and 8 re-reads; the fake's tenth read is variant 11.
         Assert.Equal(10, ChunkReads(rig).Count);
         Assert.Equal(ScriptedDrive.SectorBytes(Bad, 11), SectorOf(rig.Audio(1), Bad));
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Disagreement, BadChunk, 26, false), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Disagreement, BadChunk, 26, false, 10), Assert.Single(rig.Regions(1)));
         Assert.False(rig.ItemOf(1).Checked);
     }
 

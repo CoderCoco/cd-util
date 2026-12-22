@@ -128,6 +128,43 @@ public class ViewRenderTests
         return panel;
     }
 
+    private static SessionView Full()
+    {
+        var view = MidRead();
+        var regions = Enumerable.Range(1, 7)
+            .Select(i => new FlaggedRegion(FlaggedRegionKind.Disagreement, 75 * 31 * i, 75, false)).ToArray();
+        var items = view.Now!.Items.ToArray();
+        items[3] = items[3] with { FlaggedRegions = regions };
+        var samples = Enumerable.Range(0, 280).Select(i => new SpeedSample(
+            Now.AddSeconds(-280 + i),
+            i is > 90 and < 130 or > 230 and < 245 ? 3 + i % 4 : 17 + 5 * Math.Sin(i / 17.0) + i % 3 * 0.6,
+            i is > 90 and < 130 or > 230 and < 245)).ToArray();
+        return view with
+        {
+            SaveDriveMessage = null,
+            Now = view.Now with
+            {
+                Items = items,
+                Figures = new DiscFigures(
+                    TimeSpan.FromSeconds(754), TimeSpan.FromSeconds(530), 3, 7, 24, TimeSpan.FromSeconds(190),
+                    OutputFormats.Both, 58L << 20, 214L << 20, 4, 1, 1, 150_000),
+                Speeds = new SpeedHistory(samples, 24, Now),
+            },
+            Run = new RunTotals(3, TimeSpan.FromMinutes(83)),
+        };
+    }
+
+    private static FrameworkElement Wide(bool selected = false)
+    {
+        var root = Model(Full());
+        if (selected)
+        {
+            root.Main.SelectedItem = root.Main.Items[3];
+        }
+
+        return new MainPanel { DataContext = root.Main };
+    }
+
     private static FrameworkElement Setup()
     {
         var drive = new OpticalDriveInfo(new DriveDetails(new DriveKey("k"), 'E', "HL-DT-ST", "BD-RE BU40N", "1.0"), true);
@@ -232,6 +269,9 @@ public class ViewRenderTests
                     Assert.True(Paint($"main-narrow-{look}", Main(buttons: true), 460, 720));
                     Assert.True(Paint($"main-asking-{look}", Main(MainList.Problems, asking: true), 620, 720));
                     Assert.True(Paint($"main-needs-name-{look}", Main(MainList.NeedsName), 620, 720));
+                    Assert.True(Paint($"main-wide-{look}", Wide(), 1600, 900));
+                    Assert.True(Paint($"main-wide-selected-{look}", Wide(selected: true), 1600, 900));
+                    Assert.True(Paint($"main-wide-least-{look}", Wide(), 1100, 720));
                     Assert.True(Paint($"setup-{look}", Setup(), 760, 820));
                     Assert.True(Paint($"naming-{look}", Naming(), 504, 541));
                     Assert.True(Paint($"problem-{look}", Problem(), 444, 221));

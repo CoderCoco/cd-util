@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 
@@ -13,12 +15,57 @@ namespace CdUtil.App.Views;
 /// </summary>
 // @spec UI-001, UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026, UI-027, UI-028, UI-029
 // @spec UI-030, UI-031, UI-032, UI-076, UI-077, UI-078, UI-079
-// @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-097, UI-098
+// @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-097, UI-098, UI-118, UI-128
 public partial class MainPanel : UserControl
 {
+    /// <summary>Time on the disc and since the app started move on with nothing else happening.</summary>
+    private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    private DashboardViewModel? _dashboard;
+
     public MainPanel()
     {
         InitializeComponent();
+        SizeChanged += (_, _) => ApplyLayout();
+        DataContextChanged += (_, _) => FollowDashboard();
+        _tick.Tick += (_, _) => Root?.ViewChanged();
+        Loaded += (_, _) => ApplyLayout();
+        Unloaded += (_, _) => _tick.Stop();
+    }
+
+    private void FollowDashboard()
+    {
+        if (_dashboard is not null)
+        {
+            _dashboard.PropertyChanged -= OnDashboardChanged;
+        }
+
+        _dashboard = Model?.Dashboard;
+        if (_dashboard is not null)
+        {
+            _dashboard.PropertyChanged += OnDashboardChanged;
+        }
+
+        ApplyLayout();
+    }
+
+    private void OnDashboardChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DashboardViewModel.HasFigures))
+        {
+            ApplyLayout();
+        }
+    }
+
+    /// <summary>One column, or the list with the dashboard beside it.</summary>
+    // @spec UI-118
+    private void ApplyLayout()
+    {
+        var wide = DashboardLayout.Shows(ActualWidth, _dashboard?.HasFigures == true);
+        ListColumn.Width = new GridLength(wide ? DashboardLayout.ListShare : 1, GridUnitType.Star);
+        DashboardColumn.Width = wide ? new GridLength(1 - DashboardLayout.ListShare, GridUnitType.Star) : new GridLength(0);
+        Dashboard.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
+        _tick.IsEnabled = wide;
     }
 
     /// <summary>The root view model, which opens problem details.</summary>

@@ -16,7 +16,7 @@ public enum MainList
 }
 
 /// <summary>One flagged region as shown: its kind and its time position within the track.</summary>
-// @spec UI-024
+// @spec UI-024, UI-129
 public sealed class FlaggedRegionViewModel
 {
     private const double SectorsPerSecond = 75;
@@ -39,6 +39,7 @@ public sealed class FlaggedRegionViewModel
     private string KindText => _region switch
     {
         { SkippedForDrops: true } => "skipped",
+        { Kind: FlaggedRegionKind.Disagreement, VotedReads: > 0 } => $"pieced together from {_region.VotedReads} reads",
         { Kind: FlaggedRegionKind.Disagreement } => "reads disagreed",
         { Kind: FlaggedRegionKind.Unchecked } => "not checked",
         _ => "gap",
@@ -51,6 +52,7 @@ public sealed class ItemViewModel : ViewModelBase
 {
     private ItemView _item;
     private IReadOnlyList<FlaggedRegionViewModel> _regions;
+    private bool _selected;
 
     public ItemViewModel(ItemView item)
     {
@@ -100,6 +102,32 @@ public sealed class ItemViewModel : ViewModelBase
 
     public IReadOnlyList<FlaggedRegionViewModel> FlaggedRegions => _regions;
 
+    /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
+    // @spec UI-128
+    public string? SpotsText => ManySpots
+        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots to check")
+        : null;
+
+    /// <summary>The regions written on the row itself.</summary>
+    // @spec UI-128
+    public IReadOnlyList<FlaggedRegionViewModel> RowRegions => ManySpots ? Array.Empty<FlaggedRegionViewModel>() : _regions;
+
+    /// <summary>The regions listed under the row, while it is selected.</summary>
+    // @spec UI-128
+    public IReadOnlyList<FlaggedRegionViewModel> RegionsUnder =>
+        ManySpots && _selected ? _regions : Array.Empty<FlaggedRegionViewModel>();
+
+    private bool ManySpots => _regions.Count > 1;
+
+    internal void Select(bool selected)
+    {
+        if (_selected != selected)
+        {
+            _selected = selected;
+            Raise(nameof(RegionsUnder));
+        }
+    }
+
     /// <summary>True when both describe the same track or file, so one row can show either.</summary>
     internal bool IsFor(ItemView item) =>
         _item.Part == item.Part && _item.TrackNumber == item.TrackNumber && _item.Title == item.Title;
@@ -126,6 +154,9 @@ public sealed class ItemViewModel : ViewModelBase
         {
             _regions = Wrap(item);
             Raise(nameof(FlaggedRegions));
+            Raise(nameof(SpotsText));
+            Raise(nameof(RowRegions));
+            Raise(nameof(RegionsUnder));
         }
     }
 
@@ -166,6 +197,7 @@ public sealed class MainViewModel : ViewModelBase
     private DiscIdentity? _disc;
     private string? _discName;
     private string? _readSpeedLine;
+    private ItemViewModel? _selectedItem;
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private string? _ringPercentText;
     private string? _ringCountText;
@@ -216,6 +248,24 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<string> ActivityLines => _activityLines;
 
     public IReadOnlyList<ItemViewModel> Items => _items;
+
+    public DashboardViewModel Dashboard { get; } = new();
+
+    /// <summary>The selected row of the track list, or null.</summary>
+    // @spec UI-128
+    public ItemViewModel? SelectedItem
+    {
+        get => _selectedItem;
+        set
+        {
+            var old = _selectedItem;
+            if (Set(ref _selectedItem, value))
+            {
+                old?.Select(false);
+                value?.Select(true);
+            }
+        }
+    }
 
     /// <summary>The disc ring, in drawing order; empty when there is none.</summary>
     // @spec UI-111, UI-112, UI-113, UI-114, UI-117
@@ -428,6 +478,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _estimatedDiscsRemaining, space?.EstimatedDiscsRemaining, nameof(EstimatedDiscsRemaining));
 
         UpdateNow(view.Now);
+        Dashboard.Update(view.Now, view.Run);
         UpdateLists(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
@@ -476,6 +527,12 @@ public sealed class MainViewModel : ViewModelBase
         while (_items.Count > items.Count)
         {
             _items.RemoveAt(_items.Count - 1);
+        }
+
+        // A row that no longer shows the track it did takes its selection with it.
+        if (_selectedItem is not null && !_items.Contains(_selectedItem))
+        {
+            SelectedItem = null;
         }
 
         Sync(_messages, now?.Messages ?? Array.Empty<string>());
@@ -527,7 +584,7 @@ public sealed class MainViewModel : ViewModelBase
             return null;
         }
 
-        var line = new StringBuilder("Reading at ").Append(speed.Current < 0.5 ? "under 1x" : Multiple(speed.Current));
+        var line = new StringBuilder("Reading at ").Append(SpeedText(speed.Current));
         if (speed.Maximum is { } maximum)
         {
             line.Append(" · this disc up to ").Append(Multiple(maximum));
@@ -596,6 +653,10 @@ public sealed class MainViewModel : ViewModelBase
         OutputFormats.Flac => "FLAC",
         _ => "MP3 and FLAC",
     };
+
+    /// <summary>A measured speed in words.</summary>
+    // @spec UI-092
+    internal static string SpeedText(double speed) => speed < 0.5 ? "under 1x" : Multiple(speed);
 
     private static string Multiple(double speed) =>
         string.Create(CultureInfo.InvariantCulture, $"{Math.Round(speed, MidpointRounding.AwayFromZero):0}x");

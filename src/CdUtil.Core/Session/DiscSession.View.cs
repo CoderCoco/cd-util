@@ -24,7 +24,8 @@ public sealed partial class DiscSession
         _settings.EjectWhenRead,
         DiscBeingRead,
         _settings.OutputFormats,
-        _activities.ToArray());
+        _activities.ToArray(),
+        RunTotalsNow());
 
     private SetupView? SetupView() => _setup is { } setup
         ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)
@@ -182,6 +183,7 @@ public sealed partial class DiscSession
         }
 
         messages.AddRange(current?.Messages ?? Enumerable.Empty<string>());
+        var ring = entry is null ? null : Ring(entry);
         return new NowView(
             identity,
             entry is null ? "Disc" : NameOf(entry),
@@ -189,7 +191,9 @@ public sealed partial class DiscSession
             messages,
             Actions(),
             Speed(entry),
-            entry is null ? null : Ring(entry));
+            ring,
+            entry is null ? null : Figures(entry, ring),
+            entry is null ? null : Speeds(entry.Identity));
     }
 
     // @spec SES-140, SES-141
@@ -311,19 +315,28 @@ public sealed partial class DiscSession
     // @spec SES-161, SES-164, SES-165
     private DiscRing? Ring(DiscRecordEntry entry)
     {
-        var segments = entry.Parts
-            .SelectMany(part => part.Items.Select(item => Segment(entry, part.Kind, item)))
-            .ToList();
+        var segments = Segments(entry);
         if (segments.Count == 0)
         {
             return null;
         }
 
-        var weight = segments.Sum(s => (double)s.Weight);
-        var mean = weight > 0 ? segments.Sum(s => s.Weight * s.Filled) / weight : 0;
+        var mean = Progress(segments);
         var items = entry.Parts.SelectMany(p => p.Items).ToList();
         // The small addition keeps a whole percentage from rounding down to the one below.
         return new DiscRing(segments, (int)Math.Floor(mean * 100 + 1e-9), items.Count(i => i.State == ItemState.Placed), items.Count);
+    }
+
+    private IReadOnlyList<RingSegment> Segments(DiscRecordEntry entry) => entry.Parts
+        .SelectMany(part => part.Items.Select(item => Segment(entry, part.Kind, item)))
+        .ToList();
+
+    /// <summary>The disc's overall progress: the weighted mean of the filled shares.</summary>
+    // @spec SES-164
+    private static double Progress(IReadOnlyList<RingSegment> segments)
+    {
+        var weight = segments.Sum(s => (double)s.Weight);
+        return weight > 0 ? segments.Sum(s => s.Weight * s.Filled) / weight : 0;
     }
 
     // @spec SES-161, SES-162, SES-163

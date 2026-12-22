@@ -218,6 +218,8 @@ public sealed partial class DiscSession
         }
 
         _namingWait?.TrySetResult();
+        // Renaming and retagging change what the placed files are and how big they are.
+        _fileSizes.Clear();
         if (_records.Get(e.Disc)?.Parts.All(p => p.Naming.Status
             is NamingStatus.Confident or NamingStatus.ByPerson or NamingStatus.NotApplicable) == true)
         {

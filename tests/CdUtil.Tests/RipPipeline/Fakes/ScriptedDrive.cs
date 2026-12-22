@@ -75,6 +75,9 @@ public sealed class ScriptedDrive : IOpticalDrive
     /// <summary>Called with (start, count) of a read about to be answered Unreadable; the clock moves this far first.</summary>
     public Func<int, int, TimeSpan>? UnreadableDuration { get; set; }
 
+    /// <summary>Called with (sector, read number); a non-null answer is what that read of the sector returns.</summary>
+    public Func<int, int, byte[]?>? Content { get; set; }
+
     /// <summary>Called with (start, count) before each audio read is answered.</summary>
     public Action<int, int>? BeforeRead { get; set; }
 
@@ -175,7 +178,7 @@ public sealed class ScriptedDrive : IOpticalDrive
                         break;
                     }
                 }
-                SectorBytes(sector, variant).CopyTo(data, i * SectorSize);
+                (Content?.Invoke(sector, n) ?? SectorBytes(sector, variant)).CopyTo(data, i * SectorSize);
             }
             if (failure == DriveFailureKind.Unreadable && UnreadableDuration is { } duration)
                 _clock.Advance(duration(startSector, sectorCount));

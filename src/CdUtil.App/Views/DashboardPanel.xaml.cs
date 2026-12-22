@@ -1,0 +1,13 @@
+using System.Windows.Controls;
+
+namespace CdUtil.App.Views;
+
+/// <summary>The dashboard of a wide window: the disc map, the speed chart, figures and totals.</summary>
+// @spec UI-119, UI-120, UI-121, UI-122, UI-123, UI-124, UI-125, UI-126, UI-127
+public partial class DashboardPanel : UserControl
+{
+    public DashboardPanel()
+    {
+        InitializeComponent();
+    }
+}

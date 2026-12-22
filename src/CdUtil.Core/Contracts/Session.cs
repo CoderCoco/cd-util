@@ -112,7 +112,43 @@ public sealed record NowView(
     IReadOnlyList<string> Messages,
     IReadOnlyList<DiscAction> Actions,
     ReadSpeed? Speed = null,
-    DiscRing? Ring = null);
+    DiscRing? Ring = null,
+    DiscFigures? Figures = null,
+    SpeedHistory? Speeds = null);
+
+/// <summary>
+/// How the disc in the Now view is going in numbers. Time, extra reads and re-reading time
+/// describe this run of the app; the region counts come from the disc record. Bytes are the
+/// sizes of the disc's files in the MP3 and FLAC trees; <see cref="PositionSectors"/> counts from
+/// the start of the disc and is null while no audio track is being read.
+/// Serves SES-166..170, SES-172, UI-121..126.
+/// </summary>
+public sealed record DiscFigures(
+    TimeSpan TimeSpent,
+    TimeSpan? TimeLeft,
+    int Recovered,
+    int Flagged,
+    int ExtraReads,
+    TimeSpan ReReading,
+    OutputFormats Formats,
+    long Mp3Bytes,
+    long FlacBytes,
+    int TracksPlaced,
+    int TracksEncoding,
+    int TracksWaiting,
+    int? PositionSectors);
+
+/// <summary>One read speed as reported. Serves SES-171.</summary>
+public sealed record SpeedSample(DateTimeOffset Time, double Speed, bool Rereading);
+
+/// <summary>
+/// The read speeds of the last five minutes, oldest first, the maximum for the loaded disc
+/// where known, and the time the history was taken. Serves SES-171, UI-120.
+/// </summary>
+public sealed record SpeedHistory(IReadOnlyList<SpeedSample> Samples, double? Maximum, DateTimeOffset AsOf);
+
+/// <summary>Totals for this run of the app. Serves SES-173, UI-127.</summary>
+public sealed record RunTotals(int DiscsRead, TimeSpan Elapsed);
 
 /// <summary>Whether a marked spot of a ring segment ended well or is for the person to check. Serves SES-163.</summary>
 public enum RingMarkKind
@@ -219,7 +255,8 @@ public sealed record SessionView(
     bool EjectWhenRead,
     bool DiscBeingRead,
     OutputFormats OutputFormats = OutputFormats.Both,
-    IReadOnlyList<TimedActivity>? Activities = null);
+    IReadOnlyList<TimedActivity>? Activities = null,
+    RunTotals? Run = null);
 
 /// <summary>
 /// What Session asks of the Window. The Window raises a notification or plays a sound only

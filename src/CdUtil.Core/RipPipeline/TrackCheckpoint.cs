@@ -51,6 +51,11 @@ internal sealed class TrackCheckpoint
         Regions.Add(new FlaggedRegion(kind, start, length, skipped));
     }
 
+    /// <summary>Records a disagreement region whose audio was built by vote over so many reads.</summary>
+    // @spec RIP-164
+    public void AddVotedRegion(int start, int length, int votedReads)
+        => Regions.Add(new FlaggedRegion(FlaggedRegionKind.Disagreement, start, length, SkippedForDrops: false, votedReads));
+
     public bool IsSilent(int sector) => Regions.Any(r =>
         r.Kind == FlaggedRegionKind.Unreadable && sector >= r.StartSector && sector < r.StartSector + r.LengthSectors);
 

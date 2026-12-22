@@ -209,6 +209,28 @@ public class CheckpointTests
         Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, 540, 1, false), Assert.Single(rig.Regions(1)));
     }
 
+    // @spec RIP-060, RIP-164
+    [Fact]
+    public async Task A_checkpoint_keeps_the_number_of_reads_voted_on()
+    {
+        var first = new RipRig().Insert(verify: true, 2600);
+        first.Drive.VarySector(540);
+        RipRig? restarted = null;
+        first.Drive.BeforeRead = (start, _) =>
+        {
+            // Well past the voted chunk in the second pass.
+            if (restarted is null && start == 1560 && first.Drive.SectorReadCount(1560) == 1)
+                restarted = first.Restart();
+        };
+        await first.ReadToEnd();
+        var rig = restarted!;
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(0, rig.Drive.SectorReadCount(540));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Disagreement, 520, 26, false, 10), Assert.Single(rig.Regions(1)));
+    }
+
     // @spec RIP-060
     [Fact]
     public async Task A_checkpoint_keeps_that_the_speed_was_reduced()

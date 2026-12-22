@@ -122,6 +122,7 @@
                  KeyDown="OnMatchKeyDown">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="Cursor" Value="Hand" />
                     <Setter Property="AutomationProperties.Name" Value="{Binding AlbumTitle}" />
                     <EventSetter Event="MouseDoubleClick" Handler="OnMatchDoubleClick" />
                 </Style>

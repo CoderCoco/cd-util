@@ -8,13 +8,22 @@ namespace CdUtil.App.Views;
 // @spec UI-111, UI-112, UI-113, UI-114
 public sealed class DiscRingElement : FrameworkElement
 {
-    private const double Stroke = 6;
+    private static readonly Brush Track = Frozen(0xD1, 0xD1, 0xD1);
+    private static readonly Brush Fill = Frozen(0x1D, 0x9E, 0x75);
+    private static readonly Brush Recovered = Frozen(0xEF, 0x9F, 0x27);
+    private static readonly Brush ToCheck = Frozen(0xD8, 0x5A, 0x30);
+    private static readonly Brush Unreadable = Frozen(0xE2, 0x4B, 0x4A);
 
-    private static readonly Pen Track = Frozen(0xD1, 0xD1, 0xD1);
-    private static readonly Pen Fill = Frozen(0x1D, 0x9E, 0x75);
-    private static readonly Pen Recovered = Frozen(0xEF, 0x9F, 0x27);
-    private static readonly Pen ToCheck = Frozen(0xD8, 0x5A, 0x30);
-    private static readonly Pen Unreadable = Frozen(0xE2, 0x4B, 0x4A);
+    public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
+        nameof(Stroke), typeof(double), typeof(DiscRingElement),
+        new FrameworkPropertyMetadata(6d, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>How thick the ring is.</summary>
+    public double Stroke
+    {
+        get => (double)GetValue(StrokeProperty);
+        set => SetValue(StrokeProperty, value);
+    }
 
     public static readonly DependencyProperty ArcsProperty = DependencyProperty.Register(
         nameof(Arcs), typeof(IReadOnlyList<RingArc>), typeof(DiscRingElement),
@@ -46,18 +55,18 @@ public sealed class DiscRingElement : FrameworkElement
             return;
         }
 
-        var track = TrackBrush is { } brush ? new Pen(brush, Stroke) : Track;
+        var track = TrackBrush ?? Track;
 
         foreach (var arc in Arcs ?? Array.Empty<RingArc>())
         {
-            var pen = arc.Kind switch
+            var pen = new Pen(arc.Kind switch
             {
                 RingArcKind.Fill => Fill,
                 RingArcKind.Recovered => Recovered,
                 RingArcKind.ToCheck => ToCheck,
                 RingArcKind.Unreadable => Unreadable,
                 _ => track,
-            };
+            }, Stroke);
 
             // An arc cannot end where it starts, so a whole circle is drawn as one.
             if (arc.Sweep >= 359.99)
@@ -85,10 +94,10 @@ public sealed class DiscRingElement : FrameworkElement
         }
     }
 
-    private static Pen Frozen(byte r, byte g, byte b)
+    private static Brush Frozen(byte r, byte g, byte b)
     {
-        var pen = new Pen(new SolidColorBrush(Color.FromRgb(r, g, b)), Stroke);
-        pen.Freeze();
-        return pen;
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
     }
 }

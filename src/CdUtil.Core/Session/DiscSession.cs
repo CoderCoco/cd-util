@@ -89,6 +89,7 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         }
 
         _events = events;
+        _appStarted = _clock.Now;
         _context = SynchronizationContext.Current;
         _singleInstance.SecondInstanceStarted += (_, _) => Run(() => _events!.BringToFront());
 
@@ -235,6 +236,7 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
             return;
         }
 
+        UpdateReadingClock();
         WatchSaveFolders();
         UpdateSleep();
         _events!.ViewChanged();

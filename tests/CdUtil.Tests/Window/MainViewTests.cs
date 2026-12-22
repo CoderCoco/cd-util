@@ -165,6 +165,21 @@ public class MainViewTests
         Assert.Equal(new TimeSpan(0, 3, 20), regions[1].Position);
     }
 
+    // @spec UI-129
+    [Theory]
+    [InlineData(10, "pieced together from 10 reads at 2:31")]
+    [InlineData(2, "pieced together from 2 reads at 2:31")]
+    [InlineData(0, "reads disagreed at 2:31")]
+    public void A_disagreement_region_built_by_vote_says_how_many_reads_it_was_pieced_from(int voted, string text)
+    {
+        var h = new WindowHarness();
+        var region = new FlaggedRegion(FlaggedRegionKind.Disagreement, 151 * 75, 26, false, voted);
+
+        h.Show(Views.MainView() with { Now = Views.Now("Album", Views.Track(4, "Fourth", ItemDisplayState.Flagged, null, region)) });
+
+        Assert.Equal(text, Assert.Single(Assert.Single(h.Window.Main.Items).FlaggedRegions).Text);
+    }
+
     // @spec UI-025
     [Fact]
     public void A_placed_but_unchecked_track_has_a_mark_unlike_a_checked_tracks_and_a_flagged_tracks()

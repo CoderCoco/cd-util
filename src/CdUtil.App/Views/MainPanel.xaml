@@ -37,6 +37,15 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
+    <Grid x:Name="Layout">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="ListColumn" Width="*" />
+            <ColumnDefinition x:Name="DashboardColumn" Width="0" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Beside everything else in a wide window. -->
+        <views:DashboardPanel x:Name="Dashboard" Grid.Column="1" Margin="0,20,20,20" Visibility="Collapsed" />
+
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -187,8 +196,36 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
+                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                             HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Tracks and files">
+                        <!-- No scroller of its own: the card around it scrolls. -->
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ItemsPresenter />
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource InsetFocusRing}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Surface" Background="Transparent" CornerRadius="6">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border x:Name="Row" CornerRadius="6" Padding="8,4" MinHeight="32" Background="Transparent">
                                     <Grid x:Name="Cells" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextBrush}">
@@ -198,6 +235,19 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <ItemsControl Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Focusable="False"
+                                                      ItemsSource="{Binding RegionsUnder}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="0,2,0,0" FontSize="13"
+                                                               Foreground="{DynamicResource AttentionBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                         <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="Segoe UI Symbol" VerticalAlignment="Center"
                                                    AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding StateText}" />
                                         <TextBlock x:Name="Number" Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}"
@@ -226,7 +276,10 @@
                                                 <TextBlock Width="40" FontSize="13" TextAlignment="Right"
                                                            Text="{Binding Percent, StringFormat={}{0:0}%}" />
                                             </StackPanel>
-                                            <ItemsControl ItemsSource="{Binding FlaggedRegions}" Focusable="False" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding SpotsText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource AttentionBrush}"
+                                                       Visibility="{Binding SpotsText, Converter={StaticResource PresentToVisibility}}" />
+                                            <ItemsControl ItemsSource="{Binding RowRegions}" Focusable="False" VerticalAlignment="Center">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel />
@@ -274,8 +327,8 @@
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </StackPanel>
             </ScrollViewer>
         </Border>
@@ -566,5 +619,6 @@
             </DockPanel>
             </Grid>
         </Border>
+    </Grid>
     </Grid>
 </UserControl>

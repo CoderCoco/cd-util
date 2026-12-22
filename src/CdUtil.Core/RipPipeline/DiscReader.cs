@@ -541,7 +541,7 @@ internal sealed class DiscReader
             $"Track {_track.Number}: skipped {length} sectors at sector {first} after slow failures");
     }
 
-    // @spec RIP-021, RIP-022, RIP-023, RIP-024, RIP-126, RIP-128, RIP-153, RIP-154, RIP-155
+    // @spec RIP-021, RIP-022, RIP-023, RIP-024, RIP-126, RIP-128, RIP-153, RIP-154, RIP-155, RIP-164
     private async Task CompareAsync(ChunkWork work, int first, int chunk, int chunkLength)
     {
         var length = work.SegmentLength;
@@ -617,10 +617,11 @@ internal sealed class DiscReader
             work.Reads.Add(data);
         }
 
-        WriteAudio(first, work.Reads[^1]);
-        _checkpoint.AddRegion(FlaggedRegionKind.Disagreement, first, length, skipped: false);
+        // No two reads agreed, so every read that returned audio is in the list once, oldest first.
+        WriteAudio(first, SampleVote.Combine(work.Reads));
+        _checkpoint.AddVotedRegion(first, length, work.Reads.Count);
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
-            $"Track {_track.Number}: disagreement region at sector {first}, {length} sectors");
+            $"Track {_track.Number}: disagreement region at sector {first}, {length} sectors, voted over {work.Reads.Count} reads");
         ReportSpot(ActivityKind.DisagreementRecorded, chunk);
     }
 

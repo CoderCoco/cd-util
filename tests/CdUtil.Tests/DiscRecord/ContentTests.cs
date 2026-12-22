@@ -253,6 +253,40 @@ public class ContentTests
         Assert.True(file.TagsNotWritable);
     }
 
+    // @spec RIP-164
+    [Fact]
+    public async Task A_disagreement_region_keeps_its_voted_reads_and_a_record_without_the_number_loads_it_as_0()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscB, tracks: 1), None);
+        var region = new FlaggedRegion(FlaggedRegionKind.Disagreement, 1500, 26, false, 10);
+        await store.UpdateAsync(
+            Sample.DiscB,
+            e => e.WithPart(PartKind.AudioTracks, p => p with { Items = new[] { p.Items[0] with { FlaggedRegions = new[] { region } } } }),
+            None);
+
+        var saved = (await world.StartAppAsync()).Get(Sample.DiscB);
+        Assert.NotNull(saved);
+        Assert.Equal(region, Assert.Single(saved.Part(PartKind.AudioTracks).Items[0].FlaggedRegions));
+
+        // As written by a version that did not count the reads.
+        var rewritten = 0;
+        foreach (var path in world.Fs.AllFiles)
+        {
+            var text = System.Text.Encoding.UTF8.GetString(world.Fs.ReadAllBytes(path));
+            var older = System.Text.RegularExpressions.Regex.Replace(text, @",\s*""votedReads"":\s*10", "");
+            if (older == text) continue;
+            world.Fs.WriteAllBytes(path, System.Text.Encoding.UTF8.GetBytes(older));
+            rewritten++;
+        }
+
+        Assert.True(rewritten > 0);
+        var old = (await world.StartAppAsync()).Get(Sample.DiscB);
+        Assert.NotNull(old);
+        Assert.Equal(region with { VotedReads = 0 }, Assert.Single(old.Part(PartKind.AudioTracks).Items[0].FlaggedRegions));
+    }
+
     // @spec REC-013
     [Fact]
     public async Task A_problem_on_a_disc_still_being_read_is_a_reason_on_the_entry_and_the_state_stays_reading()

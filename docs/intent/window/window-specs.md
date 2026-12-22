@@ -34,6 +34,18 @@ Design: `window-design.md`
 - [x] **UI-115**: The main view shall show the disc's overall progress in the middle of the disc ring as `N%`.
 - [x] **UI-116**: The main view shall show beside the disc ring `K of N tracks`, or `K of N files` for a disc with no audio tracks, K being the items placed.
 - [x] **UI-117**: While Session provides no disc ring, the main view shall show no ring and no count.
+- [x] **UI-118**: While the main view is at least 1,100 pixels wide and Session provides disc figures, the main view shall show the track list in a left column of 40% of the width and a dashboard in the remaining width; otherwise it shall show no dashboard and the track list at full width.
+- [x] **UI-119**: The dashboard shall show the disc ring again as a disc map at least 160 pixels across, with the overall percentage and the count inside it.
+- [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot, and shall state the latest speed as `now Nx`.
+- [x] **UI-121**: The dashboard shall show the time spent on the disc as `h:mm:ss` and, where Session provides an estimate, `about N min left`, N rounded up to a whole minute.
+- [x] **UI-122**: The dashboard shall show the number of trouble spots, being recovered plus flagged regions, with `R recovered, F to check`.
+- [x] **UI-123**: The dashboard shall show the number of extra reads with `N min spent re-reading`, N rounded to a whole minute, or `under a minute spent re-reading`.
+- [x] **UI-124**: While Session provides a read speed and a position being read, the dashboard shall show an estimate of the disc's spin as `~N rpm`, N rounded to the nearest 10, labelled as an estimate worked out from the speed: the speed times 1.3 metres per second, divided by the circumference at the position's radius, the radius being the square root of 25 mm squared plus the position in sectors times 0.00883 square millimetres.
+- [x] **UI-125**: While Session provides no read speed or no position being read, the dashboard shall show no spin estimate.
+- [x] **UI-126**: The dashboard shall show, for each output format chosen for the disc, the size of its saved files, and the numbers of tracks saved, converting and waiting.
+- [x] **UI-127**: The dashboard shall show the run totals as `This run: N discs, D`, D being the time since the app started in hours and minutes.
+- [x] **UI-128**: While an item has more than one flagged region, the track list shall show `N spots to check` on its row in place of the list of regions, and shall show the list of regions under the row while the row is selected.
+- [x] **UI-129**: The main view shall describe a disagreement region built by vote as `pieced together from N reads` in place of `reads disagreed`, N being the number of reads voted on.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.

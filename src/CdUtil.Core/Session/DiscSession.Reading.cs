@@ -52,6 +52,7 @@ public sealed partial class DiscSession
         var run = new ReadingRun { Identity = disc, Mode = mode, Description = description };
         _reading = run;
         _completed.Remove(disc);
+        RestartTally(disc, mode);
         if (_current is { } current && current.Identity == disc)
         {
             current.Showing = Showing.Nothing;
@@ -101,6 +102,7 @@ public sealed partial class DiscSession
             switch (result.End)
             {
                 case DiscReadEnd.ReadingComplete:
+                    _readThisRun.Add(disc);
                     await ReadingCompleteAsync(disc, run.Mode);
                     break;
                 case DiscReadEnd.Problem:
@@ -551,6 +553,7 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == item.Disc)
         {
             run.Progress = (item, pass, percent);
+            NoteBaseline(item.Disc);
             Changed();
         }
     });
@@ -561,6 +564,7 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == disc)
         {
             run.Speed = speed;
+            TallySpeed(disc, speed);
             Changed();
         }
     });
@@ -569,6 +573,7 @@ public sealed partial class DiscSession
     public void ActivityReported(DiscIdentity disc, Activity activity) => Run(() =>
     {
         AddActivity(activity);
+        TallyActivity(disc, activity);
         Changed();
     });
 
@@ -649,6 +654,8 @@ public sealed partial class DiscSession
     public void ItemPlaced(DiscIdentity disc, ItemRef item) => Run(() =>
     {
         _encoding.Remove(item);
+        // A file read again is placed over the old one.
+        _fileSizes.Clear();
         if (item is { Part: PartKind.AudioTracks, TrackNumber: { } track })
         {
             AddActivity(new Activity(ActivityKind.TrackSaved, track));

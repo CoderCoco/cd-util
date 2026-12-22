@@ -44,8 +44,12 @@ Tracks are read one at a time, in track order, in chunks of 26 sectors.
    agreed bytes replace the stored chunk. Before each re-read the pipeline
    reads at least 2 MB from elsewhere on the disc, so the drive's cache cannot
    hand back the previous answer.
-4. A chunk that never produces two identical reads keeps its most recent read
-   and is recorded as a **disagreement region**.
+4. A chunk that never produces two identical reads is built by vote: for each
+   sample, the value most of its reads agree on, the drive's wrong guesses
+   tending to differ from read to read while correct data repeats; where no
+   value leads, the most recent read's. It is recorded as a **disagreement
+   region** with the number of reads voted on, and stays flagged, a vote being
+   a better guess and not a confirmed read.
 
 The second pass never makes stored audio worse. If a chunk cannot be read at all
 during the second pass, or has to be skipped because of repeated drops, what the
@@ -304,7 +308,8 @@ Drives give no reason for their speed, so these are worked out from what the pip
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|
 | Catching concealed errors | Two full passes compared | Read each chunk twice in succession; C2 error pointers; online checksum databases | Successive reads hit the drive cache. C2 is inconsistently supported. Checksum databases need per-drive offset calibration and say nothing about discs they do not list. |
-| Settling a disagreement | Accept any two identical reads out of up to 8 | Majority vote over a fixed number of reads; give up at once | Two identical reads of damaged data are unlikely; voting costs more reads on every damaged chunk. |
+| Settling a disagreement | Accept any two identical reads out of up to 8 | Majority vote over a fixed number of reads on every damaged chunk; give up at once | Two identical reads of damaged data are unlikely to both be wrong; voting first would cost more reads on every damaged chunk. |
+| A chunk whose reads never agree | Vote sample by sample over the reads already made | Keep the most recent read; fewer re-reads in a badly damaged stretch | The reads are already paid for, and a per-sample vote recovers audio no whole read got right. Cutting re-reads would trade certainty for speed, against *Intact audio over speed*. |
 | Unreadable audio | Replace with silence, keep length, flag | Drop the samples; fail the track | Keeping length keeps the rest of the track in time; failing would lose a mostly good track. |
 | A spot the drive takes long to give up on | After a failure that took 10 s or longer: one more attempt, then give the chunk up; skip ahead in doubling steps while it continues | Keep the full eight retries and sector-by-sector attempts; a time limit per track | Full retries cost about half an hour per third of a second of audio, which stalls the stack for no realistic gain. A per-track limit would abandon the good audio after the damage. Given-up audio stays flagged and can be tried again later. |
 | Where audio goes first | Raw file on local disk | Straight to the encoder; to the save drive | A raw file has a resume point at every sample, and is unaffected by either removable drive dropping. |

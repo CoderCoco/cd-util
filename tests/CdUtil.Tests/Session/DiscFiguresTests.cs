@@ -1,0 +1,294 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Tests.Session;
+
+/// <summary>The disc figures, speed history and run totals.</summary>
+public class DiscFiguresTests
+{
+    private static readonly TestDisc Disc = TestDisc.AudioCd("disc-A");
+
+    private static DiscFigures Figures(SessionHarness h) => h.View.Now!.Figures!;
+
+    private static TimeSpan Seconds(double n) => TimeSpan.FromSeconds(n);
+
+    private static void Progress(SessionHarness h, TestDisc disc, int track, double percent, ReadPass pass = ReadPass.First) =>
+        h.Pipeline(p => p.ItemProgress(new ItemRef(disc.Id, PartKind.AudioTracks, track, null), pass, percent));
+
+    private static void Report(SessionHarness h, ActivityKind kind, int? extraReads = null) =>
+        h.Pipeline(p => p.ActivityReported(Disc.Id, new Activity(kind, 1, 100, extraReads)));
+
+    private static void Speed(SessionHarness h, double speed, double? maximum = 48, SlowReadReason? reason = null) =>
+        h.Pipeline(p => p.ReadSpeedMeasured(Disc.Id, new ReadSpeed(speed, maximum, reason)));
+
+    private static void Set(SessionHarness h, TestDisc disc, int track, Func<DiscItem, DiscItem> change) =>
+        h.Change(disc, e => e with
+        {
+            Parts = e.Parts.Select(p => p with { Items = p.Items.Select(i => i.TrackNumber == track ? change(i) : i).ToList() }).ToList(),
+        });
+
+    // @spec SES-166
+    [Fact]
+    public void There_are_no_figures_when_there_is_no_disc() =>
+        Assert.Null(SessionHarness.Started().View.Now?.Figures);
+
+    // @spec SES-166
+    [Fact]
+    public void Time_spent_counts_from_the_start_of_reading()
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        h.Advance(Seconds(90));
+
+        Assert.Equal(Seconds(90), Figures(h).TimeSpent);
+    }
+
+    // @spec SES-166
+    [Theory]
+    [InlineData(WaitingReason.DriveDisconnected)]
+    [InlineData(WaitingReason.DriveNotResponding)]
+    [InlineData(WaitingReason.DiscRemoved)]
+    [InlineData(WaitingReason.LocalDiskNearlyFull)]
+    [InlineData(WaitingReason.WaitingForEncoding)]
+    public void Time_spent_waiting_is_not_counted(WaitingReason reason)
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(10));
+        h.Pipeline(p => p.ReadingPaused(Disc.Id, reason));
+        h.Advance(Seconds(100));
+
+        Assert.Equal(Seconds(10), Figures(h).TimeSpent);
+
+        h.Pipeline(p => p.ReadingResumed(Disc.Id));
+        h.Advance(Seconds(5));
+        Assert.Equal(Seconds(15), Figures(h).TimeSpent);
+    }
+
+    // @spec SES-166
+    [Fact]
+    public void Time_spent_stops_when_reading_ends()
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(60));
+        h.ReadToEnd(Disc);
+
+        h.Advance(Seconds(60));
+
+        Assert.Equal(Seconds(60), Figures(h).TimeSpent);
+    }
+
+    // @spec SES-167
+    [Fact]
+    public void Time_left_is_in_proportion_to_the_progress_made()
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(100));
+
+        // Half of one of three tracks, first of two passes: 0.225 / 3 = 7.5%.
+        Progress(h, Disc, 1, 50);
+
+        Assert.Equal(100 * (1 - 0.075) / 0.075, Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+    }
+
+    // @spec SES-167
+    [Fact]
+    public void There_is_no_time_left_under_five_percent()
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(100));
+
+        Progress(h, Disc, 1, 30); // 4.5%
+
+        Assert.Null(Figures(h).TimeLeft);
+    }
+
+    // @spec SES-167
+    [Fact]
+    public void There_is_no_time_left_at_one_hundred_percent()
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(100));
+
+        h.Change(Disc, e => e.Items(PartKind.AudioTracks, ItemState.Placed, ItemState.Placed, ItemState.Placed));
+        Speed(h, 1);
+
+        Assert.Null(Figures(h).TimeLeft);
+    }
+
+    // @spec SES-167
+    [Fact]
+    public void Progress_made_before_reading_last_started_is_not_counted()
+    {
+        var h = new SessionHarness();
+        h.Records.Put(Disc.Record().Items(PartKind.AudioTracks, ItemState.Placed, ItemState.Reading, ItemState.Pending));
+        h.Start();
+        h.Insert(Disc);
+        // Resumed half way through the second track: (1 + 0.225) / 3 is where this reading starts.
+        Progress(h, Disc, 2, 50);
+        h.Advance(Seconds(100));
+
+        Progress(h, Disc, 2, 100); // (1 + 0.45) / 3
+
+        Assert.Equal(100 * (1 - 1.45 / 3) / (0.225 / 3), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+    }
+
+    // @spec SES-168
+    [Fact]
+    public void Recovered_and_flagged_regions_are_counted_from_the_record()
+    {
+        var h = SessionHarness.Reading(Disc);
+        var flagged = new FlaggedRegion(FlaggedRegionKind.Disagreement, 0, 75, false);
+        Set(h, Disc, 1, i => i with { RecoveredRegions = new[] { new RecoveredRegion(0, 26), new RecoveredRegion(100, 26) } });
+        Set(h, Disc, 2, i => i with { FlaggedRegions = new[] { flagged, flagged, flagged } });
+        Speed(h, 1);
+
+        Assert.Equal((2, 3), (Figures(h).Recovered, Figures(h).Flagged));
+    }
+
+    // @spec SES-169
+    [Fact]
+    public void Extra_reads_are_added_up()
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        Report(h, ActivityKind.SpotSettled, 3);
+        Report(h, ActivityKind.SpotSettled, 1);
+
+        Assert.Equal(4, Figures(h).ExtraReads);
+    }
+
+    // @spec SES-169
+    [Theory]
+    [InlineData(ActivityKind.SpotSettled)]
+    [InlineData(ActivityKind.DisagreementRecorded)]
+    [InlineData(ActivityKind.RegionSkipped)]
+    public void Re_reading_time_runs_from_the_passes_differing_to_the_report_that_ends_it(ActivityKind end)
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(10));
+        Report(h, ActivityKind.PassesDiffer);
+        h.Advance(Seconds(40));
+        Report(h, end);
+        h.Advance(Seconds(100));
+        Report(h, end);
+        Report(h, ActivityKind.PassesDiffer);
+        h.Advance(Seconds(5));
+        Report(h, end);
+
+        Assert.Equal(Seconds(45), Figures(h).ReReading);
+    }
+
+    // @spec SES-170
+    [Fact]
+    public void Sizes_are_totalled_for_each_format_from_the_files_placed()
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Change(Disc, e => e.Items(PartKind.AudioTracks, ItemState.Placed, ItemState.Placed, ItemState.Pending));
+        h.Files.AddFile(@"D:\Music\MP3\Blur\Parklife\01 - Track 1.mp3", 1000);
+        h.Files.AddFile(@"D:\Music\MP3\Blur\Parklife\02 - Track 2.mp3", 200);
+        h.Files.AddFile(@"D:\Music\FLAC\Blur\Parklife\01 - Track 1.flac", 50_000);
+        Speed(h, 1);
+
+        Assert.Equal((1200L, 50_000L, OutputFormats.Both), (Figures(h).Mp3Bytes, Figures(h).FlacBytes, Figures(h).Formats));
+    }
+
+    // @spec SES-170
+    [Fact]
+    public void Tracks_are_counted_as_placed_encoding_or_waiting()
+    {
+        var disc = TestDisc.AudioCd("disc-B", tracks: 6);
+        var h = SessionHarness.Reading(disc);
+        h.Change(disc, e => e.Items(PartKind.AudioTracks,
+            ItemState.Placed, ItemState.Read, ItemState.Read, ItemState.Read, ItemState.Failed, ItemState.Pending));
+
+        h.Pipeline(p => p.ItemEncoding(new ItemRef(disc.Id, PartKind.AudioTracks, 2, null)));
+
+        var figures = Figures(h);
+        Assert.Equal((1, 1, 2), (figures.TracksPlaced, figures.TracksEncoding, figures.TracksWaiting));
+    }
+
+    // @spec SES-171
+    [Fact]
+    public void The_speed_history_holds_each_reported_speed_with_its_time()
+    {
+        var h = SessionHarness.Reading(Disc);
+        var start = h.Clock.Now;
+        Speed(h, 30);
+        h.Advance(Seconds(2));
+        Speed(h, 4, 40, SlowReadReason.RereadingDamagedSpot);
+        h.Advance(Seconds(2));
+        Speed(h, 8, null, SlowReadReason.SlowedAfterReadProblem);
+
+        var history = h.View.Now!.Speeds!;
+
+        Assert.Equal(
+            new[] { new SpeedSample(start, 30, false), new SpeedSample(start + Seconds(2), 4, true), new SpeedSample(start + Seconds(4), 8, false) },
+            history.Samples);
+        Assert.Equal(40, history.Maximum);
+        Assert.Equal(start + Seconds(4), history.AsOf);
+    }
+
+    // @spec SES-171
+    [Fact]
+    public void Speeds_older_than_five_minutes_are_left_out()
+    {
+        var h = SessionHarness.Reading(Disc);
+        Speed(h, 30);
+        h.Advance(Seconds(1));
+        Speed(h, 31);
+
+        h.Advance(Seconds(299.5));
+
+        Assert.Equal(new[] { 31d }, h.View.Now!.Speeds!.Samples.Select(s => s.Speed));
+    }
+
+    // @spec SES-171
+    [Fact]
+    public void Another_discs_speed_is_not_in_the_history()
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        h.Pipeline(p => p.ReadSpeedMeasured(new DiscIdentity("disc-B"), new ReadSpeed(3, 48, null)));
+
+        Assert.Empty(h.View.Now!.Speeds!.Samples);
+    }
+
+    // @spec SES-172
+    [Fact]
+    public void The_position_being_read_is_counted_from_the_start_of_the_disc()
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        Progress(h, Disc, 2, 50);
+
+        Assert.Equal(TestDisc.TrackSectors + TestDisc.TrackSectors / 2, Figures(h).PositionSectors);
+    }
+
+    // @spec SES-172
+    [Fact]
+    public void There_is_no_position_while_paused_or_once_reading_has_ended()
+    {
+        var h = SessionHarness.Reading(Disc);
+        Progress(h, Disc, 2, 50);
+
+        h.Pipeline(p => p.ReadingPaused(Disc.Id, WaitingReason.DiscRemoved));
+        Assert.Null(Figures(h).PositionSectors);
+
+        h.Pipeline(p => p.ReadingResumed(Disc.Id));
+        h.ReadToEnd(Disc);
+        Assert.Null(Figures(h).PositionSectors);
+    }
+
+    // @spec SES-173
+    [Fact]
+    public void Run_totals_count_discs_read_and_time_since_the_app_started()
+    {
+        var h = SessionHarness.Started();
+        Assert.Equal(new RunTotals(0, TimeSpan.Zero), h.View.Run);
+
+        h.Insert(Disc);
+        h.Advance(Seconds(600));
+        h.ReadToEnd(Disc);
+
+        Assert.Equal(new RunTotals(1, Seconds(600)), h.View.Run);
+    }
+}

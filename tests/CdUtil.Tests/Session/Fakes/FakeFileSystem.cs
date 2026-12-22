@@ -41,7 +41,16 @@ internal sealed class FakeFileSystem : IFileSystem
 
     public bool DirectoryExists(string path) => OnVolume(path) && (_folders.Contains(path.TrimEnd('\\')) || path.TrimEnd('\\').Length == 2);
 
-    public long GetFileSize(string path) => 0;
+    private readonly Dictionary<string, long> _sizes = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A file that exists with this size.</summary>
+    public void AddFile(string path, long size)
+    {
+        _files.Add(path);
+        _sizes[path] = size;
+    }
+
+    public long GetFileSize(string path) => _sizes.GetValueOrDefault(path);
 
     public IReadOnlyList<string> ListFiles(string folder, bool recursive)
     {

@@ -47,9 +47,11 @@ public enum FlaggedRegionKind
 /// <summary>
 /// One flagged region of a track: its kind, its start offset within the track and its length,
 /// both in sectors (1/75 second), to be shown as a time, and whether it is audio skipped
-/// because of repeated drops. Serves RIP-045, RIP-075..077, REC-012, UI-024.
+/// because of repeated drops. For a disagreement region whose audio was built by vote,
+/// VotedReads is the number of reads voted on; otherwise 0.
+/// Serves RIP-045, RIP-075..077, RIP-164, REC-012, UI-024, UI-129.
 /// </summary>
-public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops);
+public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops, int VotedReads = 0);
 
 /// <summary>
 /// A spot of a track where the two passes differed and re-reading produced two identical reads:
