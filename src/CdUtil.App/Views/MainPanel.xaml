@@ -85,7 +85,8 @@
                 </Grid.RowDefinitions>
 
                 <!-- The disc ring, with the overall progress inside it. -->
-                <Button Grid.RowSpan="2" Style="{StaticResource RingButton}" Margin="0,0,16,0" VerticalAlignment="Top"
+                <StackPanel Grid.RowSpan="2" Margin="0,0,16,0" VerticalAlignment="Top">
+                <Button Style="{StaticResource RingButton}"
                         Click="OnDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}"
                         Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
                     <Grid Width="64" Height="64">
@@ -94,6 +95,9 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
+                    <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnDiscMap"
+                            Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock FontSize="13" TextWrapping="Wrap"
@@ -630,11 +634,15 @@
                                 <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
                                 <DockPanel Margin="0,8,0,0">
-                                    <Button DockPanel.Dock="Left" Style="{StaticResource RingButton}" Margin="0,0,16,0"
-                                            VerticalAlignment="Top" Click="OnFinishedDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
+                                    <StackPanel DockPanel.Dock="Left" Margin="0,0,16,0" VerticalAlignment="Top">
+                                    <Button Style="{StaticResource RingButton}"
+                                            Click="OnFinishedDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
                                         <views:DiscRingElement Width="72" Height="72" Stroke="8" Arcs="{Binding RingArcs, Mode=OneWay}"
                                                                TrackBrush="{DynamicResource RingTrackBrush}" />
                                     </Button>
+                                        <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnFinishedDiscMap"
+                                                Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
                                     <ItemsControl ItemsSource="{Binding Facts}" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>

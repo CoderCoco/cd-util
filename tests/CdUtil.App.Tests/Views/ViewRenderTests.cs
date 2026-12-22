@@ -510,6 +510,57 @@ public class ViewRenderTests
         Assert.Equal(new[] { Disc, Disc, new DiscIdentity("done") }, asked);
     }
 
+    // @spec UI-200, UI-201, UI-202, UI-205
+    [Fact]
+    public void Each_ring_has_a_link_and_the_dashboard_has_a_small_map_that_opens_it()
+    {
+        var asked = new List<DiscIdentity>();
+        var links = 0;
+        var small = new List<bool>();
+        var headings = new List<bool>();
+        OnSta(() =>
+        {
+            foreach (var mapped in new[] { true, false })
+            {
+                var view = Mapped() with { Now = Full().Now! with { Map = mapped ? Map(false) : null } };
+                if (!mapped)
+                {
+                    view = view with { Finished = view.Finished.Select(e => e with { Map = null }).ToArray() };
+                }
+
+                var root = Model(view);
+                root.Main.OpenList(MainList.Finished);
+                root.DiscMapRequested += m => asked.Add(m.Disc);
+                var panel = new MainPanel { DataContext = root.Main };
+                Paint($"discmap-links-{mapped}", panel, 1300, 900);
+
+                var buttons = Tree(panel).OfType<Button>().Where(Shows).ToList();
+                var link = buttons.Where(b => Equals(b.Content, "Open disc map")).ToList();
+                var mini = buttons.SingleOrDefault(b => b.Content is MiniDiscMapElement);
+                small.Add(mini is not null);
+                headings.Add(Tree(panel).OfType<TextBlock>().Any(t => t.Text == "Disc map" && Shows(t)));
+                if (mapped)
+                {
+                    links = link.Count;
+                    Assert.True(mini!.ActualWidth >= 160);
+                    foreach (var button in link.Append(mini))
+                    {
+                        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    }
+                }
+                else
+                {
+                    Assert.Empty(link);
+                }
+            }
+        });
+
+        Assert.Equal(3, links);
+        Assert.Equal(new[] { true, false }, small);
+        Assert.Equal(new[] { true, false }, headings);
+        Assert.Equal(new[] { Disc, Disc, new DiscIdentity("done"), Disc }, asked);
+    }
+
     private static void OnSta(Action act)
     {
         Exception? failure = null;

@@ -216,6 +216,7 @@ public sealed class MainViewModel : ViewModelBase
     private ItemViewModel? _selectedItem;
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private DiscIdentity? _discMapDisc;
+    private DiscMapStatus[]? _discMapBands;
     private string? _ringPercentText;
     private string? _ringCountText;
     private int _finishingCount;
@@ -312,6 +313,13 @@ public sealed class MainViewModel : ViewModelBase
     public DiscIdentity? DiscMapDisc => _discMapDisc;
 
     public bool HasDiscMap => _discMapDisc is not null;
+
+    /// <summary>
+    /// The bands of the small disc map, inmost first; null where there is no map. The same list
+    /// for as long as no band changes colour.
+    /// </summary>
+    // @spec UI-201, UI-202, UI-206
+    public IReadOnlyList<DiscMapStatus>? DiscMapBands => _discMapBands;
 
     /// <summary>Raised when the person clicks a disc ring.</summary>
     internal event Action<DiscIdentity>? DiscMapAsked;
@@ -567,6 +575,13 @@ public sealed class MainViewModel : ViewModelBase
         if (Set(ref _discMapDisc, now?.Map is null ? null : now.Disc, nameof(DiscMapDisc)))
         {
             Raise(nameof(HasDiscMap));
+        }
+
+        var bands = now?.Map is { } map ? DiscMapGeometry.Bands(map, DiscMapGeometry.OverviewBands).ToArray() : null;
+        if (bands is null ? _discMapBands is not null : _discMapBands is null || !_discMapBands.SequenceEqual(bands))
+        {
+            _discMapBands = bands;
+            Raise(nameof(DiscMapBands));
         }
 
         UpdateRing(now?.Ring, items);

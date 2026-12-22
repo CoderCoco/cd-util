@@ -120,7 +120,7 @@ Beside the disc's name sits a ring that stands for the whole disc: one arc per t
 
 ### Dashboard
 
-Maximised, the main view has far more room than a track list needs. From 1,100 pixels wide the list keeps a readable column on the left and the rest becomes a dashboard for the disc being read: a large disc map (the ring, big enough to read the marks), a chart of read speed over the last five minutes, tiles for time, trouble spots, extra reads and an estimate of the disc's spin, what has been saved in each format, and totals for this run. Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate. Below 1,100 pixels the view is as it always was.
+Maximised, the main view has far more room than a track list needs. From 1,100 pixels wide the list keeps a readable column on the left and the rest becomes a dashboard for the disc being read: a large disc ring (big enough to read the marks), a small disc map, a chart of read speed over the last five minutes, tiles for time, trouble spots, extra reads and an estimate of the disc's spin, what has been saved in each format, and totals for this run. Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate. Below 1,100 pixels the view is as it always was.
 
 A track with many spots to check says how many on its row and lists them when selected, so a rough track does not push a column of times across the window.
 
@@ -135,6 +135,10 @@ A finished disc is where a person judges how damaged it was, so it keeps the pic
 ### Disc map
 
 The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so the spiral is drawn with 150 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Place along the spiral is true; angle is not, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
+
+A ring does not look like something to press, so the words `Open disc map` sit with every ring as a link that opens the map, and the ring opens it too.
+
+The dashboard also shows a small disc map, so damage can be seen appearing while the disc is read without opening anything. At that size the turns of the spiral cannot be told apart, so it is drawn as filled bands, a band for each stretch of radius in the worst status found there, placed where the spiral would put it. It has no track lines, numbers, zoom or pointer text; clicking it opens the full map. It costs little to draw: its bands are few, and it is redrawn only when a band changes and no more than once a second.
 
 ### Asking for a name
 
