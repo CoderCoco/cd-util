@@ -428,6 +428,7 @@ public sealed partial class DiscSession
         var entry = _records.Get(identity)!;
         var formats = _settings.OutputFormats;
         var verify = _settings.Verify;
+        var compare = _settings.CompareWithOtherRips;
         var parts = entry.Parts.Select(p => p.Kind).ToList();
         var room = await _library.CheckRoomToStartOverAsync(identity, entry.SaveFolder, entry.Description, parts, formats, _closing.Token);
         var fits = room.HasRoom || !await _library.IsReachableAsync(entry.SaveFolder, _closing.Token);
@@ -481,6 +482,8 @@ public sealed partial class DiscSession
                 e => e with
                 {
                     VerifyOn = verify,
+                    CompareOn = compare,
+                    RipLookup = null,
                     OutputFormats = formats,
                     SetAside = false,
                     Problem = null,
@@ -532,6 +535,7 @@ public sealed partial class DiscSession
         HardToReadRegions = Array.Empty<HardToReadRegion>(),
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,
         ReadingAgain = null,
+        Verdict = null,
     };
 
     private async Task ReadAgainAsync(ReadMode mode)

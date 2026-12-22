@@ -29,6 +29,8 @@ public sealed record CompositionOptions
 
     public IHttpTransport? HttpTransport { get; init; }
 
+    public IAudioPlayer? AudioPlayer { get; init; }
+
     /// <summary>
     /// Unlike the others, null means none: the root registers nothing with Windows unless it
     /// is given a notifier, so that only the app itself does.

@@ -101,7 +101,7 @@ public sealed record TrackReadAgain(
     ReadAgainResult? Result = null);
 
 /// <summary>What the new read of a track read again found. Serves RIP-177.</summary>
-public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked);
+public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked, TrackVerdict? Verdict = null);
 
 /// <summary>
 /// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and
@@ -129,7 +129,8 @@ public sealed record DiscItem(
     bool LibraryFilesOutdated = false,
     IReadOnlyList<RecoveredRegion>? RecoveredRegions = null,
     IReadOnlyList<HardToReadRegion>? HardToReadRegions = null,
-    TrackReadAgain? ReadingAgain = null)
+    TrackReadAgain? ReadingAgain = null,
+    TrackVerdict? Verdict = null)
 {
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();
@@ -223,7 +224,9 @@ public sealed record DiscRecordEntry(
     DiscProblem? Problem,
     string? SuffixedAlbumFolder = null,
     OutputFormats OutputFormats = OutputFormats.Both,
-    RipFigures? RipFigures = null);
+    RipFigures? RipFigures = null,
+    bool CompareOn = true,
+    RipLookupResult? RipLookup = null);
 
 /// <summary>
 /// A problem entry for a disc that has no record of its own (no identity, no claiming handler,
@@ -248,7 +251,8 @@ public sealed record NewDiscRecord(
     bool VerifyOn,
     SaveFolder SaveFolder,
     IReadOnlyList<NewDiscPart> Parts,
-    OutputFormats OutputFormats = OutputFormats.Both);
+    OutputFormats OutputFormats = OutputFormats.Both,
+    bool CompareOn = true);
 
 /// <summary>
 /// The disc record: a durable store with no behaviour beyond keeping itself consistent.

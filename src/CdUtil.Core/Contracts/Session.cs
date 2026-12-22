@@ -5,7 +5,7 @@ namespace CdUtil.Core.Contracts;
 /// known), the save folder, Verify and eject-when-read (both default on).
 /// Serves SES-012, DRIVE-003, LIB-070.
 /// </summary>
-public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both);
+public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true);
 
 /// <summary>
 /// Where settings are kept. A null load means the app has never been set up (first run).
@@ -88,13 +88,22 @@ public sealed record ItemView(
     double? Percent,
     IReadOnlyList<FlaggedRegion> FlaggedRegions,
     bool CanReadAgain = false,
-    IReadOnlyList<TrackSpot>? Spots = null)
+    IReadOnlyList<TrackSpot>? Spots = null,
+    TrackAudio? Audio = null,
+    TrackVerdict? Verdict = null)
 {
     public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
 
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
+
+/// <summary>
+/// The saved audio of one audio track: the track's length in sectors, the library files that
+/// hold the audio its spots belong to (none while that is not saved), and where the save folder
+/// now is, null while its volume is not attached. Serves UI-177, UI-179, UI-181.
+/// </summary>
+public sealed record TrackAudio(int LengthSectors, IReadOnlyList<LibraryFile> Files, string? SaveFolderPath);
 
 /// <summary>Actions Session may offer for the disc in the drive. Serves SES-033, SES-034, SES-043, SES-050.</summary>
 public enum DiscAction
@@ -124,7 +133,8 @@ public sealed record NowView(
     DiscFigures? Figures = null,
     SpeedHistory? Speeds = null,
     CurrentStep? Step = null,
-    DiscMap? Map = null);
+    DiscMap? Map = null,
+    RipLookupResult? RipLookup = null);
 
 /// <summary>What the app is doing with the disc this moment. Serves SES-176, UI-131.</summary>
 public enum StepKind
@@ -200,6 +210,8 @@ public sealed record RunTotals(int DiscsRead, TimeSpan Elapsed);
 /// </summary>
 public enum RingMarkKind
 {
+    /// <summary>A hard-to-read spot the check has not yet passed over. Serves SES-191.</summary>
+    HardToReadPending,
     MatchedOnReread,
     ThreeReads,
     Voted,
@@ -243,7 +255,7 @@ public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingM
 public sealed record DiscRing(IReadOnlyList<RingSegment> Segments, int Percent, int Placed, int Total);
 
 /// <summary>
-/// What a stretch of a disc's audio is known to be. From <see cref="MatchedOnReread"/> on these are
+/// What a stretch of a disc's audio is known to be. From <see cref="HardToReadPending"/> on these are
 /// the spot kinds of <see cref="RingMarkKind"/>, in its order. Serves SES-190.
 /// </summary>
 public enum DiscMapStatus
@@ -253,8 +265,12 @@ public enum DiscMapStatus
     /// <summary>Delivered by one read that no check has passed.</summary>
     ReadOnce,
 
+    /// <summary>Read on a disc whose Verify mode is off. Serves SES-192.</summary>
+    ReadNotVerified,
+
     /// <summary>Both reads agreed.</summary>
     Agreed,
+    HardToReadPending,
     MatchedOnReread,
     ThreeReads,
     Voted,
@@ -313,7 +329,8 @@ public sealed record FinishedEntry(
     OutputFormats Formats = OutputFormats.Both,
     long Mp3Bytes = 0,
     long FlacBytes = 0,
-    DiscMap? Map = null);
+    DiscMap? Map = null,
+    RipLookupResult? RipLookup = null);
 
 /// <summary>What opened a naming question. Serves UI-040, UI-052, SES-067.</summary>
 public enum NamingQuestionOrigin
@@ -379,7 +396,8 @@ public sealed record SessionView(
     bool DiscBeingRead,
     OutputFormats OutputFormats = OutputFormats.Both,
     IReadOnlyList<TimedActivity>? Activities = null,
-    RunTotals? Run = null);
+    RunTotals? Run = null,
+    bool CompareWithOtherRips = true);
 
 /// <summary>
 /// What Session asks of the Window. The Window raises a notification or plays a sound only
@@ -442,6 +460,9 @@ public interface ISession
 
     /// <summary>A change that would choose neither format is refused. Serves SES-142, SES-143, SES-145.</summary>
     Task SetOutputFormatsAsync(OutputFormats formats, CancellationToken cancellationToken);
+
+    /// <summary>Serves SES-193.</summary>
+    Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken);
 
     /// <summary>Serves SES-012.</summary>
     Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken);

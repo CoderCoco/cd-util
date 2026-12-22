@@ -68,6 +68,20 @@ public class AppAdapterTests
         Assert.Equal(settings, await store.LoadAsync(CancellationToken.None));
     }
 
+    // @spec SES-193
+    [Fact]
+    public async Task The_comparing_setting_is_saved_and_is_on_where_settings_do_not_name_it()
+    {
+        using var temp = new TempFolder();
+        var settings = new AppSettings(null, null, null, true, true, CompareWithOtherRips: false);
+
+        await new JsonSettingsStore(temp.Path).SaveAsync(settings, CancellationToken.None);
+        Assert.Equal(settings, await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None));
+
+        File.WriteAllText(temp.File("settings.json"), """{ "Verify": false }""");
+        Assert.True((await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.CompareWithOtherRips);
+    }
+
     // @spec SES-142
     [Theory]
     [InlineData(OutputFormats.Mp3)]

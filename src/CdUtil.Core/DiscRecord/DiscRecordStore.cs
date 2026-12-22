@@ -145,7 +145,8 @@ public sealed class DiscRecordStore : IDiscRecordStore
                 newDisc.SaveFolder,
                 Array.Empty<string>(),
                 Problem: null,
-                OutputFormats: newDisc.OutputFormats);
+                OutputFormats: newDisc.OutputFormats,
+                CompareOn: newDisc.CompareOn);
 
             return await StoreAsync(entry, cancellationToken).ConfigureAwait(false);
         }

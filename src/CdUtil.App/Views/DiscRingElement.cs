@@ -12,6 +12,7 @@ public sealed class DiscRingElement : FrameworkElement
 
     // Hues in order from certain to lost, the same in both looks.
     private static readonly Brush Fill = Frozen(0x1D, 0x9E, 0x75);
+    private static readonly Brush HardToReadPending = Frozen(0x85, 0xB7, 0xEB);
     private static readonly Brush MatchedOnReread = Frozen(0x22, 0xC3, 0xD6);
     private static readonly Brush ThreeReads = Frozen(0x3F, 0x6F, 0xE0);
     private static readonly Brush Voted = Frozen(0xF5, 0xD2, 0x1F);
@@ -23,6 +24,7 @@ public sealed class DiscRingElement : FrameworkElement
     public static Brush BrushFor(RingArcKind kind) => kind switch
     {
         RingArcKind.Fill => Fill,
+        RingArcKind.HardToReadPending => HardToReadPending,
         RingArcKind.MatchedOnReread => MatchedOnReread,
         RingArcKind.ThreeReads => ThreeReads,
         RingArcKind.Voted => Voted,

@@ -18,12 +18,15 @@
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Style="{StaticResource Muted}" Text="Wheel to zoom · drag to move · double-click for the whole disc" />
+            <TextBlock Style="{StaticResource Muted}" Text="Click a spot to hear it · wheel to zoom · drag to move · double-click for the whole disc" />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <!-- Keeps its line while empty, so the disc does not jump as the pointer moves. -->
             <TextBlock Text="{Binding HoverText, Mode=OneWay}" MinHeight="20" TextWrapping="Wrap" />
+            <!-- The clip of the spot clicked, to stop it or hear it again. -->
+            <views:ClipControl DataContext="{Binding Clip, Mode=OneWay}"
+                               Visibility="{Binding DataContext.Clip, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource PresentToVisibility}}" />
             <ItemsControl ItemsSource="{Binding Legend, Mode=OneWay}" Focusable="False" Margin="0,8,0,0">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

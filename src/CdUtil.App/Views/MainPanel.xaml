@@ -170,6 +170,12 @@
                            Visibility="{Binding OutputFormatsNote, Converter={StaticResource PresentToVisibility}}" />
                 <CheckBox Content="_Eject when a disc is read" Margin="0,8,0,0"
                           IsChecked="{Binding EjectWhenRead, Mode=OneWay}" Click="OnEjectWhenRead" />
+                <!-- @spec UI-184 -->
+                <CheckBox Margin="0,8,0,0" IsChecked="{Binding CompareWithOtherRips, Mode=OneWay}" Click="OnCompareWithOtherRips">
+                    <AccessText Text="_Compare with other people's rips (CUETools Database)" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap"
+                           Text="Sends the disc's track layout. No audio is sent or received." />
                 <WrapPanel Margin="0,12,0,0">
                     <Button Content="Open reports folder" Style="{StaticResource ActionButton}" Click="OnOpenReports" />
                     <Button Content="Open log folder" Style="{StaticResource ActionButton}" Click="OnOpenLogs" />
@@ -202,6 +208,10 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <!-- @spec UI-187 -->
+                    <TextBlock Style="{StaticResource Muted}" Margin="8,4" TextWrapping="Wrap" Text="{Binding RipLine}"
+                               Visibility="{Binding RipLine, Converter={StaticResource PresentToVisibility}}" />
 
                     <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
                              HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -252,7 +262,14 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="0,2,0,0" FontSize="13"
-                                                                   Foreground="{DynamicResource AttentionBrush}" />
+                                                                   Style="{StaticResource SpotOnRow}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <views:ClipControl />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
@@ -288,8 +305,15 @@
                                                 <TextBlock Width="40" FontSize="13" TextAlignment="Right"
                                                            Text="{Binding Percent, StringFormat={}{0:0}%}" />
                                             </StackPanel>
+                                            <!-- @spec UI-185, UI-186 -->
+                                            <TextBlock x:Name="Verified" Text="{Binding VerifiedText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource GoodBrush}"
+                                                       Visibility="{Binding VerifiedText, Converter={StaticResource PresentToVisibility}}" />
+                                            <TextBlock Text="{Binding RipText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
+                                                       VerticalAlignment="Center" Style="{StaticResource RipBadge}"
+                                                       Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
                                             <TextBlock Text="{Binding SpotsText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
-                                                       VerticalAlignment="Center" Foreground="{DynamicResource AttentionBrush}"
+                                                       VerticalAlignment="Center" Style="{StaticResource SpotOnRow}"
                                                        Visibility="{Binding SpotsText, Converter={StaticResource PresentToVisibility}}" />
                                             <ItemsControl ItemsSource="{Binding RowRegions}" Focusable="False" VerticalAlignment="Center">
                                                 <ItemsControl.ItemsPanel>
@@ -300,7 +324,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
-                                                                   Foreground="{DynamicResource AttentionBrush}" />
+                                                                   Style="{StaticResource SpotOnRow}" />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
@@ -629,6 +653,8 @@
                                 <!-- The summary: what the rip was like and how damaged the disc is. -->
                                 <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
+                                <TextBlock Text="{Binding RipLine}" Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap"
+                                           Visibility="{Binding RipLine, Converter={StaticResource PresentToVisibility}}" />
                                 <DockPanel Margin="0,8,0,0">
                                     <Button DockPanel.Dock="Left" Style="{StaticResource RingButton}" Margin="0,0,16,0"
                                             VerticalAlignment="Top" Click="OnFinishedDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
@@ -679,6 +705,8 @@
                                                     <TextBlock DockPanel.Dock="Left" Width="28" Text="{Binding TrackNumber, StringFormat=00}" />
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                                        <TextBlock FontSize="12" Text="{Binding RipText, Mode=OneWay}" Style="{StaticResource RipBadge}"
+                                                                   Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
                                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding CountsText}"
                                                                    Visibility="{Binding CountsText, Converter={StaticResource PresentToVisibility}}" />
                                                         <ItemsControl ItemsSource="{Binding SpotsUnder}" Focusable="False">
@@ -707,6 +735,13 @@
                                                                             </Style>
                                                                         </TextBlock.Style>
                                                                     </TextBlock>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <views:ClipControl />
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>

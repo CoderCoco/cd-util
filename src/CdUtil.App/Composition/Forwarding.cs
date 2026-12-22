@@ -74,6 +74,8 @@ internal sealed class ForwardingPipelineEvents : IPipelineEvents
     public void PartComplete(DiscIdentity disc, PartKind part) => Target.PartComplete(disc, part);
 
     public void ItemPlaced(DiscIdentity disc, ItemRef item) => Target.ItemPlaced(disc, item);
+
+    public void RipCheckChanged(DiscIdentity disc) => Target.RipCheckChanged(disc);
 }
 
 /// <summary>Runs <paramref name="viewChanged"/> after each view change; everything else passes through.</summary>

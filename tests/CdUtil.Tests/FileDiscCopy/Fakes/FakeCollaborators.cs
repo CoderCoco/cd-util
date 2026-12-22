@@ -468,6 +468,9 @@ public sealed class FakePipelineEvents : IPipelineEvents
     public List<(DiscIdentity Disc, ItemRef Item)> Placed { get; } = new();
     public void PartComplete(DiscIdentity disc, PartKind part) => Completed.Add((disc, part));
     public void ItemPlaced(DiscIdentity disc, ItemRef item) => Placed.Add((disc, item));
+    public void RipCheckChanged(DiscIdentity disc)
+    {
+    }
 }
 
 /// <summary>Diagnostics that keeps log lines and writes nothing.</summary>

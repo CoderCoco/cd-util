@@ -311,7 +311,7 @@ When a disc's reading starts, the pipeline asks the drive once for two figures a
 The reference speed is the drive's best where known, otherwise the disc's maximum. When the measured speed is under 90% of the reference, the report carries one reason, the first of these that applies:
 
 1. the pipeline is re-reading a damaged spot;
-2. the drive accepted the pipeline's request for a lower speed on this disc;
+2. the drive accepted the pipeline's request for a lower level, and that level is below the disc's maximum or the maximum is not known;
 3. the disc's maximum is under 90% of the drive's best and reading is within 10% of the disc's maximum: the drive has limited its speed for this disc;
 4. otherwise, the drive is choosing the speed.
 

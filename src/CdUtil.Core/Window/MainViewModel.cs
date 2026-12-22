@@ -54,6 +54,7 @@ public sealed class ItemViewModel : ViewModelBase
     private ItemView _item;
     private IReadOnlyList<FlaggedRegionViewModel> _regions;
     private bool _selected;
+    private IReadOnlyList<ClipViewModel> _clips = Array.Empty<ClipViewModel>();
 
     public ItemViewModel(ItemView item)
     {
@@ -63,10 +64,12 @@ public sealed class ItemViewModel : ViewModelBase
 
     public int? TrackNumber => _item.TrackNumber;
     public string Title => _item.Title;
-    public ItemDisplayState State => _item.State;
+    /// <summary>The state shown: a flagged track that matches other rips is not shown as flagged.</summary>
+    // @spec UI-186
+    public ItemDisplayState State => RipWords.IsVerified(_item) ? ItemDisplayState.PlacedChecked : _item.State;
 
     /// <summary>The state in words.</summary>
-    public string StateText => State switch
+    public string StateText => RipWords.IsVerified(_item) ? "verified" : State switch
     {
         ItemDisplayState.NotStarted => "not started",
         ItemDisplayState.Reading => "reading",
@@ -106,7 +109,7 @@ public sealed class ItemViewModel : ViewModelBase
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
     // @spec UI-128
     public string? SpotsText => ManySpots
-        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots to check")
+        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.IsVerified(_item) ? "" : " to check")}")
         : null;
 
     /// <summary>The regions written on the row itself.</summary>
@@ -120,9 +123,36 @@ public sealed class ItemViewModel : ViewModelBase
 
     private bool ManySpots => _regions.Count > 1;
 
+    /// <summary>The play buttons under the row, shown where its spots are: on the row, or listed under it.</summary>
+    // @spec UI-177, UI-178
+    public IReadOnlyList<ClipViewModel> ClipsUnder => !ManySpots || _selected ? _clips : Array.Empty<ClipViewModel>();
+
+    /// <summary>Gives the row the clips of the spots it lists.</summary>
+    internal void Hear(DiscIdentity disc, ClipPlayback playback)
+    {
+        var clips = playback.ClipsFor(
+            disc, _item, _item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
+        if (!_clips.SequenceEqual(clips))
+        {
+            _clips = clips;
+            Raise(nameof(ClipsUnder));
+        }
+    }
+
     /// <summary>Whether the row offers to read its track again: while selected and Session offers it.</summary>
     // @spec UI-146, UI-147
     public bool ShowReadAgain => _selected && _item.CanReadAgain;
+
+    /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
+    // @spec UI-185
+    public string? RipText => RipWords.Row(_item.Verdict);
+
+    /// <summary>Whether <see cref="RipText"/> is to be shown in the warning colour.</summary>
+    public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
+
+    /// <summary>Said of a flagged track that matches other rips, before what the row says of its spots.</summary>
+    // @spec UI-186
+    public string? VerifiedText => RipWords.IsVerified(_item) ? RipWords.Verified : null;
 
     internal void Select(bool selected)
     {
@@ -131,6 +161,7 @@ public sealed class ItemViewModel : ViewModelBase
             _selected = selected;
             Raise(nameof(RegionsUnder));
             Raise(nameof(ShowReadAgain));
+            Raise(nameof(ClipsUnder));
         }
     }
 
@@ -149,11 +180,19 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(ShowReadAgain));
         }
 
-        if (old.State != item.State)
+        if (old.State != item.State || old.Verdict != item.Verdict)
         {
             Raise(nameof(State));
             Raise(nameof(StateText));
             Raise(nameof(Mark));
+        }
+
+        if (old.Verdict != item.Verdict || old.State != item.State)
+        {
+            Raise(nameof(RipText));
+            Raise(nameof(RipDiffers));
+            Raise(nameof(VerifiedText));
+            Raise(nameof(SpotsText));
         }
 
         if (oldPercent != Percent)
@@ -168,6 +207,7 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(SpotsText));
             Raise(nameof(RowRegions));
             Raise(nameof(RegionsUnder));
+            Raise(nameof(ClipsUnder));
         }
     }
 
@@ -186,6 +226,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ISession _session;
     private readonly IDiagnostics _diagnostics;
     private readonly IWindowShell _shell;
+    private readonly ClipPlayback _playback;
 
     private readonly ObservableCollection<ItemViewModel> _items = new();
     private readonly ObservableCollection<string> _messages = new();
@@ -227,12 +268,15 @@ public sealed class MainViewModel : ViewModelBase
     private string _finishedFilterText = "";
     private bool _verify;
     private bool _ejectWhenRead;
+    private bool _compare;
+    private string? _ripLine;
     private OutputFormats _outputFormats = OutputFormats.Both;
     private bool _discBeingRead;
     private string? _startOverQuestion;
 
-    public MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell)
+    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback)
     {
+        _playback = playback;
         _session = session;
         _diagnostics = diagnostics;
         _shell = shell;
@@ -468,6 +512,15 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-028
     public bool Verify => _verify;
     public bool EjectWhenRead => _ejectWhenRead;
+    // @spec UI-184
+    public bool CompareWithOtherRips => _compare;
+
+    /// <summary>The line about the disc's lookup; null while there is no outcome.</summary>
+    // @spec UI-187
+    public string? RipLine => _ripLine;
+
+    public Task SetCompareWithOtherRipsAsync(bool compare) =>
+        _session.SetCompareWithOtherRipsAsync(compare, CancellationToken.None);
 
     /// <summary>Shown beside the Verify setting while a disc is being read; otherwise null.</summary>
     // @spec UI-032
@@ -541,6 +594,7 @@ public sealed class MainViewModel : ViewModelBase
 
         Set(ref _verify, view.Verify, nameof(Verify));
         Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
+        Set(ref _compare, view.CompareWithOtherRips, nameof(CompareWithOtherRips));
         if (Set(ref _outputFormats, view.OutputFormats, nameof(Mp3Chosen)))
         {
             Raise(nameof(FlacChosen));
@@ -564,12 +618,13 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _readSpeedLine, ReadSpeedText(now?.Speed), nameof(ReadSpeedLine));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
+        Set(ref _ripLine, RipWords.Disc(now?.RipLookup, items), nameof(RipLine));
         if (Set(ref _discMapDisc, now?.Map is null ? null : now.Disc, nameof(DiscMapDisc)))
         {
             Raise(nameof(HasDiscMap));
         }
 
-        UpdateRing(now?.Ring, items);
+        UpdateRing(now?.Ring, items, now?.Map);
         for (var i = 0; i < items.Count; i++)
         {
             if (i >= _items.Count)
@@ -589,6 +644,14 @@ public sealed class MainViewModel : ViewModelBase
         while (_items.Count > items.Count)
         {
             _items.RemoveAt(_items.Count - 1);
+        }
+
+        if (now?.Disc is { } disc)
+        {
+            foreach (var row in _items)
+            {
+                row.Hear(disc, _playback);
+            }
         }
 
         // A row that no longer shows the track it did takes its selection with it.
@@ -616,14 +679,19 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private void UpdateRing(DiscRing? ring, IReadOnlyList<ItemView> items)
+    private void UpdateRing(DiscRing? ring, IReadOnlyList<ItemView> items, DiscMap? map)
     {
         var arcs = RingGeometry.Arcs(ring);
         if (!_ringArcs.SequenceEqual(arcs))
         {
             _ringArcs = arcs;
-            _ringLegend = RingGeometry.Legend(arcs);
             Raise(nameof(RingArcs));
+        }
+
+        var legend = RingGeometry.Legend(_ringArcs, RingGeometry.Unverified(map));
+        if (!_ringLegend.SequenceEqual(legend))
+        {
+            _ringLegend = legend;
             Raise(nameof(RingLegend));
         }
 
@@ -708,6 +776,10 @@ public sealed class MainViewModel : ViewModelBase
             ActivityKind.TrackSaved => $"{track}saved",
             ActivityKind.DriveStoppedResponding => "The CD drive stopped responding — waiting for it",
             ActivityKind.DriveBack => "The CD drive is back — carrying on",
+            // @spec UI-188
+            ActivityKind.MatchedOtherRips => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{track}matches {activity.Rips} other {(activity.Rips == 1 ? "rip" : "rips")} — second read not needed"),
             _ => throw new ArgumentOutOfRangeException(nameof(activity), activity.Kind, "No wording for this activity"),
         };
     }
@@ -842,7 +914,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (!known.TryGetValue(shown[i].Disc, out var disc))
             {
-                _finishedDiscs.Insert(i, new FinishedDiscViewModel(shown[i]));
+                _finishedDiscs.Insert(i, new FinishedDiscViewModel(shown[i], _playback));
                 continue;
             }
 
@@ -862,8 +934,8 @@ public sealed class MainViewModel : ViewModelBase
 
     private static bool SameFinished(FinishedEntry a, FinishedEntry b) =>
         a.Disc == b.Disc && a.Name == b.Name && a.Inserted == b.Inserted
-        && a.Items.Count == b.Items.Count
+        && a.Items.Count == b.Items.Count && a.RipLookup == b.RipLookup
         && a.Items.Zip(b.Items).All(p =>
-            p.First.State == p.Second.State && p.First.Title == p.Second.Title
+            p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict
             && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions));
 }

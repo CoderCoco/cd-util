@@ -266,6 +266,7 @@ public sealed class RecordingEvents : IPipelineEvents
     public void PlacementResumed(DiscIdentity disc) => Add("PlacementResumed", disc);
     public void PartComplete(DiscIdentity disc, PartKind part) => Add("PartComplete", (disc, part));
     public void ItemPlaced(DiscIdentity disc, ItemRef item) => Add("Placed", item);
+    public void RipCheckChanged(DiscIdentity disc) => Add("RipCheckChanged", disc);
     public void FilesPartNeedsName(DiscIdentity disc) => Add("NeedsName", disc);
     public void ReadAgainGotNothing(DiscIdentity disc, int trackNumber) => Add("GotNothing", trackNumber);
 }

@@ -16,7 +16,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly string _path = Path.Combine(folder, "settings.json");
 
-    private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true, OutputFormats OutputFormats = OutputFormats.Both);
+    private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true, OutputFormats OutputFormats = OutputFormats.Both,
+        bool CompareWithOtherRips = true);
 
     public async Task<AppSettings?> LoadAsync(CancellationToken cancellationToken)
     {
@@ -52,7 +53,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
                 stored.Verify,
                 stored.EjectWhenRead,
                 // Settings naming neither format count as naming none, which is both.
-                (stored.OutputFormats & OutputFormats.Both) is var chosen && chosen != 0 ? chosen : OutputFormats.Both);
+                (stored.OutputFormats & OutputFormats.Both) is var chosen && chosen != 0 ? chosen : OutputFormats.Both,
+                stored.CompareWithOtherRips);
         }
         finally
         {
@@ -69,7 +71,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
             settings.SaveFolder?.VolumeSerialNumber ?? 0,
             settings.Verify,
             settings.EjectWhenRead,
-            settings.OutputFormats);
+            settings.OutputFormats,
+            settings.CompareWithOtherRips);
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

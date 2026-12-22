@@ -70,7 +70,8 @@ public class ViewRenderTests
             100, i < 6 ? 1 : i == 6 ? 0.6 : 0,
             i == 3 ? new[] { new RingMark(0.4, 0.1, RingMarkKind.Voted) }
                 : i == 1 ? new[] { new RingMark(0.5, 0.1, RingMarkKind.MatchedOnReread) }
-                : i == 2 ? new[] { new RingMark(0.2, 0.4, RingMarkKind.ThreeReads) } : Array.Empty<RingMark>(),
+                : i == 2 ? new[] { new RingMark(0.2, 0.4, RingMarkKind.ThreeReads) }
+                : i == 0 ? new[] { new RingMark(0.3, 0.2, RingMarkKind.HardToReadPending) } : Array.Empty<RingMark>(),
             i == 4)).ToArray();
         var now = new NowView(
             Disc, "Pink Floyd – The Dark Side of the Moon", items,
@@ -105,7 +106,8 @@ public class ViewRenderTests
     private static SessionView DamagedFinished()
     {
         var view = MidRead();
-        var kinds = Enum.GetValues<RingMarkKind>();
+        // The settled kinds: a spot awaiting its check is in no count.
+        var kinds = Enum.GetValues<RingMarkKind>().Where(k => k != RingMarkKind.HardToReadPending).ToArray();
         var spots = Enumerable.Range(0, 30)
             .Select(i => new TrackSpot(kinds[i % kinds.Length], 75 * (151 + 7 * i), 75)).ToArray();
         var items = view.Now!.Items.Take(5)
@@ -137,7 +139,7 @@ public class ViewRenderTests
     {
         var model = new WindowViewModel(
             Make<ISession>(("get_View", view)), speech ?? Make<ISpeechToText>(("get_IsAvailable", true)),
-            Make<IDiagnostics>(), Make<IWindowShell>());
+            Make<IDiagnostics>(), Make<IWindowShell>(), Make<IAudioPlayer>());
         model.ViewChanged();
         return model;
     }
@@ -279,7 +281,7 @@ public class ViewRenderTests
             : Make<ISpeechToText>(("get_IsAvailable", true), ("ListenAsync", listen));
         var root = new WindowViewModel(
             Make<ISession>(("get_View", MidRead()), ("SearchAsync", search)), speech,
-            Make<IDiagnostics>(), Make<IWindowShell>());
+            Make<IDiagnostics>(), Make<IWindowShell>(), Make<IAudioPlayer>());
         root.ViewChanged();
         root.OpenNamingQuestion(new NamingQuestion(
             Disc, PartKind.AudioTracks, false, NamingQuestionOrigin.DiscJustCameOut, Now, 11, TimeSpan.FromMinutes(63),
@@ -411,6 +413,7 @@ public class ViewRenderTests
         Spot(4, 11_000, 75, DiscMapStatus.Voted);
         Spot(5, 0, Track - 1, DiscMapStatus.Silence);
         Spot(6, 7_000, 3, DiscMapStatus.Voted);
+        Spot(6, 12_000, 600, DiscMapStatus.HardToReadPending);
         Spot(7, 300, 900, DiscMapStatus.NotChecked);
         if (finished)
         {
@@ -508,6 +511,136 @@ public class ViewRenderTests
 
         Assert.Equal(3, rings);
         Assert.Equal(new[] { Disc, Disc, new DiscIdentity("done") }, asked);
+    }
+
+    /// <summary>A player that makes no sound.</summary>
+    private sealed class SilentPlayer : IAudioPlayer
+    {
+        public List<string> Played { get; } = new();
+        public TimeSpan Position { get; private set; }
+        public event EventHandler? Moved;
+        public event EventHandler? Ended
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler<string>? Failed;
+
+        public void Play(string path, TimeSpan from, TimeSpan to) => Played.Add(path);
+
+        public void Stop()
+        {
+        }
+
+        public void MoveTo(double seconds)
+        {
+            Position = TimeSpan.FromSeconds(seconds);
+            Moved?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void Fail(string reason) => Failed?.Invoke(this, reason);
+    }
+
+    private static readonly DiscIdentity Away = new("away");
+
+    /// <summary>A disc in the drive with one track saved and one not, and finished discs, one on a drive that is away.</summary>
+    private static SessionView Hearing()
+    {
+        var view = Mapped();
+        const int Length = 18_000;
+        var files = new[] { new LibraryFile(LibraryTree.Flac, @"FLAC\Album\01.flac") };
+        TrackSpot Spot(int seconds, int length, RingMarkKind kind) => new(kind, seconds * 75, length);
+        var spots = new[]
+        {
+            Spot(60, 300, RingMarkKind.Voted), Spot(68, 75, RingMarkKind.MatchedOnReread),
+            Spot(75, 150, RingMarkKind.Silence), Spot(150, 75, RingMarkKind.ThreeReads),
+        };
+        var region = new[] { new FlaggedRegion(FlaggedRegionKind.Disagreement, 75 * 151, 75, false) };
+        var now = view.Now!.Items.Take(5)
+            .Select((item, i) => item with
+            {
+                FlaggedRegions = i is 3 or 4 ? region : Array.Empty<FlaggedRegion>(),
+                Audio = new TrackAudio(Length, i == 3 ? files : Array.Empty<LibraryFile>(), @"D:\Music"),
+            })
+            .ToArray();
+        var finished = view.Finished[0];
+        var done = finished with
+        {
+            Items = finished.Items.Select((item, i) => item with
+            {
+                Spots = i == 3 ? spots : item.Spots,
+                Audio = new TrackAudio(Length, files, @"D:\Music"),
+            }).ToArray(),
+        };
+        var away = done with
+        {
+            Disc = Away,
+            Name = "Miles Davis – Kind of Blue",
+            Items = done.Items.Select(item => item with { Audio = new TrackAudio(Length, files, null) }).ToArray(),
+        };
+        return view with { Now = view.Now with { Items = now }, Finished = new[] { done, away } };
+    }
+
+    // @spec UI-178, UI-180, UI-181, UI-182, UI-183
+    [Fact]
+    public void Play_buttons_show_their_clips_progress_and_reasons()
+    {
+        var shown = new List<string>();
+        var onMap = new List<string>();
+        var bars = 0;
+        OnSta(() =>
+        {
+            foreach (var dark in new[] { false, true })
+            {
+                AppTheme.Dark = dark;
+                var look = dark ? "dark" : "light";
+                var player = new SilentPlayer();
+                var root = new WindowViewModel(
+                    Make<ISession>(("get_View", Hearing())), Make<ISpeechToText>(),
+                    Make<IDiagnostics>(), Make<IWindowShell>(), player);
+                root.ViewChanged();
+                root.Main.OpenList(MainList.Finished);
+                var done = root.Main.FinishedDiscs[0];
+                var away = root.Main.FinishedDiscs[1];
+                done.SelectedTrack = done.Tracks[3];
+                away.SelectedTrack = away.Tracks[3];
+                var panel = new MainPanel { DataContext = root.Main };
+                Paint($"hearing-{look}", panel, 760, 2600);
+                foreach (var expander in Tree(panel).OfType<Expander>())
+                {
+                    expander.IsExpanded = true;
+                }
+
+                done.Tracks[3].ClipsUnder[1].Toggle();
+                player.Fail("the file is not there");
+                done.Tracks[3].ClipsUnder[0].Toggle();
+                player.MoveTo(68);
+                Assert.True(Paint($"hearing-{look}", panel, 760, 2600));
+                shown = Tree(panel).OfType<Button>().Where(Shows).Select(b => b.Content as string ?? "")
+                    .Concat(Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text)).ToList();
+                bars = Tree(panel).OfType<ClipProgressElement>().Count(Shows);
+
+                DiscMapViewModel? map = null;
+                root.DiscMapRequested += m => map = m;
+                root.Main.OpenDiscMap(new DiscIdentity("done"));
+                var window = Unwindowed(new DiscMapWindow(map!, () => { }));
+                Paint($"hearing-map-{look}", window, 744, 801);
+                map!.Click(map.View.ToScreen(DiscMapGeometry.PointAt((3 * 18_000 + 11_030) / 216_000d)));
+                player.MoveTo(map.Clip!.From.TotalSeconds + 4);
+                Assert.True(Paint($"hearing-map-{look}", window, 744, 801));
+                onMap = Tree(window).OfType<Button>().Where(Shows).Select(b => b.Content as string ?? "").ToList();
+            }
+        });
+
+        Assert.Contains("■ 0:55 – 1:22 · 3 spots", shown);
+        Assert.Contains("▶ 2:25 – 2:36", shown);
+        Assert.Contains("▶ 2:26 – 2:37", shown);
+        Assert.Contains("the save drive is not connected", shown);
+        Assert.Contains("not saved yet", shown);
+        Assert.Contains("Couldn\u0027t play this: the file is not there", shown);
+        Assert.Equal(1, bars);
+        Assert.Single(onMap, t => t.StartsWith("■", StringComparison.Ordinal));
     }
 
     private static void OnSta(Action act)
@@ -737,6 +870,116 @@ public class ViewRenderTests
                 typeof(Button), typeof(System.Windows.Controls.Primitives.ToggleButton), typeof(CheckBox), typeof(ListBoxItem),
             },
             seen);
+    }
+
+    /// <summary>A disc being read and a finished one, with tracks compared with other rips.</summary>
+    private static SessionView Compared(RipLookupResult? lookup)
+    {
+        var view = MidRead();
+        var verdicts = new Dictionary<int, TrackVerdict>
+        {
+            [1] = new(TrackVerdictKind.Matches, 23),
+            [2] = new(TrackVerdictKind.Matches, 1),
+            [3] = new(TrackVerdictKind.Differs),
+            [4] = new(TrackVerdictKind.Matches, 4),
+        };
+        var found = lookup is { Outcome: RipLookupOutcome.Found };
+        var items = view.Now!.Items
+            .Select(i => i with { Verdict = found ? verdicts.GetValueOrDefault(i.TrackNumber!.Value) : null })
+            .ToArray();
+        var finished = items.Take(5).ToArray();
+        finished[3] = finished[3] with { Spots = new[] { new TrackSpot(RingMarkKind.Voted, 75 * 151, 75) } };
+        return view with
+        {
+            SaveDriveMessage = null,
+            Now = view.Now with { Items = items, RipLookup = lookup },
+            Finished = new[] { new FinishedEntry(Disc, "Miles Davis – Kind of Blue", Now, finished, RipLookup: lookup) },
+        };
+    }
+
+    // @spec UI-184, UI-185, UI-186, UI-187
+    [Fact]
+    public void The_window_shows_how_the_rip_compares_with_others()
+    {
+        Exception? failure = null;
+        var shown = new Dictionary<string, List<string>>();
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                void Show(string name, FrameworkElement view, int width, int height)
+                {
+                    Paint(name, view, width, height);
+                    shown[name] = Tree(view).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
+                }
+
+                foreach (var dark in new[] { false, true })
+                {
+                    AppTheme.Dark = dark;
+                    var look = dark ? "dark" : "light";
+                    var found = new RipLookupResult(RipLookupOutcome.Found);
+
+                    Show($"rips-{look}", new MainPanel { DataContext = Model(Compared(found)).Main }, 760, 820);
+                    Show($"rips-narrow-{look}", new MainPanel { DataContext = Model(Compared(found)).Main }, 460, 720);
+                    Show($"rips-wide-{look}", new MainPanel { DataContext = Model(Compared(found)).Main }, 1600, 900);
+
+                    var finished = Model(Compared(found));
+                    finished.Main.OpenList(MainList.Finished);
+                    var panel = new MainPanel { DataContext = finished.Main };
+                    Paint("rips-finished-closed", panel, 760, 2000);
+                    Tree(panel).OfType<Expander>().First().IsExpanded = true;
+                    Show($"rips-finished-{look}", panel, 760, 2000);
+
+                    var settings = new MainPanel { DataContext = Model(Compared(found)).Main };
+                    ((ToggleButton)settings.FindName("SettingsButton")).IsChecked = true;
+                    Show($"rips-settings-{look}", settings, 460, 820);
+                }
+
+                AppTheme.Dark = false;
+                var others = new (string Name, RipLookupResult Lookup)[]
+                {
+                    ("none", new(RipLookupOutcome.NotInDatabase)),
+                    ("site-error", new(RipLookupOutcome.NoAnswer, new LookupFailure(LookupFailureCause.SiteError, 503))),
+                    ("offline", new(RipLookupOutcome.NoAnswer, new LookupFailure(LookupFailureCause.NoConnection))),
+                    ("timed-out", new(RipLookupOutcome.NoAnswer, new LookupFailure(LookupFailureCause.TimedOut))),
+                };
+                foreach (var (name, lookup) in others)
+                {
+                    Show($"rip-line-{name}", new MainPanel { DataContext = Model(Compared(lookup)).Main }, 620, 420);
+                }
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+
+        foreach (var text in new[]
+                 {
+                     "3 of 12 tracks match other rips", "matches 23 other rips", "matches 1 other rip", "differs from other rips",
+                     "verified against other rips",
+                 })
+        {
+            Assert.Contains(text, shown["rips-light"]);
+        }
+
+        Assert.Contains("3 of 5 tracks match other rips", shown["rips-finished-light"]);
+        Assert.Contains("verified against other rips · 1 extra check · 1 voted", shown["rips-finished-light"]);
+        Assert.Contains("differs from other rips", shown["rips-finished-light"]);
+        Assert.Contains("Sends the disc's track layout. No audio is sent or received.", shown["rips-settings-light"]);
+        Assert.Contains("Not in the rip database", shown["rip-line-none"]);
+        Assert.Contains("The rip database is not answering (error 503)", shown["rip-line-site-error"]);
+        Assert.Contains("No internet connection — not compared with other rips", shown["rip-line-offline"]);
+        Assert.Contains("The rip database took too long to answer", shown["rip-line-timed-out"]);
     }
 
     // @spec UI-146, UI-147
