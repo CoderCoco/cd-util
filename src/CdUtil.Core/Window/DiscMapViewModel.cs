@@ -56,19 +56,22 @@ public sealed class DiscMapViewModel : ViewModelBase
 
     /// <summary>Where on screen the drive is reading or checking; null while it is not on this disc's audio.</summary>
     // @spec UI-223, UI-224
-    public MapPoint? Mark
-    {
-        get
-        {
-            if (_marked is not { } sector || _map is not { } map)
-            {
-                return null;
-            }
+    public MapPoint? Mark => _marked is { } sector ? PointOfSector(sector) : null;
 
-            var first = map.Runs[0].StartSector;
-            var share = (sector - first + 0.5) / (map.EndSector - first);
-            return _view.ToScreen(DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1)));
+    /// <summary>The marked sector, from the start of the disc.</summary>
+    public int? MarkedSector => _marked;
+
+    /// <summary>Where on screen a sector, or a place between two, lies.</summary>
+    public MapPoint? PointOfSector(double sector)
+    {
+        if (_map is not { } map)
+        {
+            return null;
         }
+
+        var first = map.Runs[0].StartSector;
+        var share = (sector - first + 0.5) / (map.EndSector - first);
+        return _view.ToScreen(DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1)));
     }
 
     /// <summary>The sector under the pointer in words; null while it is not over the spiral.</summary>

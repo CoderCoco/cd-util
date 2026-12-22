@@ -188,7 +188,7 @@ public class DiscMapElementTests
         var without = drawn.Pixels();
         var paints = drawn.Element.DiscPaints;
 
-        foreach (var sector in new[] { 200_000, 200_004 })
+        foreach (var sector in new[] { 200_000, 199_996 })
         {
             drawn.Show(sector);
             var with = drawn.Pixels();

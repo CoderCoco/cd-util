@@ -179,7 +179,7 @@ public partial class MainPanel : UserControl
         }
     }
 
-    // @spec UI-165
+    // @spec UI-165, UI-200
     private void OnDiscMap(object sender, RoutedEventArgs e)
     {
         if (Model is { DiscMapDisc: { } disc } model)

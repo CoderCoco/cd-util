@@ -124,7 +124,7 @@ Beside the disc's name sits a ring that stands for the whole disc: one arc per t
 
 ### Dashboard
 
-Maximised, the main view has far more room than a track list needs. From 1,100 pixels wide the list keeps a readable column on the left and the rest becomes a dashboard for the disc being read: a large disc map (the ring, big enough to read the marks), a chart of read speed over the last five minutes, tiles for time, trouble spots, extra reads and an estimate of the disc's spin, what has been saved in each format, and totals for this run. Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate. Below 1,100 pixels the view is as it always was.
+Maximised, the main view has far more room than a track list needs. From 1,100 pixels wide the list keeps a readable column on the left and the rest becomes a dashboard for the disc being read: a large disc ring (big enough to read the marks), a small disc map, a chart of read speed over the last five minutes, tiles for time, trouble spots, extra reads and an estimate of the disc's spin, what has been saved in each format, and totals for this run. Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate. Below 1,100 pixels the view is as it always was.
 
 A track with many spots to check says how many on its row and lists them when selected, so a rough track does not push a column of times across the window.
 
@@ -143,6 +143,12 @@ The ring shows tracks; the disc map shows the disc. It draws the audio as a spir
 The map is painted as one picture: each pixel of the screen is asked which sector it shows and takes that sector's colour, or none. The cost of a redraw then follows the size of the window, not the length of line in view or the number of runs, so wheeling and dragging stay smooth at every zoom. Track marks and their numbers are drawn over the picture.
 
 While the disc is being read the map marks the sector the drive is on: the spot being tried again where the current step is one, else the position of the pass. The mark is a ringed dot of fixed size, so it is found on the whole disc as easily as close up, and it is a layer of its own, so its movement never repaints the disc. The view does not follow it; a person who has zoomed in to look at a spot stays there.
+
+Session gives the position a few times a second at most, and the mark would visibly hop at that rate, so it travels along the spiral from where it is to each new position, taking as long as the position took to arrive. It therefore trails the drive by one update. A move backwards or a long way forwards is a jump to somewhere else on the disc, and the mark goes there at once.
+
+A ring does not look like something to press, so the words `Open disc map` sit with every ring as a link that opens the map, and the ring opens it too.
+
+The dashboard also shows a small disc map, so damage can be seen appearing while the disc is read without opening anything. At that size the turns of the spiral cannot be told apart, so it is drawn as filled bands, a band for each stretch of radius in the worst status found there, placed where the spiral would put it. It has no track lines, numbers, zoom or pointer text; clicking it opens the full map. It costs little to draw: its bands are few, and it is redrawn only when a band changes and no more than once a second.
 
 ### Asking for a name
 
@@ -255,6 +261,7 @@ and no pop-up replaces them.
 | What "read" counts | The disc's audio got so far, out of its total | Every byte pulled from the drive, check pass and extra reads included | A figure with a known end tells the person how far along the disc is. Extra reads are already counted on their own tile. |
 | Painting the disc map | A picture computed pixel by pixel | Stroking the spiral as lines; keeping a stroked picture and scaling it while dragging | Stroking tens of thousands of line segments takes 60 to 140 ms a redraw, whatever the joins. A scaled picture only hides that while dragging, and still stalls on every update of a rip. |
 | Where the drive is, on the disc map | A fixed-size ringed dot on its own layer | Colouring the sector in the picture; moving the view to follow | One sector is far smaller than a pixel, a colour would compete with the status colours, and a view that moves by itself takes the disc away from the person looking at it. |
+| Moving the mark between updates | Travel to each new position after it arrives | Guessing ahead from the read speed; handing the window views more often | A guess runs past a spot the drive has stopped on. More views cost the whole window work, and the drive reports only once a chunk, which at slow speeds is a few times a second. |
 
 ## Open Questions & Future Decisions
 
