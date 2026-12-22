@@ -41,14 +41,26 @@ has the same disc, and continues from the last checkpoint. A drive drop is never
 mistaken for a scratch, and no partly written file ever appears under its final
 name.
 
+### The whole disc first
+
+A disc is read from start to finish once before any spot is read again. Every
+track then has at least a first version, the database has said which tracks are
+already proven, and the app knows how much of the disc is in trouble. Effort
+goes where it is still needed: a second read of the unproven tracks, a repair
+from the database's repair data, and only then re-reading what is still in
+doubt, a little at each spot in turn, trying the repair again after each round.
+
 ### Read in sequence, encode in parallel
+
+
 
 An optical drive reads one place on the disc at a time, so tracks are read one
 after another; asking for several at once would only make the drive seek back
 and forth, which is slower and harder on a damaged disc. Encoding has no such
-limit. As soon as a track is fully read and verified it is handed to background
-encoders, which produce its MP3 and FLAC while the drive carries on with the
-next track. Reading never waits for encoding.
+limit. As soon as a track has been read once it is handed to background
+encoders, which produce its MP3 and FLAC while the drive carries on, and its
+files are replaced if the audio is later bettered. Reading never waits for
+encoding.
 
 The disc is therefore finished with as soon as its last track is read, not when
 its last file is written: it is ejected then, and the next disc can start
@@ -65,6 +77,9 @@ is on by default and can be switched off for clean discs.
 Where the disc is known to the CUETools Database, each track is also compared
 with the checksums other people's rips of it produced. A track that matches
 them is proven and needs no second read; one that differs is shown as such.
+The database also holds repair data that can correct a small amount of wrong
+audio. A repair counts only when the corrected audio then matches the database,
+and the person can turn repair off.
 
 ### Names: local first, then online, then ask
 
@@ -117,8 +132,8 @@ hand a problem back to a developer as a file.
 - Converting audio files found on a data disc to another format.
 - Identifying music by how it sounds.
 - Burning discs; video discs; defeating copy protection.
-- Recovering audio a drive cannot physically read, beyond retries and
-  slower reading.
+- Recovering audio a drive cannot physically read, beyond retries, slower
+  reading and the CUETools Database's repair data.
 - Platforms other than Windows.
 - Requiring any separately installed tool or runtime component.
 
@@ -152,6 +167,8 @@ flowchart LR
     NAME[Naming] --> LIB
     NAME --> MB[(MusicBrainz /<br/>Cover Art Archive)]
     RIP --> CHECK[Rip check]
+    RIP --> REPAIR[Disc repair]
+    REPAIR --> CTDB
     CHECK --> CTDB[(CUETools<br/>Database)]
     SPEECH[Speech to text] --> NAME
     REC[(Disc record)] <--> SESSION
@@ -165,10 +182,11 @@ flowchart LR
 |---|---|
 | **Drive access** | Lists optical drives, notices inserts and removals, reads the table of contents, on-disc text and raw audio sectors, sets read speed, ejects. Distinguishes "the drive is gone" from "this sector is unreadable". The only component that talks to the optical drive. |
 | **Disc handlers** | Builds a neutral disc description and asks each registered handler whether the disc is its kind. Ships with two handlers: audio CD and audio-file disc. A disc may be claimed by more than one. |
-| **Rip pipeline** | For audio CDs: read tracks in sequence, verify, checkpoint, resume; encode completed tracks to MP3 and FLAC on background workers that run alongside reading and may outlast the disc's time in the drive. Owns the working files on local disk and limits how many may queue up. |
+| **Rip pipeline** | For audio CDs: read the whole disc, then verify and repair what is unproven, checkpoint, resume; encode completed tracks to MP3 and FLAC on background workers that run alongside reading and may outlast the disc's time in the drive. Owns the working files on local disk and limits how many may queue up. |
 | **File-disc copy** | For audio-file discs: finds audio files, reads the information inside them, copies them byte-for-byte with the same resumability. |
 | **Naming** | Decides what a disc is called. Reads on-disc text, queries MusicBrainz, judges confidence, searches by typed text, fetches cover art, writes tags, fills in missing tags on copied files. |
 | **Rip check** | Looks a disc up in the CUETools Database by its track layout and says, track by track, whether this rip's audio matches other people's rips. Sends and receives no audio. |
+| **Disc repair** | Fetches the database's repair data for a disc and works out the corrections that make this rip match it. Sends no audio and writes none. |
 | **Library** | Decides where files live on the save drive: folder layout, safe file names, collisions, free-space checks, placing finished files atomically, renaming when a name arrives late. The only component that writes to the save drive. |
 | **Disc record** | Durable record of every disc started: identity, state, progress, output location, naming status. The basis for resume, "already ripped", and late naming. |
 | **Session** | The state machine that ties a disc's life together: setup, inserted, working, done, needs a name, problem. Decides what the person is told and when the disc is ejected. |
@@ -180,7 +198,8 @@ Boundaries that matter:
 
 - Everything above Drive access is testable with a fake drive, including one
   that misbehaves on purpose.
-- Everything that needs the network sits inside Naming and Rip check. A machine
+- Everything that needs the network sits inside Naming, Rip check and Disc
+  repair. A machine
   with no internet still rips; it names later and checks by reading twice.
 - Working files never live on the optical drive or the save drive, so losing
   either does not lose progress.
@@ -210,6 +229,10 @@ Boundaries that matter:
   is unknown.
 - **Confident match**: a name the app may apply without asking.
 - **Flagged**: a track or file the app is not sure is intact; shown as ⚠.
+- **Proven**: a track whose checksum equals that of at least 2 other rips.
+- **Spot**: a stretch of a track that two reads do not agree on, or that has
+  not been read.
+- **Rebuilt**: audio corrected from the database's repair data.
 - **Drop**: the optical drive or save drive disappearing from Windows, as
   distinct from a spot on a disc being unreadable.
 - **MB, GB**: 1 MB is 1,000,000 bytes and 1 GB is 1,000,000,000 bytes.
@@ -243,12 +266,22 @@ the window; and move only the drive reading away, which leaves the bookkeeping
 and the gathering of each view, the larger costs, where they were.
 
 **Store, then encode.** Audio is first captured to a working file on local disk
-and only encoded once the track is complete and verified. Streaming straight
-into the encoder would be simpler and use less disk, but an interruption would
-leave an encoder mid-stream with no safe point to resume from, and verification
-needs both reads before committing to an output. Separating the two also lets
+and only encoded once the track is complete. Streaming straight into the
+encoder would be simpler and use less disk, but an interruption would leave an
+encoder mid-stream with no safe point to resume from, and later reads and repair
+need the raw audio to work on. Separating the two also lets
 encoding run in parallel with reading and continue after the disc has left the
 drive, so the drive is the only thing a disc ever waits on.
+
+**The whole disc before any re-reading.** Finishing each track before starting
+the next can spend hours on one track while others are unread, leaving the
+person unable to tell what remains, and it keeps repair, which needs the whole
+disc, out of reach until the end. Reading everything first costs a little
+seeking and more bookkeeping.
+
+**Repair from other people's rips, proven by checksum.** Re-reading cannot
+recover what a drive never reads correctly. Repaired samples are computed from
+data derived from others' rips, so repair is a setting.
 
 **Two output formats from one read.** MP3 at 320 kbps for universal playback and
 FLAC as the lossless master, in parallel folder trees so the MP3 tree can be

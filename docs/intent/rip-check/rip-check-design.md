@@ -43,11 +43,13 @@ joined by `:`, sectors counted from zero at the start of the program area, a
 data track's sector prefixed with `-`. The reply is XML; each `entry` carries
 `confidence`, `crc32`, `stride`, `toc` and `trackcrcs` (one hexadecimal CRC per
 audio track). An entry is usable when its stride is 5880 and it has as many
-track CRCs as the disc has audio tracks.
+track CRCs as the disc has audio tracks. An entry's `npar`, `syndrome` and
+`hasparity` are passed on to Disc repair.
 
 The request carries the same user agent as the name lookup and no other
-header that identifies the person or machine. A reply's `hasparity` address is
-never fetched.
+header that identifies the person or machine. Rip check itself fetches no
+address a reply gives; see `docs/intent/disc-repair/disc-repair-design.md` for
+repair data.
 
 ## Checksums and offset
 
@@ -88,7 +90,7 @@ the whole disc, and every other track is compared at that shift only.
 | Which database | CTDB | AccurateRip | AccurateRip's owner requires prior agreement for any program to query it. CTDB's contents are public domain, and its checksums are built to be compared without knowing the drive's read offset. |
 | When "differs" may be said | Only after another track of the disc matched the same entry | Whenever checksums are unequal | An unequal checksum with no match anywhere cannot be told from a pressing the database lacks or a mistake in the comparison. |
 | What a match allows | Skipping the track's second read | Always reading twice | The match is stronger evidence than a second read by the same drive, and halves the time a clean disc takes. |
-| Repair data | Never fetched | Fetch and repair | Repair is its own body of work with its own proof; this component verifies only. |
+| Repair | Left to Disc repair | Repair here | This component verifies only. |
 
 ## Open Questions & Future Decisions
 

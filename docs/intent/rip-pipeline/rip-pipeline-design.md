@@ -32,42 +32,70 @@ the library. A disc's folder is deleted when it is empty.
 
 ## Reading a track
 
-Tracks are read one at a time, in track order, in chunks of 26 sectors.
+Audio is read in chunks of 26 sectors, one place at a time.
 
-**With Verify on (the default):**
+A disc is worked in four stages. Each stage goes in track order and covers only
+what still needs it, so a clean disc that the database knows is done after the
+first.
 
-1. **First pass.** Read the track start to end, appending to the `.pcm` file.
-2. **Second pass.** Read the track start to end again, comparing each chunk
-   with what the first pass stored.
-3. **Settle disagreements.** For each chunk where the passes differ, re-read it
-   until any two reads of that chunk are byte-identical, up to 8 re-reads. The
-   agreed bytes replace the stored chunk. Before each re-read the pipeline
-   reads at least 2 MB from elsewhere on the disc, so the drive's cache cannot
-   hand back the previous answer.
-4. A chunk that never produces two identical reads is built by vote: for each
-   sample, the value most of its reads agree on, the drive's wrong guesses
-   tending to differ from read to read while correct data repeats; where no
-   value leads, the most recent read's. It is recorded as a **disagreement
-   region** with the number of reads voted on, and stays flagged, a vote being
-   a better guess and not a confirmed read.
+| Stage | What is read | Ends with |
+|---|---|---|
+| 1. First read | Every track once | Every track has a version; proven tracks are done |
+| 2. Second read | Every unproven track again | Every spot is known |
+| 3. Rounds | Each unsettled spot, one re-read per round | Every spot settled or voted |
+| 4. Finish | Nothing | Last repair try, files brought up to date |
 
-The second pass never makes stored audio worse. If a chunk cannot be read at all
-during the second pass, or has to be skipped because of repeated drops, what the
-first pass stored is kept and the chunk is recorded as an **unchecked region**.
+Disc repair is tried after stage 1, after stage 2, after each round and at the
+finish. When it succeeds its corrections are applied to the working audio, every
+track it covers is proven, and no more is read for them.
 
-Two whole passes, rather than reading each chunk twice in a row, are what make
+A track proven after stage 1 is not read again, except for the parts of the
+first and last tracks that the database's checksums do not cover (the first 10
+sectors of the disc's audio and the last 10 to 19), which get a second read like
+any unproven audio.
+
+**First read.** An unreadable chunk gets one more attempt after a read
+elsewhere, and no sector-by-sector attempts; if that fails it is stored as
+silence and left as a spot. The slow-failure and repeated-drop skips apply, and
+what they skip is a spot.
+
+**Second read.** Read each unproven track start to end, comparing each chunk
+with what is stored. A chunk that differs becomes a spot; nothing is re-read
+yet. Spots left by the first read are attempted again here, under the retry
+rules below.
+
+**Rounds.** A round visits each unsettled spot once, in disc order, and reads it
+once. Between two reads of one chunk at least 2 MB is read from elsewhere, which
+neighbouring spots usually supply. A spot settles when two reads are identical
+(three for a hard-to-read chunk); the agreed bytes replace the stored chunk.
+After 8 rounds a spot that never settled is built by vote: for each sample, the
+value most of its reads agree on, the drive's wrong guesses tending to differ
+from read to read while correct data repeats; where no value leads, the most
+recent read's. It is recorded as a **disagreement region** with the number of
+reads voted on, and stays flagged, a vote being a better guess and not a
+confirmed read.
+
+A later read never makes stored audio worse. If a chunk cannot be read at all
+after the first read, or has to be skipped because of repeated drops, what is
+stored is kept and the chunk is recorded as an **unchecked region**.
+
+Two whole reads, rather than reading each chunk twice in a row, are what make
 the comparison meaningful: a drive asked for the same sectors twice in
 succession answers from its cache.
 
-**With Verify off:** one pass only. Every track read this way is marked **not
-checked**, which is shown differently from both a checked track and a flagged
-one.
+**With Verify off:** stage 1, then repair, then rounds for unread audio only.
+An unproven track read this way is marked **not checked**, which is shown
+differently from both a checked track and a flagged one.
 
-**In either mode**, a chunk the drive reports as `Unreadable` during the first
-pass is retried up to 8 times, with the same cache-defeating read between
-attempts. If it still fails, the chunk is retried one sector at a time, twice
-per sector; sectors that still fail are stored as silence of the same length,
-so the track's timing is preserved, and recorded as an **unreadable region**.
+**Stopping early.** After stage 1 the person can end the disc's reading. Every
+track keeps the version it has, unsettled spots are voted from the reads made so
+far, and those tracks are flagged.
+
+**In stages 2 and 3, and for unread audio with Verify off**, a chunk the drive
+reports as `Unreadable` is retried up to 8 times in all, with the same
+cache-defeating read between attempts, then one sector at a time, twice per
+sector; sectors that still fail stay silent and are recorded as an **unreadable
+region**.
 
 The cache-defeating read is taken from a part of the disc already read
 successfully where there is one. It doubles as proof that the drive is working:
@@ -83,8 +111,8 @@ longer to come back is a **slow failure**, and it shortens what follows:
 
 - The chunk gets one more attempt, after the usual read elsewhere, and no
   sector-by-sector attempts. If that attempt fails too, the whole chunk is given
-  up: silence and an unreadable region in the first pass; the first pass's audio
-  kept and an unchecked region in the second pass.
+  up: silence and an unreadable region in the first read; the first read's audio
+  kept and an unchecked region in the second read.
 - When two chunks in a row are given up this way, the damage is taken to
   continue: the pipeline skips the next 1 second of audio without reading it,
   treating it exactly as a given-up chunk. If the first chunk after a skip is
@@ -119,14 +147,14 @@ and produces nothing, since a file of pure silence helps no one.
   every track of the disc, whatever the setting is changed to later, so one disc
   never mixes checked and unchecked tracks and a resumed track continues as it
   began.
-- **What counts as two agreeing reads.** The stored first-pass copy, the
-  second-pass read and each re-read are all reads of the chunk. Any two that are
+- **What counts as two agreeing reads.** The stored first-read copy, the
+  second-read read and each re-read are all reads of the chunk. Any two that are
   identical settle it; they need not be consecutive.
-- **Trouble in the second pass.** A chunk the first pass read successfully but
-  the second cannot read is retried 8 times and then left as the first pass
+- **Trouble in the second read.** A chunk the first read read successfully but
+  the second cannot read is retried 8 times and then left as the first read
   stored it, as one unchecked region covering the chunk; it is not broken down
-  sector by sector, because nothing would be gained. Sectors the first pass had
-  to store as silence are attempted again in the second pass, and the silence is
+  sector by sector, because nothing would be gained. Sectors the first read had
+  to store as silence are attempted again in the second read, and the silence is
   replaced only if two identical reads of them are obtained.
 - **When the read elsewhere fails.** If it fails as a drop, it is a drop. If it
   fails as unreadable, another place is tried, up to three. Three unreadable
@@ -146,24 +174,42 @@ steady helps most. The thirty-second wait keeps the drive from changing speed
 constantly on a disc with scattered damage, each change costing it seconds.
 If the drive refuses a level, reading continues at its own speed.
 
+## Saving files early
+
+A track is encoded and placed as soon as stage 1 has read it, proven or not. An
+unproven track's files are marked as still being checked. When its audio changes
+(a spot settled, a vote, a repair) it is encoded and placed again, once, at the
+end of the stage that changed it, replacing the earlier files.
+
+A disc's working audio is kept until its reading ends, since repair works on the
+whole disc at once. It is at most about 850 MB, and audio kept only for repair
+does not count towards the backlog limit.
+
+Before a repair's corrections are applied, each place to be changed is saved as
+read, with five seconds either side, so the person can hear both.
+
 ## Checkpoints
 
 Every 5 seconds while reading, and whenever a region is recorded, the pipeline:
 
 1. flushes the `.pcm` file to disk;
-2. writes the checkpoint: which pass, the next sector to read, regions recorded
-   so far, the drop count per position, whether speed was reduced.
+2. writes the checkpoint: the disc's stage and round, the track and next sector
+   to read, regions and spots so far, the drop count per position, whether speed
+   was reduced.
+
+The distinct reads of each unsettled spot are kept in a file beside the track's
+audio, so that rounds and votes carry across a restart.
 
 On resume:
 
-- **In the first pass**, the `.pcm` file is truncated to the checkpointed
+- **In stage 1**, the `.pcm` file is truncated to the checkpointed
   position and reading continues from there.
-- **In the second pass or while settling**, the `.pcm` file keeps its full
-  length and comparison continues from the checkpointed position. Chunks before
-  that position are settled and are not revisited. A chunk at or after it is
-  compared afresh, so a chunk that was being replaced when the interruption
-  happened is simply compared and settled again; the stored copy counts as no
-  more than one of the reads.
+- **In stage 2 or a round**, the `.pcm` file keeps its full length and work
+  continues from the checkpointed position. A chunk that was being replaced when
+  the interruption happened is simply compared again; the stored copy counts as
+  no more than one of the reads.
+- **A repair** interrupted while being applied is worked out again from the
+  audio as it stands, which gives the corrections still to make.
 
 At most 5 seconds of reading is ever repeated.
 
@@ -180,9 +226,9 @@ On **Superseded**, **Cancelled** or **Gave up** it stops with everything saved.
 10-second stretches, and the pipeline counts drops per stretch. When 3 drops
 have occurred in one stretch or split between it and a neighbouring one, the
 position being read is treated as unreadable: 1 second of audio is skipped, a
-region is recorded, and reading continues after it. In the first pass the
+region is recorded, and reading continues after it. In the first read the
 skipped audio is stored as silence and recorded as an unreadable region; in the
-second pass the first pass's audio is kept and recorded as an unchecked region.
+second read the first read's audio is kept and recorded as an unchecked region.
 Each further drop before 10 seconds of audio have been read cleanly doubles the
 amount skipped (2, 4, 8 … seconds), so a long damaged stretch is crossed in a
 bounded number of attempts. After 10 seconds read cleanly, the amount returns to
@@ -204,6 +250,22 @@ cannot continue past.
 Tracks already read, placed or unreadable are not read again; a track that was
 being read continues from its checkpoint.
 
+### A disc begun under per-track reading
+
+A disc whose checkpoint names a pass of a track, and no stage, carries on in
+stages without being started over:
+
+- A placed track keeps its files. Its FLAC, which reproduces the audio exactly,
+  is decoded back into working audio; a track with no FLAC is read once again,
+  into a candidate that only repair or a match can put in place of its files.
+- A track part-way through its second read keeps its first read. Chunks already
+  compared stay settled; the rest are read in stage 2.
+- A pending track starts at stage 1.
+
+A placed track that is proven is left alone. A flagged one counts its flagged
+regions as spots already voted: repair can correct them, and rounds do not read
+them again.
+
 ## Reading a disc again
 
 Two actions re-read audio that already has library files: ripping the whole disc
@@ -213,13 +275,17 @@ recorded regions are left alone until a replacement is decided.
 
 - **Whole disc again:** each track's files are replaced once its candidate has
   been encoded and placed.
-- **Flagged tracks again:** always read with two passes, whatever the Verify
+- **Flagged tracks again:** always read with two reads, whatever the Verify
   setting. The candidate replaces the existing files only if the total length of
   its flagged regions is less; otherwise it is discarded.
 
 A re-read rides through drops like any read, but it is not carried across the
 app closing, another disc taking its place, the drive giving up, or the presence
 guard being cancelled: candidates not yet used are deleted and the existing files stand.
+
+Where the database has repair data for the disc and a re-read track is still
+unproven, the other tracks are read once into working audio and repair is tried.
+A repaired candidate replaces the existing files like any better read.
 
 ## Encoding
 
@@ -284,7 +350,7 @@ Starting over discards everything the pipeline holds for an unfinished disc that
 
 ## Activity reported
 
-Besides progress, the pipeline reports the moments of reading a person watching would want to know about, as structured activities rather than text: a pass of a track starting, the two passes differing at a spot, that spot settling after so many re-reads or being recorded as a disagreement, a spot that cannot be read being retried and then recorded as unreadable or unchecked, and the drive accepting a lower speed. Each carries the track number and, where it concerns a spot, its position in sectors from the start of the track. The log keeps its own fuller wording; activities exist for the window.
+Besides progress, the pipeline reports the moments of reading a person watching would want to know about, as structured activities rather than text: a pass of a track starting, the two reads differing at a spot, that spot settling after so many re-reads or being recorded as a disagreement, a spot that cannot be read being retried and then recorded as unreadable or unchecked, and the drive accepting a lower speed. Each carries the track number and, where it concerns a spot, its position in sectors from the start of the track. The log keeps its own fuller wording; activities exist for the window.
 
 ## Comparing after a restart
 
@@ -292,7 +358,7 @@ A disc can finish reading before the rip database has answered, or the app can c
 
 ## Hard-to-read regions
 
-A chunk the drive first reported unreadable and then delivered was got with difficulty, and audio got with difficulty deserves more suspicion than audio that came at once. The first pass records each such chunk on the track as a hard-to-read region. In the second pass a chunk overlapping one must show three identical reads, not two, before it is accepted, re-reading as for a disagreement; where three never agree it is settled by vote and flagged like any other. The regions are kept in the disc record with the others, so the person can see where the disc was hard going.
+A chunk the drive first reported unreadable and then delivered was got with difficulty, and audio got with difficulty deserves more suspicion than audio that came at once. The first read records each such chunk on the track as a hard-to-read region. In the second read a chunk overlapping one must show three identical reads, not two, before it is accepted, re-reading as for a disagreement; where three never agree it is settled by vote and flagged like any other. The regions are kept in the disc record with the others, so the person can see where the disc was hard going.
 
 ## Reading one track again
 
@@ -300,7 +366,7 @@ A person who hears a fault in one track can have that track alone read again, fr
 
 ## Recovered regions
 
-A spot where the two passes differed and re-reading then produced two identical reads ended well, so it is not flagged; but it is where the disc was hard to read, and the person may want to see that. The pipeline records each such chunk on the track in the disc record as a recovered region, beside the flagged regions, and clears them when the track is read afresh.
+A spot where the two reads differed and re-reading then produced two identical reads ended well, so it is not flagged; but it is where the disc was hard to read, and the person may want to see that. The pipeline records each such chunk on the track in the disc record as a recovered region, beside the flagged regions, and clears them when the track is read afresh.
 
 ## Spots of the read under way
 
@@ -329,6 +395,8 @@ Drives give no reason for their speed, so these are worked out from what the pip
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|
+| Order of work | Whole disc once, then second reads, then re-reads in rounds | Finish each track before the next | Every track gets a version early, proven tracks cost one read, the amount of trouble is known, and repair can spare most re-reading. |
+| Re-reading spots | One read per spot per round | All 8 at one spot before moving on | Repair is tried between rounds, so easy spots are not held behind hard ones, and neighbouring spots defeat the cache for each other. |
 | Catching concealed errors | Two full passes compared | Read each chunk twice in succession; C2 error pointers; online checksum databases | Successive reads hit the drive cache. C2 is inconsistently supported. Checksum databases need per-drive offset calibration and say nothing about discs they do not list. |
 | Settling a disagreement | Accept any two identical reads out of up to 8 | Majority vote over a fixed number of reads on every damaged chunk; give up at once | Two identical reads of damaged data are unlikely to both be wrong; voting first would cost more reads on every damaged chunk. |
 | A chunk whose reads never agree | Vote sample by sample over the reads already made | Keep the most recent read; fewer re-reads in a badly damaged stretch | The reads are already paid for, and a per-sample vote recovers audio no whole read got right. Cutting re-reads would trade certainty for speed, against *Intact audio over speed*. |

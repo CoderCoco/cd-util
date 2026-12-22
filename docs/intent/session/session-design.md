@@ -210,11 +210,40 @@ For the disc in the Now view Session provides the makings of a progress ring: on
 
 ## Disc figures and speed history
 
-For a wide window the main view has room to show how the disc is going in numbers. Session gathers them for the disc in the Now view: time spent and a rough time left, counts of recovered and flagged spots from the disc record, those of a read under way included, how many extra reads the disc has cost and how long re-reading took, what has been saved in each format, where on the disc the laser is, and the last five minutes of read speeds. Counts that come from the disc record survive a restart; the rest describe this run of the app and start again with it. Time left is simple proportion and is offered only once enough progress exists to divide by; a scratched disc makes it rough, and the view says about.
+For a wide window the main view has room to show how the disc is going in numbers. Session gathers them for the disc in the Now view: time spent and a rough time left, counts of recovered and flagged spots from the disc record, those of a read under way included, how many extra reads the disc has cost and how long re-reading took, what has been saved in each format, where on the disc the laser is, and the last five minutes of read speeds. Counts that come from the disc record survive a restart; the rest describe this run of the app and start again with it. Time left is described under Stages and what is left.
 
 ## Audio read
 
 The disc figures also carry how much of the disc's audio has come off the disc and how much there is, both in bytes: a sector is 2,352 bytes. A track counts in full once its first pass is over, and in proportion while that pass runs, so the figure measures how much of the music has been got. The check pass and extra reads add nothing, since they fetch audio already counted; the extra reads have their own count. A track that could not be read adds nothing. The figure follows from the disc record and the progress reports Session already has, so the rip pipeline reports nothing new and a disc looked at after a restart shows the same amount.
+
+## Stages and what is left
+
+The Now view names the stage the disc is in and what is left of it:
+
+| Stage | Shown |
+|---|---|
+| First read | `Reading every track — 4 of 10` |
+| Second read | `Second read — 2 of 5 tracks left` |
+| Rounds | `Re-reading 37 spots — round 2 of up to 8` |
+| Finish | `Repairing` or `Saving` |
+
+Beside it, the last repair try in words: not needed, rebuilt, not yet possible,
+or not available for this disc.
+
+Time left is for the current stage, from the average time its reads have taken so
+far; in the rounds it is the reads still possible at that average, and is worded
+`at most`, since a repair or an agreement ends them sooner. It is shown however
+long it is.
+
+**Stop here and keep what I have** is offered for the disc being read once its
+first read is over, with a question first.
+
+## Rebuilt tracks
+
+A track changed by repair is **rebuilt**, with its count of matching rips, the
+number of samples changed, the number of places, and the share of the track that
+is as read. It does not need checking. **Repair from the CUETools Database** is a
+setting, on by default, stored with a disc when it is started like Verify.
 
 ## Speed while nothing is read
 

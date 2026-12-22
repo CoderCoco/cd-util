@@ -172,6 +172,15 @@ Selecting a track's row shows a Read this track again button when Session offers
 
 A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and play buttons, since they are where to listen. Selecting the row shows a **Sounds fine** button; once pressed, the row reads `verified`.
 
+### Stages and rebuilt audio
+
+The stage line, the repair line and the time left sit under the disc's name,
+where the eye looks for how much longer. A track saved before it is proven reads
+`saved, still checking`. A rebuilt track's row reads `rebuilt` with its count of
+matching rips; selecting it shows what was changed, and each place has two play
+buttons, `As read` and `Rebuilt`. Rebuilt places have their own colour on the
+ring and disc map, purple.
+
 ### A spot waiting for its check
 
 A hard-to-read spot waiting for the check is drawn in pale blue and named `hard to read, check pending`. On a disc ripped with Verify off no check is coming, so the same spot is named `hard to read, not verified`.

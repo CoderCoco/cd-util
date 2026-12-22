@@ -142,6 +142,9 @@ version of the app: inserted, it is reported as a problem disc with the reason
   disc.
 - **Output formats.** The entry holds which of MP3 and FLAC the disc is made
   in. An entry stored without them reads as both.
+- **Stages and repair.** The entry holds the disc's stage, whether repair was on
+  when it was started (an entry without it reads as on), and for each rebuilt
+  track the places changed and the count of samples changed.
 - **Library files from a read that was started over.** When a disc is started
   over, each item that already has library files is marked as holding outdated
   ones until its freshly read version replaces them. The mark survives a
