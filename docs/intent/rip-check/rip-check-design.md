@@ -57,12 +57,17 @@ disc differ the same way, so a rip is compared at every shift from −5879 to
 disc's audio and a little more at its end so that every shift stays inside
 audio that exists.
 
-With `S` the number of samples from the first audio track's start to the
-lead-out, the compared window runs from sample 5880 to sample
-`S − 5880 − (S mod 5880)`. A track's checksum at shift `o` is the CRC-32 (the
-common reflected polynomial 0xEDB88320, as zlib computes it) of the bytes of
-the samples `track start + o` to `track end + o`, clipped to the window, as
-16-bit little-endian left then right.
+With `S` the number of samples from the first audio track's start to the last
+audio track's end, the checksums cover sample 5880 to sample
+`S − 5880 − (S mod 5880)` of the rip they were made from. That stretch moves with
+the shift, as the tracks do: at shift `o` the first audio track runs from sample
+`5880 + o`, the last to sample `S − 5880 − (S mod 5880) + o`, and every other
+edge is the track's own start or end plus `o`. A track's checksum is the CRC-32
+(the common reflected polynomial 0xEDB88320, as zlib computes it) of the bytes of
+its samples, as 16-bit little-endian left then right.
+
+A disc with a data track after its audio has a lead-out far beyond the audio, so
+`S` is taken from the last audio track's end and not from the lead-out.
 
 Trying each shift by recomputing a whole track's CRC would take hours. CRC-32
 is linear, so the CRC of a window moved by one sample follows from the last by
@@ -92,7 +97,7 @@ the whole disc, and every other track is compared at that shift only.
 
 ## Open Questions & Future Decisions
 
-- The end of the compared window is taken from the CUETools source, not from a
+- Where the first and last tracks are cut is taken from the CUETools source, not from a
   published description. The first disc on which every track matches settles
   it; until a track matches, nothing is claimed.
 

@@ -16,14 +16,14 @@ public class CompareTests
         => Assert.Equal(0xCBF43926u, Brute.Crc(Encoding.ASCII.GetBytes("123456789")));
 
     // Every shift of the range is planted as an entry of its own; the offsets found show each of
-    // the searched checksums equals the plainly computed one. Track 1 is clipped at the start of
-    // the window and track 3 at its end.
+    // the searched checksums equals the plainly computed one. Track 1 loses its first samples and
+    // track 3 its last.
     // @spec CHECK-007, CHECK-008, CHECK-009
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task The_checksum_at_every_shift_is_that_of_the_clipped_samples(int track)
+    public async Task The_checksum_at_every_shift_is_that_of_the_shifted_samples(int track)
     {
         var rig = new Rig();
         var disc = new Disc(32, 1, 23, 13, 25);
@@ -133,6 +133,38 @@ public class CompareTests
         Assert.Equal(-700, lookup.Offsets[0]);
     }
 
+    // @spec CHECK-008, CHECK-010
+    [Theory]
+    [InlineData(6)]
+    [InlineData(-27)]
+    [InlineData(3696)]
+    public async Task The_first_and_last_tracks_match_at_the_offset_another_track_showed(int offset)
+    {
+        var rig = new Rig();
+        var disc = new Disc(0, 13, 40, 40, 45);
+        var lookup = disc.Lookup(disc.Entry(44, offset));
+        await rig.Compare(lookup, 2, disc);
+
+        Assert.Equal(Matches(44), (await rig.Compare(lookup, 1, disc)).Verdict);
+        Assert.Equal(Matches(44), (await rig.Compare(lookup, 3, disc)).Verdict);
+    }
+
+    // @spec CHECK-008
+    [Fact]
+    public async Task A_data_track_after_the_audio_does_not_move_where_the_last_audio_track_is_cut()
+    {
+        var rig = new Rig();
+        var disc = new Disc(0, 14, 40, 40, 45);
+        var data = new TocTrack(4, 2, TrackType.Data, 125 + 11_400, 5_000);
+        var toc = new TableOfContents(
+            new[] { new TocSession(1, 1, 3, 125), new TocSession(2, 4, 4, data.StartSector + data.LengthSectors) },
+            disc.Tracks.Append(data).ToArray(), Array.Empty<byte>());
+        var lookup = new RipLookup(new RipLookupResult(RipLookupOutcome.Found), toc, new[] { disc.Entry(44, 6) });
+
+        Assert.Equal(Matches(44), (await rig.Compare(lookup, 3, disc)).Verdict);
+        Assert.Equal(6, lookup.Offsets[0]);
+    }
+
     // @spec CHECK-012, CHECK-013
     [Fact]
     public async Task A_track_is_said_to_differ_only_once_another_track_has_matched()
@@ -207,8 +239,8 @@ public class CompareTests
 
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), watch.Elapsed.ToString());
         Assert.Equal(CannotCompare, comparison.Verdict);
-        // One pass over the compared window: all but its first and last ten sectors.
-        Assert.Equal(359_980, disc.SectorsRead);
+        // One pass: between them the shifts reach every sector.
+        Assert.Equal(360_000, disc.SectorsRead);
     }
 
     /// <summary>80 minutes of one block of noise over and over, made as it is read.</summary>
