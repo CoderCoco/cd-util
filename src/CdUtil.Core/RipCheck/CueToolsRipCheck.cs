@@ -177,7 +177,13 @@ public sealed class CueToolsRipCheck : IRipCheck
         for (var i = 0; i < texts.Length; i++)
             if (!Hex(texts[i], out crcs[i]))
                 return null;
-        return new RipEntry(confidence, crc, stride, crcs);
+        // @spec CHECK-016
+        return new RipEntry(confidence, crc, stride, crcs)
+        {
+            Npar = int.TryParse(element.Attribute("npar")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var npar) ? npar : 0,
+            Syndrome = element.Attribute("syndrome")?.Value,
+            ParityAddress = element.Attribute("hasparity")?.Value,
+        };
     }
 
     private static bool Hex(string? text, out uint value)

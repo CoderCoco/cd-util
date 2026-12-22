@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.App.Platform;
@@ -49,9 +50,18 @@ public sealed class HttpClientTransport : IHttpTransport, IDisposable
         }
     }
 
-    public Task<HttpGetResponse> GetRangeAsync(
-        Uri address, string userAgent, long from, long to, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    /// <summary>Follows no redirect: the caller has chosen which host may be asked.</summary>
+    // @spec REPAIR-002
+    public async Task<HttpGetResponse> GetRangeAsync(
+        Uri address, string userAgent, long from, long to, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+        request.Headers.Range = new RangeHeaderValue(from, to);
+        using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        return new HttpGetResponse((int)response.StatusCode, body);
+    }
 
     public void Dispose() => _client.Dispose();
 
