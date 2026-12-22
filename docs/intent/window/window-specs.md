@@ -95,6 +95,8 @@ Design: `window-design.md`
 - [x] **UI-224**: While Session provides for the disc shown a position being read and no current step with a position, the disc map shall mark the sector at the position being read.
 - [x] **UI-225**: The disc map's mark of UI-223 and UI-224 shall be a ringed dot at least 10 pixels across at every zoom.
 - [x] **UI-226**: When only the marked sector changes, the disc map shall move the mark without repainting the disc.
+- [ ] **UI-227**: When the marked sector moves forwards by no more than 750 sectors, the disc map shall move the mark along the spiral to it at 30 steps a second or more, taking the time since the sector before it arrived, and no more than 500 milliseconds.
+- [ ] **UI-228**: When the marked sector moves backwards or forwards by more than 750 sectors, the disc map shall show the mark at it at once.
 - [x] **UI-183**: If a clip cannot be played, then the window shall show `Couldn't play this: REASON` beside its button and leave the button usable.
 - [x] **UI-184**: The settings shall offer a checkbox `Compare with other people's rips (CUETools Database)`, with beneath it `Sends the disc's track layout. No audio is sent or received.`
 - [x] **UI-185**: The window shall show on a track's row `matches N other rips` where its verdict is matches, and `differs from other rips` in the warning colour where it is differs.

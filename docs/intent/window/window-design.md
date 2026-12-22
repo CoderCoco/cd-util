@@ -144,6 +144,8 @@ The map is painted as one picture: each pixel of the screen is asked which secto
 
 While the disc is being read the map marks the sector the drive is on: the spot being tried again where the current step is one, else the position of the pass. The mark is a ringed dot of fixed size, so it is found on the whole disc as easily as close up, and it is a layer of its own, so its movement never repaints the disc. The view does not follow it; a person who has zoomed in to look at a spot stays there.
 
+Session gives the position a few times a second at most, and the mark would visibly hop at that rate, so it travels along the spiral from where it is to each new position, taking as long as the position took to arrive. It therefore trails the drive by one update. A move backwards or a long way forwards is a jump to somewhere else on the disc, and the mark goes there at once.
+
 ### Asking for a name
 
 The window speaks as an app, never as "I". A person asked for a name needs to know whether the disc is unknown or the lookup site failed, because the first means typing and the second may only mean waiting; and every press of Search or the microphone shows at once that it was taken and what is happening.
@@ -255,6 +257,7 @@ and no pop-up replaces them.
 | What "read" counts | The disc's audio got so far, out of its total | Every byte pulled from the drive, check pass and extra reads included | A figure with a known end tells the person how far along the disc is. Extra reads are already counted on their own tile. |
 | Painting the disc map | A picture computed pixel by pixel | Stroking the spiral as lines; keeping a stroked picture and scaling it while dragging | Stroking tens of thousands of line segments takes 60 to 140 ms a redraw, whatever the joins. A scaled picture only hides that while dragging, and still stalls on every update of a rip. |
 | Where the drive is, on the disc map | A fixed-size ringed dot on its own layer | Colouring the sector in the picture; moving the view to follow | One sector is far smaller than a pixel, a colour would compete with the status colours, and a view that moves by itself takes the disc away from the person looking at it. |
+| Moving the mark between updates | Travel to each new position after it arrives | Guessing ahead from the read speed; handing the window views more often | A guess runs past a spot the drive has stopped on. More views cost the whole window work, and the drive reports only once a chunk, which at slow speeds is a few times a second. |
 
 ## Open Questions & Future Decisions
 
