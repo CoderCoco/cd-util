@@ -332,6 +332,13 @@
                                                             <DataTrigger Binding="{Binding State}" Value="PlacedChecked">
                                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                             </DataTrigger>
+                                                            <!-- @spec UI-230, UI-231 -->
+                                                            <DataTrigger Binding="{Binding StateText}" Value="rebuilt">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding StateText}" Value="saved, still checking">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
@@ -749,6 +756,19 @@
                                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
                                                         <TextBlock FontSize="12" Text="{Binding RipText, Mode=OneWay}" Style="{StaticResource RipBadge}"
                                                                    Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
+                                                        <!-- @spec UI-231 -->
+                                                        <TextBlock FontSize="12" Text="rebuilt">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding StateText}" Value="rebuilt">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding CountsText}"
                                                                    Visibility="{Binding CountsText, Converter={StaticResource PresentToVisibility}}" />
                                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"

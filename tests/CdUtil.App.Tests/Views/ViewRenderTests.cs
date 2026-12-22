@@ -106,8 +106,9 @@ public class ViewRenderTests
     private static SessionView DamagedFinished()
     {
         var view = MidRead();
-        // The settled kinds: a spot awaiting its check is in no count.
-        var kinds = Enum.GetValues<RingMarkKind>().Where(k => k != RingMarkKind.HardToReadPending).ToArray();
+        // The counted kinds: a spot awaiting its check is in no count, and nor is a rebuilt place.
+        var kinds = Enum.GetValues<RingMarkKind>()
+            .Where(k => k is not (RingMarkKind.HardToReadPending or RingMarkKind.Rebuilt)).ToArray();
         var spots = Enumerable.Range(0, 30)
             .Select(i => new TrackSpot(kinds[i % kinds.Length], 75 * (151 + 7 * i), 75)).ToArray();
         var items = view.Now!.Items.Take(5)
@@ -781,6 +782,45 @@ public class ViewRenderTests
         thread.Start();
         thread.Join();
         Assert.Null(failure);
+    }
+
+    // @spec UI-227, UI-229, UI-231, UI-232, UI-234
+    [Fact]
+    public void The_stage_the_rebuilt_track_and_the_repair_setting_are_laid_out()
+    {
+        var shown = new List<string>();
+        OnSta(() =>
+        {
+            var rebuilt = new RebuiltInfo(7, 1234, new[] { new RecoveredRegion(75 * 60, 75) }, 0.999);
+            var view = MidRead();
+            var items = view.Now!.Items.Take(3).Select((item, i) => i != 0 ? item with { StillChecking = i == 1, State = ItemDisplayState.PlacedNotChecked } : item with
+            {
+                State = ItemDisplayState.PlacedChecked,
+                FlaggedRegions = Array.Empty<FlaggedRegion>(),
+                Rebuilt = rebuilt,
+                AsReadFiles = new[] { @"C:\work\asread.wav" },
+                Spots = new[] { new TrackSpot(RingMarkKind.Rebuilt, 75 * 60, 75) },
+                Audio = new TrackAudio(75 * 200, new[] { new LibraryFile(LibraryTree.Flac, @"FLAC\01.flac") }, @"D:\Music"),
+            }).ToArray();
+            var stage = new StageProgress(
+                ReadStage.Rounds, 2, 3, 3, 1, 37, RepairStatus.NotYetPossible, 1, 9, Repairing: false);
+            var root = Model(view with { Now = view.Now with { Items = items, Stage = stage, CanStopHere = true } });
+            root.Main.SelectedItem = root.Main.Items[0];
+            root.Main.AskStopHere();
+            var panel = new MainPanel { DataContext = root.Main };
+            ((ToggleButton)panel.FindName("SettingsButton")).IsChecked = true;
+            Paint("repair", panel, 620, 1500);
+            shown.AddRange(Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text));
+        });
+
+        foreach (var text in new[]
+                 {
+                     "Re-reading 37 spots — round 2 of up to 8", "Repair: not yet possible", "rebuilt", "saved, still checking",
+                     "matches 7 other rips", "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
+                 })
+        {
+            Assert.Contains(text, shown);
+        }
     }
 
     /// <summary>The finished list with its first disc opened and that disc's damaged track selected.</summary>
