@@ -130,6 +130,11 @@ Design: `session-design.md`
 - [x] **SES-158**: When an audio track is placed, Session shall add to the activity list an entry that the track was saved.
 - [x] **SES-159**: When reading pauses because the drive is disconnected or not responding, Session shall add to the activity list an entry that the drive stopped responding, and when that reading resumes, an entry that the drive is back.
 - [x] **SES-160**: When the app starts, Session shall provide an empty activity list.
+- [x] **SES-161**: While a disc is shown in the Now view, Session shall provide a disc ring holding one segment for each item of the disc, in the order the items are listed, each with a weight in bytes: an audio track's length in sectors times 2,352, or a copied file's size.
+- [x] **SES-162**: Session shall give each ring segment a filled share, an item being read taking the share for being read whatever its recorded state: 1 for an item that is placed or unreadable; 0.9 for an item that is read or failed; for an audio track being read with Verify on, 0.45 times the share of the first pass completed, or 0.45 plus 0.45 times the share of the second pass completed; for any other item being read, 0.9 times the share completed; and 0 otherwise.
+- [x] **SES-163**: Session shall give each ring segment the item's recovered regions and flagged regions as marks, each with its start and length as shares of the item's length and whether it is recovered or to check, and shall say whether the item is unreadable.
+- [x] **SES-164**: Session shall provide with the disc ring the disc's overall progress as the weighted mean of the segments' filled shares, as a whole percentage rounded down.
+- [x] **SES-165**: Session shall provide with the disc ring how many of the disc's items are placed and how many items it has.
 - [x] **SES-101**: Session shall provide a Finishing list of discs whose reading is complete and which are not yet complete, each with its number of items remaining.
 - [x] **SES-102**: Session shall provide a Needs a name list of disc parts waiting for the person, each with its track or file count, total length, time inserted, and any partial on-disc text.
 - [x] **SES-103**: Session shall provide an Unfinished list of discs in state `reading` that are not in the drive and have not been set aside, each with a Forget this disc action.

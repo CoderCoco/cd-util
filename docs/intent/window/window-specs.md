@@ -27,6 +27,13 @@ Design: `window-design.md`
 - [x] **UI-091**: While the read speed has a reason, the read speed line shall end with ` — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed` according to the reason.
 - [x] **UI-109**: While the read speed has a known best read speed for the drive, the read speed line shall continue, after any part for the loaded disc, with ` · drive up to Bx`.
 - [x] **UI-110**: While Session provides a read speed, the main view shall show the read speed line again as the first line of the activity strip, above the activity entries.
+- [x] **UI-111**: While Session provides a disc ring, the main view shall draw it as a ring of arcs, one per segment, clockwise from the top in order, each arc's sweep its weight's share of the ring less a gap of 1.5 degrees or half the share, whichever is smaller, with no gap for a ring of one segment.
+- [x] **UI-112**: The main view shall fill each arc of the disc ring from its start through its filled share, in the colour for reading going well, over a track of the neutral colour.
+- [x] **UI-113**: The main view shall draw each mark of a ring segment whose item is not unreadable over the arc at its position, yellow for a recovered region and orange for one to check, no narrower than 3 degrees and never beyond its arc.
+- [x] **UI-114**: The main view shall draw the whole arc of an unreadable item in the problem colour, with no marks on it.
+- [x] **UI-115**: The main view shall show the disc's overall progress in the middle of the disc ring as `N%`.
+- [x] **UI-116**: The main view shall show beside the disc ring `K of N tracks`, or `K of N files` for a disc with no audio tracks, K being the items placed.
+- [x] **UI-117**: While Session provides no disc ring, the main view shall show no ring and no count.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.

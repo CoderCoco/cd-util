@@ -3,7 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:CdUtil.App.Views"
         Title="CD Ripper" Width="620" Height="720" MinWidth="460" MinHeight="420"
-        Background="White" Foreground="Black" FontSize="14" UseLayoutRounding="True">
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+    <Window.Resources>
+        <ResourceDictionary Source="Styles.xaml" />
+    </Window.Resources>
     <Grid>
         <views:MainPanel x:Name="Main" />
         <views:SetupPanel x:Name="Setup" Visibility="Collapsed" />

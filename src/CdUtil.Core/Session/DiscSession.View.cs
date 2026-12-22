@@ -188,7 +188,8 @@ public sealed partial class DiscSession
             entry is null ? Array.Empty<ItemView>() : Items(entry),
             messages,
             Actions(),
-            Speed(entry));
+            Speed(entry),
+            entry is null ? null : Ring(entry));
     }
 
     // @spec SES-140, SES-141
@@ -291,14 +292,80 @@ public sealed partial class DiscSession
         };
 
         double? percent = null;
-        if (_reading is { Progress: { } progress } run && progress.Item == reference
-            && (ReadingAgain(run.Mode) || item.State is ItemState.Pending or ItemState.Reading))
+        if (LiveProgress(reference, item) is { } progress)
         {
             state = progress.Pass == ReadPass.First ? ItemDisplayState.Reading : ItemDisplayState.Checking;
             percent = progress.Percent;
         }
 
         return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions);
+    }
+
+    /// <summary>How far the reading of this item has got, when it is the one being read.</summary>
+    private (ReadPass Pass, double Percent)? LiveProgress(ItemRef reference, DiscItem item) =>
+        _reading is { Progress: { } progress } run && progress.Item == reference
+        && (ReadingAgain(run.Mode) || item.State is ItemState.Pending or ItemState.Reading)
+            ? (progress.Pass, progress.Percent)
+            : null;
+
+    // @spec SES-161, SES-164, SES-165
+    private DiscRing? Ring(DiscRecordEntry entry)
+    {
+        var segments = entry.Parts
+            .SelectMany(part => part.Items.Select(item => Segment(entry, part.Kind, item)))
+            .ToList();
+        if (segments.Count == 0)
+        {
+            return null;
+        }
+
+        var weight = segments.Sum(s => (double)s.Weight);
+        var mean = weight > 0 ? segments.Sum(s => s.Weight * s.Filled) / weight : 0;
+        var items = entry.Parts.SelectMany(p => p.Items).ToList();
+        // The small addition keeps a whole percentage from rounding down to the one below.
+        return new DiscRing(segments, (int)Math.Floor(mean * 100 + 1e-9), items.Count(i => i.State == ItemState.Placed), items.Count);
+    }
+
+    // @spec SES-161, SES-162, SES-163
+    private RingSegment Segment(DiscRecordEntry entry, PartKind part, DiscItem item)
+    {
+        var sectors = entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0;
+        var weight = part == PartKind.AudioTracks
+            ? sectors * 2352L
+            : entry.Description.FileListing.Value?.Entries.FirstOrDefault(e => e.RelativePath == item.DiscPath)?.SizeBytes ?? 0;
+
+        var marks = sectors <= 0
+            ? Array.Empty<RingMark>()
+            : item.RecoveredRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.Recovered))
+                .Concat(item.FlaggedRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.ToCheck)))
+                .ToArray();
+
+        var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);
+        return new RingSegment(weight, Filled(entry, part, reference, item), marks, item.State == ItemState.Unreadable);
+
+        RingMark Mark(int start, int length, RingMarkKind kind) => new((double)start / sectors, (double)length / sectors, kind);
+    }
+
+    // @spec SES-162
+    private double Filled(DiscRecordEntry entry, PartKind part, ItemRef reference, DiscItem item)
+    {
+        // An item being read again is still placed in the record, but shows how far the new read is.
+        if (LiveProgress(reference, item) is { } progress)
+        {
+            var share = Math.Clamp(progress.Percent / 100, 0, 1);
+            // Trying flagged tracks again checks them whether or not the disc was verified.
+            var verify = entry.VerifyOn || _reading!.Mode == ReadMode.TryThoseAgain;
+            return part == PartKind.AudioTracks && verify
+                ? (progress.Pass == ReadPass.First ? 0 : 0.45) + 0.45 * share
+                : 0.9 * share;
+        }
+
+        return item.State switch
+        {
+            ItemState.Placed or ItemState.Unreadable => 1,
+            ItemState.Read or ItemState.Failed => 0.9,
+            _ => 0,
+        };
     }
 
     private IReadOnlyList<FinishingEntry> Finishing() =>

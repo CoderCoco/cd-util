@@ -112,6 +112,10 @@ Shows the reason, the time, and **Open report** and **Copy report**. Copy places
 the full report text, obtained from Session, on the clipboard. Both are disabled
 when the problem has no report path.
 
+### Disc ring
+
+Beside the disc's name sits a ring that stands for the whole disc: one arc per track, long tracks long, filling clockwise as each track is read, checked and saved. Trouble is drawn where it happened: yellow where a spot needed re-reading and came out matching, orange where a spot is marked for the person to check, a red arc for a track that could not be read. The ring is small, so marks have a minimum width; it is a picture of how the disc went, and the track list holds the detail. Only the overall percentage sits inside the ring; the count of tracks done sits beside it, where it has room.
+
 ### Activity strip
 
 A strip along the bottom of the main view shows Session's activity list: up to three lines, newest on top, each a time of day and one plain sentence. The sentences avoid the log's vocabulary: a sector is "the spot at 2:54" (minutes and seconds into the track), a pass is a "read", a re-read is an "extra read". The strip is empty when nothing has happened this run.

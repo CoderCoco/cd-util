@@ -51,6 +51,12 @@ public enum FlaggedRegionKind
 /// </summary>
 public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops);
 
+/// <summary>
+/// A spot of a track where the two passes differed and re-reading produced two identical reads:
+/// its start offset within the track and its length, both in sectors. Serves RIP-161, REC-046.
+/// </summary>
+public sealed record RecoveredRegion(int StartSector, int LengthSectors);
+
 /// <summary>The four trees of the library. Serves LIB-002, LIB-003, LIB-007.</summary>
 public enum LibraryTree
 {
@@ -81,7 +87,8 @@ public sealed record GivenName(int? TrackNumber, string Title);
 /// it was read, null when that has not been noted.
 /// <see cref="LibraryFilesOutdated"/> says the library files are from a read that was started over,
 /// so every file of the item is still to be made from the new read and replace them.
-/// Serves REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
+/// <see cref="RecoveredRegions"/> is empty for an item stored without them.
+/// Serves REC-046, REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
 /// </summary>
 public sealed record DiscItem(
     int? TrackNumber,
@@ -93,7 +100,11 @@ public sealed record DiscItem(
     bool TagsNotWritable,
     GivenName? Given = null,
     bool? LackedNames = null,
-    bool LibraryFilesOutdated = false);
+    bool LibraryFilesOutdated = false,
+    IReadOnlyList<RecoveredRegion>? RecoveredRegions = null)
+{
+    public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
+}
 
 /// <summary>
 /// Naming of one part: its status, the applied naming result, the candidates found, and

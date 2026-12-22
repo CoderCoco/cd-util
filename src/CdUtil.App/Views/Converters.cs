@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
-using System.Windows.Media;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 
@@ -40,28 +39,17 @@ public sealed class FileSizeConverter : OneWayConverter
     }
 }
 
-/// <summary>The status line's colour; all three are readable on white.</summary>
+/// <summary>The status line's colour: going well, needs attention or problem.</summary>
 // @spec UI-020
 public sealed class StatusToneBrushConverter : OneWayConverter
 {
-    private static readonly Brush Working = Frozen(0x0B, 0x6A, 0x0B);
-    private static readonly Brush Waiting = Frozen(0x8A, 0x53, 0x00);
-    private static readonly Brush Problem = Frozen(0xA8, 0x00, 0x1C);
-
     public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value switch
+        AppTheme.Brush(value switch
         {
-            StatusTone.WaitingOnPerson => Waiting,
-            StatusTone.Problem => Problem,
-            _ => Working,
-        };
-
-    private static Brush Frozen(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
+            StatusTone.WaitingOnPerson => "AttentionBrush",
+            StatusTone.Problem => "ProblemBrush",
+            _ => "GoodBrush",
+        });
 }
 
 /// <summary>True when the value's name is the parameter; used to show which list is open.</summary>
@@ -120,4 +108,20 @@ public sealed class ItemTextConverter : OneWayConverter
 {
     public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is ItemView item ? new ItemViewModel(item).StateText : "";
+}
+
+/// <summary>
+/// The time or the words of an activity strip line, so they can stand in two columns. The read
+/// speed line has no time.
+/// </summary>
+public sealed class ActivityPartConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var line = value as string ?? "";
+        var timed = line.Length > 10 && line[2] == ':' && line[5] == ':' && line[8] == ' ' && line[9] == ' ';
+        return parameter as string == "Time"
+            ? timed ? line[..8] : ""
+            : timed ? line[10..] : line;
+    }
 }

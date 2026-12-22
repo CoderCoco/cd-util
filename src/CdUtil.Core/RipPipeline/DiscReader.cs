@@ -22,6 +22,9 @@ internal sealed class ReadingStoppedException : Exception
 /// <summary>What reading one track produced. The audio is in the working file unless nothing was read.</summary>
 internal sealed record TrackReading(bool AnyRead, IReadOnlyList<FlaggedRegion> Regions);
 
+/// <summary>Changes the recovered regions the disc record holds for a track.</summary>
+internal delegate Task ChangeRecovered(int track, Func<IReadOnlyList<RecoveredRegion>, IReadOnlyList<RecoveredRegion>> change);
+
 /// <summary>Reads the audio tracks of one disc into working files, for one call to the pipeline.</summary>
 internal sealed class DiscReader
 {
@@ -51,6 +54,7 @@ internal sealed class DiscReader
     private readonly IClock _clock;
     private readonly IPipelineEvents _events;
     private readonly IDiagnostics _diagnostics;
+    private readonly ChangeRecovered _changeRecovered;
     private readonly object _folderGate;
     private readonly CancellationToken _cancellation;
     private readonly IReadOnlyList<TocTrack> _audioTracks;
@@ -96,8 +100,10 @@ internal sealed class DiscReader
         IPipelineEvents events,
         IDiagnostics diagnostics,
         object folderGate,
+        ChangeRecovered changeRecovered,
         CancellationToken cancellationToken)
     {
+        _changeRecovered = changeRecovered;
         _context = context;
         _audioTracks = audioTracks;
         _working = working;
@@ -217,6 +223,11 @@ internal sealed class DiscReader
                 $"Track {_track.Number}: resuming {loaded.Pass} pass at sector {loaded.NextSector}");
         }
         _checkpoint = loaded;
+
+        // A track read from its first sector starts with no recovered spots.
+        // @spec RIP-162
+        if (_checkpoint is { Pass: ReadPass.First, NextSector: 0 })
+            await _changeRecovered(_track.Number, _ => Array.Empty<RecoveredRegion>());
 
         if (length != needed)
         {
@@ -599,6 +610,7 @@ internal sealed class DiscReader
                 WriteAudio(first, data);
                 _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
                     $"Track {_track.Number}: sector {first} settled after {work.ReReads} re-reads");
+                await RecordRecoveredAsync(chunk, chunkLength);
                 ReportSpot(ActivityKind.SpotSettled, chunk, work.ReReads);
                 return;
             }
@@ -610,6 +622,14 @@ internal sealed class DiscReader
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
             $"Track {_track.Number}: disagreement region at sector {first}, {length} sectors");
         ReportSpot(ActivityKind.DisagreementRecorded, chunk);
+    }
+
+    // @spec RIP-161
+    private Task RecordRecoveredAsync(int position, int length)
+    {
+        var region = new RecoveredRegion(position, length);
+        // A chunk read again after a restart, or settled in two places, stays one region.
+        return _changeRecovered(_track.Number, regions => regions.Contains(region) ? regions : regions.Append(region).ToArray());
     }
 
     // @spec RIP-026, RIP-128

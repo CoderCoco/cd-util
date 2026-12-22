@@ -276,6 +276,10 @@ Starting over discards everything the pipeline holds for an unfinished disc that
 
 Besides progress, the pipeline reports the moments of reading a person watching would want to know about, as structured activities rather than text: a pass of a track starting, the two passes differing at a spot, that spot settling after so many re-reads or being recorded as a disagreement, a spot that cannot be read being retried and then recorded as unreadable or unchecked, and the drive accepting a lower speed. Each carries the track number and, where it concerns a spot, its position in sectors from the start of the track. The log keeps its own fuller wording; activities exist for the window.
 
+## Recovered regions
+
+A spot where the two passes differed and re-reading then produced two identical reads ended well, so it is not flagged; but it is where the disc was hard to read, and the person may want to see that. The pipeline records each such chunk on the track in the disc record as a recovered region, beside the flagged regions, and clears them when the track is read afresh.
+
 ## Output formats
 
 A disc's record says which of MP3 and FLAC to make for it. Encoding produces only those, the FLAC round-trip check runs only when a FLAC is made, and a track is placed once every file called for is ready. A track with only an MP3 has no lossless copy once its working audio is deleted; that is the person's choice, made in settings. When a disc is ripped again with fewer formats than before, files of the dropped format are neither replaced nor removed.

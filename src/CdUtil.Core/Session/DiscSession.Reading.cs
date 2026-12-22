@@ -374,6 +374,7 @@ public sealed partial class DiscSession
         State = ItemState.Pending,
         Checked = false,
         FlaggedRegions = Array.Empty<FlaggedRegion>(),
+        RecoveredRegions = Array.Empty<RecoveredRegion>(),
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,
     };
 

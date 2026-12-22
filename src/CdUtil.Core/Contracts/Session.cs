@@ -111,7 +111,30 @@ public sealed record NowView(
     IReadOnlyList<ItemView> Items,
     IReadOnlyList<string> Messages,
     IReadOnlyList<DiscAction> Actions,
-    ReadSpeed? Speed = null);
+    ReadSpeed? Speed = null,
+    DiscRing? Ring = null);
+
+/// <summary>Whether a marked spot of a ring segment ended well or is for the person to check. Serves SES-163.</summary>
+public enum RingMarkKind
+{
+    Recovered,
+    ToCheck,
+}
+
+/// <summary>A marked spot: where it starts and how long it is, as shares of the item's length. Serves SES-163.</summary>
+public sealed record RingMark(double Start, double Length, RingMarkKind Kind);
+
+/// <summary>
+/// One track or file in the disc ring: its weight in bytes, the share of its work done, its
+/// marked spots and whether it is unreadable. Serves SES-161..163.
+/// </summary>
+public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingMark> Marks, bool Unreadable);
+
+/// <summary>
+/// The disc as a progress ring: one segment per item, the overall percentage, and how many of
+/// the items are placed. Serves SES-161, SES-164, SES-165.
+/// </summary>
+public sealed record DiscRing(IReadOnlyList<RingSegment> Segments, int Percent, int Placed, int Total);
 
 /// <summary>A disc read but not yet complete. Serves SES-101.</summary>
 public sealed record FinishingEntry(DiscIdentity Disc, string Name, int ItemsRemaining);

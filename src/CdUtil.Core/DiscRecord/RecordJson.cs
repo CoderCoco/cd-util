@@ -43,6 +43,7 @@ internal static class RecordJson
     }
 
     /// <summary>Reads an entry of the current schema; throws <see cref="JsonException"/> when it is incomplete.</summary>
+    // @spec REC-046
     public static DiscRecordEntry DeserializeEntry(byte[] content)
     {
         var entry = JsonSerializer.Deserialize<RecordFile>(content, Options)?.Entry;

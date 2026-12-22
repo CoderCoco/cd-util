@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Threading;
+using CdUtil.App.Views;
 
 namespace CdUtil.App.Shell;
 
@@ -18,6 +19,7 @@ public partial class ToastWindow : Window
     {
         _clicked = clicked;
         InitializeComponent();
+        AppTheme.Frame(this);
         Message.Text = text;
         AutomationProperties.SetName(Body, text);
         _timer.Tick += (_, _) => Close();

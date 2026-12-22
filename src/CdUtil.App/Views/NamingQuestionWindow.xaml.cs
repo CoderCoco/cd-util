@@ -21,6 +21,7 @@ public partial class NamingQuestionWindow : Window
     {
         _model = model;
         InitializeComponent();
+        AppTheme.Frame(this);
         DataContext = model;
         model.SelectTextRequested += OnSelectText;
         Closed += (_, _) => model.SelectTextRequested -= OnSelectText;

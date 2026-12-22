@@ -18,6 +18,7 @@ public partial class ProblemDetailsWindow : Window
         _model = model;
         _dismiss = dismiss;
         InitializeComponent();
+        AppTheme.Frame(this);
         DataContext = model;
     }
 

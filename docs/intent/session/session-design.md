@@ -198,6 +198,10 @@ Resuming is the default for an unfinished disc, and almost always right. Start o
 
 Session keeps the last three things that happened to the disc being read, newest first, each stamped with the time: the activities the rip pipeline reports, a track being read and handed to encoding, a track being saved, and the drive dropping away and coming back. It is a glance at what the app is doing now, not a history: it is not stored, starts empty each run, and on a rough stretch of disc older entries simply fall off. Entries are structured; the window words them.
 
+## Disc ring
+
+For the disc in the Now view Session provides the makings of a progress ring: one segment per track or file, weighted by its size so a long track is a long arc, each with how much of its work is done and where on it reading was troubled. A track's work is reading, checking and saving, so its share grows through all three: with Verify on, the first pass takes it to 0.45 and the check to 0.9; without, reading takes it to 0.9; being placed completes it. Marks come from the disc record, recovered regions and flagged regions alike, so a disc looked at again after a restart draws the same ring.
+
 ## Output formats
 
 Settings hold which of MP3 and FLAC are made from audio CDs: both by default, never neither. Like Verify, the choice in effect when a disc is started is stored on the disc and governs it from then on, so a change reaches only discs started afterwards. Ripping a disc again in full takes the choice in effect at that moment; files of a format no longer chosen stay in the library as they are. Discs whose files are copied are unaffected.

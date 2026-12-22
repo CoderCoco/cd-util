@@ -166,6 +166,9 @@ public sealed class MainViewModel : ViewModelBase
     private DiscIdentity? _disc;
     private string? _discName;
     private string? _readSpeedLine;
+    private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
+    private string? _ringPercentText;
+    private string? _ringCountText;
     private int _finishingCount;
     private int _needsNameCount;
     private int _problemsCount;
@@ -213,6 +216,18 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<string> ActivityLines => _activityLines;
 
     public IReadOnlyList<ItemViewModel> Items => _items;
+
+    /// <summary>The disc ring, in drawing order; empty when there is none.</summary>
+    // @spec UI-111, UI-112, UI-113, UI-114, UI-117
+    public IReadOnlyList<RingArc> RingArcs => _ringArcs;
+
+    /// <summary>The disc's overall progress, shown inside the ring; null when there is no ring.</summary>
+    // @spec UI-115, UI-117
+    public string? RingPercentText => _ringPercentText;
+
+    /// <summary>How many of the disc's tracks or files are placed; null when there is no ring.</summary>
+    // @spec UI-116, UI-117
+    public string? RingCountText => _ringCountText;
 
     /// <summary>What Session has to say about the disc in the drive.</summary>
     public IReadOnlyList<string> Messages => _messages;
@@ -441,6 +456,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _readSpeedLine, ReadSpeedText(now?.Speed), nameof(ReadSpeedLine));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
+        UpdateRing(now?.Ring, items);
         for (var i = 0; i < items.Count; i++)
         {
             if (i >= _items.Count)
@@ -479,6 +495,20 @@ public sealed class MainViewModel : ViewModelBase
         {
             CancelStartOver();
         }
+    }
+
+    private void UpdateRing(DiscRing? ring, IReadOnlyList<ItemView> items)
+    {
+        var arcs = RingGeometry.Arcs(ring);
+        if (!_ringArcs.SequenceEqual(arcs))
+        {
+            _ringArcs = arcs;
+            Raise(nameof(RingArcs));
+        }
+
+        var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
+        Set(ref _ringPercentText, ring is null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
+        Set(ref _ringCountText, ring is null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
     }
 
     /// <summary>The read speed line, when there is one, heads the strip.</summary>

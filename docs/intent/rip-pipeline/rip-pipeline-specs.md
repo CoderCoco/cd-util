@@ -148,3 +148,5 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-156**: When a chunk is first found `Unreadable` and is about to be retried, the rip pipeline shall report as an activity the track number and the chunk's position, once for that chunk.
 - [x] **RIP-157**: When an unreadable or unchecked region is recorded for a track, the rip pipeline shall report as an activity the track number and the region's position.
 - [x] **RIP-158**: When the drive accepts the lower read speed requested for a disc, the rip pipeline shall report it as an activity.
+- [x] **RIP-161**: When re-reads of a chunk whose passes differed produce two byte-identical reads, the rip pipeline shall record in the disc record a recovered region for that track covering the chunk.
+- [x] **RIP-162**: When an audio track starts being read from its first sector, whether for the first time, when the disc is ripped again, when its flagged tracks are tried again or when the disc is started over, the rip pipeline shall clear that track's recovered regions.

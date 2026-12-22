@@ -82,7 +82,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
         var generation = Interlocked.Increment(ref _generation);
 
-        var reader = new DiscReader(context, audio, _working, _fs, _clock, _events, _diagnostics, _folderGate, cancellationToken);
+        var reader = new DiscReader(context, audio, _working, _fs, _clock, _events, _diagnostics, _folderGate,
+            (track, change) => ChangeRecoveredAsync(disc, track, change, cancellationToken), cancellationToken);
         context.PresenceGuard.Dropped += reader.OnDropped;
         if (startingOver) reader.RestoreSpeed();
         var completed = false;
@@ -150,6 +151,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 State = ItemState.Pending,
                 Checked = false,
                 FlaggedRegions = Array.Empty<FlaggedRegion>(),
+                RecoveredRegions = Array.Empty<RecoveredRegion>(),
                 LibraryFilesOutdated = i.LibraryFiles.Count > 0,
             }, cancellationToken);
         }
@@ -299,6 +301,17 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }, cancellationToken);
         var after = AudioItems(disc).FirstOrDefault(i => i.TrackNumber == track)?.State;
         if (before != after) _diagnostics.Log(LogLevel.Info, "RipPipeline", disc, $"Track {track}: {before} -> {after}");
+    }
+
+    private Task ChangeRecoveredAsync(
+        DiscIdentity disc, int track, Func<IReadOnlyList<RecoveredRegion>, IReadOnlyList<RecoveredRegion>> change,
+        CancellationToken cancellationToken)
+    {
+        var current = AudioItems(disc).FirstOrDefault(i => i.TrackNumber == track)?.RecoveredRegions;
+        // An unchanged list is not worth rewriting the record for.
+        if (current is null || ReferenceEquals(change(current), current) || (current.Count == 0 && change(current).Count == 0))
+            return Task.CompletedTask;
+        return UpdateItemAsync(disc, track, i => i with { RecoveredRegions = change(i.RecoveredRegions) }, cancellationToken);
     }
 
     // ---- part complete ----
