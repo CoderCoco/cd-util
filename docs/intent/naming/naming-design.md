@@ -213,6 +213,13 @@ what the record says: in the album's folder under its library name, after
 Naming has written the result's fields into the working copy, each only where
 the file's own field is empty.
 
+A file whose placement was already under way when the name was chosen arrives
+in the album's folder without the name's fields; File-disc copy hands it back
+to Naming as soon as it lands, and the fields are written then. Files named by
+"Use this name anyway" carry no cover or year of their own, so they go through
+the same fill-in as files that came with names: one search for the typed artist
+and album, used only when exactly one release fits.
+
 Both are recorded as a pending operation in the disc record before they start.
 An interrupted operation is completed as soon as it can be: when the save drive
 returns, or on the next start.

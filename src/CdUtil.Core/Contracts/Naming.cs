@@ -117,6 +117,14 @@ public interface INaming
     Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Has the fields the part's applied naming result offers written into the library file of a
+    /// copied file that was placed without names, each only where the file's own field is empty,
+    /// through Library's copy-then-replace; does nothing when the part has no applied result.
+    /// Serves NAME-064, NAME-103, COPY-068.
+    /// </summary>
+    Task WriteTagsToPlacedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Fills in cover and year for the disc's copied files that have names but lack them;
     /// never delays placement. Serves COPY-053, NAME-051..054, NAME-078, NAME-079.
     /// </summary>

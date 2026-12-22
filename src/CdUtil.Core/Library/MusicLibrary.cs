@@ -39,6 +39,12 @@ public sealed partial class MusicLibrary : ILibrary
     private readonly object _reservationSync = new();
     private readonly Dictionary<DiscIdentity, (uint Serial, long Bytes)> _reservations = new();
 
+    /// <summary>
+    /// Placements that failed because the save volume was full, each with the free space the
+    /// volume had then: room has returned once there is more than that.
+    /// </summary>
+    private readonly ConcurrentDictionary<(DiscIdentity Disc, ItemKey Item), long> _heldForFull = new();
+
     /// <summary>Library size of each completed disc already measured.</summary>
     private readonly ConcurrentDictionary<DiscIdentity, long> _discSizes = new();
 
@@ -58,8 +64,11 @@ public sealed partial class MusicLibrary : ILibrary
 
     public event EventHandler<AlbumFolderSuffixedEvent>? AlbumFolderSuffixed;
 
-    // @spec LIB-043, LIB-064
-    public Task StartAsync(CancellationToken cancellationToken)
+    // @spec LIB-043, LIB-064, LIB-079
+    public Task StartAsync(CancellationToken cancellationToken) =>
+        Task.Run(() => Start(cancellationToken), cancellationToken);
+
+    private void Start(CancellationToken cancellationToken)
     {
         var discs = _discRecord.GetReading()
             .Concat(_discRecord.GetWithItemsRead())
@@ -83,7 +92,6 @@ public sealed partial class MusicLibrary : ILibrary
         }
 
         SaveFolderMonitor.Raise(events);
-        return Task.CompletedTask;
     }
 
     // @spec LIB-002, LIB-004, LIB-005, LIB-006, LIB-009, LIB-025, LIB-028, LIB-029, LIB-053
@@ -217,8 +225,11 @@ public sealed partial class MusicLibrary : ILibrary
         }
     }
 
-    // @spec LIB-060, LIB-061, LIB-063, LIB-067, LIB-068
-    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken)
+    // @spec LIB-060, LIB-061, LIB-063, LIB-067, LIB-068, LIB-079
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken) =>
+        Task.Run(() => CheckRoom(saveFolder, description, claimedParts), cancellationToken);
+
+    private RoomCheck CheckRoom(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts)
     {
         var events = new List<Action>();
         var needed = Estimate(description, claimedParts);
@@ -246,7 +257,32 @@ public sealed partial class MusicLibrary : ILibrary
         }
 
         SaveFolderMonitor.Raise(events);
-        return Task.FromResult(check);
+        return check;
+    }
+
+    // @spec LIB-078, LIB-079
+    public Task<bool> HasRoomForWaitingFilesAsync(DiscIdentity disc, SaveFolder saveFolder, CancellationToken cancellationToken) =>
+        Task.Run(() => HasRoomForWaitingFiles(disc, saveFolder), cancellationToken);
+
+    private bool HasRoomForWaitingFiles(DiscIdentity disc, SaveFolder saveFolder)
+    {
+        var held = _heldForFull.Where(h => h.Key.Disc == disc).ToList();
+        if (held.Count == 0)
+        {
+            return true;
+        }
+
+        var events = new List<Action>();
+        if (_saveFolders.Observe(saveFolder, events) is { } found)
+        {
+            foreach (var placement in held.Where(h => found.Volume.FreeBytes > h.Value))
+            {
+                _heldForFull.TryRemove(placement);
+            }
+        }
+
+        SaveFolderMonitor.Raise(events);
+        return !_heldForFull.Keys.Any(k => k.Disc == disc);
     }
 
     // @spec LIB-062
@@ -267,8 +303,11 @@ public sealed partial class MusicLibrary : ILibrary
         }
     }
 
-    // @spec LIB-065, LIB-066
-    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken)
+    // @spec LIB-065, LIB-066, LIB-079
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
+        Task.Run(() => GetSpace(saveFolder), cancellationToken);
+
+    private SaveFolderSpace GetSpace(SaveFolder saveFolder)
     {
         var events = new List<Action>();
         var space = new SaveFolderSpace(false, null, 0, 0);
@@ -279,16 +318,19 @@ public sealed partial class MusicLibrary : ILibrary
         }
 
         SaveFolderMonitor.Raise(events);
-        return Task.FromResult(space);
+        return space;
     }
 
-    // @spec LIB-071, LIB-072, LIB-073
-    public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken)
+    // @spec LIB-071, LIB-072, LIB-073, LIB-079
+    public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
+        Task.Run(() => IsReachable(saveFolder), cancellationToken);
+
+    private bool IsReachable(SaveFolder saveFolder)
     {
         var events = new List<Action>();
         var reachable = _saveFolders.Observe(saveFolder, events) is not null;
         SaveFolderMonitor.Raise(events);
-        return Task.FromResult(reachable);
+        return reachable;
     }
 
     // @spec LIB-010, LIB-035, LIB-037, LIB-038, LIB-040, LIB-041, LIB-062, LIB-074, LIB-075
@@ -318,11 +360,19 @@ public sealed partial class MusicLibrary : ILibrary
             try
             {
                 var target = await targetOf(entry).ConfigureAwait(false);
-                return await WriteAsync(found.Root, disc, item, target, localFilePath, events, cancellationToken).ConfigureAwait(false);
+                var placed = await WriteAsync(found.Root, disc, item, target, localFilePath, events, cancellationToken).ConfigureAwait(false);
+                _heldForFull.TryRemove((disc, item), out _);
+                return placed;
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
-                return Refused(Failure(disc, entry.SaveFolder, error, events));
+                var failure = Failure(disc, entry.SaveFolder, error, events);
+                if (failure.Kind == LibraryErrorKind.SaveFull)
+                {
+                    _heldForFull[(disc, item)] = _saveFolders.Locate(entry.SaveFolder)?.Volume.FreeBytes ?? 0;
+                }
+
+                return Refused(failure);
             }
         }
         finally

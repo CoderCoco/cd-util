@@ -77,7 +77,8 @@ Design: `session-design.md`
 - [x] **SES-073**: While a disc that is known to need a name is still being read, Session shall show "This disc will need a name when it finishes".
 - [x] **SES-074**: If the tray does not open when Session asks, then Session shall ask once more after 2 seconds, and if it still does not open, show "Open the tray and take the disc out" in the notification and the main view, and continue.
 - [x] **SES-075**: While eject-when-read is off and a disc whose reading is complete remains in the drive, Session shall show it as "Read — can be removed".
-- [ ] **SES-076**: When Library reports that a numeric suffix was added to a disc's album folder because the folder name was already taken, Session shall state the folder actually used in that disc's notification and in its entry in the main view.
+- [x] **SES-076**: When Library reports that a numeric suffix was added to a disc's album folder because the folder name was already taken, Session shall state the folder actually used in that disc's entry in the main view, and in the disc's read notification when the suffix was added before that notification is shown.
+- [x] **SES-134**: Session shall keep the folder actually used for a disc whose album folder was given a numeric suffix in the disc record, and shall state it in that disc's entry in the main view after the app restarts.
 - [x] **SES-077**: When choosing what to do as a disc's reading completes or as it arrives, Session shall treat the disc as needing a name if any part's naming status is `needs-name`; otherwise as one whose lookup got no answer if any part's status is `awaiting-answer`; and otherwise as named.
 - [x] **SES-078**: Session shall ask a separate naming question for each part of a disc that needs one, the audio-track part first and the audio-file part after the first is answered or put off with Later.
 - [x] **SES-079**: When naming a disc in a notification or message, Session shall use the artist and album of its audio-track part, or of its audio-file part when it has no audio-track part or that part has no name.
@@ -86,6 +87,10 @@ Design: `session-design.md`
 - [x] **SES-129**: If Naming reports that a pick did not succeed, then Session shall keep the naming question open with its candidates, search results and typed text unchanged and shall report to the window that the pick did not succeed.
 - [x] **SES-130**: When the person chooses Later while a pick is being fetched, Session shall close the naming question and shall let that pick be applied if it succeeds.
 - [x] **SES-131**: When a pick is reported as not succeeded or not applied after the naming question it was made from has been closed, Session shall not report it to the window and shall not change any naming question then open.
+- [x] **SES-133**: When a pick is reported as not succeeded after the naming question it was made from has been closed, and no later answer has been given for that part, Session shall show a needs-a-name notification for the disc reading `Couldn't get the album details for this disc. It still needs a name.`
+- [x] **SES-139**: When Session shows the notification of SES-133, Session shall play the needs-a-name sound.
+- [x] **SES-137**: If the disc has been given a name by any route, an automatic lookup included, by the time a pick of SES-133 is reported as not succeeded, then Session shall show no notification for that pick.
+- [x] **SES-138**: While a disc already shown the notification of SES-133 still needs a name, Session shall not show that notification for it again.
 
 ## When a disc completes
 
@@ -117,8 +122,11 @@ Design: `session-design.md`
 - [x] **SES-110**: While reading is not progressing, Session shall show exactly one waiting reason.
 - [x] **SES-111**: When more than one waiting reason applies, Session shall show the first that applies in this order: not enough space on the save drive; CD drive disconnected; CD drive not responding; disc removed; this computer's disk nearly full; waiting for encoding to catch up; waiting for a disc.
 - [x] **SES-115**: Session shall use the waiting reason "not enough space on the save drive" only for an arriving disc held because there is not room for it, and never to pause a disc already being read.
-- [ ] **SES-112**: While a started disc's save folder is not reachable, Session shall continue reading discs and show "Save drive disconnected — files will be written when it returns" as a second message, separate from and in addition to the single state or waiting reason.
-- [ ] **SES-113**: While a started disc's save folder volume is full, Session shall continue reading discs and show "Save drive is full — files will be written when there is room" as a second message, separate from and in addition to the single state or waiting reason.
+- [x] **SES-112**: While a started disc's save folder is not reachable, Session shall continue reading discs and show "Save drive disconnected — files will be written when it returns" as a second message, separate from and in addition to the single state or waiting reason.
+- [x] **SES-113**: While Library reports that a started disc's save folder volume lacks room for that disc's files waiting to be placed, Session shall continue reading discs and show "Save drive is full — files will be written when there is room" as a second message, separate from and in addition to the single state or waiting reason.
+- [x] **SES-132**: While any disc is unfinished, Session shall ask Library every 10 seconds whether each unfinished disc's save folder is reachable and whether its volume has room for that disc's files waiting to be placed, and shall show or remove the messages of SES-112 and SES-113 according to the answers.
+- [x] **SES-135**: While a disc has no file waiting to be placed, Session shall not show the message of SES-113 for it, however little space its save folder volume has.
+- [x] **SES-136**: Session shall leave discs that have been set aside out of the check of SES-132.
 - [x] **SES-114**: When a save folder becomes unreachable or full while discs are waiting to be placed, Session shall play the problem sound once per save folder for that occurrence, however many discs wait on it.
 
 ## Running and closing

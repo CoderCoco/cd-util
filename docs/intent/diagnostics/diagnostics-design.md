@@ -38,6 +38,16 @@ The log rolls over at 10 MB and keeps the five most recent files.
 An error that nothing handles is logged with full detail before the app exits,
 and a problem report is written for the disc in the drive, if any.
 
+## Errors nothing handled
+
+An error no component handled is always logged in full, with a problem report
+for the disc in the drive. Whether the app then stops depends on where the
+error came from. An error in background work that nothing was waiting for, or
+in handling something the person did in the window, does not stop the app: the
+stack of discs matters more than one failed action, and the person is shown a
+problem notification saying something went wrong and where the details are. Only
+an error the runtime itself treats as fatal ends the app.
+
 ## Problem reports
 
 A problem report is one UTF-8 text file in the app's local data folder under

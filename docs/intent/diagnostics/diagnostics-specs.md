@@ -15,7 +15,12 @@ Design: `diagnostics-design.md`
 - [x] **DIAG-009**: Diagnostics shall log every error with its full technical detail.
 - [x] **DIAG-010**: Diagnostics shall never write audio data, cover image data, microphone audio, or speech transcripts to the log.
 - [x] **DIAG-011**: When the log file reaches 10 MB, Diagnostics shall start a new log file and keep only the five most recent.
-- [x] **DIAG-012**: If an error occurs that no component handles, then Diagnostics shall log it with full technical detail and write a problem report for the disc in the drive, if any, before the app exits.
+- [x] **DIAG-012**: If an error occurs that no component handles, then Diagnostics shall log it with full technical detail and write a problem report for the disc in the drive, if any.
+- [x] **DIAG-031**: If an error that no component handles occurs in background work that nothing was waiting for, or while the window is handling an action or event, then the app shall keep running.
+- [x] **DIAG-032**: When the app keeps running after an error that no component handled, the app shall show a problem notification reading `Something went wrong. The app is still running; details are in the log.`, at most once a minute.
+- [x] **DIAG-033**: If the runtime ends the app because of an error that no component handles, then Diagnostics shall have logged it and written its problem report before the app exits.
+- [x] **DIAG-034**: If an error that no component handles occurs before the main window has been shown, then the app shall show a message that it has to close and exit.
+- [x] **DIAG-035**: If logging an error that no component handled, or writing its problem report, itself fails, then the app shall keep running as in DIAG-031 and shall not show a message that it has to close.
 
 ## Problem reports
 

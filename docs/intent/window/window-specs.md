@@ -9,7 +9,7 @@ Design: `window-design.md`
 
 ## Setup view
 
-- [ ] **UI-010**: The setup view shall list every attached optical drive with its letter, model and what is loaded, and update the list as drives are attached and removed.
+- [x] **UI-010**: The setup view shall list every attached optical drive with its letter, model and either `Disc loaded` or `No disc`, and update the list as drives are attached and removed.
 - [x] **UI-011**: The setup view shall let the person choose a save folder by typing a path or browsing.
 - [x] **UI-012**: While either setup choice is invalid, the setup view shall disable Start and show the reason beneath the invalid choice.
 - [x] **UI-013**: While a valid save folder is chosen in the setup view, the setup view shall show that volume's label, free space and estimated discs remaining.

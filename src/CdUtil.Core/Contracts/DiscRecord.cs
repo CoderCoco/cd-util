@@ -139,7 +139,9 @@ public sealed record SaveFolder(string Path, uint VolumeSerialNumber);
 public sealed record DiscProblem(string Reason, DateTimeOffset Time, string? ReportPath);
 
 /// <summary>
-/// A disc's entry in the disc record. Serves REC-010..017, REC-028, RIP-014, LIB-030, SES-106.
+/// A disc's entry in the disc record. <see cref="SuffixedAlbumFolder"/> is the album folder
+/// actually used when a numeric suffix was added to the disc's album folder, else null.
+/// Serves REC-010..017, REC-028, REC-043, RIP-014, LIB-030, SES-106, SES-134.
 /// </summary>
 public sealed record DiscRecordEntry(
     DiscIdentity Identity,
@@ -151,7 +153,8 @@ public sealed record DiscRecordEntry(
     IReadOnlyList<DiscPart> Parts,
     SaveFolder SaveFolder,
     IReadOnlyList<string> OwnedLeafFolders,
-    DiscProblem? Problem);
+    DiscProblem? Problem,
+    string? SuffixedAlbumFolder = null);
 
 /// <summary>
 /// A problem entry for a disc that has no record of its own (no identity, no claiming handler,

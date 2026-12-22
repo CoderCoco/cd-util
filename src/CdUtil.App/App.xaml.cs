@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using CdUtil.App.Composition;
+using CdUtil.App.Platform;
 using CdUtil.App.Shell;
 using CdUtil.App.Views;
 
@@ -14,14 +15,23 @@ public partial class App : Application
     private bool _closing;
     private bool _exiting;
 
-    // @spec SES-120, DIAG-012
+    /// <summary>Read by errors raised on any thread.</summary>
+    private volatile bool _windowShown;
+
+    // @spec SES-120, DIAG-012, DIAG-031, DIAG-032, DIAG-034
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
         // Hooked first: a failure to compose or start is an unhandled error too.
-        new UnhandledErrors(error => _root?.ReportUnhandledErrorAsync(error)
-            ?? throw new InvalidOperationException("The app was not composed.")).Hook(this);
+        new UnhandledErrors(
+            error => _root?.ReportUnhandledErrorAsync(error)
+                ?? throw new InvalidOperationException("The app was not composed."),
+            Environment.Exit,
+            new SystemClock(),
+            // Background errors arrive off the window's thread.
+            request => Dispatcher.BeginInvoke(() => _shell?.ShowNotification(request)),
+            () => _windowShown).Hook(this);
 
         var window = new MainWindow();
         MainWindow = window;
@@ -42,6 +52,7 @@ public partial class App : Application
         }
 
         window.Show();
+        _windowShown = true;
         if (!await start)
         {
             await ExitAsync();

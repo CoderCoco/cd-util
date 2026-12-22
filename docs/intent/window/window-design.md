@@ -22,7 +22,7 @@ without a screen.
 ```
 ┌ CD Ripper — setup ─────────────────────────────┐
 │ Which drive do the CDs go in?                  │
-│   (•) F:  ASUS BW-16D1HT  — Audio CD loaded    │
+│   (•) F:  ASUS BW-16D1HT  — Disc loaded        │
 │                                                │
 │ Where should the music be saved?               │
 │   [ I:\                          ] [Browse…]   │

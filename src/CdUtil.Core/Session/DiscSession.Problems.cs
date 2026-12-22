@@ -14,6 +14,9 @@ public sealed partial class DiscSession
         public bool Sounded { get; set; }
     }
 
+    private static readonly TimeSpan SaveFolderCheckInterval = TimeSpan.FromSeconds(10);
+    private bool _watchingSaveFolders;
+
     /// <summary>One listing of one problem disc.</summary>
     private sealed record Problem(string Reason, DiscIdentity? Identity, bool HasRecord, ArrivedDisc? Arrived, InDrive? Drive);
 
@@ -136,43 +139,124 @@ public sealed partial class DiscSession
         }
     }
 
-    /// <summary>Looks at the save folder of every started, unfinished disc.</summary>
-    // @spec SES-013, SES-112, SES-114
+    private IReadOnlyList<DiscRecordEntry> UnfinishedDiscs() =>
+        _records.GetReading()
+            .Concat(_records.GetWithItemsRead())
+            .Where(e => !e.SetAside)
+            .DistinctBy(e => e.Identity)
+            .ToList();
+
+    /// <summary>There is a save folder to look at: a disc is unfinished, or a placement is held.</summary>
+    private bool SaveFoldersToWatch() => _saveWaits.Values.Any(w => w.Discs.Count > 0) || UnfinishedDiscs().Count > 0;
+
+    private void WatchSaveFolders()
+    {
+        if (!_watchingSaveFolders && SaveFoldersToWatch())
+        {
+            _watchingSaveFolders = true;
+            Fire(WatchSaveFoldersAsync());
+        }
+    }
+
+    /// <summary>
+    /// Looks every 10 seconds for as long as there is anything to look at. The last look, after
+    /// the last disc has gone, takes its messages away.
+    /// </summary>
+    // @spec SES-132
+    private async Task WatchSaveFoldersAsync()
+    {
+        try
+        {
+            do
+            {
+                await _clock.DelayAsync(SaveFolderCheckInterval, _closing.Token);
+                try
+                {
+                    await CheckSaveFoldersAsync();
+                }
+                catch (Exception error) when (error is not OperationCanceledException)
+                {
+                    _diagnostics.Log(LogLevel.Error, Component, null, $"The save folders could not be checked: {error}");
+                }
+            }
+            while (SaveFoldersToWatch());
+        }
+        finally
+        {
+            _watchingSaveFolders = false;
+        }
+    }
+
+    /// <summary>
+    /// Asks, for every started, unfinished disc, whether its save folder is reachable and has room
+    /// for its files waiting to be placed, and shows or removes the save-drive messages to match.
+    /// </summary>
+    // @spec SES-013, SES-112, SES-113, SES-114, SES-132, SES-135, SES-136
     private async Task CheckSaveFoldersAsync()
     {
-        var unfinished = _records.GetReading().Where(e => !e.SetAside)
-            .Concat(_records.GetWithItemsRead())
-            .DistinctBy(e => e.Identity)
-            .GroupBy(e => e.SaveFolder)
-            .ToList();
+        var folders = UnfinishedDiscs().GroupBy(e => e.SaveFolder).ToList();
         // A folder no started disc is waiting on has nothing to say.
-        var idle = _saveWaits.Keys
-            .Where(k => k.Condition == SaveDriveCondition.Disconnected && unfinished.All(g => g.Key != k.Folder))
+        var idle = _saveWaits
+            .Where(w => w.Key.Condition == SaveDriveCondition.Disconnected && w.Value.Discs.Count == 0
+                && folders.All(g => g.Key != w.Key.Folder))
+            .Select(w => w.Key)
             .ToList();
         foreach (var key in idle)
         {
             _saveWaits.Remove(key);
         }
 
-        foreach (var discs in unfinished)
+        // A held placement is looked at too, though its disc may be finished (one being ripped again).
+        var asked = folders.SelectMany(g => g.Select(e => (Folder: g.Key, Disc: e.Identity)))
+            .Concat(_saveWaits.SelectMany(w => w.Value.Discs.Select(d => (w.Key.Folder, Disc: d))))
+            .Distinct()
+            .GroupBy(a => a.Folder, a => a.Disc)
+            .ToList();
+        var room = new List<(SaveFolder Folder, DiscIdentity Disc, bool HasRoom)>();
+        foreach (var discs in asked)
         {
-            var key = (discs.Key, SaveDriveCondition.Disconnected);
-            if (await _library.IsReachableAsync(discs.Key, _closing.Token))
+            var folder = discs.Key;
+            if (!await _library.IsReachableAsync(folder, _closing.Token))
             {
-                _saveWaits.Remove(key);
+                var wait = WaitFor(folder, SaveDriveCondition.Disconnected);
+                if (discs.Any(HasFilesWaiting))
+                {
+                    Sound(wait);
+                }
+
                 continue;
             }
 
-            var wait = WaitFor(discs.Key, SaveDriveCondition.Disconnected);
-            if (discs.Any(e => e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Read))))
+            _saveWaits.Remove((folder, SaveDriveCondition.Disconnected));
+            foreach (var disc in discs)
             {
-                Sound(wait);
+                room.Add((folder, disc, await _library.HasRoomForWaitingFilesAsync(disc, folder, _closing.Token)));
+            }
+        }
+
+        // Those short of room first, so that a condition that carries on is not seen to begin again.
+        foreach (var (folder, disc, _) in room.Where(r => !r.HasRoom && _records.Get(r.Disc) is { SetAside: false }))
+        {
+            var wait = WaitFor(folder, SaveDriveCondition.Full);
+            wait.Discs.Add(disc);
+            Sound(wait);
+        }
+
+        foreach (var (folder, disc, _) in room.Where(r => r.HasRoom))
+        {
+            var key = (folder, SaveDriveCondition.Full);
+            if (_saveWaits.TryGetValue(key, out var wait) && wait.Discs.Remove(disc) && wait.Discs.Count == 0)
+            {
+                _saveWaits.Remove(key);
             }
         }
 
         await RefreshSpaceAsync();
         Changed();
     }
+
+    private bool HasFilesWaiting(DiscIdentity disc) =>
+        _records.Get(disc)?.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Read)) == true;
 
     // @spec SES-125
     private void OnSaveFolderReachable(SaveFolder folder)

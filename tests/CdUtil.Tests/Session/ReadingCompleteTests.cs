@@ -337,6 +337,49 @@ public class ReadingCompleteTests
         Assert.Contains(h.Shown, l => l.Contains("Parklife (2)"));
     }
 
+    // @spec SES-076
+    [Fact]
+    public void A_suffix_added_after_the_read_notification_is_shown_in_the_main_view_only()
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = ReadingWith(disc, Names.Confident());
+        h.ReadToEnd(disc);
+        var notifications = h.Events.Notifications.Count;
+
+        h.Raise(() => h.Library.RaiseAlbumFolderSuffixed(disc.Id, "Parklife (2)"));
+
+        Assert.Equal(notifications, h.Events.Notifications.Count);
+        Assert.Contains(h.Shown, l => l.Contains("Parklife (2)"));
+    }
+
+    // @spec SES-134
+    [Fact]
+    public void Keeps_the_suffixed_folder_in_the_disc_record()
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = ReadingWith(disc, Names.Confident());
+
+        h.Raise(() => h.Library.RaiseAlbumFolderSuffixed(disc.Id, "Parklife (2)"));
+
+        Assert.Equal("Parklife (2)", h.Records.Get(disc.Id)!.SuffixedAlbumFolder);
+    }
+
+    // @spec SES-134
+    [Theory]
+    [InlineData(ItemState.Read)]
+    [InlineData(ItemState.Placed)]
+    public void States_the_recorded_folder_in_the_discs_entry_after_a_restart(ItemState state)
+    {
+        var h = new SessionHarness();
+        h.Records.Put(TestDisc.AudioCd("disc-A").Record().AllItems(state).NamingOfAllParts(Names.Confident())
+            with { SuffixedAlbumFolder = "Parklife (2)" });
+
+        h.Start();
+
+        var names = h.View.Finishing.Select(f => f.Name).Concat(h.View.Finished.Select(f => f.Name));
+        Assert.Contains("Parklife (2)", Assert.Single(names));
+    }
+
     // @spec SES-077
     [Theory]
     [InlineData(NamingStatus.AwaitingAnswer, NamingStatus.NeedsName, NeedsNameText)]

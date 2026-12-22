@@ -422,6 +422,19 @@ public sealed class FakeNaming : INaming
         OtherCalls.Add(nameof(CompletePendingAsync));
         return Task.CompletedTask;
     }
+
+    /// <summary>Every library file handed over to have the name's fields written into it.</summary>
+    public List<(DiscIdentity Disc, string DiscPath)> PlacedTagCalls { get; } = new();
+
+    /// <summary>Runs as a library file is handed over.</summary>
+    public Action<string>? OnTagPlaced { get; set; }
+
+    public Task WriteTagsToPlacedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken)
+    {
+        PlacedTagCalls.Add((disc, discPath));
+        OnTagPlaced?.Invoke(discPath);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>Records every milestone reported.</summary>

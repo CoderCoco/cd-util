@@ -209,6 +209,13 @@ happening: "Save drive disconnected — files will be written when it returns" a
 problem sound once per save folder when it begins, however many discs wait on
 it.
 
+Session does not wait for something else to happen before noticing the save
+drive. While any disc is unfinished it asks Library every 10 seconds whether
+each such disc's save folder is reachable and whether there is room for the
+files waiting to be written, so a drive pulled out while nothing is being
+written is shown within seconds, and the message goes away as promptly when the
+drive is back.
+
 ## Running and closing
 
 - Only one instance of the app runs; starting it again brings the existing

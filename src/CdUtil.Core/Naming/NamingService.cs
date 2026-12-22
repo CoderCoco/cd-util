@@ -217,7 +217,11 @@ public sealed partial class NamingService : INaming
         Decide(disc, $"{part}: named from what the person typed");
         // Given way only to a later answer already written: a later pick may yet fail.
         var answer = NextAnswer(disc, part);
-        await ApplyByPersonAsync(disc, part, answer, () => IsNewerThanWritten(disc, part, answer), result, false);
+        var applied = await ApplyByPersonAsync(disc, part, answer, () => IsNewerThanWritten(disc, part, answer), result, false);
+        if (applied && part == PartKind.AudioFiles)
+        {
+            StartTypedFillIn(disc);
+        }
     }
 
     private int NextAnswer(DiscIdentity disc, PartKind part)

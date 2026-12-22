@@ -80,7 +80,7 @@ public sealed record AlbumFolderSuffixedEvent(DiscIdentity Disc, string FolderUs
 /// at a time. It does not queue writes; callers hold work and retry on its events.
 /// Serves LIB-001..077.
 /// </summary>
-public interface ILibrary
+public interface ILibrary : ISaveRoom
 {
     /// <summary>
     /// Called at app start: removes stale <c>.part</c> files and recomputes reservations.

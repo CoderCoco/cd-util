@@ -34,6 +34,7 @@ internal sealed class SessionHarness
         Naming = new FakeNaming(Log);
         Rip = new FakeRipPipeline(Log);
         Copy = new FakeFileDiscCopy(Log);
+        Library.WaitingFiles = disc => Records.Get(disc)?.Parts.Sum(p => p.Items.Count(i => i.State == ItemState.Read)) ?? 0;
 
         Drives.Drives.Add(FakeOpticalDrives.Info(DriveK, DriveLetter));
         Files.AddVolume('C', 0xC0FFEE, "Windows");

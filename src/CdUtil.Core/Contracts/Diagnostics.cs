@@ -51,7 +51,8 @@ public interface IDiagnostics
 
     /// <summary>
     /// An error no component handled: logs it with full detail and writes a problem report for
-    /// the disc in the drive, if any, before the app exits. Serves DIAG-012.
+    /// the disc in the drive, if any. Completes once both are done, so that a caller about to
+    /// exit can wait for them. Serves DIAG-012, DIAG-033.
     /// </summary>
     Task ReportUnhandledErrorAsync(Exception error, DiscIdentity? discInDrive, CancellationToken cancellationToken);
 

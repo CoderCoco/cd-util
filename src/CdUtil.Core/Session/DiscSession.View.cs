@@ -203,10 +203,10 @@ public sealed partial class DiscSession
         entry.Parts.SelectMany(p => p.Items).Count(i => i.FlaggedRegions.Count > 0 || i.State == ItemState.Unreadable);
 
     /// <summary>What a disc's notification and entry say besides its name.</summary>
-    // @spec SES-076, SES-083
+    // @spec SES-076, SES-083, SES-134
     private IEnumerable<string> Notes(DiscRecordEntry entry)
     {
-        if (_suffixed.TryGetValue(entry.Identity, out var folder))
+        if ((_suffixed.GetValueOrDefault(entry.Identity) ?? entry.SuffixedAlbumFolder) is { } folder)
         {
             yield return $"saved in the folder {folder}";
         }

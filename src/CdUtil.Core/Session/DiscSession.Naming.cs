@@ -8,6 +8,11 @@ public sealed partial class DiscSession
     private readonly HashSet<(DiscIdentity Disc, PartKind Part)> _unanswered = new();
 
     private readonly Dictionary<(DiscIdentity Disc, PartKind Part), (string Album, string Artist)> _typed = new();
+    /// <summary>How many answers the person has given for each part.</summary>
+    private readonly Dictionary<(DiscIdentity Disc, PartKind Part), int> _answers = new();
+
+    /// <summary>Discs already told that a pick failed, for as long as they still need a name.</summary>
+    private readonly HashSet<DiscIdentity> _toldPickFailed = new();
     private OpenQuestion? _question;
     private int _questionsShown;
     private TaskCompletionSource? _namingWait;
@@ -89,9 +94,9 @@ public sealed partial class DiscSession
     /// <summary>
     /// The question stays open while the pick is fetched, and is closed only by success. One
     /// closed or replaced in the meantime is left to whatever did that, and a pick from it that
-    /// did not succeed is not reported.
+    /// did not succeed is not reported to the window.
     /// </summary>
-    // @spec SES-078, SES-129, SES-130, SES-131
+    // @spec SES-078, SES-129, SES-130, SES-131, SES-133
     public async Task<bool> ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken)
     {
         if (_question is not { Number: var number, Question: var q })
@@ -99,10 +104,21 @@ public sealed partial class DiscSession
             return true;
         }
 
+        var answer = Answered(q.Disc, q.Part);
         if (!await _naming.ChooseAsync(q.Disc, q.Part, choice, cancellationToken))
         {
             // False tells the window the pick failed, which only the question it was made from shows.
-            return _question?.Number != number;
+            if (_question?.Number == number)
+            {
+                return false;
+            }
+
+            if (_answers[(q.Disc, q.Part)] == answer)
+            {
+                TellPickFailed(q.Disc, q.Part);
+            }
+
+            return true;
         }
 
         _typed.Remove((q.Disc, q.Part));
@@ -116,6 +132,26 @@ public sealed partial class DiscSession
         return true;
     }
 
+    private int Answered(DiscIdentity disc, PartKind part) =>
+        _answers[(disc, part)] = _answers.GetValueOrDefault((disc, part)) + 1;
+
+    /// <summary>A pick that failed with its question gone is told by notification.</summary>
+    // @spec SES-133, SES-137, SES-138, SES-139
+    private void TellPickFailed(DiscIdentity disc, PartKind part)
+    {
+        if (Closed
+            || _records.Get(disc)?.Parts.FirstOrDefault(p => p.Kind == part) is not { } picked
+            || !Unnamed(disc, picked)
+            || !_toldPickFailed.Add(disc))
+        {
+            return;
+        }
+
+        _events!.PlaySound(SoundKind.NeedsName);
+        _events.ShowNotification(new NotificationRequest(
+            NotificationKind.NeedsName, "Couldn't get the album details for this disc. It still needs a name.", disc));
+    }
+
     // @spec SES-078
     public async Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)
     {
@@ -125,6 +161,7 @@ public sealed partial class DiscSession
         }
 
         CloseQuestion();
+        Answered(open.Question.Disc, open.Question.Part);
         await _naming.UseThisNameAnywayAsync(open.Question.Disc, open.Question.Part, album, artist, cancellationToken);
         _typed.Remove((open.Question.Disc, open.Question.Part));
         if (_question is null)
@@ -181,6 +218,12 @@ public sealed partial class DiscSession
         }
 
         _namingWait?.TrySetResult();
+        if (_records.Get(e.Disc)?.Parts.All(p => p.Naming.Status
+            is NamingStatus.Confident or NamingStatus.ByPerson or NamingStatus.NotApplicable) == true)
+        {
+            _toldPickFailed.Remove(e.Disc);
+        }
+
         if (e.Status == NamingStatus.Confident
             && _question is { WasUnnamed: true } open
             && open.Question.Disc == e.Disc && open.Question.Part == e.Part)

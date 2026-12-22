@@ -152,9 +152,11 @@ public sealed partial class FileDiscCopier
             PlacementResult result;
             CopiedFileNames? names = null;
             var ownNames = false;
+            var givenNames = false;
             try
             {
                 names = await GivenNamesAsync(disc, path, target.Data, cancellationToken);
+                givenNames = names != null;
                 if (names == null)
                 {
                     placement.Info ??= await _tagReader.ReadAsync(target.Data, cancellationToken);
@@ -172,7 +174,14 @@ public sealed partial class FileDiscCopier
 
             if (result.Placed is { } placed)
             {
-                await PlacedAsync(placement, target, placed, ownNames);
+                var lacksFillIn = ownNames ? LacksCoverOrYear(placement.Info!)
+                    : givenNames && await GivenNamedLacksCoverOrYearAsync(disc, path, target.Data, cancellationToken);
+                await PlacedAsync(placement, target, placed, lacksFillIn);
+                if (names == null)
+                {
+                    await HandOverLateNameAsync(disc, path, cancellationToken);
+                }
+
                 return;
             }
 
@@ -251,8 +260,45 @@ public sealed partial class FileDiscCopier
     private NamingResult? AppliedResultOf(DiscIdentity disc)
         => _record.Get(disc)?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioFiles)?.Naming.AppliedResult;
 
+    private static bool LacksCoverOrYear(EmbeddedInfo info) => !info.HasCover || info.Fields.Year == null;
+
+    /// <summary>Judged on the file as placed, with the naming result's fields written into it.</summary>
+    // @spec COPY-069
+    private async Task<bool> GivenNamedLacksCoverOrYearAsync(DiscIdentity disc, string path, string localPath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return LacksCoverOrYear(await _tagReader.ReadAsync(localPath, cancellationToken));
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            // The file is in the library all the same; Naming looks at what it lacks for itself.
+            _diagnostics.Log(LogLevel.Warning, Component, disc, $"Could not read the tags of {path}: {failure}");
+            return true;
+        }
+    }
+
+    /// <summary>A name given while the file was being placed without one still goes into it.</summary>
+    // @spec COPY-068
+    private async Task HandOverLateNameAsync(DiscIdentity disc, string path, CancellationToken cancellationToken)
+    {
+        if (ItemOf(disc, path)?.Given == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _naming.WriteTagsToPlacedFileAsync(disc, path, cancellationToken);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            _diagnostics.Log(LogLevel.Warning, Component, disc, $"Writing the name into {path} failed: {failure}");
+        }
+    }
+
     // @spec COPY-045, COPY-053
-    private async Task PlacedAsync(Placement placement, CopyTarget target, LibraryFile placed, bool ownNames)
+    private async Task PlacedAsync(Placement placement, CopyTarget target, LibraryFile placed, bool lacksFillIn)
     {
         var (disc, path) = (placement.Disc, placement.Path);
         await UpdateItemAsync(disc, path, item => item with
@@ -263,10 +309,10 @@ public sealed partial class FileDiscCopier
         });
         _diagnostics.Log(LogLevel.Info, Component, disc, $"{path} is Placed and checked");
 
-        // Fill-in is for files with names of their own.
+        // Fill-in is for files placed under names: their own, or ones a naming result gave.
         lock (_gate)
         {
-            if (ownNames && placement.Info is { } info && (!info.HasCover || info.Fields.Year == null))
+            if (lacksFillIn)
             {
                 RunOf(disc).NeedsFillIn = true;
             }

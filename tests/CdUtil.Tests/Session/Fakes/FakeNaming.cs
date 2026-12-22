@@ -96,6 +96,9 @@ internal sealed class FakeNaming : INaming
     public Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Session writes no tags.");
 
+    public Task WriteTagsToPlacedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Session writes no tags.");
+
     public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
     {
         UseAnywayCalls.Add((disc, part, album, artist));

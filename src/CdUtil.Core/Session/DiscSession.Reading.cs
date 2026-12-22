@@ -382,10 +382,19 @@ public sealed partial class DiscSession
         await CheckSaveFoldersAsync();
     }
 
-    // @spec SES-076
+    /// <summary>
+    /// Held here as well as recorded, so that a notification raised before the record is written
+    /// still states the folder.
+    /// </summary>
+    // @spec SES-076, SES-134
     private void OnAlbumFolderSuffixed(AlbumFolderSuffixedEvent e)
     {
         _suffixed[e.Disc] = e.FolderUsed;
+        if (_records.Get(e.Disc) is not null)
+        {
+            Fire(_records.UpdateAsync(e.Disc, entry => entry with { SuffixedAlbumFolder = e.FolderUsed }, _closing.Token));
+        }
+
         Changed();
     }
 

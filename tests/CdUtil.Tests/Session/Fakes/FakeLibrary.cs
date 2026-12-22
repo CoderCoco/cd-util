@@ -2,7 +2,7 @@ using CdUtil.Core.Contracts;
 
 namespace CdUtil.Tests.Session.Fakes;
 
-internal sealed class FakeLibrary : ILibrary
+internal sealed class FakeLibrary : ILibrary, ISaveRoom
 {
     private readonly List<string> _log;
 
@@ -16,6 +16,18 @@ internal sealed class FakeLibrary : ILibrary
     public SaveFolderSpace Space { get; set; } = new(true, "MUSIC", 50_000_000_000, 111);
 
     public HashSet<SaveFolder> Unreachable { get; } = new();
+
+    /// <summary>The folders asked about for reachability, in order.</summary>
+    public List<SaveFolder> ReachableChecks { get; } = new();
+
+    /// <summary>Folders whose volume has no room for any file at all.</summary>
+    public HashSet<SaveFolder> Full { get; } = new();
+
+    /// <summary>Set by the harness: how many of a disc's files are waiting to be placed.</summary>
+    public Func<DiscIdentity, int> WaitingFiles { get; set; } = _ => 0;
+
+    public Task<bool> HasRoomForWaitingFilesAsync(DiscIdentity disc, SaveFolder saveFolder, CancellationToken cancellationToken) =>
+        Task.FromResult(!Full.Contains(saveFolder) || WaitingFiles(disc) == 0);
 
     public List<DiscIdentity> Reserved { get; } = new();
 
@@ -48,8 +60,11 @@ internal sealed class FakeLibrary : ILibrary
     public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
         Task.FromResult(Unreachable.Contains(saveFolder) ? new SaveFolderSpace(false, null, 0, 0) : Space);
 
-    public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
-        Task.FromResult(!Unreachable.Contains(saveFolder));
+    public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken)
+    {
+        ReachableChecks.Add(saveFolder);
+        return Task.FromResult(!Unreachable.Contains(saveFolder));
+    }
 
     public Task<PlacementResult> PlaceRippedTrackAsync(PlaceRippedTrackRequest request, CancellationToken cancellationToken) => throw NotSessionsJob();
 

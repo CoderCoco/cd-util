@@ -332,6 +332,17 @@ public interface IWindowShell
     void OpenFile(string path);
 }
 
+/// <summary>
+/// What Session asks of Library about a disc's files waiting to be placed: whether the save
+/// folder's volume has room for them. A disc with none waiting has room.
+/// Serves SES-113, SES-132.
+/// </summary>
+public interface ISaveRoom
+{
+    Task<bool> HasRoomForWaitingFilesAsync(DiscIdentity disc, SaveFolder saveFolder, CancellationToken cancellationToken)
+        => Task.FromResult(true);
+}
+
 /// <summary>Asks Windows not to put the computer to sleep, or lets it again. Serves SES-121.</summary>
 public interface ISleepBlocker
 {

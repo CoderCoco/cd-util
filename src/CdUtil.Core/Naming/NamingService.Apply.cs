@@ -34,11 +34,11 @@ public sealed partial class NamingService
         }
     }
 
-    // @spec NAME-051, NAME-052, NAME-053, NAME-054, NAME-066
+    // @spec NAME-051, NAME-052, NAME-053, NAME-054, NAME-066, NAME-108
     public async Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var work = Exclusive((disc, PartKind.AudioFiles), () => FillInPartAsync(disc, cancellationToken));
+        var work = AfterRunningWork(disc, () => FillInPartAsync(disc, cancellationToken));
         Track(work);
         await work;
     }
@@ -52,11 +52,15 @@ public sealed partial class NamingService
             return;
         }
 
-        // Every named file of the disc, grouped as it was placed.
+        var (failed, answered) = await FillTypedGroupAsync(disc, cancellationToken);
+
+        // Every file of the disc that kept its own names, grouped as it was placed. Those that
+        // lacked them were named from a release, or make up the typed group.
         var named = new List<(DiscItem Item, EmbeddedInfo Info, string Folder)>();
         foreach (var item in FileOrder(part))
         {
-            if (item.LibraryFiles.Count == 0 || item.LibraryFiles[0].Tree == LibraryTree.Discs)
+            if (item.LibraryFiles.Count == 0 || item.LibraryFiles[0].Tree == LibraryTree.Discs
+                || (item.LackedNames == true && part.Naming.AppliedResult is not null))
             {
                 continue;
             }
@@ -69,8 +73,6 @@ public sealed partial class NamingService
             }
         }
 
-        var failed = false;
-        var answered = false;
         foreach (var group in named.GroupBy(f => (Folder: f.Folder.ToUpperInvariant(), Album: f.Info.Fields.Album!.ToUpperInvariant())))
         {
             var files = group.ToList();
@@ -86,20 +88,15 @@ public sealed partial class NamingService
                 .SelectMany(f => new[] { f.Info.Fields.AlbumArtist, f.Info.Fields.Artist })
                 .FirstOrDefault(a => Blank(a) is not null && NameRules.Same(a, folder)) ?? folder;
 
-            var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken);
-            if (!reply.Answered)
+            var (matches, error) = await MatchingReleasesAsync(album, artist, files.Count, cancellationToken);
+            if (matches is null)
             {
-                Decide(disc, $"fill-in of \"{album}\": no answer, to be retried: {reply.Error}");
+                Decide(disc, $"fill-in of \"{album}\": no answer, to be retried: {error}");
                 failed = true;
                 continue;
             }
 
             answered = true;
-            var matches = reply.Value!
-                .Where(r => NameRules.Same(r.Title, album)
-                            && NameRules.Same(NameRules.AlbumArtist(r), artist)
-                            && r.Media.Any(m => m.Tracks.Count == files.Count))
-                .ToList();
             if (matches.Count != 1)
             {
                 Decide(disc, $"fill-in of \"{album}\": {matches.Count} releases match, nothing added");
@@ -118,17 +115,8 @@ public sealed partial class NamingService
             Decide(disc, $"fill-in of \"{album}\": adding cover and year from release {matches[0].Id}");
             foreach (var (item, info, _) in files)
             {
-                var addYear = info.Fields.Year is null ? year : null;
-                var addCover = info.HasCover ? null : cover;
-                if (addYear is null && addCover is null)
-                {
-                    continue;
-                }
-
                 // Not a pending operation: files not reached simply stay as they were.
-                var fields = new TagFields(null, null, null, null, null, null, null, null, addYear, false);
-                if (!await RewriteAsync(disc, item, item.LibraryFiles[0].RelativePath, fields, addCover,
-                        TagWriteMode.FillEmptyFieldsOnly, cancellationToken))
+                if (!await AddMissingAsync(disc, item, info, year, cover, cancellationToken))
                 {
                     return;
                 }
@@ -143,6 +131,41 @@ public sealed partial class NamingService
         {
             Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
         }
+    }
+
+    // The releases that match a group by title, artist and track count; null when there was no answer.
+    // @spec NAME-053, NAME-054
+    private async Task<(List<MbRelease>? Matches, string? Error)> MatchingReleasesAsync(
+        string album, string artist, int fileCount, CancellationToken cancellationToken)
+    {
+        var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken);
+        if (!reply.Answered)
+        {
+            return (null, reply.Error);
+        }
+
+        return (reply.Value!
+            .Where(r => NameRules.Same(r.Title, album)
+                        && NameRules.Same(NameRules.AlbumArtist(r), artist)
+                        && r.Media.Any(m => m.Tracks.Count == fileCount))
+            .ToList(), null);
+    }
+
+    // Adds the cover and year a file lacks. False when the change could not be made.
+    // @spec NAME-051
+    private async Task<bool> AddMissingAsync(
+        DiscIdentity disc, DiscItem item, EmbeddedInfo info, int? year, byte[]? cover, CancellationToken cancellationToken)
+    {
+        var addYear = info.Fields.Year is null ? year : null;
+        var addCover = info.HasCover ? null : cover;
+        if (addYear is null && addCover is null)
+        {
+            return true;
+        }
+
+        var fields = new TagFields(null, null, null, null, null, null, null, null, addYear, false);
+        return await RewriteAsync(disc, item, item.LibraryFiles[0].RelativePath, fields, addCover,
+            TagWriteMode.FillEmptyFieldsOnly, cancellationToken);
     }
 
     // False when the answer was not written: `stillWanted` is asked as it is about to be.

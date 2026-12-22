@@ -130,6 +130,13 @@ is not yet complete.
 divided by the average space actually used per disc so far (450 MB until three
 discs have completed).
 
+## Staying out of the window's way
+
+A large library on a slow USB drive takes seconds to list. Library does its
+file-system work — clearing leftovers at start, measuring space, checking that
+a folder is reachable or has room — on a background thread, so the window that
+asked stays responsive while the answer is worked out.
+
 ## When the save drive is away or full
 
 A save folder is remembered as a path together with the serial number of the
