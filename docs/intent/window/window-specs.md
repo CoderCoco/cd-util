@@ -118,6 +118,17 @@ Design: `window-design.md`
 - [x] **UI-097**: While Session offers Start over for the disc in the drive, the main view shall show a `Start over` button for it.
 - [x] **UI-098**: When `Start over` is clicked, the main view shall ask `Start this disc over? Everything read so far will be read again.` with the choices `Start over` and `Cancel`, and shall tell Session to start the disc over only when `Start over` is chosen.
 
+- [ ] **UI-200**: The window shall write a read speed in bytes as the multiple times 176,400 bytes a second: in MB/s to one decimal place from 1 MB/s, and in whole KB/s below that, 1 KB being 1,024 bytes and 1 MB 1,024 KB.
+- [ ] **UI-201**: The window shall write an amount of audio in whole MB from 1 MB and in whole KB below that, rounding the amount read down and the total to the nearest.
+- [ ] **UI-202**: While the dashboard is shown, it shall show above the read speed chart a speedometer whose needle stands at the latest read speed on an arc running from zero to the top of the chart's scale, with a tick at the maximum for the loaded disc where known.
+- [ ] **UI-203**: While Session provides a read speed above zero, the dashboard shall write beneath the speedometer the speed in bytes and then the speed as `Nx`.
+- [ ] **UI-204**: While Session provides a read speed of zero, the dashboard shall rest the needle at zero and write `0 KB/s` and `stalled on a spot` in the needs-attention tone.
+- [ ] **UI-205**: While Session provides no read speed, the dashboard shall rest the needle at zero and write `—` and `not reading`.
+- [ ] **UI-206**: When the read speed shown on the speedometer changes, the dashboard shall move the needle to the new value over 250 milliseconds.
+- [ ] **UI-207**: While Session provides audio read and audio total, the dashboard shall show beside the speedometer `Read from this disc` with `R of T`, R being the audio read and T the audio total.
+- [ ] **UI-208**: While Session provides a read speed, the read speed line shall follow `Reading at Nx` with the speed in bytes in parentheses.
+- [ ] **UI-209**: While Session provides a read speed and audio read and total, the read speed line shall follow the speed with ` · R of T read`.
+
 ## Naming question
 
 - [x] **UI-040**: The naming question shall state on its first line which disc it is for: "The disc that just came out" when opened by a disc's reading completing, and otherwise the time that disc was inserted.

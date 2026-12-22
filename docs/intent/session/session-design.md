@@ -206,6 +206,10 @@ For the disc in the Now view Session provides the makings of a progress ring: on
 
 For a wide window the main view has room to show how the disc is going in numbers. Session gathers them for the disc in the Now view: time spent and a rough time left, counts of recovered and flagged spots from the disc record, how many extra reads the disc has cost and how long re-reading took, what has been saved in each format, where on the disc the laser is, and the last five minutes of read speeds. Counts that come from the disc record survive a restart; the rest describe this run of the app and start again with it. Time left is simple proportion and is offered only once enough progress exists to divide by; a scratched disc makes it rough, and the view says about.
 
+## Audio read
+
+The disc figures also carry how much of the disc's audio has come off the disc and how much there is, both in bytes: a sector is 2,352 bytes. A track counts in full once its first pass is over, and in proportion while that pass runs, so the figure measures how much of the music has been got. The check pass and extra reads add nothing, since they fetch audio already counted; the extra reads have their own count. A track that could not be read adds nothing. The figure follows from the disc record and the progress reports Session already has, so the rip pipeline reports nothing new and a disc looked at after a restart shows the same amount.
+
 ## Speed while nothing is read
 
 The pipeline reports a speed only when audio arrives. When the drive is stuck on a spot nothing arrives, and saying nothing would leave the speed line and chart blank just when the person most wants to know what is going on. After five seconds without a report Session therefore states the speed as zero, with a reason, and fills the history every two seconds so the chart shows an unbroken line along the bottom.

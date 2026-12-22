@@ -140,6 +140,14 @@ The ring shows tracks; the disc map shows the disc. It draws the audio as a spir
 
 The window speaks as an app, never as "I". A person asked for a name needs to know whether the disc is unknown or the lookup site failed, because the first means typing and the second may only mean waiting; and every press of Search or the microphone shows at once that it was taken and what is happening.
 
+### Read speed dial
+
+The speed is what a person checks from across the room, so a wide window shows it as a speedometer above the chart: a needle on an arc, the speed in bytes under it, and the familiar multiple beneath that. The dial and the chart share one scale, so the needle's height and the line's end always agree, and a tick on the arc marks the disc's limit where it is known. The needle glides to each new value in a quarter of a second, so a reading that arrives in steps does not jump. A drive stuck on a spot shows the needle at rest with `stalled on a spot` in the needs-attention tone.
+
+Beside the dial is how much of the disc's audio has been read out of its total. Narrower windows have no dial or chart, so both figures join the read speed line.
+
+Speeds in bytes are worked out from the multiple, 1x being 176,400 bytes a second, and units follow Windows: 1 KB is 1,024 bytes.
+
 ### Read speed chart
 
 A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. The chart draws itself against the present moment many times a second, so the line glides instead of stepping.
@@ -221,6 +229,8 @@ and no pop-up replaces them.
 | Logic in the window | None; view models over Session | Code-behind driving components directly | Keeps all behaviour testable without a screen. |
 | Lists | Collapsed counts in the main window | Separate windows or tabs | The counts are the at-a-glance signal; details are one click away. |
 | The naming question | A separate window that comes forward without stealing focus | A panel inside the main window; a modal dialog | It must be noticed when a disc ejects, must not swallow keystrokes meant for another program, and must not block the next disc. |
+| Showing the current speed | A speedometer above the speed chart | A second line on the chart for audio read; a bigger number only | A dial is read at a glance from across a room. A line of audio read only climbs, and needs a second scale on a chart that already has one. |
+| What "read" counts | The disc's audio got so far, out of its total | Every byte pulled from the drive, check pass and extra reads included | A figure with a known end tells the person how far along the disc is. Extra reads are already counted on their own tile. |
 
 ## Open Questions & Future Decisions
 
