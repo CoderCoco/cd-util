@@ -40,8 +40,8 @@ Design: `window-design.md`
 - [x] **UI-121**: The dashboard shall show the time spent on the disc as `h:mm:ss` and, where Session provides an estimate, `about N min left`, N rounded up to a whole minute.
 - [x] **UI-122**: The dashboard shall show the number of trouble spots, being recovered plus flagged regions, with `R recovered, F to check`.
 - [x] **UI-123**: The dashboard shall show the number of extra reads with `N min spent re-reading`, N rounded to a whole minute, or `under a minute spent re-reading`.
-- [x] **UI-124**: While Session provides a read speed and a position being read, the dashboard shall show an estimate of the disc's spin as `~N rpm`, N rounded to the nearest 10, labelled as an estimate worked out from the speed: the speed times 1.3 metres per second, divided by the circumference at the position's radius, the radius being the square root of 25 mm squared plus the position in sectors times 0.00883 square millimetres.
-- [x] **UI-125**: While Session provides no read speed, a read speed of zero, or no position being read, the dashboard shall show no spin estimate.
+- [x] **UI-124**: While Session provides a read speed above zero and a position being read, the dashboard shall show an estimate of the disc's spin as `~N rpm`, N rounded to the nearest 10, labelled as an estimate worked out from the speed: the speed times 1.3 metres per second, divided by the circumference at the position's radius, the radius being the square root of 25 mm squared plus the position in sectors times 0.00883 square millimetres.
+- [x] **UI-125**: The dashboard shall always show the spin tile while it is shown, and while there is no estimate shall show `—` in its place, with `stalled on a spot` beneath it while Session provides a read speed of zero, and `not reading` otherwise.
 - [x] **UI-126**: The dashboard shall show, for each output format chosen for the disc, the size of its saved files, and the numbers of tracks saved, converting and waiting.
 - [x] **UI-127**: The dashboard shall show the run totals as `This run: N discs, D`, D being the time since the app started in hours and minutes.
 - [x] **UI-128**: While an item has more than one flagged region, the track list shall show `N spots to check` on its row in place of the list of regions, and shall show the list of regions under the row while the row is selected.
@@ -67,15 +67,15 @@ Design: `window-design.md`
 - [x] **UI-148**: The main view shall word the current step of starting over as `Right now: starting over — waiting for the drive to finish what it is doing`.
 - [x] **UI-149**: The dashboard shall place each entry of the read speed chart by how long before the present moment its second was, the right edge standing for the present, and shall redraw the chart at least 15 times a second while it is shown and a disc is being read, so that the line moves left steadily.
 - [x] **UI-150**: The dashboard shall scale the read speed chart so that its top stands for 1.25 times the maximum for the loaded disc, or 1.25 times the highest entry where no maximum is known, raised to the next multiple of 4x that holds every entry, and shall not lower the scale while the same disc is shown.
+- [x] **UI-151**: The main view shall word a step down of the read speed level as `Slowed the drive down to Nx after a read problem`, a step up to 8x as `Back up to 8x after clean reading`, and a step up to the drive's own speed as `Back to full speed after clean reading`.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.
 - [x] **UI-100**: The main view shall word a pass starting as `Track N: reading` for the first pass and `Track N: checking it against the first read` for the second.
 - [x] **UI-101**: The main view shall word the passes differing as `Track N: the two reads didn't match at M:SS.T — reading that spot again`.
 - [x] **UI-102**: The main view shall word a settled spot as `Track N: the spot at M:SS.T now matches (took K extra reads)`, with `1 extra read` when K is 1.
-- [x] **UI-103**: The main view shall word a recorded disagreement as `Track N: couldn't get two matching reads at M:SS.T — marked for you to check`.
+- [x] **UI-103**: The main view shall word a recorded disagreement as `Track N: no two reads matched at M:SS.T — pieced together from K reads, marked for you to check`.
 - [x] **UI-104**: The main view shall word an unreadable spot being retried as `Track N: couldn't read the spot at M:SS.T — trying again`, and a recorded unreadable or unchecked region as `Track N: couldn't read the spot at M:SS.T — skipped, marked for you to check`.
-- [x] **UI-105**: The main view shall word the lowered speed as `Slowed the drive down after a read problem`.
 - [x] **UI-106**: The main view shall word a track read as `Track N: read, converting to MP3 and FLAC`, naming only the disc's output formats, and a track saved as `Track N: saved`.
 - [x] **UI-107**: The main view shall word the drive dropping away as `The CD drive stopped responding — waiting for it` and its return as `The CD drive is back — carrying on`.
 - [x] **UI-108**: The main view shall write a position as whole minutes, two-digit seconds and tenths of a second from the start of the track, at 75 sectors a second, rounded down.

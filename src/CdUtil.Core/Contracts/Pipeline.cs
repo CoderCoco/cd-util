@@ -8,8 +8,19 @@ public enum ReadPass
 }
 
 /// <summary>
+/// The speeds audio is read at, fastest first, each step down one further on.
+/// Serves RIP-050, RIP-179..182.
+/// </summary>
+public enum ReadSpeedLevel
+{
+    DriveOwn,
+    Eight,
+    Four,
+}
+
+/// <summary>
 /// The moments of reading a person watching would want to know about. The rip pipeline reports
-/// those up to <see cref="SpeedLowered"/>; Session adds the rest. Serves RIP-152..158,
+/// those up to <see cref="SpeedChanged"/>; Session adds the rest. Serves RIP-152..158,
 /// SES-155..159, UI-100..107.
 /// </summary>
 public enum ActivityKind
@@ -20,7 +31,9 @@ public enum ActivityKind
     DisagreementRecorded,
     UnreadableRetrying,
     RegionSkipped,
-    SpeedLowered,
+
+    /// <summary>The read speed level stepped down or back up. Serves RIP-158, RIP-182, UI-151.</summary>
+    SpeedChanged,
     TrackRead,
     TrackSaved,
     DriveStoppedResponding,
@@ -44,7 +57,9 @@ public enum ActivityKind
 /// the track; each value is null where the kind has none. <see cref="Attempt"/> is the attempt or
 /// re-read about to be made, or for <see cref="ActivityKind.SpotRead"/> the attempts made;
 /// <see cref="FurtherRetry"/> marks a retrying activity for a chunk already reported as being
-/// retried. Serves RIP-152..158, RIP-165..167, SES-155..159.
+/// retried. <see cref="VotedReads"/> is for a recorded disagreement, and
+/// <see cref="SpeedLevel"/> with <see cref="SteppedUp"/> for a change of speed.
+/// Serves RIP-152..158, RIP-165..167, RIP-182, SES-155..159.
 /// </summary>
 public sealed record Activity(
     ActivityKind Kind,
@@ -55,7 +70,10 @@ public sealed record Activity(
     OutputFormats? Formats = null,
     int? Attempt = null,
     int? AttemptLimit = null,
-    bool FurtherRetry = false);
+    bool FurtherRetry = false,
+    int? VotedReads = null,
+    ReadSpeedLevel? SpeedLevel = null,
+    bool SteppedUp = false);
 
 /// <summary>An activity and when it happened. Serves SES-155, UI-099.</summary>
 public sealed record TimedActivity(DateTimeOffset Time, Activity Activity);

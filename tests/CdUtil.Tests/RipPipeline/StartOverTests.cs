@@ -102,10 +102,11 @@ public class StartOverTests
         var rig = new RipRig().Tracks(260, 260);
         rig.PutRecord(false, Item(1, ItemState.Pending), Item(2, ItemState.Reading));
         rig.Fs.Seed(Pcm(2), new byte[260 * Sector]);
-        rig.Fs.Seed(State(2), System.Text.Encoding.UTF8.GetBytes("{\"SpeedReduced\":true}"));
+        rig.Fs.Seed(State(2), System.Text.Encoding.UTF8.GetBytes("{\"NextSector\":130,\"SpeedReduced\":true}"));
 
         await rig.ReadToEnd(rig.Context(ReadMode.StartOver));
 
-        Assert.Equal(new[] { DriveBest }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
+        // One return before reading, one as each track's pass starts, and nothing lower.
+        Assert.Equal(new[] { DriveBest, DriveBest, DriveBest }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
     }
 }

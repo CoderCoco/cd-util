@@ -136,9 +136,15 @@ and produces nothing, since a file of pure silence helps no one.
 
 ### Slowing down
 
-After the first drop, disagreement or unreadable chunk on a disc, the pipeline
-asks the drive for a lower read speed for the remainder of that disc. If the
-drive refuses, reading continues at its own speed.
+Damage on a disc is usually local, so speed follows the reading instead of
+being given up for the whole disc. There are three levels: the drive's own
+speed, 8x and 4x. Each pass of each track starts at the drive's own speed. A
+drop, disagreement or unreadable chunk steps the level down one; thirty
+seconds of audio read cleanly steps it back up one. A damaged chunk is always
+re-read or retried at 4x, whatever the level, because that is where slow and
+steady helps most. The thirty-second wait keeps the drive from changing speed
+constantly on a disc with scattered damage, each change costing it seconds.
+If the drive refuses a level, reading continues at its own speed.
 
 ## Checkpoints
 

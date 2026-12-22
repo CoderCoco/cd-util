@@ -177,7 +177,7 @@ public sealed class DashboardViewModel : ViewModelBase
     private DashboardTile? _timeTile;
     private DashboardTile? _troubleTile;
     private DashboardTile? _extraReadsTile;
-    private DashboardTile? _spinTile;
+    private DashboardTile _spinTile = Spin(null, null);
     private string? _tracksLine;
     private string? _runLine;
 
@@ -191,8 +191,8 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public DashboardTile? ExtraReadsTile => _extraReadsTile;
 
-    /// <summary>Null while there is nothing to work the spin out from.</summary>
-    public DashboardTile? SpinTile => _spinTile;
+    /// <summary>Always there; its value is a dash while there is nothing to work it out from.</summary>
+    public DashboardTile SpinTile => _spinTile;
 
     public IReadOnlyList<SavedFormat> Saved => _saved;
 
@@ -261,17 +261,23 @@ public sealed class DashboardViewModel : ViewModelBase
             : Text($"{Math.Round(figures.ReReading.TotalMinutes, MidpointRounding.AwayFromZero):0} min spent re-reading"));
 
     // @spec UI-124, UI-125
-    private static DashboardTile? Spin(ReadSpeed? speed, int? position)
+    private static DashboardTile Spin(ReadSpeed? speed, int? position)
     {
-        if (speed is null or { Current: 0 } || position is not { } sectors)
+        const string Label = "Disc spin (estimate)";
+        if (speed is { Current: 0 })
         {
-            return null;
+            return new DashboardTile(Label, "—", "stalled on a spot");
+        }
+
+        if (speed is null || position is not { } sectors)
+        {
+            return new DashboardTile(Label, "—", "not reading");
         }
 
         var radiusMm = Math.Sqrt(InnerRadiusMm * InnerRadiusMm + sectors * SquareMmPerSector);
         var turnsPerSecond = speed.Current * MetresPerSecondAtPlayback / (2 * Math.PI * radiusMm / 1000);
         var rpm = Math.Round(turnsPerSecond * 60 / 10, MidpointRounding.AwayFromZero) * 10;
-        return new DashboardTile("Disc spin (estimate)", Text($"~{rpm:0} rpm"), "worked out from the speed");
+        return new DashboardTile(Label, Text($"~{rpm:0} rpm"), "worked out from the speed");
     }
 
     // @spec UI-126

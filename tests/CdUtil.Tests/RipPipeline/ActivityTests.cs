@@ -86,8 +86,9 @@ public class ActivityTests
 
         await rig.ReadToEnd();
 
+        // The stored copy, the second pass's read and 8 re-reads were voted on.
         Assert.Equal(
-            new[] { At(ActivityKind.PassesDiffer, BadChunk), At(ActivityKind.DisagreementRecorded, BadChunk) },
+            new[] { At(ActivityKind.PassesDiffer, BadChunk), At(ActivityKind.DisagreementRecorded, BadChunk) with { VotedReads = 10 } },
             Of(rig, ActivityKind.PassesDiffer, ActivityKind.SpotSettled, ActivityKind.DisagreementRecorded));
     }
 
@@ -145,7 +146,7 @@ public class ActivityTests
         Assert.Equal(At(ActivityKind.RegionSkipped, BadChunk), Of(rig, ActivityKind.RegionSkipped)[0]);
     }
 
-    // @spec RIP-158
+    // @spec RIP-158, RIP-182
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
@@ -158,8 +159,8 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            Enumerable.Repeat(new Activity(ActivityKind.SpeedLowered), expected),
-            Of(rig, ActivityKind.SpeedLowered));
+            Enumerable.Repeat(new Activity(ActivityKind.SpeedChanged, SpeedLevel: ReadSpeedLevel.Eight), expected),
+            Of(rig, ActivityKind.SpeedChanged));
     }
 
     private static Activity Retrying(int attempt, int limit, bool further = false) =>

@@ -233,7 +233,7 @@ public class CheckpointTests
 
     // @spec RIP-060
     [Fact]
-    public async Task A_checkpoint_keeps_that_the_speed_was_reduced()
+    public async Task A_checkpoint_keeps_the_read_speed_level()
     {
         var first = new RipRig().Insert(verify: false, 2600);
         first.Drive.FailSector(540, DriveFailureKind.Unreadable, toRead: 1);
@@ -245,6 +245,7 @@ public class CheckpointTests
 
         await rig.ReadToEnd();
 
-        Assert.Contains(rig.Drive.SpeedRequests, s => s.KbPerSec == 706);
+        // One step down, and too little read cleanly since to step back up.
+        Assert.Equal(new[] { 1411 }, rig.Drive.SpeedRequests.Select(s => s.KbPerSec).Where(k => k != 0xFFFF));
     }
 }

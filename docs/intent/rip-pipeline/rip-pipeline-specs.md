@@ -39,7 +39,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-175**: While one audio track is being read again, the rip pipeline shall leave that track's files in the library as they are until the files of the new read are placed, and shall then replace them.
 - [x] **RIP-176**: If no sector of a track being read again could be read successfully, then the rip pipeline shall leave the track's library files and its recorded state, regions included, as they were before the request.
 - [x] **RIP-177**: When processing starts for a disc on which the reading again of one track was interrupted, the rip pipeline shall continue that track from its checkpoint, the track's earlier library files remaining until the new files are placed.
-- [x] **RIP-178**: When reading of an audio disc starts, the rip pipeline shall return the read speed to the drive's own before asking the drive for its maximum read speed for the loaded disc, and shall afterwards request the lower read speed again where the disc is recorded as having had its speed lowered.
+- [x] **RIP-178**: When reading of an audio disc starts, the rip pipeline shall return the read speed to the drive's own before asking the drive for its maximum read speed for the loaded disc, and shall afterwards request the read speed level recorded in the checkpoint where a track is continued from one.
 - [x] **RIP-165**: When the rip pipeline starts a retry of a chunk the drive reported `Unreadable`, it shall report with the retrying activity the number of the attempt about to be made, counting the first attempt as 1, and the most attempts the chunk can be given under the rule then applying: 9, or after a slow failure the number of the attempt about to be made.
 - [x] **RIP-166**: When the rip pipeline starts a re-read of a chunk whose passes differed, it shall report as an activity the track number, the chunk's position, the number of the re-read and the limit of 8, or 9 of 9 for the one further attempt after a slow failure.
 - [x] **RIP-167**: When a chunk is read successfully after at least one attempt at it was reported `Unreadable`, the rip pipeline shall report as an activity the track number, the chunk's position and the number of attempts made.
@@ -81,12 +81,16 @@ Design: `rip-pipeline-design.md`
 
 ## Slowing down
 
-- [x] **RIP-050**: When the first drop, disagreement, or `Unreadable` chunk occurs on a disc, the rip pipeline shall request a lower read speed from the drive for the remainder of that disc.
+- [x] **RIP-050**: When a drop, a disagreement or an `Unreadable` chunk occurs while a track is being read, the rip pipeline shall step the read speed level down by one, the levels being the drive's own speed, 8x (1,411 kB/s) and 4x (706 kB/s), and request that level from the drive, stepping down no more than once for any one chunk and never below 4x.
 - [x] **RIP-051**: If the drive does not accept a lower read speed, then the rip pipeline shall continue reading at the drive's own speed.
+- [x] **RIP-179**: When each pass of each audio track starts from the track's first sector, the rip pipeline shall set the read speed level to the drive's own speed and request it from the drive.
+- [x] **RIP-180**: When 30 seconds of a track's audio (2,250 sectors) have been read with no drop, disagreement or `Unreadable` chunk since the read speed level last changed, and the level is below the drive's own speed, the rip pipeline shall step the level up by one and request it from the drive.
+- [x] **RIP-181**: Before re-reading a chunk whose passes differed or retrying a chunk reported `Unreadable`, the rip pipeline shall request 4x from the drive where the level is above it, and when that chunk is settled or given up shall request the level in force again.
+- [x] **RIP-182**: When the read speed level changes other than at the start of a pass, the rip pipeline shall report as an activity the new level and whether it was a step down or a step up.
 
 ## Checkpoints and resume
 
-- [x] **RIP-060**: While reading an audio track, the rip pipeline shall write a checkpoint at least every 5 seconds recording the pass, the next sector to read, the regions recorded so far, the drop count per position, and whether speed was reduced.
+- [x] **RIP-060**: While reading an audio track, the rip pipeline shall write a checkpoint at least every 5 seconds recording the pass, the next sector to read, the regions recorded so far, the drop count per position, and the read speed level.
 - [x] **RIP-061**: When a disagreement, unchecked or unreadable region is recorded, the rip pipeline shall write a checkpoint.
 - [x] **RIP-062**: Before writing a checkpoint, the rip pipeline shall flush the track's working audio file to the local disk.
 - [x] **RIP-063**: The rip pipeline shall replace a track's checkpoint file atomically, so that the file on disk is always either the previous checkpoint or the new one in full.
@@ -152,7 +156,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-141**: The rip pipeline shall leave time during which reading is paused out of the read speed measurement.
 - [x] **RIP-142**: When reading of an audio disc starts, the rip pipeline shall ask the drive once for its maximum read speed for the loaded disc and once for the drive's best read speed, and shall report each with every read speed as a multiple of 176.4 kilobytes per second, or as not known.
 - [x] **RIP-143**: While the measured read speed is under 90% of the reference speed and the rip pipeline is re-reading a damaged spot, the rip pipeline shall report re-reading a damaged spot as the reason.
-- [x] **RIP-144**: While the measured read speed is under 90% of the reference speed, the rip pipeline is not re-reading a damaged spot, and the drive has accepted a lower read speed for this disc, the rip pipeline shall report the lowered speed as the reason.
+- [x] **RIP-144**: While the measured read speed is under 90% of the reference speed, the rip pipeline is not re-reading a damaged spot, and the read speed level is below the drive's own speed and was accepted by the drive, the rip pipeline shall report the lowered speed as the reason.
 - [x] **RIP-145**: While the measured read speed is under 90% of the reference speed and none of RIP-143, RIP-144 and RIP-160 applies, the rip pipeline shall report that the drive is choosing the speed as the reason.
 - [x] **RIP-146**: While the measured read speed is at least 90% of the reference speed, or no reference speed is known, the rip pipeline shall report no reason.
 - [x] **RIP-159**: The rip pipeline shall take as the reference speed the drive's best read speed where known, and otherwise the maximum read speed for the loaded disc where known.
@@ -160,7 +164,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-152**: When a pass of an audio track starts or resumes, the rip pipeline shall report the track number and which pass it is as an activity.
 - [x] **RIP-153**: When a second-pass chunk differs from the stored chunk, the rip pipeline shall report as an activity the track number and the chunk's position in sectors from the start of the track.
 - [x] **RIP-154**: When re-reads of a chunk whose passes differed produce two byte-identical reads, the rip pipeline shall report as an activity the track number, the chunk's position and the number of re-reads made.
-- [x] **RIP-155**: When a disagreement region is recorded for a chunk, the rip pipeline shall report as an activity the track number and the chunk's position.
+- [x] **RIP-155**: When a disagreement region is recorded for a chunk, the rip pipeline shall report as an activity the track number, the chunk's position and the number of reads voted on.
 - [x] **RIP-156**: When a chunk found `Unreadable` is about to be retried, the rip pipeline shall report as an activity the track number and the chunk's position, marking every retry after the chunk's first as a further retry.
 - [x] **RIP-157**: When an unreadable or unchecked region is recorded for a track, the rip pipeline shall report as an activity the track number and the region's position.
 - [x] **RIP-158**: When the drive accepts the lower read speed requested for a disc, the rip pipeline shall report it as an activity.

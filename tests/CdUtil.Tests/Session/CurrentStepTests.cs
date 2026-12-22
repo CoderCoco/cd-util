@@ -77,7 +77,7 @@ public class CurrentStepTests
         Speed(h, 30);
         Report(h, new Activity(ActivityKind.PassesDiffer, 1, 540));
         Report(h, new Activity(kind, 1, 540));
-        Report(h, new Activity(ActivityKind.SpeedLowered));
+        Report(h, new Activity(ActivityKind.SpeedChanged));
         h.Advance(Seconds(6));
 
         Assert.Equal(Zero(reason), h.View.Now!.Speed);
@@ -190,7 +190,7 @@ public class CurrentStepTests
         h.Advance(Seconds(3));
         var since = h.Clock.Now;
         Report(h, new Activity(kind, 1, 540, Attempt: 3, AttemptLimit: 9));
-        Report(h, new Activity(ActivityKind.SpeedLowered));
+        Report(h, new Activity(ActivityKind.SpeedChanged));
         h.Advance(Seconds(12));
 
         Assert.Equal(new CurrentStep(step, 1, 540, 3, 9, since, since + Seconds(12)), Step(h));

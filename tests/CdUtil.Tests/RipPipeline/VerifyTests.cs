@@ -171,7 +171,7 @@ public class VerifyTests
     [InlineData("drop")]
     [InlineData("disagreement")]
     [InlineData("unreadable")]
-    public async Task Asks_for_a_lower_speed_after_the_first_trouble_on_a_disc(string trouble)
+    public async Task Asks_for_a_lower_speed_only_after_trouble(string trouble)
     {
         var rig = new RipRig().Insert(verify: true, Long);
         if (trouble == "drop") rig.Drive.FailSector(Bad, DriveFailureKind.DriveGone, toRead: 1);
@@ -184,6 +184,7 @@ public class VerifyTests
         var troubled = trouble == "disagreement" ? reads[1] : reads[0];
         var lowered = rig.Drive.SpeedRequests.Where(s => s.KbPerSec != 0xFFFF).ToList();
         Assert.NotEmpty(lowered);
+        Assert.Equal(1411, lowered[0].KbPerSec);
         Assert.All(lowered, s => Assert.True(s.Seq > troubled.Seq));
     }
 
@@ -195,8 +196,9 @@ public class VerifyTests
 
         await rig.ReadToEnd();
 
-        // Only the return to the drive's own speed that starts every reading (RIP-178).
-        Assert.Equal(new[] { 0xFFFF }, rig.Drive.SpeedRequests.Select(s => s.KbPerSec));
+        // Only the drive's own speed: the return to it that starts every reading (RIP-178), and
+        // the start of each of the two passes (RIP-179).
+        Assert.Equal(new[] { 0xFFFF, 0xFFFF, 0xFFFF }, rig.Drive.SpeedRequests.Select(s => s.KbPerSec));
     }
 
     // @spec RIP-051

@@ -80,8 +80,7 @@
                         Visibility="{Binding Dashboard.ExtraReadsTile, Converter={StaticResource PresentToVisibility}}">
                     <ContentControl Content="{Binding Dashboard.ExtraReadsTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="6,0"
-                        Visibility="{Binding Dashboard.SpinTile, Converter={StaticResource PresentToVisibility}}">
+                <Border Style="{StaticResource Card}" Margin="6,0">
                     <ContentControl Content="{Binding Dashboard.SpinTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
                 </Border>
             </UniformGrid>

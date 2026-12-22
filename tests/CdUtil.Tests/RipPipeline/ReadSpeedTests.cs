@@ -131,26 +131,31 @@ public class ReadSpeedTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new[] { 0xFFFF }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
+        // Before the maximum is asked, and again as the pass starts (RIP-179).
+        Assert.Equal(new[] { 0xFFFF, 0xFFFF }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
         Assert.NotEmpty(rig.Events.Speeds);
         Assert.All(rig.Events.Speeds, s => Assert.Equal(FastDriveKb / 176.4, s.Maximum!.Value, 6));
     }
 
-    // @spec RIP-178
-    [Fact]
-    public async Task Asks_for_the_lower_speed_again_on_a_disc_recorded_as_slowed()
+    // @spec RIP-178, RIP-060
+    [Theory]
+    [InlineData("\"SpeedLevel\":1", 1411)]
+    [InlineData("\"SpeedLevel\":2", 706)]
+    [InlineData("\"SpeedReduced\":true", 706)] // a checkpoint that only says the speed was lowered
+    public async Task Asks_for_the_level_of_a_track_continued_from_its_checkpoint(string recorded, int asked)
     {
         var rig = new RipRig().Tracks(260, 260);
         rig.Drive.MaxSpeedKbPerSec = FastDriveKb;
         rig.Drive.SetSpeedKbPerSec = 706;
         rig.PutRecord(false, RipRig.Item(1, ItemState.Pending), RipRig.Item(2, ItemState.Reading));
         rig.Fs.Seed(RipRig.Pcm(2), new byte[260 * RipRig.Sector]);
-        rig.Fs.Seed(RipRig.State(2), System.Text.Encoding.UTF8.GetBytes("{\"SpeedReduced\":true}"));
+        rig.Fs.Seed(RipRig.State(2), System.Text.Encoding.UTF8.GetBytes("{\"NextSector\":130," + recorded + "}"));
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new[] { 0xFFFF, 706 }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
-        Assert.Equal(706, rig.Drive.SetSpeedKbPerSec);
+        // The return, the start of track 1's pass, then the level track 2 was left at.
+        Assert.Equal(new[] { 0xFFFF, 0xFFFF, asked }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
+        Assert.Equal(asked, rig.Drive.SetSpeedKbPerSec);
     }
 
     // @spec RIP-142, RIP-146

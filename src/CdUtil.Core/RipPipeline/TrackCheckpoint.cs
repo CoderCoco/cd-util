@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.RipPipeline;
@@ -18,7 +19,22 @@ internal sealed class TrackCheckpoint
     /// <summary>Drops per 10-second stretch of the disc.</summary>
     public Dictionary<int, int> DropCounts { get; set; } = new();
 
-    public bool SpeedReduced { get; set; }
+    /// <summary>The read speed level in force.</summary>
+    public ReadSpeedLevel SpeedLevel { get; set; }
+
+    /// <summary>
+    /// Read only: a checkpoint may say just that the speed was lowered, to 4x. Never written.
+    /// </summary>
+    // @spec RIP-060
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? SpeedReduced
+    {
+        get => null;
+        set
+        {
+            if (value == true) SpeedLevel = ReadSpeedLevel.Four;
+        }
+    }
 
     /// <summary>Sectors the last skip for repeated drops asked for; 0 once 10 seconds have been read cleanly.</summary>
     public int LastSkip { get; set; }

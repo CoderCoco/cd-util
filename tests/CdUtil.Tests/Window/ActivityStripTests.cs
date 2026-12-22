@@ -105,18 +105,34 @@ public class ActivityStripTests
             $"Track 5: the spot at 2:54.0 now matches (took {words})",
             Line(new Activity(ActivityKind.SpotSettled, 5, 13050, reads)));
 
-    // @spec UI-101, UI-103, UI-104
+    // @spec UI-101, UI-104
     [Theory]
     [InlineData(ActivityKind.PassesDiffer, "Track 5: the two reads didn't match at 2:54.0 — reading that spot again")]
-    [InlineData(ActivityKind.DisagreementRecorded, "Track 5: couldn't get two matching reads at 2:54.0 — marked for you to check")]
     [InlineData(ActivityKind.UnreadableRetrying, "Track 5: couldn't read the spot at 2:54.0 — trying again")]
     [InlineData(ActivityKind.RegionSkipped, "Track 5: couldn't read the spot at 2:54.0 — skipped, marked for you to check")]
     public void Trouble_at_a_spot(ActivityKind kind, string expected) =>
         Assert.Equal(expected, Line(new Activity(kind, 5, 13050)));
 
-    // @spec UI-105, UI-107
+    // @spec UI-103
     [Theory]
-    [InlineData(ActivityKind.SpeedLowered, "Slowed the drive down after a read problem")]
+    [InlineData(2)]
+    [InlineData(10)]
+    public void A_recorded_disagreement_says_how_many_reads_it_was_pieced_together_from(int reads) =>
+        Assert.Equal(
+            $"Track 5: no two reads matched at 2:54.0 — pieced together from {reads} reads, marked for you to check",
+            Line(new Activity(ActivityKind.DisagreementRecorded, 5, 13050, VotedReads: reads)));
+
+    // @spec UI-151
+    [Theory]
+    [InlineData(ReadSpeedLevel.Eight, false, "Slowed the drive down to 8x after a read problem")]
+    [InlineData(ReadSpeedLevel.Four, false, "Slowed the drive down to 4x after a read problem")]
+    [InlineData(ReadSpeedLevel.Eight, true, "Back up to 8x after clean reading")]
+    [InlineData(ReadSpeedLevel.DriveOwn, true, "Back to full speed after clean reading")]
+    public void A_change_of_read_speed(ReadSpeedLevel level, bool up, string expected) =>
+        Assert.Equal(expected, Line(new Activity(ActivityKind.SpeedChanged, SpeedLevel: level, SteppedUp: up)));
+
+    // @spec UI-107
+    [Theory]
     [InlineData(ActivityKind.DriveStoppedResponding, "The CD drive stopped responding — waiting for it")]
     [InlineData(ActivityKind.DriveBack, "The CD drive is back — carrying on")]
     public void About_the_drive(ActivityKind kind, string expected) =>

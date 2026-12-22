@@ -652,7 +652,7 @@ public sealed class MainViewModel : ViewModelBase
     private static string ActivityLine(TimedActivity entry) => string.Create(
         CultureInfo.InvariantCulture, $"{entry.Time.ToLocalTime():HH':'mm':'ss}  {Wording(entry.Activity)}");
 
-    // @spec UI-100, UI-101, UI-102, UI-103, UI-104, UI-105, UI-106, UI-107
+    // @spec UI-100, UI-101, UI-102, UI-103, UI-104, UI-106, UI-107, UI-151
     private static string Wording(Activity activity)
     {
         var track = string.Create(CultureInfo.InvariantCulture, $"Track {activity.TrackNumber}: ");
@@ -665,18 +665,34 @@ public sealed class MainViewModel : ViewModelBase
             ActivityKind.SpotSettled => string.Create(
                 CultureInfo.InvariantCulture,
                 $"{track}the spot at {spot} now matches (took {activity.ExtraReads} extra {(activity.ExtraReads == 1 ? "read" : "reads")})"),
-            ActivityKind.DisagreementRecorded => $"{track}couldn't get two matching reads at {spot} — marked for you to check",
+            ActivityKind.DisagreementRecorded => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{track}no two reads matched at {spot} — pieced together from {activity.VotedReads} reads, marked for you to check"),
             ActivityKind.UnreadableRetrying => $"{track}couldn't read the spot at {spot} — trying again",
             ActivityKind.RegionSkipped => $"{track}couldn't read the spot at {spot} — skipped, marked for you to check",
             // @spec UI-137
             ActivityKind.SpotRead => string.Create(CultureInfo.InvariantCulture, $"{track}got the spot at {spot} on try {activity.Attempt}"),
-            ActivityKind.SpeedLowered => "Slowed the drive down after a read problem",
+            ActivityKind.SpeedChanged => SpeedChange(activity),
             ActivityKind.TrackRead => $"{track}read, converting to {FormatNames(activity.Formats ?? OutputFormats.Both)}",
             ActivityKind.TrackSaved => $"{track}saved",
             ActivityKind.DriveStoppedResponding => "The CD drive stopped responding — waiting for it",
             ActivityKind.DriveBack => "The CD drive is back — carrying on",
             _ => throw new ArgumentOutOfRangeException(nameof(activity), activity.Kind, "No wording for this activity"),
         };
+    }
+
+    // @spec UI-151
+    private static string SpeedChange(Activity activity)
+    {
+        var speed = activity.SpeedLevel == ReadSpeedLevel.Four ? "4x" : "8x";
+        if (!activity.SteppedUp)
+        {
+            return $"Slowed the drive down to {speed} after a read problem";
+        }
+
+        return activity.SpeedLevel == ReadSpeedLevel.DriveOwn
+            ? "Back to full speed after clean reading"
+            : $"Back up to {speed} after clean reading";
     }
 
     private const int ElapsedSaidFrom = 3;

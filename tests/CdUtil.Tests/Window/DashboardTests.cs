@@ -256,12 +256,19 @@ public class DashboardTests
     }
 
     // @spec UI-125
-    [Fact]
-    public void There_is_no_spin_estimate_without_a_speed_or_a_position()
+    [Theory]
+    [InlineData(null, 100, "not reading")]
+    [InlineData(10.0, null, "not reading")]
+    [InlineData(null, null, "not reading")]
+    [InlineData(0.0, 100, "stalled on a spot")]
+    [InlineData(0.0, null, "stalled on a spot")]
+    public void Without_a_spin_estimate_the_tile_stays_and_says_why(double? speed, int? position, string why)
     {
-        Assert.Null(Show(Figures() with { PositionSectors = 100 }).SpinTile);
-        Assert.Null(Show(Figures(), speed: new ReadSpeed(10, 40, null)).SpinTile);
-        Assert.Null(Show(Figures() with { PositionSectors = 100 }, speed: new ReadSpeed(0, 40, null)).SpinTile);
+        var tile = Show(
+            Figures() with { PositionSectors = position },
+            speed: speed is { } current ? new ReadSpeed(current, 40, null) : null).SpinTile;
+
+        Assert.Equal(new DashboardTile("Disc spin (estimate)", "—", why), tile);
     }
 
     // @spec UI-126

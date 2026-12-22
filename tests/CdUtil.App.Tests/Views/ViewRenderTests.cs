@@ -81,7 +81,7 @@ public class ViewRenderTests
         {
             new TimedActivity(Now, new Activity(ActivityKind.PassStarted, 7, Pass: ReadPass.First)),
             new TimedActivity(Now.AddSeconds(-20), new Activity(ActivityKind.TrackRead, 6, Formats: OutputFormats.Both)),
-            new TimedActivity(Now.AddSeconds(-70), new Activity(ActivityKind.DisagreementRecorded, 4, PositionSectors: 75 * 151)),
+            new TimedActivity(Now.AddSeconds(-70), new Activity(ActivityKind.DisagreementRecorded, 4, PositionSectors: 75 * 151, VotedReads: 10)),
         };
         return new SessionView(
             null,

@@ -43,8 +43,10 @@ internal sealed class DiscReader
     private const int SlowGivenUpBeforeSkip = 2;
     private const int MaxSlowSkipSectors = 30 * 75;
     private static readonly TimeSpan SlowFailureAfter = TimeSpan.FromSeconds(10);
-    private const int ReducedSpeedKbPerSec = 706; // 4x
+    private const int EightSpeedKbPerSec = 1411; // 8x
+    private const int FourSpeedKbPerSec = 706; // 4x
     private const int DriveBestSpeedKbPerSec = 0xFFFF;
+    private const int CleanSectorsToStepUp = 30 * 75;
     private const double PlaybackKbPerSec = 176.4;
     private const double NearFull = 0.9;
     private static readonly TimeSpan CheckpointDue = TimeSpan.FromSeconds(4);
@@ -65,9 +67,23 @@ internal sealed class DiscReader
     /// <summary>Disc sectors read successfully, for the read from elsewhere.</summary>
     private readonly bool[] _good;
 
-    private bool _speedWanted;
-    private bool _speedSet;
-    private bool _speedAccepted;
+    // Read speed. The level in force is kept in the track's checkpoint.
+    /// <summary>What the drive was last asked for, or null when that is not known.</summary>
+    private ReadSpeedLevel? _requested;
+
+    private bool _requestAccepted;
+
+    /// <summary>The drive accepted the level in force.</summary>
+    private bool _levelAccepted;
+
+    /// <summary>A damaged chunk is being read again, at 4x whatever the level.</summary>
+    private bool _holding;
+
+    /// <summary>The next chunk read is the first sector of a pass.</summary>
+    private bool _passStarting;
+
+    /// <summary>Audio read with no problem since the level last changed.</summary>
+    private int _cleanSinceChange;
 
     private bool _confirmNeeded;
     private volatile bool _dropped;
@@ -138,7 +154,6 @@ internal sealed class DiscReader
         {
             var checkpoint = Load(path);
             if (checkpoint is null) continue;
-            _speedWanted |= checkpoint.SpeedReduced;
             _confirmNeeded = true;
         }
     }
@@ -218,11 +233,14 @@ internal sealed class DiscReader
         else
         {
             loaded.ForgetFromNextSector();
-            _speedWanted |= loaded.SpeedReduced;
             _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
                 $"Track {_track.Number}: resuming {loaded.Pass} pass at sector {loaded.NextSector}");
         }
         _checkpoint = loaded;
+        _passStarting = _checkpoint.NextSector == 0;
+        _holding = false;
+        _cleanSinceChange = 0;
+        _levelAccepted = false;
 
         // A track read from its first sector starts with no recovered or hard-to-read spots.
         // @spec RIP-162, RIP-171
@@ -256,6 +274,11 @@ internal sealed class DiscReader
             while (_checkpoint.NextSector < _track.LengthSectors)
             {
                 await GateAsync();
+                if (_passStarting)
+                {
+                    _passStarting = false;
+                    await StartPassSpeedAsync();
+                }
                 if (_announcePass)
                 {
                     _announcePass = false;
@@ -289,6 +312,7 @@ internal sealed class DiscReader
             _checkpoint.SlowGivenUp = 0;
             _work = null;
             _announcePass = true;
+            _passStarting = true;
             await SaveCheckpointAsync();
         }
         await SaveCheckpointAsync();
@@ -353,7 +377,7 @@ internal sealed class DiscReader
     {
         if ((_best ?? _maximum) is not { } reference || speed >= NearFull * reference) return null;
         if (_rereading) return SlowReadReason.RereadingDamagedSpot;
-        if (_speedAccepted) return SlowReadReason.SlowedAfterReadProblem;
+        if (_checkpoint.SpeedLevel != ReadSpeedLevel.DriveOwn && _levelAccepted) return SlowReadReason.SlowedAfterReadProblem;
         var limitedForDisc = _maximum is { } maximum && _best is { } best
             && maximum < NearFull * best && speed >= NearFull * maximum;
         return limitedForDisc ? SlowReadReason.DriveLimitedForDisc : SlowReadReason.DriveChoosing;
@@ -372,6 +396,11 @@ internal sealed class DiscReader
         var restored = await _context.Drive.SetSpeedAsync(DriveBestSpeedKbPerSec, _cancellation);
         _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
             restored is { Failure: null, Value: true } ? "Read speed returned to the drive's own" : "The drive did not return to its own speed");
+        if (restored is { Failure: null })
+        {
+            _requested = ReadSpeedLevel.DriveOwn;
+            _requestAccepted = restored.Value;
+        }
         _maximum = Known("Maximum read speed", await _context.Drive.GetMaxReadSpeedAsync(_cancellation));
         _best = Known("Drive best read speed", await _context.Drive.GetBestReadSpeedAsync(_cancellation));
     }
@@ -397,6 +426,7 @@ internal sealed class DiscReader
 
         while (!work.BySector && !work.GivenUp)
         {
+            if (work.WasUnreadable) await HoldAtFourAsync();
             var (data, slow) = await ReadTimedAsync(start, count);
             if (data is not null)
             {
@@ -445,6 +475,7 @@ internal sealed class DiscReader
             // Said again when a drop has interrupted it.
             // @spec RIP-168
             ReportSpot(ActivityKind.ReadingBySector, position);
+            await HoldAtFourAsync();
             while (work.Index < count)
             {
                 var (data, slow) = await ReadTimedAsync(start + work.Index, 1);
@@ -489,6 +520,7 @@ internal sealed class DiscReader
         }
 
         FinishChunk(work, position, count);
+        await SettleSpeedAsync(work, count);
     }
 
     // @spec RIP-128
@@ -518,6 +550,7 @@ internal sealed class DiscReader
 
         if (work.GivenUp) RecordUnchecked(work, position, count);
         FinishChunk(work, position, count);
+        await SettleSpeedAsync(work, count);
     }
 
     /// <summary>Records what the first pass read of a given-up chunk as unchecked.</summary>
@@ -601,6 +634,7 @@ internal sealed class DiscReader
         if (work.Reads is null)
         {
             var stored = ReadStored(first, length);
+            if (work.Unread > 0) await HoldAtFourAsync();
             var (data, slow) = await ReadTimedAsync(start, length);
             while (data is null)
             {
@@ -623,6 +657,7 @@ internal sealed class DiscReader
                 }
                 _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
                     $"Track {_track.Number}: retry {work.Failures} of chunk at sector {first} in the second pass");
+                await HoldAtFourAsync();
                 (data, slow) = await ReadTimedAsync(start, length);
             }
 
@@ -644,6 +679,8 @@ internal sealed class DiscReader
             Report(new Activity(
                 ActivityKind.ReReadStarting, _track.Number, chunk, Attempt: reRead, AttemptLimit: Math.Max(Retries, reRead)));
             await ReadElsewhereAsync(chunkStart, chunkLength);
+            // A chunk held to three reads whose reads all match so far is not damaged.
+            if (work.Differed || work.Unread > 0) await HoldAtFourAsync();
             var (data, slow) = await ReadTimedAsync(start, length);
             work.ReReads++;
             if (data is null)
@@ -686,7 +723,8 @@ internal sealed class DiscReader
         _checkpoint.AddVotedRegion(first, length, work.Reads.Count);
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
             $"Track {_track.Number}: disagreement region at sector {first}, {length} sectors, voted over {work.Reads.Count} reads");
-        ReportSpot(ActivityKind.DisagreementRecorded, chunk);
+        // @spec RIP-155
+        Report(new Activity(ActivityKind.DisagreementRecorded, _track.Number, chunk, VotedReads: work.Reads.Count));
     }
 
     /// <summary>Notes the first read of a chunk that differs from what is stored.</summary>
@@ -696,7 +734,7 @@ internal sealed class DiscReader
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
             $"Track {_track.Number}: the passes differ at sector {first}");
         ReportSpot(ActivityKind.PassesDiffer, chunk);
-        await SlowDownAsync();
+        await StepDownAsync(work);
     }
 
     // @spec RIP-161
@@ -726,6 +764,7 @@ internal sealed class DiscReader
         _rereading = true;
         // @spec RIP-169
         ReportSpot(ActivityKind.TryingSilenceAgain, first);
+        await HoldAtFourAsync();
         work.SectorReads ??= Enumerable.Range(0, length).Select(_ => new List<byte[]>()).ToArray();
         work.Recovered ??= new byte[length][];
 
@@ -800,7 +839,8 @@ internal sealed class DiscReader
             $"Read of {count} sectors at disc sector {start} failed: {result.Failure.Kind} ({result.Failure.WindowsErrorCode})");
         if (result.Failure.Kind != DriveFailureKind.Unreadable) throw new DriveDropException(result.Failure.Kind);
         _rereading = true;
-        await SlowDownAsync();
+        // Every read is made for the chunk in hand, those from elsewhere included.
+        await StepDownAsync(_work!);
         await CheckpointIfDueAsync();
         return (null, slow);
     }
@@ -879,18 +919,105 @@ internal sealed class DiscReader
         return pieces;
     }
 
-    // @spec RIP-050, RIP-051, RIP-158
-    private async Task SlowDownAsync()
+    /// <summary>
+    /// Asks the drive for a speed, unless that is what it was last asked for. True when the drive
+    /// accepted it.
+    /// </summary>
+    // @spec RIP-051
+    private async Task<bool> RequestSpeedAsync(ReadSpeedLevel level, bool evenIfAsked = false)
     {
-        _speedWanted = true;
-        if (_speedSet) return;
-        var result = await _context.Drive.SetSpeedAsync(ReducedSpeedKbPerSec, _cancellation);
-        if (result.Failure is not null) return;
-        _speedSet = true;
-        _speedAccepted = result.Value;
+        if (!evenIfAsked && _requested == level) return _requestAccepted;
+        var kbPerSec = level switch
+        {
+            ReadSpeedLevel.Eight => EightSpeedKbPerSec,
+            ReadSpeedLevel.Four => FourSpeedKbPerSec,
+            _ => DriveBestSpeedKbPerSec,
+        };
+        var result = await _context.Drive.SetSpeedAsync(kbPerSec, _cancellation);
+        if (result.Failure is not null)
+        {
+            _requested = null;
+            return false;
+        }
+        _requested = level;
+        _requestAccepted = result.Value;
         _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
-            result.Value ? "Read speed lowered" : "The drive refused a lower read speed");
-        if (result.Value) Report(new Activity(ActivityKind.SpeedLowered));
+            (result.Value ? "Read speed set to " : "The drive refused read speed ")
+                + (level == ReadSpeedLevel.DriveOwn ? "the drive's own" : $"{kbPerSec} kB/s"));
+        return result.Value;
+    }
+
+    /// <summary>Asks for the level in force, or for 4x while a damaged chunk is held there.</summary>
+    private async Task ApplyLevelAsync()
+        => _levelAccepted = await RequestSpeedAsync(_holding ? ReadSpeedLevel.Four : _checkpoint.SpeedLevel);
+
+    // @spec RIP-179
+    private async Task StartPassSpeedAsync()
+    {
+        _checkpoint.SpeedLevel = ReadSpeedLevel.DriveOwn;
+        _cleanSinceChange = 0;
+        _holding = false;
+        _levelAccepted = await RequestSpeedAsync(ReadSpeedLevel.DriveOwn, evenIfAsked: true);
+    }
+
+    /// <summary>
+    /// Takes a read problem at a chunk into the level without asking the drive. True when the
+    /// level went down: once for a chunk at most, and never below 4x.
+    /// </summary>
+    // @spec RIP-050
+    private bool LowerLevel(ChunkWork work)
+    {
+        _cleanSinceChange = 0;
+        work.HadProblem = true;
+        if (work.SteppedDown) return false;
+        work.SteppedDown = true;
+        if (_checkpoint.SpeedLevel == ReadSpeedLevel.Four) return false;
+        _checkpoint.SpeedLevel++;
+        return true;
+    }
+
+    // @spec RIP-050
+    private async Task StepDownAsync(ChunkWork work)
+    {
+        if (LowerLevel(work)) await AnnounceLevelAsync(steppedUp: false);
+    }
+
+    /// <summary>Asks the drive for a level just changed to, and reports it where the drive accepts.</summary>
+    // @spec RIP-158, RIP-182
+    private async Task AnnounceLevelAsync(bool steppedUp)
+    {
+        await ApplyLevelAsync();
+        if (_levelAccepted)
+            Report(new Activity(ActivityKind.SpeedChanged, SpeedLevel: _checkpoint.SpeedLevel, SteppedUp: steppedUp));
+    }
+
+    /// <summary>A damaged chunk is re-read or retried slow and steady.</summary>
+    // @spec RIP-181
+    private async Task HoldAtFourAsync()
+    {
+        _holding = true;
+        await RequestSpeedAsync(ReadSpeedLevel.Four);
+    }
+
+    /// <summary>
+    /// A chunk has been settled or given up: the level in force is asked for again, and a chunk
+    /// that gave no trouble counts toward stepping back up.
+    /// </summary>
+    // @spec RIP-180, RIP-181
+    private async Task SettleSpeedAsync(ChunkWork work, int sectors)
+    {
+        if (_holding)
+        {
+            _holding = false;
+            await ApplyLevelAsync();
+        }
+
+        if (work.HadProblem) return;
+        _cleanSinceChange += sectors;
+        if (_cleanSinceChange < CleanSectorsToStepUp || _checkpoint.SpeedLevel == ReadSpeedLevel.DriveOwn) return;
+        _cleanSinceChange = 0;
+        _checkpoint.SpeedLevel--;
+        await AnnounceLevelAsync(steppedUp: true);
     }
 
     /// <summary>Notes audio of the track read successfully.</summary>
@@ -933,11 +1060,12 @@ internal sealed class DiscReader
             }
         }
 
+        // The drive is not there to be asked; the level is taken up once the disc is back.
+        var steppedDown = LowerLevel(Work(_checkpoint.NextSector));
         _checkpoint.CleanSectors = 0;
         if (skip > 0) Skip(skip);
-        _speedWanted = true;
         await SaveCheckpointAsync();
-        await WaitForDiscAsync(kind);
+        await WaitForDiscAsync(kind, steppedDown);
     }
 
     // @spec RIP-069, RIP-076, RIP-077
@@ -949,6 +1077,7 @@ internal sealed class DiscReader
         _checkpoint.LastSkip = sectors;
         _checkpoint.NextSector = first + length;
         _work = null;
+        _holding = false; // the chunk is given up
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
             $"Track {_track.Number}: skipped {length} sectors at sector {first} after repeated drops");
         ReportProgress();
@@ -1035,12 +1164,13 @@ internal sealed class DiscReader
         await AskSpeedsAsync();
 
 
-        // A speed reduction carried over from a checkpoint is asked for again.
-        if (_speedWanted && !_speedSet) await SlowDownAsync();
+        // A track continued from its checkpoint is read at the level recorded there.
+        // @spec RIP-178
+        if (!_passStarting) await ApplyLevelAsync();
     }
 
     // @spec RIP-070, RIP-072, RIP-073, RIP-141
-    private async Task WaitForDiscAsync(DriveFailureKind kind)
+    private async Task WaitForDiscAsync(DriveFailureKind kind, bool steppedDown = false)
     {
         // Left paused if reading stops for good; the reader is not used again.
         _meter.Pause();
@@ -1073,10 +1203,11 @@ internal sealed class DiscReader
         _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc, "The disc is back; reading continues");
         _events.ReadingResumed(Disc);
         _announcePass = true;
-        // A drive that reconnected has forgotten the speed asked for.
-        _speedSet = false;
-        _speedAccepted = false;
-        if (_speedWanted) await SlowDownAsync();
+        // A drive that reconnected has forgotten the speed asked for and is at its own.
+        _requested = ReadSpeedLevel.DriveOwn;
+        _requestAccepted = true;
+        if (steppedDown) await AnnounceLevelAsync(steppedUp: false);
+        else await ApplyLevelAsync();
         _meter.Resume();
     }
 
@@ -1103,7 +1234,6 @@ internal sealed class DiscReader
     // @spec RIP-060, RIP-062, RIP-063
     private async Task SaveCheckpointAsync()
     {
-        _checkpoint.SpeedReduced = _speedWanted;
         using (var audio = _fs.OpenWrite(_pcm, WriteMode.OpenOrCreate))
             await _fs.FlushToDeviceAsync(audio, _cancellation);
 
@@ -1145,6 +1275,12 @@ internal sealed class DiscReader
 
         public int Failures;
         public bool RetryReported;
+
+        /// <summary>A drop, disagreement or unreadable answer happened at the chunk.</summary>
+        public bool HadProblem;
+
+        /// <summary>The chunk has had its one step down of the read speed.</summary>
+        public bool SteppedDown;
 
         /// <summary>An attempt at the chunk was answered unreadable.</summary>
         public bool WasUnreadable;
