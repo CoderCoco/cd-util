@@ -28,7 +28,7 @@ public sealed record SpeedDrawing(IReadOnlyList<IReadOnlyList<ChartPoint>> Lines
 /// edge is the present moment, so where an entry falls depends on when it is drawn.
 /// <see cref="Live"/> is set while a disc is being read, and the chart then keeps moving.
 /// </summary>
-public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, double Top, double? Maximum, string? NowText, bool Live = false)
+public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffset AsOf, double Top, double? Maximum, string? NowText, bool Live = false)
 {
     private const double Seconds = 300;
     private const double Headroom = 1.25;
@@ -36,7 +36,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, double Top, d
     private const double NarrowestSpan = 0.005;
     private const double LongestBridgedSeconds = 10;
 
-    public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), ScaleStep, null, null);
+    public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), default, ScaleStep, null, null);
 
     /// <summary>Where the maximum for the loaded disc is drawn, when known.</summary>
     public double? LimitY => Maximum / Top;
@@ -57,6 +57,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, double Top, d
             .ToArray();
         return new SpeedChart(
             entries,
+            history.AsOf,
             Math.Max(leastTop, ScaleTop(history.Maximum, entries.Select(e => e.Speed))),
             history.Maximum,
             entries.Length == 0 ? null : "now " + MainViewModel.SpeedText(entries[^1].Speed),
@@ -77,10 +78,11 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, double Top, d
         return Math.Max(1, Math.Ceiling(wanted / ScaleStep - 1e-9)) * ScaleStep;
     }
 
-    /// <summary>The chart as it is <paramref name="elapsedSeconds"/> after the history was taken.</summary>
+    /// <summary>The chart as it is at the present moment, <paramref name="now"/>.</summary>
     // @spec UI-140, UI-149
-    public SpeedDrawing At(double elapsedSeconds)
+    public SpeedDrawing At(DateTimeOffset now)
     {
+        var elapsedSeconds = (now - AsOf).TotalSeconds;
         double Across(SpeedEntry e) => 1 - (e.SecondsAgo + elapsedSeconds) / Seconds;
 
         var lines = new List<IReadOnlyList<ChartPoint>>();

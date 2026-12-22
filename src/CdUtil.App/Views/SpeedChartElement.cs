@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -28,10 +27,10 @@ public sealed class SpeedChartElement : FrameworkElement
     public static readonly DependencyProperty ShadeBrushProperty = Register<Brush>(nameof(ShadeBrush));
     public static readonly DependencyProperty AxisBrushProperty = Register<Brush>(nameof(AxisBrush));
 
-    private readonly DispatcherTimer _redraw;
+    /// <summary>Tells the present moment.</summary>
+    public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.Now;
 
-    /// <summary>Since the chart shown was received.</summary>
-    private readonly Stopwatch _sinceReceived = new();
+    private readonly DispatcherTimer _redraw;
 
     public SpeedChartElement()
     {
@@ -86,7 +85,7 @@ public sealed class SpeedChartElement : FrameworkElement
         }
 
         Point At(double x, double y) => new(x * width, LineWidth / 2 + (1 - y) * height);
-        var drawing = chart.At(_sinceReceived.Elapsed.TotalSeconds);
+        var drawing = chart.At(Now());
 
         foreach (var span in drawing.Shaded)
         {
@@ -132,12 +131,8 @@ public sealed class SpeedChartElement : FrameworkElement
         }
     }
 
-    private static void OnChartChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
-    {
-        var element = (SpeedChartElement)sender;
-        element._sinceReceived.Restart();
-        element.UpdateRedrawing();
-    }
+    private static void OnChartChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) =>
+        ((SpeedChartElement)sender).UpdateRedrawing();
 
     private void UpdateRedrawing() => _redraw.IsEnabled = IsLoaded && IsVisible && Chart is { Live: true };
 

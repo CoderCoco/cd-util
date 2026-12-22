@@ -158,7 +158,7 @@ Speeds in bytes are worked out from the multiple, 1x being 176,400 bytes a secon
 
 ### Read speed chart
 
-A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. The chart draws itself against the present moment many times a second, so the line glides instead of stepping.
+A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. The chart draws itself against the present moment many times a second, so the line glides instead of stepping. An entry's age is worked out from the clock when it is drawn, not from when the window was given the history: the window shows the same view again each second while no newer one has come, and a view can be taken up late.
 
 ### Reading one track again
 

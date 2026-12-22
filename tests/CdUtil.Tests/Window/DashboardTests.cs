@@ -69,7 +69,7 @@ public class DashboardTests
 
     private static readonly DiscIdentity DiscA = new("disc-A");
 
-    private static SpeedDrawing Drawn(SpeedChart chart, double elapsed = 0) => chart.At(elapsed);
+    private static SpeedDrawing Drawn(SpeedChart chart, double elapsed = 0) => chart.At(Now.AddSeconds(elapsed));
 
     // @spec UI-120, UI-149
     [Fact]
