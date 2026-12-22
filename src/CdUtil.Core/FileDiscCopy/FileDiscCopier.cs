@@ -68,6 +68,13 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;
+        // One audio track is being read again: the disc's files are not part of that.
+        // @spec RIP-174
+        if (context.Mode == ReadMode.TrackAgain)
+        {
+            return new PartReadResult(PartReadEnd.PartRead, null);
+        }
+
         var reading = new Reading(context, cancellationToken);
         DiscRun run;
         lock (_gate)

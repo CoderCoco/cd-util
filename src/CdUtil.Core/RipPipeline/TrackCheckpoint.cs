@@ -12,6 +12,9 @@ internal sealed class TrackCheckpoint
 
     public List<FlaggedRegion> Regions { get; set; } = new();
 
+    /// <summary>Chunks the first pass got only after they were reported unreadable.</summary>
+    public List<HardToReadRegion> HardRegions { get; set; } = new();
+
     /// <summary>Drops per 10-second stretch of the disc.</summary>
     public Dictionary<int, int> DropCounts { get; set; } = new();
 
@@ -55,6 +58,15 @@ internal sealed class TrackCheckpoint
     // @spec RIP-164
     public void AddVotedRegion(int start, int length, int votedReads)
         => Regions.Add(new FlaggedRegion(FlaggedRegionKind.Disagreement, start, length, SkippedForDrops: false, votedReads));
+
+    public void AddHardRegion(int start, int length)
+    {
+        var region = new HardToReadRegion(start, length);
+        if (!HardRegions.Contains(region)) HardRegions.Add(region);
+    }
+
+    public bool OverlapsHardRegion(int start, int length)
+        => HardRegions.Any(r => r.StartSector < start + length && start < r.StartSector + r.LengthSectors);
 
     public bool IsSilent(int sector) => Regions.Any(r =>
         r.Kind == FlaggedRegionKind.Unreadable && sector >= r.StartSector && sector < r.StartSector + r.LengthSectors);

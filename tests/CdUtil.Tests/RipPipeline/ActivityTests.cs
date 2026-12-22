@@ -15,7 +15,7 @@ public class ActivityTests
     private static RipRig Rig(bool verify) => new RipRig().Insert(verify, First, Long);
 
     private static List<Activity> Of(RipRig rig, params ActivityKind[] kinds) =>
-        rig.Events.Activities.Where(a => kinds.Contains(a.Kind)).ToList();
+        rig.Events.Activities.Where(a => kinds.Contains(a.Kind) && !a.FurtherRetry).ToList();
 
     private static Activity Pass(int track, ReadPass pass) => new(ActivityKind.PassStarted, track, Pass: pass);
 
@@ -101,7 +101,7 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            new[] { At(ActivityKind.UnreadableRetrying, BadChunk) },
+            new[] { Retrying(2, 9) },
             Of(rig, ActivityKind.UnreadableRetrying, ActivityKind.RegionSkipped));
     }
 
@@ -115,7 +115,7 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            new[] { At(ActivityKind.UnreadableRetrying, BadChunk), At(ActivityKind.RegionSkipped, 540) },
+            new[] { Retrying(2, 9), At(ActivityKind.RegionSkipped, 540) },
             Of(rig, ActivityKind.UnreadableRetrying, ActivityKind.RegionSkipped));
     }
 
@@ -129,7 +129,7 @@ public class ActivityTests
         await rig.ReadToEnd();
 
         Assert.Equal(
-            new[] { At(ActivityKind.UnreadableRetrying, BadChunk), At(ActivityKind.RegionSkipped, BadChunk) },
+            new[] { Retrying(2, 9), At(ActivityKind.RegionSkipped, BadChunk) },
             Of(rig, ActivityKind.UnreadableRetrying, ActivityKind.RegionSkipped));
     }
 
@@ -160,5 +160,117 @@ public class ActivityTests
         Assert.Equal(
             Enumerable.Repeat(new Activity(ActivityKind.SpeedLowered), expected),
             Of(rig, ActivityKind.SpeedLowered));
+    }
+
+    private static Activity Retrying(int attempt, int limit, bool further = false) =>
+        new(ActivityKind.UnreadableRetrying, 2, BadChunk, Attempt: attempt, AttemptLimit: limit, FurtherRetry: further);
+
+    // @spec RIP-165, RIP-156
+    [Fact]
+    public async Task Reports_each_retry_with_the_attempt_about_to_be_made_out_of_nine()
+    {
+        var rig = Rig(verify: false);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, toRead: 3);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(
+            new[] { Retrying(2, 9), Retrying(3, 9, further: true), Retrying(4, 9, further: true) },
+            Of(rig, ActivityKind.UnreadableRetrying).Concat(rig.Events.Activities.Where(a => a.FurtherRetry)).ToList());
+    }
+
+    // @spec RIP-165
+    [Fact]
+    public async Task No_retry_is_reported_beyond_the_ninth_attempt_of_a_chunk()
+    {
+        var rig = Rig(verify: false);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(
+            Enumerable.Range(2, 8),
+            rig.Events.Activities.Where(a => a.Kind == ActivityKind.UnreadableRetrying).Select(a => a.Attempt!.Value));
+    }
+
+    // @spec RIP-165
+    [Fact]
+    public async Task A_retry_after_a_slow_failure_is_the_second_of_two()
+    {
+        var rig = Rig(verify: false);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
+        rig.Drive.UnreadableDuration = (_, _) => TimeSpan.FromSeconds(10);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(new[] { Retrying(2, 2) }, rig.Events.Activities.Where(a => a.Kind == ActivityKind.UnreadableRetrying));
+    }
+
+    // @spec RIP-166
+    [Fact]
+    public async Task Reports_each_re_read_as_it_starts_out_of_eight()
+    {
+        var rig = Rig(verify: true);
+        rig.Drive.VarySector(Bad);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(
+            Enumerable.Range(1, 8).Select(n => new Activity(ActivityKind.ReReadStarting, 2, BadChunk, Attempt: n, AttemptLimit: 8)),
+            Of(rig, ActivityKind.ReReadStarting));
+    }
+
+    // @spec RIP-167
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(false, 3)]
+    [InlineData(true, 1)]
+    public async Task Reports_a_spot_read_after_failed_attempts(bool secondPass, int failures)
+    {
+        var rig = Rig(verify: secondPass);
+        var from = secondPass ? 2 : 1;
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable, fromRead: from, toRead: from + failures - 1);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(
+            new[] { new Activity(ActivityKind.SpotRead, 2, BadChunk, Attempt: failures + 1) },
+            Of(rig, ActivityKind.SpotRead));
+    }
+
+    // @spec RIP-167
+    [Fact]
+    public async Task Reports_no_spot_read_when_nothing_failed_or_the_chunk_was_never_read()
+    {
+        var rig = Rig(verify: false);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
+
+        await rig.ReadToEnd();
+
+        Assert.Empty(Of(rig, ActivityKind.SpotRead));
+    }
+
+    // @spec RIP-168
+    [Fact]
+    public async Task Reports_a_chunk_being_read_one_sector_at_a_time()
+    {
+        var rig = Rig(verify: false);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(new[] { At(ActivityKind.ReadingBySector, BadChunk) }, Of(rig, ActivityKind.ReadingBySector));
+    }
+
+    // @spec RIP-169
+    [Fact]
+    public async Task Reports_the_second_pass_trying_audio_stored_as_silence()
+    {
+        var rig = Rig(verify: true);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(new[] { At(ActivityKind.TryingSilenceAgain, Bad - First) }, Of(rig, ActivityKind.TryingSilenceAgain));
     }
 }

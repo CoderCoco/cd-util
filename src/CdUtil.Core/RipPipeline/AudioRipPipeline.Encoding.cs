@@ -251,6 +251,8 @@ public sealed partial class AudioRipPipeline
                 // A file of a format not made this time stays the disc's own.
                 LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
                 LibraryFilesOutdated = false,
+                // A request made while this was being placed is still to be read.
+                ReadingAgain = i.ReadingAgain is { Result: null } newer ? newer : null,
             }
             : i with
             {
@@ -276,6 +278,7 @@ public sealed partial class AudioRipPipeline
         {
             // Nothing was replaced: the existing files and record stand.
             DeleteTrackFiles(job.Disc, job.Pcm);
+            if (job.Again) await RestoreEarlierAsync(job, cancellationToken);
         }
         else
         {
@@ -293,6 +296,7 @@ public sealed partial class AudioRipPipeline
                     Checked = job.Checked,
                     FlaggedRegions = job.Regions,
                     LibraryFiles = job.Placed.Values.ToList(),
+                    ReadingAgain = null,
                 }
                 : i with { State = ItemState.Failed, LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values) }, cancellationToken);
             DeleteIfExists(EncodedPath(job.Pcm, AudioFormat.Flac));
@@ -303,6 +307,15 @@ public sealed partial class AudioRipPipeline
         _events.ItemFailed(Ref(job.Disc, job.Track), detail);
         Remove(job);
         CheckComplete(job.Disc);
+    }
+
+    // @spec RIP-176
+    private async Task RestoreEarlierAsync(Job job, CancellationToken cancellationToken)
+    {
+        await RestoreAsync(job.Disc, job.Track, cancellationToken);
+        // The earlier read may itself have been waiting to be placed.
+        if (AudioItems(job.Disc).Any(i => i.TrackNumber == job.Track && i.State == ItemState.Read))
+            Queue(new Job(job.Disc, job.Track, PcmPath(job.Disc, job.Track)), replace: false);
     }
 
     private static LibraryTree TreeOf(AudioFormat format) => format == AudioFormat.Mp3 ? LibraryTree.Mp3 : LibraryTree.Flac;
@@ -331,6 +344,9 @@ public sealed partial class AudioRipPipeline
 
         /// <summary>A replacement read again, not yet in the record.</summary>
         public bool Candidate { get; init; }
+
+        /// <summary>A candidate from reading one track again, which the record remembers until placed.</summary>
+        public bool Again { get; init; }
         public int Generation { get; init; }
         public IReadOnlyList<FlaggedRegion> Regions { get; init; } = Array.Empty<FlaggedRegion>();
         public bool Checked { get; init; }

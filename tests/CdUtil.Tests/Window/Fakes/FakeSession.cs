@@ -86,6 +86,14 @@ internal sealed class FakeSession : ISession
 
     public int StartOverCalls { get; private set; }
 
+    public List<int> TracksReadAgain { get; } = new();
+
+    public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken)
+    {
+        TracksReadAgain.Add(trackNumber);
+        return Task.CompletedTask;
+    }
+
     public Task StartOverAsync(CancellationToken cancellationToken)
     {
         StartOverCalls++;

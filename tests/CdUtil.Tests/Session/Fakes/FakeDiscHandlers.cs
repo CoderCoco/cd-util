@@ -35,6 +35,9 @@ internal sealed class FakeDiscHandlers : IDiscHandlers
 
     public int Running => ProcessCalls.Count(c => !c.Ended);
 
+    /// <summary>False to have a cancelled reading run on until the test ends it, as a drive grinding on a spot does.</summary>
+    public bool EndsWhenCancelled { get; set; } = true;
+
     public event EventHandler<DiscIdentity>? DiscComplete;
     public event EventHandler<ArrivedDisc>? NewDiscArrived;
 
@@ -55,7 +58,10 @@ internal sealed class FakeDiscHandlers : IDiscHandlers
         MaxRunningAtOnce = Math.Max(MaxRunningAtOnce, Running);
         if (cancellationToken.CanBeCanceled)
         {
-            cancellationToken.Register(() => call.Completion.TrySetResult(new DiscReadResult(DiscReadEnd.Cancelled, null)));
+            cancellationToken.Register(() =>
+            {
+                if (EndsWhenCancelled) call.Completion.TrySetResult(new DiscReadResult(DiscReadEnd.Cancelled, null));
+            });
         }
 
         return call.Completion.Task;

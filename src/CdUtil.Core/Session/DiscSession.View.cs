@@ -187,28 +187,31 @@ public sealed partial class DiscSession
         return new NowView(
             identity,
             entry is null ? "Disc" : NameOf(entry),
-            entry is null ? Array.Empty<ItemView>() : Items(entry),
+            entry is null ? Array.Empty<ItemView>() : Items(entry, offers: true),
             messages,
             Actions(),
             Speed(entry),
             ring,
             entry is null ? null : Figures(entry, ring),
-            entry is null ? null : Speeds(entry.Identity));
+            entry is null ? null : Speeds(entry.Identity),
+            Step(entry));
     }
 
-    // @spec SES-140, SES-141
+    // @spec SES-140, SES-141, SES-174
     private ReadSpeed? Speed(DiscRecordEntry? entry)
     {
-        if (_reading is not { Speed: { } speed } run || Waiting() is not null || run.Progress is { Item.Part: not PartKind.AudioTracks })
+        if (_reading is not { } run || !AudioBeingRead(entry))
         {
             return null;
         }
 
-        // Reading again leaves items as they were, so only a first read can tell from them that the tracks are done.
-        var audio = entry?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks);
-        var reading = audio is not null
-            && (ReadingAgain(run.Mode) || audio.Items.Any(i => i.State is ItemState.Pending or ItemState.Reading));
-        return reading ? speed : null;
+        if (!Stalled(run))
+        {
+            return run.Speed;
+        }
+
+        var tally = TallyOf(run.Identity);
+        return new ReadSpeed(0, tally.Maximum, StallReason(run), tally.DriveBest);
     }
 
     private static string AlreadyRipped(DiscRecordEntry entry)
@@ -275,8 +278,10 @@ public sealed partial class DiscSession
         return TimeSpan.FromSeconds(sectors / 75.0);
     }
 
-    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry) =>
-        entry.Parts.SelectMany(part => part.Items.Select(item => ItemViewOf(entry.Identity, part, item))).ToList();
+    /// <param name="offers">Whether these are the Now view's items, which actions may be offered on.</param>
+    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry, bool offers = false) =>
+        entry.Parts.SelectMany(part => part.Items.Select(item => ItemViewOf(entry.Identity, part, item)
+            with { CanReadAgain = offers && part.Kind == PartKind.AudioTracks && CanReadAgain(entry.Identity, item) })).ToList();
 
     private ItemView ItemViewOf(DiscIdentity disc, DiscPart part, DiscItem item)
     {
@@ -308,7 +313,7 @@ public sealed partial class DiscSession
     /// <summary>How far the reading of this item has got, when it is the one being read.</summary>
     private (ReadPass Pass, double Percent)? LiveProgress(ItemRef reference, DiscItem item) =>
         _reading is { Progress: { } progress } run && progress.Item == reference
-        && (ReadingAgain(run.Mode) || item.State is ItemState.Pending or ItemState.Reading)
+        && (ReadingAgain(run.Mode) || item.ReadingAgain is not null || item.State is ItemState.Pending or ItemState.Reading)
             ? (progress.Pass, progress.Percent)
             : null;
 
@@ -339,7 +344,7 @@ public sealed partial class DiscSession
         return weight > 0 ? segments.Sum(s => s.Weight * s.Filled) / weight : 0;
     }
 
-    // @spec SES-161, SES-162, SES-163
+    // @spec SES-161, SES-162, SES-163, SES-179
     private RingSegment Segment(DiscRecordEntry entry, PartKind part, DiscItem item)
     {
         var sectors = entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0;
@@ -351,6 +356,7 @@ public sealed partial class DiscSession
             ? Array.Empty<RingMark>()
             : item.RecoveredRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.Recovered))
                 .Concat(item.FlaggedRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.ToCheck)))
+                .Concat(item.HardToReadRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.HardToRead)))
                 .ToArray();
 
         var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);

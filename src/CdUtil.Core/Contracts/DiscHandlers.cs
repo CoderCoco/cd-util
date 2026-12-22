@@ -29,6 +29,12 @@ public enum ReadMode
     /// first read. Serves RIP-149..151, COPY-070.
     /// </summary>
     StartOver,
+
+    /// <summary>
+    /// Read one track again: each audio track whose record item says it is being read again,
+    /// and nothing else. Serves RIP-174..177.
+    /// </summary>
+    TrackAgain,
 }
 
 /// <summary>How a handler's reading of its part ended. Serves DISC-032, DISC-033, DISC-034.</summary>

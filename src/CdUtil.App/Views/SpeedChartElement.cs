@@ -1,20 +1,50 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CdUtil.Core.Window;
 
 namespace CdUtil.App.Views;
 
-/// <summary>Draws the read speed chart: shading, the baseline, the disc's limit and the line.</summary>
-// @spec UI-120
+/// <summary>
+/// Draws the read speed chart: shading, the baseline, the disc's limit, the line and a dot at its
+/// end. The right edge is the present moment, so while a disc is being read it redraws itself many
+/// times a second and the line moves left.
+/// </summary>
+// @spec UI-120, UI-140, UI-149
 public sealed class SpeedChartElement : FrameworkElement
 {
     private const double LineWidth = 2;
+    private const double DotRadius = 3.5;
 
-    public static readonly DependencyProperty ChartProperty = Register<SpeedChart>(nameof(Chart));
+    /// <summary>A dispatcher timer runs late by up to a system tick, so this leaves room under 15 a second.</summary>
+    public static TimeSpan RedrawInterval { get; } = TimeSpan.FromMilliseconds(40);
+
+    public static readonly DependencyProperty ChartProperty = DependencyProperty.Register(
+        nameof(Chart), typeof(SpeedChart), typeof(SpeedChartElement),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnChartChanged));
     public static readonly DependencyProperty LineBrushProperty = Register<Brush>(nameof(LineBrush));
     public static readonly DependencyProperty LimitBrushProperty = Register<Brush>(nameof(LimitBrush));
     public static readonly DependencyProperty ShadeBrushProperty = Register<Brush>(nameof(ShadeBrush));
     public static readonly DependencyProperty AxisBrushProperty = Register<Brush>(nameof(AxisBrush));
+
+    private readonly DispatcherTimer _redraw;
+
+    /// <summary>Since the chart shown was received.</summary>
+    private readonly Stopwatch _sinceReceived = new();
+
+    public SpeedChartElement()
+    {
+        _redraw = new DispatcherTimer(DispatcherPriority.Render, Dispatcher) { Interval = RedrawInterval };
+        _redraw.Stop();
+        _redraw.Tick += (_, _) => InvalidateVisual();
+        Loaded += (_, _) => UpdateRedrawing();
+        Unloaded += (_, _) => UpdateRedrawing();
+        IsVisibleChanged += (_, _) => UpdateRedrawing();
+    }
+
+    /// <summary>Whether the chart is being redrawn as time passes.</summary>
+    public bool IsRedrawing => _redraw.IsEnabled;
 
     public SpeedChart? Chart
     {
@@ -56,8 +86,9 @@ public sealed class SpeedChartElement : FrameworkElement
         }
 
         Point At(double x, double y) => new(x * width, LineWidth / 2 + (1 - y) * height);
+        var drawing = chart.At(_sinceReceived.Elapsed.TotalSeconds);
 
-        foreach (var span in chart.Shaded)
+        foreach (var span in drawing.Shaded)
         {
             drawingContext.DrawRectangle(ShadeBrush, null, new Rect(At(span.From, 1), At(span.To, 0)));
         }
@@ -70,26 +101,45 @@ public sealed class SpeedChartElement : FrameworkElement
             drawingContext.DrawLine(dashed, At(0, limit), At(1, limit));
         }
 
-        if (chart.Points.Count == 1)
+        var pen = new Pen(LineBrush, LineWidth) { LineJoin = PenLineJoin.Round };
+        foreach (var line in drawing.Lines)
         {
-            drawingContext.DrawEllipse(LineBrush, null, At(chart.Points[0].X, chart.Points[0].Y), LineWidth, LineWidth);
+            if (line.Count == 1)
+            {
+                drawingContext.DrawEllipse(LineBrush, null, At(line[0].X, line[0].Y), LineWidth / 2, LineWidth / 2);
+                continue;
+            }
+
+            var geometry = new StreamGeometry();
+            using (var context = geometry.Open())
+            {
+                context.BeginFigure(At(line[0].X, line[0].Y), isFilled: false, isClosed: false);
+                context.PolyLineTo(line.Skip(1).Select(p => At(p.X, p.Y)).ToArray(), isStroked: true, isSmoothJoin: true);
+            }
+
+            geometry.Freeze();
+            drawingContext.DrawGeometry(null, pen, geometry);
         }
 
-        if (chart.Points.Count < 2)
+        if (drawing.Dot is { } dot)
         {
-            return;
+            // Kept whole at the edges it sits on when the speed is the newest, or zero.
+            var centre = At(dot.X, dot.Y);
+            centre = new Point(
+                Math.Min(centre.X, width - DotRadius),
+                Math.Clamp(centre.Y, DotRadius, Math.Max(DotRadius, RenderSize.Height - DotRadius)));
+            drawingContext.DrawEllipse(LineBrush, null, centre, DotRadius, DotRadius);
         }
-
-        var geometry = new StreamGeometry();
-        using (var context = geometry.Open())
-        {
-            context.BeginFigure(At(chart.Points[0].X, chart.Points[0].Y), isFilled: false, isClosed: false);
-            context.PolyLineTo(chart.Points.Skip(1).Select(p => At(p.X, p.Y)).ToArray(), isStroked: true, isSmoothJoin: true);
-        }
-
-        geometry.Freeze();
-        drawingContext.DrawGeometry(null, new Pen(LineBrush, LineWidth) { LineJoin = PenLineJoin.Round }, geometry);
     }
+
+    private static void OnChartChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    {
+        var element = (SpeedChartElement)sender;
+        element._sinceReceived.Restart();
+        element.UpdateRedrawing();
+    }
+
+    private void UpdateRedrawing() => _redraw.IsEnabled = IsLoaded && IsVisible && Chart is { Live: true };
 
     private static DependencyProperty Register<T>(string name) => DependencyProperty.Register(
         name, typeof(T), typeof(SpeedChartElement),

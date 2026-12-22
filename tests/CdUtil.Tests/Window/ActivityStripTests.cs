@@ -71,7 +71,7 @@ public class ActivityStripTests
         Assert.Equal(new[] { "00:14:29  Track 1: saved" }, h.Window.Main.ActivityLines);
     }
 
-    // @spec UI-099, UI-108
+    // @spec UI-099, UI-130
     [Fact]
     public void Times_and_positions_are_written_the_same_in_every_culture()
     {
@@ -80,7 +80,7 @@ public class ActivityStripTests
         try
         {
             Assert.Equal(
-                "Track 5: the two reads didn't match at 2:54 — reading that spot again",
+                "Track 5: the two reads didn't match at 2:54.0 — reading that spot again",
                 Line(new Activity(ActivityKind.PassesDiffer, 5, 13050)));
         }
         finally
@@ -102,15 +102,15 @@ public class ActivityStripTests
     [InlineData(6, "6 extra reads")]
     public void A_settled_spot(int reads, string words) =>
         Assert.Equal(
-            $"Track 5: the spot at 2:54 now matches (took {words})",
+            $"Track 5: the spot at 2:54.0 now matches (took {words})",
             Line(new Activity(ActivityKind.SpotSettled, 5, 13050, reads)));
 
     // @spec UI-101, UI-103, UI-104
     [Theory]
-    [InlineData(ActivityKind.PassesDiffer, "Track 5: the two reads didn't match at 2:54 — reading that spot again")]
-    [InlineData(ActivityKind.DisagreementRecorded, "Track 5: couldn't get two matching reads at 2:54 — marked for you to check")]
-    [InlineData(ActivityKind.UnreadableRetrying, "Track 5: couldn't read the spot at 2:54 — trying again")]
-    [InlineData(ActivityKind.RegionSkipped, "Track 5: couldn't read the spot at 2:54 — skipped, marked for you to check")]
+    [InlineData(ActivityKind.PassesDiffer, "Track 5: the two reads didn't match at 2:54.0 — reading that spot again")]
+    [InlineData(ActivityKind.DisagreementRecorded, "Track 5: couldn't get two matching reads at 2:54.0 — marked for you to check")]
+    [InlineData(ActivityKind.UnreadableRetrying, "Track 5: couldn't read the spot at 2:54.0 — trying again")]
+    [InlineData(ActivityKind.RegionSkipped, "Track 5: couldn't read the spot at 2:54.0 — skipped, marked for you to check")]
     public void Trouble_at_a_spot(ActivityKind kind, string expected) =>
         Assert.Equal(expected, Line(new Activity(kind, 5, 13050)));
 
@@ -134,15 +134,38 @@ public class ActivityStripTests
     [Fact]
     public void A_track_saved() => Assert.Equal("Track 2: saved", Line(new Activity(ActivityKind.TrackSaved, 2)));
 
-    // @spec UI-108
+    // @spec UI-137
+    [Fact]
+    public void A_spot_read_after_failed_attempts() =>
+        Assert.Equal(
+            "Track 5: got the spot at 2:54.0 on try 3",
+            Line(new Activity(ActivityKind.SpotRead, 5, 13050, Attempt: 3)));
+
+    // @spec UI-138
+    [Fact]
+    public void A_re_read_starting_has_no_entry_of_its_own()
+    {
+        var h = new WindowHarness();
+
+        Show(
+            h,
+            new TimedActivity(Time, new Activity(ActivityKind.ReReadStarting, 5, 13050, Attempt: 1, AttemptLimit: 8)),
+            new TimedActivity(Time, new Activity(ActivityKind.TrackSaved, 4)));
+
+        Assert.Equal(new[] { "00:14:29  Track 4: saved" }, h.Window.Main.ActivityLines);
+    }
+
+    // @spec UI-130
     [Theory]
-    [InlineData(0, "0:00")]
-    [InlineData(74, "0:00")]
-    [InlineData(75, "0:01")]
-    [InlineData(4499, "0:59")]
-    [InlineData(4500, "1:00")]
-    [InlineData(283500, "63:00")]
-    public void A_position_is_minutes_and_seconds_rounded_down(int sectors, string time) =>
+    [InlineData(0, "0:00.0")]
+    [InlineData(7, "0:00.0")]
+    [InlineData(8, "0:00.1")]
+    [InlineData(74, "0:00.9")]
+    [InlineData(75, "0:01.0")]
+    [InlineData(4499, "0:59.9")]
+    [InlineData(4500, "1:00.0")]
+    [InlineData(283500, "63:00.0")]
+    public void A_position_is_minutes_seconds_and_tenths_rounded_down(int sectors, string time) =>
         Assert.Equal(
             $"Track 1: couldn't read the spot at {time} — trying again",
             Line(new Activity(ActivityKind.UnreadableRetrying, 1, sectors)));

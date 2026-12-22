@@ -1,0 +1,95 @@
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using CdUtil.App.Views;
+using CdUtil.Core.Window;
+
+namespace CdUtil.App.Tests.Views;
+
+/// <summary>What the speed chart paints, and when it keeps repainting.</summary>
+public class SpeedChartElementTests
+{
+    private const int Width = 300;
+    private const int Height = 102;
+
+    private static SpeedChart Chart(bool live, params SpeedEntry[] entries) => new(entries, 8, null, null, live);
+
+    private static void OnUiThread(Action body)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                body();
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+    }
+
+    private static void Settle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+    // @spec UI-140, UI-149
+    [Fact]
+    public void Paints_a_dot_where_the_latest_entry_falls_and_no_line_on_to_the_edge() => OnUiThread(() =>
+    {
+        var element = new SpeedChartElement
+        {
+            Width = Width,
+            Height = Height,
+            LineBrush = Brushes.Red,
+            Chart = Chart(false, new SpeedEntry(150, 4, false)),
+        };
+        element.Measure(new Size(Width, Height));
+        element.Arrange(new Rect(0, 0, Width, Height));
+        var bitmap = new RenderTargetBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var pixels = new byte[Width * Height * 4];
+        bitmap.CopyPixels(pixels, Width * 4, 0);
+        bool Red(int x, int y) => pixels[(y * Width + x) * 4 + 2] > 200;
+
+        // Half of the five minutes ago and half of the way up: the middle of the chart.
+        Assert.True(Red(149, 51));
+        Assert.False(Red(200, 51));
+    });
+
+    // @spec UI-149
+    [Fact]
+    public void Repaints_at_least_15_times_a_second_only_while_shown_and_a_disc_is_being_read() => OnUiThread(() =>
+    {
+        Assert.InRange(SpeedChartElement.RedrawInterval.TotalSeconds, 0, 1.0 / 15);
+        var element = new SpeedChartElement { Width = Width, Height = Height, Chart = Chart(true, new SpeedEntry(1, 4, false)) };
+        Assert.False(element.IsRedrawing);
+
+        // A window source that is never shown on screen.
+        using var source = new HwndSource(new HwndSourceParameters("chart test") { WindowStyle = 0, Width = Width, Height = Height });
+        source.RootVisual = element;
+        Settle();
+        Assert.True(element.IsRedrawing);
+
+        element.Visibility = Visibility.Collapsed;
+        Settle();
+        Assert.False(element.IsRedrawing);
+
+        element.Visibility = Visibility.Visible;
+        Settle();
+        Assert.True(element.IsRedrawing);
+
+        element.Chart = Chart(false, new SpeedEntry(1, 4, false));
+        Assert.False(element.IsRedrawing);
+
+        element.Chart = Chart(true, new SpeedEntry(1, 4, false));
+        source.RootVisual = null;
+        Settle();
+        Assert.False(element.IsRedrawing);
+    });
+}

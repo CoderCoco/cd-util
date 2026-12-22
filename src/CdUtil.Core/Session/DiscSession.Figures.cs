@@ -8,6 +8,11 @@ public sealed partial class DiscSession
 {
     private static readonly TimeSpan SpeedHistoryKept = TimeSpan.FromMinutes(5);
 
+    // What a time-left estimate needs before it is worth giving.
+    private static readonly TimeSpan EstimateAfter = TimeSpan.FromMinutes(2);
+    private const double LeastRise = 0.02;
+    private static readonly TimeSpan LongestEstimate = TimeSpan.FromHours(3);
+
     private readonly Dictionary<DiscIdentity, DiscTally> _tallies = new();
     private readonly HashSet<DiscIdentity> _readThisRun = new();
 
@@ -15,6 +20,17 @@ public sealed partial class DiscSession
     private readonly Dictionary<string, long> _fileSizes = new(StringComparer.OrdinalIgnoreCase);
 
     private DateTimeOffset? _appStarted;
+
+    /// <summary>
+    /// One whole second of the clock in the speed history: what was reported in it, or, with
+    /// <see cref="Reports"/> zero, the entry standing for a second in which nothing was arriving.
+    /// </summary>
+    private sealed record SpeedSecond(DateTimeOffset Time, double Total, int Reports, bool Rereading)
+    {
+        public static DateTimeOffset Of(DateTimeOffset time) => time.AddTicks(-(time.Ticks % TimeSpan.TicksPerSecond));
+
+        public SpeedSample Sample => new(Time, Reports == 0 ? 0 : Total / Reports, Rereading);
+    }
 
     /// <summary>What this run of the app knows about the reading of one disc.</summary>
     private sealed class DiscTally
@@ -34,9 +50,11 @@ public sealed partial class DiscSession
         /// <summary>The time spent when two passes were last reported to differ, until a report ends it.</summary>
         public TimeSpan? DifferedAt { get; set; }
 
-        public ImmutableList<SpeedSample> Speeds { get; set; } = ImmutableList<SpeedSample>.Empty;
+        public ImmutableList<SpeedSecond> Speeds { get; set; } = ImmutableList<SpeedSecond>.Empty;
 
         public double? Maximum { get; set; }
+
+        public double? DriveBest { get; set; }
     }
 
     private DiscTally TallyOf(DiscIdentity disc)
@@ -121,12 +139,27 @@ public sealed partial class DiscSession
     private void TallySpeed(DiscIdentity disc, ReadSpeed speed)
     {
         var tally = TallyOf(disc);
-        tally.Speeds = Recent(tally.Speeds.Add(
-            new SpeedSample(_clock.Now, speed.Current, speed.Reason == SlowReadReason.RereadingDamagedSpot)));
+        var second = SpeedSecond.Of(_clock.Now);
+        var rereading = speed.Reason == SlowReadReason.RereadingDamagedSpot;
+        var speeds = tally.Speeds;
+        if (speeds.Count > 0 && speeds[^1] is var last && last.Time == second)
+        {
+            // A report takes the place of a zero entry, and joins the reports already in its second.
+            speeds = speeds.SetItem(speeds.Count - 1, last.Reports == 0
+                ? new SpeedSecond(second, speed.Current, 1, rereading)
+                : new SpeedSecond(second, last.Total + speed.Current, last.Reports + 1, last.Rereading || rereading));
+        }
+        else
+        {
+            speeds = speeds.Add(new SpeedSecond(second, speed.Current, 1, rereading));
+        }
+
+        tally.Speeds = Recent(speeds);
         tally.Maximum = speed.Maximum ?? tally.Maximum;
+        tally.DriveBest = speed.DriveBest ?? tally.DriveBest;
     }
 
-    private ImmutableList<SpeedSample> Recent(ImmutableList<SpeedSample> samples)
+    private ImmutableList<SpeedSecond> Recent(ImmutableList<SpeedSecond> samples)
     {
         var oldest = _clock.Now - SpeedHistoryKept;
         while (samples.Count > 0 && samples[0].Time < oldest)
@@ -137,15 +170,16 @@ public sealed partial class DiscSession
         return samples;
     }
 
-    // @spec SES-171
+    // @spec SES-171, SES-175
     private SpeedHistory Speeds(DiscIdentity disc)
     {
         var tally = TallyOf(disc);
         tally.Speeds = Recent(tally.Speeds);
-        return new SpeedHistory(tally.Speeds, tally.Maximum, _clock.Now);
+        var seconds = _reading is { } run && run.Identity == disc ? tally.Speeds.AddRange(ZerosDue(run)) : tally.Speeds;
+        return new SpeedHistory(seconds.Select(s => s.Sample).ToArray(), tally.Maximum, _clock.Now);
     }
 
-    // @spec SES-166, SES-167, SES-168, SES-169, SES-170, SES-172
+    // @spec SES-166, SES-167, SES-168, SES-169, SES-170, SES-172, SES-179
     private DiscFigures Figures(DiscRecordEntry entry, DiscRing? ring)
     {
         var tally = TallyOf(entry.Identity);
@@ -170,20 +204,29 @@ public sealed partial class DiscSession
             tracks.Count(t => t.Item.State == ItemState.Placed),
             tracks.Count(t => t.Item.State == ItemState.Read && _encoding.Contains(t.Ref)),
             tracks.Count(t => t.Item.State == ItemState.Read && !_encoding.Contains(t.Ref)),
-            Position(entry));
+            Position(entry),
+            items.Sum(i => i.HardToReadRegions.Count));
     }
 
     // @spec SES-167
     private TimeSpan? TimeLeft(DiscRecordEntry entry, DiscRing? ring, DiscTally tally, TimeSpan spent)
     {
-        if (_reading?.Identity != entry.Identity || ring is not { Percent: >= 5 and < 100 }
-            || tally.Baseline is not { } baseline || spent <= TimeSpan.Zero)
+        if (_reading?.Identity != entry.Identity || ring is not { Percent: < 100 }
+            || tally.Baseline is not { } baseline || spent < EstimateAfter)
         {
             return null;
         }
 
         var progress = Progress(ring.Segments);
-        return progress > baseline ? spent * ((1 - progress) / (progress - baseline)) : null;
+        var risen = progress - baseline;
+        // The small addition keeps a rise of exactly the least from falling short of it.
+        if (risen + 1e-9 < LeastRise)
+        {
+            return null;
+        }
+
+        var left = spent * ((1 - progress) / risen);
+        return left <= LongestEstimate ? left : null;
     }
 
     // @spec SES-172

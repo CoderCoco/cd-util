@@ -109,11 +109,17 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
         => OnVolumeAsync(() => VolumeFiles.ReadFile(_root, relativePath, offset, count, cancellationToken), cancellationToken);
 
     /// <summary>Safe while requests are outstanding: they are cancelled and the handle closes after the last.</summary>
+    // @spec DRIVE-056
     public void Dispose()
     {
         _disposed = true;
-        OverlappedIo.Cancel(_device, 0);
-        _device.Dispose();
+
+        // On a pool thread: cancelling may not return until the drive answers.
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            OverlappedIo.Cancel(_device, 0);
+            _device.Dispose();
+        });
     }
 
     /// <summary>

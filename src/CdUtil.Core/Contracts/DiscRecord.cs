@@ -59,6 +59,12 @@ public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int 
 /// </summary>
 public sealed record RecoveredRegion(int StartSector, int LengthSectors);
 
+/// <summary>
+/// A chunk the drive first reported unreadable and then delivered in the first pass, by its start
+/// offset within the track and its length, both in sectors. Serves RIP-170, REC-047.
+/// </summary>
+public sealed record HardToReadRegion(int StartSector, int LengthSectors);
+
 /// <summary>The four trees of the library. Serves LIB-002, LIB-003, LIB-007.</summary>
 public enum LibraryTree
 {
@@ -82,6 +88,22 @@ public sealed record LibraryFile(LibraryTree Tree, string RelativePath);
 public sealed record GivenName(int? TrackNumber, string Title);
 
 /// <summary>
+/// Says that one audio track is being read again while its earlier library files stand.
+/// The regions are the item's as they were before the request, put back when the new read gets
+/// nothing. <see cref="Started"/> says the working files of the new read are its own to continue.
+/// <see cref="Result"/> is set once the track has been read and only placing is left.
+/// Serves RIP-175..177, REC-048.
+/// </summary>
+public sealed record TrackReadAgain(
+    IReadOnlyList<RecoveredRegion> RecoveredRegions,
+    IReadOnlyList<HardToReadRegion> HardToReadRegions,
+    bool Started = false,
+    ReadAgainResult? Result = null);
+
+/// <summary>What the new read of a track read again found. Serves RIP-177.</summary>
+public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked);
+
+/// <summary>
 /// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and
 /// <see cref="DiscPath"/> is set. <see cref="TagsNotWritable"/> says its tags could not be
 /// written because of its format. <see cref="Given"/> is what a naming result gave an audio-file
@@ -90,7 +112,9 @@ public sealed record GivenName(int? TrackNumber, string Title);
 /// <see cref="LibraryFilesOutdated"/> says the library files are from a read that was started over,
 /// so every file of the item is still to be made from the new read and replace them.
 /// <see cref="RecoveredRegions"/> is empty for an item stored without them.
-/// Serves REC-046, REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
+/// <see cref="HardToReadRegions"/> likewise.
+/// <see cref="ReadingAgain"/> is null unless the track is being read again on its own.
+/// Serves REC-046, REC-047, REC-048, REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
 /// </summary>
 public sealed record DiscItem(
     int? TrackNumber,
@@ -103,9 +127,12 @@ public sealed record DiscItem(
     GivenName? Given = null,
     bool? LackedNames = null,
     bool LibraryFilesOutdated = false,
-    IReadOnlyList<RecoveredRegion>? RecoveredRegions = null)
+    IReadOnlyList<RecoveredRegion>? RecoveredRegions = null,
+    IReadOnlyList<HardToReadRegion>? HardToReadRegions = null,
+    TrackReadAgain? ReadingAgain = null)
 {
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
+    public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();
 }
 
 /// <summary>

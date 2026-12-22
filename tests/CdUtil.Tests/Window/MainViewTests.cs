@@ -167,9 +167,9 @@ public class MainViewTests
 
     // @spec UI-129
     [Theory]
-    [InlineData(10, "pieced together from 10 reads at 2:31")]
-    [InlineData(2, "pieced together from 2 reads at 2:31")]
-    [InlineData(0, "reads disagreed at 2:31")]
+    [InlineData(10, "pieced together from 10 reads at 2:31.0")]
+    [InlineData(2, "pieced together from 2 reads at 2:31.0")]
+    [InlineData(0, "reads disagreed at 2:31.0")]
     public void A_disagreement_region_built_by_vote_says_how_many_reads_it_was_pieced_from(int voted, string text)
     {
         var h = new WindowHarness();

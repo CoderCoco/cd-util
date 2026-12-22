@@ -11,6 +11,7 @@ namespace CdUtil.App.Platform;
 /// </summary>
 internal static class OverlappedIo
 {
+    // @spec DRIVE-056
     public static Task<DeviceResult<byte[]>> DeviceIoControlAsync(
         SafeFileHandle device, uint code, byte[] input, int outputSize, CancellationToken cancellationToken)
         // On a pool thread because a driver may block inside the call itself.
@@ -25,6 +26,8 @@ internal static class OverlappedIo
         }
 
         var held = false;
+        var cancelGate = new object();
+        var finished = false;
         nint inputMemory = 0, outputMemory = 0, overlapped = 0;
         using var completed = new ManualResetEvent(false);
         try
@@ -48,7 +51,18 @@ internal static class OverlappedIo
             if (error == NativeMethods.ErrorIoPending)
             {
                 // Registered after the call, so a token already cancelled cancels at once.
-                using (cancellationToken.Register(() => Cancel(device, request)))
+                // The cancel is made on a pool thread: with some drives it does not return until the drive
+                // answers, and the caller cancelling may be the thread the window runs on.
+                using (cancellationToken.Register(() => ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    lock (cancelGate)
+                    {
+                        if (!finished)
+                        {
+                            Cancel(device, request);
+                        }
+                    }
+                })))
                 {
                     await WaitAsync(completed).ConfigureAwait(false);
                 }
@@ -77,6 +91,12 @@ internal static class OverlappedIo
         }
         finally
         {
+            // No cancel may use the request once its memory is freed.
+            lock (cancelGate)
+            {
+                finished = true;
+            }
+
             Marshal.FreeHGlobal(inputMemory);
             Marshal.FreeHGlobal(outputMemory);
             Marshal.FreeHGlobal(overlapped);

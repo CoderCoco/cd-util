@@ -18,6 +18,10 @@ public sealed partial class DiscSession
     private const int ActivitiesKept = 3;
     private readonly List<TimedActivity> _activities = new();
     private bool _startingOver;
+
+    /// <summary>When starting over began waiting for the read in progress to end; null when it is not waiting.</summary>
+    private DateTimeOffset? _startingOverSince;
+    private bool _markingReadAgain;
     private ReadingRun? _reading;
 
     private sealed class ReadingRun
@@ -40,17 +44,50 @@ public sealed partial class DiscSession
 
         public (ItemRef Item, ReadPass Pass, double Percent)? Progress { get; set; }
 
+        /// <summary>The audio track last reported on, and the pass it is in.</summary>
+        public int? Track { get; set; }
+
+        public ReadPass Pass { get; set; }
+
+        /// <summary>The retry or re-read in hand, until a report ends it.</summary>
+        public Activity? Spot { get; set; }
+
+        /// <summary>The latest activity reported about a track.</summary>
+        public (int Track, ActivityKind Kind)? Latest { get; set; }
+
+        /// <summary>When the latest progress or activity was reported.</summary>
+        public DateTimeOffset LastReport { get; set; }
+
+        /// <summary>When the last speed was reported, or else when reading started.</summary>
+        public DateTimeOffset SpeedSince { get; set; }
+
+        /// <summary>The time of the next zero entry to keep, should reading stall.</summary>
+        public DateTimeOffset NextZero { get; set; }
+
         public ReadSpeed? Speed { get; set; }
 
         /// <summary>The drive dropped away and is not yet listed as back.</summary>
         public bool DriveDropped { get; set; }
+
+        /// <summary>The tracks this reading was started to read again on their own.</summary>
+        public IReadOnlyList<int> TracksAgain { get; init; } = Array.Empty<int>();
+
+        /// <summary>Those of them nothing could be read of, so the earlier files are kept.</summary>
+        public HashSet<int> GotNothing { get; } = new();
     }
 
     // @spec SES-020, SES-021
     private void StartReading(DiscIdentity disc, DiscDescription description, ReadMode mode)
     {
-        var run = new ReadingRun { Identity = disc, Mode = mode, Description = description };
+        var run = new ReadingRun
+        {
+            Identity = disc,
+            Mode = mode,
+            Description = description,
+            TracksAgain = mode == ReadMode.TrackAgain && _records.Get(disc) is { } marked ? MarkedToReadAgain(marked) : Array.Empty<int>(),
+        };
         _reading = run;
+        RestartStall(run);
         _completed.Remove(disc);
         RestartTally(disc, mode);
         if (_current is { } current && current.Identity == disc)
@@ -66,7 +103,7 @@ public sealed partial class DiscSession
     }
 
     /// <summary>A disc read again stays finished; any other reading, started over or not, is as a first one.</summary>
-    private static bool ReadingAgain(ReadMode mode) => mode is ReadMode.RipAgain or ReadMode.TryThoseAgain;
+    private static bool ReadingAgain(ReadMode mode) => mode is ReadMode.RipAgain or ReadMode.TryThoseAgain or ReadMode.TrackAgain;
 
     // @spec SES-064, SES-091, SES-092
     private async Task ReadAsync(ReadingRun run, DiscDescription description)
@@ -90,7 +127,9 @@ public sealed partial class DiscSession
 
         _reading = null;
         Log(disc, $"Reading ended: {result.End}");
-        if (ReadingAgain(run.Mode))
+        // Reading one track of an unfinished disc leaves the disc's own reading, and its space, as they were.
+        var unfinished = run.Mode == ReadMode.TrackAgain && _records.Get(disc) is { State: DiscState.Reading };
+        if (ReadingAgain(run.Mode) && !unfinished)
         {
             ReleaseReservation(disc);
         }
@@ -101,6 +140,10 @@ public sealed partial class DiscSession
             Changed();
             switch (result.End)
             {
+                // @spec SES-183
+                case DiscReadEnd.ReadingComplete when run.Mode == ReadMode.TrackAgain:
+                    ShowReadAgainEnded(run);
+                    break;
                 case DiscReadEnd.ReadingComplete:
                     _readThisRun.Add(disc);
                     await ReadingCompleteAsync(disc, run.Mode);
@@ -136,6 +179,37 @@ public sealed partial class DiscSession
         }
 
         Changed();
+    }
+
+    private static IReadOnlyList<int> MarkedToReadAgain(DiscRecordEntry entry) => entry.Parts
+        .Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items)
+        .Where(i => i.ReadingAgain is { Result: null })
+        .Select(i => i.TrackNumber!.Value)
+        .ToArray();
+
+    /// <summary>
+    /// Says on the disc how reading the track again went. The disc is shown as it would be on
+    /// arriving, neither announced as read nor ejected.
+    /// </summary>
+    private void ShowReadAgainEnded(ReadingRun run)
+    {
+        if (Holding(run.Identity) is not { } disc || !_mediaPresent || _records.Get(run.Identity) is not { } entry)
+        {
+            return;
+        }
+
+        disc.Showing = entry.State switch
+        {
+            DiscState.Finished => Showing.AlreadyRipped,
+            DiscState.Read => Showing.AlreadyRead,
+            _ => Showing.Nothing,
+        };
+        foreach (var track in run.TracksAgain)
+        {
+            disc.Messages.Add(run.GotNothing.Contains(track)
+                ? $"Track {track} could not be read; the earlier copy is kept."
+                : $"Track {track} has been read again.");
+        }
     }
 
     /// <summary>The disc in the drive when it is this one, else null.</summary>
@@ -265,6 +339,62 @@ public sealed partial class DiscSession
     // @spec SES-050, SES-053, SES-055, SES-056
     public Task TryThoseAgainAsync(CancellationToken cancellationToken) => ReadAgainAsync(ReadMode.TryThoseAgain);
 
+    // @spec SES-181, SES-182
+    public async Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken)
+    {
+        if (_current is not { Identity: { } identity } disc || _records.Get(identity) is not { } entry
+            || !CanReadAgain(identity, AudioTrack(entry, trackNumber)))
+        {
+            return;
+        }
+
+        _markingReadAgain = true;
+        try
+        {
+            // The record says which track, and what to put back if the new read gets nothing.
+            await _records.UpdateAsync(
+                identity,
+                e => e with
+                {
+                    Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
+                    {
+                        Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with
+                        {
+                            ReadingAgain = new TrackReadAgain(
+                                i.ReadingAgain?.RecoveredRegions ?? i.RecoveredRegions,
+                                i.ReadingAgain?.HardToReadRegions ?? i.HardToReadRegions),
+                        }).ToList(),
+                    }).ToList(),
+                },
+                _closing.Token);
+        }
+        finally
+        {
+            _markingReadAgain = false;
+        }
+
+        if (!ReferenceEquals(_current, disc) || _reading is not null)
+        {
+            return;
+        }
+
+        Log(identity, $"Reading track {trackNumber} again");
+        StartReading(identity, entry.Description, ReadMode.TrackAgain);
+    }
+
+    private static DiscItem? AudioTrack(DiscRecordEntry entry, int number) =>
+        entry.Parts.Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items).FirstOrDefault(i => i.TrackNumber == number);
+
+    /// <summary>
+    /// A track of the disc in the drive, at rest, that has been read or could not be, and has no
+    /// earlier reading again of it still being encoded or placed.
+    /// </summary>
+    // @spec SES-180
+    private bool CanReadAgain(DiscIdentity disc, DiscItem? item) =>
+        _reading is null && !_startingOver && !_markingReadAgain && _mediaPresent && _current?.Identity == disc
+        && item is { TrackNumber: not null, State: ItemState.Read or ItemState.Placed or ItemState.Unreadable }
+        && item.ReadingAgain?.Result is null;
+
     // @spec SES-150, SES-151, SES-152, SES-153, SES-154
     public async Task StartOverAsync(CancellationToken cancellationToken)
     {
@@ -317,10 +447,21 @@ public sealed partial class DiscSession
         run.Cancellation.Cancel();
         try
         {
+            // @spec SES-185
+            if (!run.Ended.IsCompleted)
+            {
+                _startingOverSince = _clock.Now;
+                Changed();
+            }
+
             await run.Ended;
         }
         catch (OperationCanceledException)
         {
+        }
+        finally
+        {
+            _startingOverSince = null;
         }
 
         try
@@ -377,7 +518,9 @@ public sealed partial class DiscSession
         Checked = false,
         FlaggedRegions = Array.Empty<FlaggedRegion>(),
         RecoveredRegions = Array.Empty<RecoveredRegion>(),
+        HardToReadRegions = Array.Empty<HardToReadRegion>(),
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,
+        ReadingAgain = null,
     };
 
     private async Task ReadAgainAsync(ReadMode mode)
@@ -520,7 +663,7 @@ public sealed partial class DiscSession
                 SetAside = true,
                 Parts = e.Parts.Select(p => p with
                 {
-                    Items = p.Items.Select(i => i.State is ItemState.Read or ItemState.Reading ? i with { State = ItemState.Pending } : i).ToList(),
+                    Items = p.Items.Select(Undone).ToList(),
                 }).ToList(),
             },
             cancellationToken);
@@ -528,6 +671,17 @@ public sealed partial class DiscSession
         ForgetSaveWait(disc);
         Log(disc, "Forgotten");
         await CheckSaveFoldersAsync();
+    }
+
+    /// <summary>An item of a forgotten disc: audio not yet placed is given up.</summary>
+    private static DiscItem Undone(DiscItem item)
+    {
+        if (item.ReadingAgain is { } marker)
+        {
+            item = item with { RecoveredRegions = marker.RecoveredRegions, HardToReadRegions = marker.HardToReadRegions, ReadingAgain = null };
+        }
+
+        return item.State is ItemState.Read or ItemState.Reading ? item with { State = ItemState.Pending } : item;
     }
 
     /// <summary>
@@ -553,6 +707,7 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == item.Disc)
         {
             run.Progress = (item, pass, percent);
+            NoteProgressStep(run, item, pass);
             NoteBaseline(item.Disc);
             Changed();
         }
@@ -563,7 +718,10 @@ public sealed partial class DiscSession
     {
         if (_reading is { } run && run.Identity == disc)
         {
+            SettleZeros(run);
             run.Speed = speed;
+            run.SpeedSince = _clock.Now;
+            run.NextZero = _clock.Now + ZeroEvery;
             TallySpeed(disc, speed);
             Changed();
         }
@@ -572,7 +730,20 @@ public sealed partial class DiscSession
     // @spec SES-156
     public void ActivityReported(DiscIdentity disc, Activity activity) => Run(() =>
     {
-        AddActivity(activity);
+        if (_reading is { } run && run.Identity == disc)
+        {
+            NoteActivityStep(run, activity);
+        }
+
+        // Re-reads and further retries only keep the current step up to date: listed, they would
+        // push everything else out of the three lines.
+        // @spec UI-138
+        if (activity.Kind is not (ActivityKind.ReReadStarting or ActivityKind.ReadingBySector or ActivityKind.TryingSilenceAgain)
+            && !activity.FurtherRetry)
+        {
+            AddActivity(activity);
+        }
+
         TallyActivity(disc, activity);
         Changed();
     });
@@ -593,6 +764,7 @@ public sealed partial class DiscSession
     {
         if (_reading is { } run && run.Identity == disc && reason != WaitingReason.NotEnoughSpaceOnSaveDrive)
         {
+            SettleZeros(run);
             run.Pause = reason;
             if (reason is WaitingReason.DriveDisconnected or WaitingReason.DriveNotResponding && !run.DriveDropped)
             {
@@ -610,6 +782,7 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == disc)
         {
             run.Pause = null;
+            RestartStall(run);
             if (run.DriveDropped)
             {
                 run.DriveDropped = false;
@@ -647,6 +820,15 @@ public sealed partial class DiscSession
     });
 
     public void FilesPartNeedsName(DiscIdentity disc) => Run(Changed);
+
+    // @spec SES-183
+    public void ReadAgainGotNothing(DiscIdentity disc, int trackNumber) => Run(() =>
+    {
+        if (_reading is { } run && run.Identity == disc)
+        {
+            run.GotNothing.Add(trackNumber);
+        }
+    });
 
     public void PartComplete(DiscIdentity disc, PartKind part) => Run(() => OnPossiblyComplete(disc));
 

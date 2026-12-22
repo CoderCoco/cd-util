@@ -79,4 +79,9 @@ public class DiscRingElementTests
         Assert.All(new double[] { 1, 90, 180, 270, 359 }, a => Assert.Equal(Rgb(0x1D, 0x9E, 0x75), At(pixels, a)));
         Assert.Equal(0, pixels[(Size / 2 * Size + Size / 2) * 4 + 3]);
     }
+
+    // @spec UI-144
+    [Fact]
+    public void A_hard_to_read_arc_is_painted_pale_blue() =>
+        Assert.Equal(Rgb(0x85, 0xB7, 0xEB), At(Render(new RingArc(0, 90, RingArcKind.HardToRead)), 45));
 }

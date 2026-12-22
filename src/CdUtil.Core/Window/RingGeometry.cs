@@ -10,6 +10,7 @@ public enum RingArcKind
     Recovered,
     ToCheck,
     Unreadable,
+    HardToRead,
 }
 
 /// <summary>One arc to draw: angles in degrees, 0 at the top, clockwise.</summary>
@@ -24,9 +25,9 @@ public static class RingGeometry
 
     /// <summary>
     /// The arcs in drawing order: for each segment its track, its fill and its marks, the
-    /// recovered ones first so one to check is drawn over them.
+    /// hard-to-read ones first, then the recovered ones, so one to check is drawn over both.
     /// </summary>
-    // @spec UI-111, UI-112, UI-113, UI-114, UI-117
+    // @spec UI-111, UI-112, UI-113, UI-114, UI-117, UI-144
     public static IReadOnlyList<RingArc> Arcs(DiscRing? ring)
     {
         var arcs = new List<RingArc>();
@@ -68,7 +69,12 @@ public static class RingGeometry
                 var width = Math.Min(sweep, Math.Max(NarrowestMark, mark.Length * sweep));
                 // Not Math.Clamp: rounding can put the upper bound a hair below the lower one.
                 var from = Math.Max(start, Math.Min(start + mark.Start * sweep, start + sweep - width));
-                arcs.Add(new RingArc(from, width, mark.Kind == RingMarkKind.Recovered ? RingArcKind.Recovered : RingArcKind.ToCheck));
+                arcs.Add(new RingArc(from, width, mark.Kind switch
+                {
+                    RingMarkKind.HardToRead => RingArcKind.HardToRead,
+                    RingMarkKind.Recovered => RingArcKind.Recovered,
+                    _ => RingArcKind.ToCheck,
+                }));
             }
         }
 

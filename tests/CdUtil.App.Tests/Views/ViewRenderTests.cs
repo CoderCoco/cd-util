@@ -67,14 +67,16 @@ public class ViewRenderTests
         var segments = Enumerable.Range(0, 12).Select(i => new RingSegment(
             100, i < 6 ? 1 : i == 6 ? 0.6 : 0,
             i == 3 ? new[] { new RingMark(0.4, 0.1, RingMarkKind.ToCheck) }
-                : i == 1 ? new[] { new RingMark(0.5, 0.1, RingMarkKind.Recovered) } : Array.Empty<RingMark>(),
+                : i == 1 ? new[] { new RingMark(0.5, 0.1, RingMarkKind.Recovered) }
+                : i == 2 ? new[] { new RingMark(0.2, 0.4, RingMarkKind.HardToRead) } : Array.Empty<RingMark>(),
             i == 4)).ToArray();
         var now = new NowView(
             Disc, "Pink Floyd – The Dark Side of the Moon", items,
             new[] { "Already ripped on 3 December 2026." },
             finished ? new[] { DiscAction.TryThoseAgain, DiscAction.StartOver } : new[] { DiscAction.StartOver },
             new ReadSpeed(8.2, 24, SlowReadReason.SlowedAfterReadProblem, 40),
-            new DiscRing(segments, 52, 5, 12));
+            new DiscRing(segments, 52, 5, 12),
+            Step: new CurrentStep(StepKind.Retrying, 7, 75 * 151 + 26, 4, 9, Now.AddSeconds(-23), Now));
         var activities = new[]
         {
             new TimedActivity(Now, new Activity(ActivityKind.PassStarted, 7, Pass: ReadPass.First)),
@@ -134,10 +136,10 @@ public class ViewRenderTests
         var regions = Enumerable.Range(1, 7)
             .Select(i => new FlaggedRegion(FlaggedRegionKind.Disagreement, 75 * 31 * i, 75, false)).ToArray();
         var items = view.Now!.Items.ToArray();
-        items[3] = items[3] with { FlaggedRegions = regions };
-        var samples = Enumerable.Range(0, 280).Select(i => new SpeedSample(
+        items[3] = items[3] with { FlaggedRegions = regions, CanReadAgain = true };
+        var samples = Enumerable.Range(0, 280).Where(i => i is < 180 or > 200).Select(i => new SpeedSample(
             Now.AddSeconds(-280 + i),
-            i is > 90 and < 130 or > 230 and < 245 ? 3 + i % 4 : 17 + 5 * Math.Sin(i / 17.0) + i % 3 * 0.6,
+            i > 256 ? 0 : i is > 90 and < 130 or > 230 and < 245 ? 3 + i % 4 : 17 + 5 * Math.Sin(i / 17.0) + i % 3 * 0.6,
             i is > 90 and < 130 or > 230 and < 245)).ToArray();
         return view with
         {
@@ -147,7 +149,7 @@ public class ViewRenderTests
                 Items = items,
                 Figures = new DiscFigures(
                     TimeSpan.FromSeconds(754), TimeSpan.FromSeconds(530), 3, 7, 24, TimeSpan.FromSeconds(190),
-                    OutputFormats.Both, 58L << 20, 214L << 20, 4, 1, 1, 150_000),
+                    OutputFormats.Both, 58L << 20, 214L << 20, 4, 1, 1, 150_000, 2),
                 Speeds = new SpeedHistory(samples, 24, Now),
             },
             Run = new RunTotals(3, TimeSpan.FromMinutes(83)),
@@ -293,6 +295,134 @@ public class ViewRenderTests
         Assert.Null(failure);
     }
 
+    private static bool Shows(DependencyObject? element)
+    {
+        for (; element is not null; element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is UIElement { Visibility: not Visibility.Visible })
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static IEnumerable<DependencyObject> Tree(DependencyObject from)
+    {
+        yield return from;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(from); i++)
+        {
+            foreach (var below in Tree(VisualTreeHelper.GetChild(from, i)))
+            {
+                yield return below;
+            }
+        }
+    }
+
+    // @spec UI-142
+    [Fact]
+    public void Everything_that_can_be_clicked_has_the_hand_cursor()
+    {
+        Exception? failure = null;
+        var seen = new HashSet<Type>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var views = new (FrameworkElement View, int Width, int Height)[]
+                {
+                    (Main(settings: true, buttons: true), 760, 820),
+                    (Main(MainList.Finished), 620, 720),
+                    (Main(MainList.Problems, asking: true), 620, 720),
+                    (Main(MainList.NeedsName), 620, 720),
+                    (Wide(selected: true), 1600, 900),
+                    (Setup(), 760, 820),
+                    (Naming(), 504, 541),
+                    (Problem(), 444, 221),
+                    (Toast(), 360, 90),
+                };
+                foreach (var (view, width, height) in views)
+                {
+                    Paint("cursor", view, width, height);
+                    foreach (var expander in Tree(view).OfType<Expander>().ToList())
+                    {
+                        expander.IsExpanded = true;
+                    }
+
+                    Paint("cursor", view, width, height);
+                    foreach (var element in Tree(view).OfType<FrameworkElement>())
+                    {
+                        // Buttons, toggles, checkboxes and expander headers; not the parts of a scroll bar.
+                        var button = element is System.Windows.Controls.Primitives.ButtonBase
+                            and not System.Windows.Controls.Primitives.RepeatButton;
+                        // Rows of the track list and matches in the naming question window.
+                        var row = element is ListBoxItem item
+                            && ItemsControl.ItemsControlFromItemContainer(item) is ListBox list
+                            && System.Windows.Automation.AutomationProperties.GetName(list) is "Tracks and files" or "Possible matches";
+                        if (button || row)
+                        {
+                            seen.Add(element.GetType());
+                            Assert.True(
+                                element.Cursor == System.Windows.Input.Cursors.Hand,
+                                $"{element.GetType().Name} {(element as ContentControl)?.Content} has cursor {element.Cursor}");
+                        }
+                    }
+                }
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Superset(
+            new HashSet<Type>
+            {
+                typeof(Button), typeof(System.Windows.Controls.Primitives.ToggleButton), typeof(CheckBox), typeof(ListBoxItem),
+            },
+            seen);
+    }
+
+    // @spec UI-146, UI-147
+    [Fact]
+    public void The_selected_row_alone_shows_the_button_to_read_its_track_again()
+    {
+        Exception? failure = null;
+        var shown = new List<List<object?>>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                // The palette is cached by the thread that loaded it.
+                AppTheme.Dark = AppTheme.Dark;
+                foreach (var selected in new[] { false, true })
+                {
+                    var view = Wide(selected);
+                    Paint("again", view, 1600, 900);
+                    shown.Add(Tree(view).OfType<Button>()
+                        .Where(b => Equals(b.Content, "Read this track again") && Shows(b))
+                        .Select(b => (object?)((ItemViewModel)b.DataContext).TrackNumber)
+                        .ToList());
+                }
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Empty(shown[0]);
+        Assert.Equal(new object?[] { 4 }, shown[1]);
+    }
+
+    // @spec UI-141
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]

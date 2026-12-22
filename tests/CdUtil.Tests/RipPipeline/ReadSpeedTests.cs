@@ -122,6 +122,37 @@ public class ReadSpeedTests
         Assert.All(rig.Events.Speeds, s => Assert.Equal(FastDriveKb / 176.4, s.Maximum!.Value, 6));
     }
 
+    // @spec RIP-178
+    [Fact]
+    public async Task Returns_the_drive_to_its_own_speed_before_asking_the_maximum_for_the_disc()
+    {
+        var rig = Rig(verify: false, 260);
+        rig.Drive.SetSpeedKbPerSec = 706;
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(new[] { 0xFFFF }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(FastDriveKb / 176.4, s.Maximum!.Value, 6));
+    }
+
+    // @spec RIP-178
+    [Fact]
+    public async Task Asks_for_the_lower_speed_again_on_a_disc_recorded_as_slowed()
+    {
+        var rig = new RipRig().Tracks(260, 260);
+        rig.Drive.MaxSpeedKbPerSec = FastDriveKb;
+        rig.Drive.SetSpeedKbPerSec = 706;
+        rig.PutRecord(false, RipRig.Item(1, ItemState.Pending), RipRig.Item(2, ItemState.Reading));
+        rig.Fs.Seed(RipRig.Pcm(2), new byte[260 * RipRig.Sector]);
+        rig.Fs.Seed(RipRig.State(2), System.Text.Encoding.UTF8.GetBytes("{\"SpeedReduced\":true}"));
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(new[] { 0xFFFF, 706 }, rig.Drive.SpeedRequests.Select(r => r.KbPerSec));
+        Assert.Equal(706, rig.Drive.SetSpeedKbPerSec);
+    }
+
     // @spec RIP-142, RIP-146
     [Theory]
     [InlineData(false)]

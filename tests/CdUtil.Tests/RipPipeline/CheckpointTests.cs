@@ -245,6 +245,6 @@ public class CheckpointTests
 
         await rig.ReadToEnd();
 
-        Assert.NotEmpty(rig.Drive.SpeedRequests);
+        Assert.Contains(rig.Drive.SpeedRequests, s => s.KbPerSec == 706);
     }
 }

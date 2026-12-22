@@ -150,4 +150,14 @@ public class DiscRingTests
         Show(h, Ring(Segment(1, 0.5)));
         Assert.Equal(1, raised);
     }
+
+    // @spec UI-144
+    [Fact]
+    public void A_hard_to_read_mark_is_drawn_beneath_recovered_and_to_check_marks() =>
+        Assert.Equal(
+            new[] { RingArcKind.Track, RingArcKind.HardToRead, RingArcKind.Recovered, RingArcKind.ToCheck },
+            Arcs(Segment(1, 0, false,
+                new RingMark(0.1, 0.1, RingMarkKind.ToCheck),
+                new RingMark(0.1, 0.1, RingMarkKind.Recovered),
+                new RingMark(0.1, 0.1, RingMarkKind.HardToRead))).Select(a => a.Kind));
 }

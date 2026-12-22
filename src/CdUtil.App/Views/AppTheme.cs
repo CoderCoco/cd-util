@@ -9,6 +9,7 @@ using Microsoft.Win32;
 namespace CdUtil.App.Views;
 
 /// <summary>The light or dark look, following the Windows app setting as it was at startup.</summary>
+// @spec UI-141
 public static class AppTheme
 {
     private static bool? _dark;

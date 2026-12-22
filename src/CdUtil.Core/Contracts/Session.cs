@@ -86,7 +86,8 @@ public sealed record ItemView(
     string Title,
     ItemDisplayState State,
     double? Percent,
-    IReadOnlyList<FlaggedRegion> FlaggedRegions);
+    IReadOnlyList<FlaggedRegion> FlaggedRegions,
+    bool CanReadAgain = false);
 
 /// <summary>Actions Session may offer for the disc in the drive. Serves SES-033, SES-034, SES-043, SES-050.</summary>
 public enum DiscAction
@@ -114,7 +115,40 @@ public sealed record NowView(
     ReadSpeed? Speed = null,
     DiscRing? Ring = null,
     DiscFigures? Figures = null,
-    SpeedHistory? Speeds = null);
+    SpeedHistory? Speeds = null,
+    CurrentStep? Step = null);
+
+/// <summary>What the app is doing with the disc this moment. Serves SES-176, UI-131.</summary>
+public enum StepKind
+{
+    WaitingForDrive,
+    WaitingForSaveDrive,
+    WaitingForLocalDisk,
+    Retrying,
+    ReReading,
+    FirstRead,
+    Checking,
+    WaitingForConversion,
+    ReadingBySector,
+    TryingSilenceAgain,
+
+    /// <summary>A disc being started over waits for the read in progress to end. Serves SES-185, UI-148.</summary>
+    StartingOver,
+}
+
+/// <summary>
+/// The current step: what is being done, to which track, for a retry or re-read at which position
+/// (sectors from the start of the track) and on which attempt of how many; when the latest report
+/// or the wait began; and when this was taken. Serves SES-176, UI-131..134.
+/// </summary>
+public sealed record CurrentStep(
+    StepKind Kind,
+    int? TrackNumber,
+    int? PositionSectors,
+    int? Attempt,
+    int? AttemptLimit,
+    DateTimeOffset Since,
+    DateTimeOffset AsOf);
 
 /// <summary>
 /// How the disc in the Now view is going in numbers. Time, extra reads and re-reading time
@@ -136,9 +170,10 @@ public sealed record DiscFigures(
     int TracksPlaced,
     int TracksEncoding,
     int TracksWaiting,
-    int? PositionSectors);
+    int? PositionSectors,
+    int HardToRead = 0);
 
-/// <summary>One read speed as reported. Serves SES-171.</summary>
+/// <summary>One whole second of the clock and the mean of the read speeds reported in it. Serves SES-171.</summary>
 public sealed record SpeedSample(DateTimeOffset Time, double Speed, bool Rereading);
 
 /// <summary>
@@ -150,9 +185,14 @@ public sealed record SpeedHistory(IReadOnlyList<SpeedSample> Samples, double? Ma
 /// <summary>Totals for this run of the app. Serves SES-173, UI-127.</summary>
 public sealed record RunTotals(int DiscsRead, TimeSpan Elapsed);
 
-/// <summary>Whether a marked spot of a ring segment ended well or is for the person to check. Serves SES-163.</summary>
+/// <summary>
+/// Whether a marked spot of a ring segment was only hard to read, ended well after a difference,
+/// or is for the person to check. The order is the drawing order: a later kind is drawn over an
+/// earlier one. Serves SES-163, SES-179, UI-144.
+/// </summary>
 public enum RingMarkKind
 {
+    HardToRead,
     Recovered,
     ToCheck,
 }
@@ -328,6 +368,12 @@ public interface ISession
 
     /// <summary>Serves SES-050, SES-053, SES-055..057.</summary>
     Task TryThoseAgainAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads one audio track of the disc in the Now view again. Does nothing unless that track's
+    /// <see cref="ItemView.CanReadAgain"/> is set. Serves SES-180..182.
+    /// </summary>
+    Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken);
 
     /// <summary>
     /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it

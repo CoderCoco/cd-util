@@ -182,8 +182,9 @@ public class VerifyTests
 
         var reads = ChunkReads(rig);
         var troubled = trouble == "disagreement" ? reads[1] : reads[0];
-        Assert.NotEmpty(rig.Drive.SpeedRequests);
-        Assert.All(rig.Drive.SpeedRequests, s => Assert.True(s.Seq > troubled.Seq));
+        var lowered = rig.Drive.SpeedRequests.Where(s => s.KbPerSec != 0xFFFF).ToList();
+        Assert.NotEmpty(lowered);
+        Assert.All(lowered, s => Assert.True(s.Seq > troubled.Seq));
     }
 
     // @spec RIP-050
@@ -194,7 +195,8 @@ public class VerifyTests
 
         await rig.ReadToEnd();
 
-        Assert.Empty(rig.Drive.SpeedRequests);
+        // Only the return to the drive's own speed that starts every reading (RIP-178).
+        Assert.Equal(new[] { 0xFFFF }, rig.Drive.SpeedRequests.Select(s => s.KbPerSec));
     }
 
     // @spec RIP-051
@@ -208,7 +210,7 @@ public class VerifyTests
         var result = await rig.ReadToEnd();
 
         Assert.Equal(PartReadEnd.PartRead, result.End);
-        Assert.NotEmpty(rig.Drive.SpeedRequests);
+        Assert.Contains(rig.Drive.SpeedRequests, s => s.KbPerSec == 706);
         Assert.Equal(Truth(0, 780), rig.Audio(1));
     }
 }

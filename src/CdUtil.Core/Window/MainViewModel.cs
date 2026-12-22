@@ -34,7 +34,8 @@ public sealed class FlaggedRegionViewModel
     public TimeSpan Position => TimeSpan.FromSeconds(_region.StartSector / SectorsPerSecond);
 
     /// <summary>The kind and time in words, for example "gap at 2:31".</summary>
-    public string Text => $"{KindText} at {TimeText.Length(Position)}";
+    // @spec UI-130
+    public string Text => $"{KindText} at {TimeText.Position(_region.StartSector)}";
 
     private string KindText => _region switch
     {
@@ -119,12 +120,17 @@ public sealed class ItemViewModel : ViewModelBase
 
     private bool ManySpots => _regions.Count > 1;
 
+    /// <summary>Whether the row offers to read its track again: while selected and Session offers it.</summary>
+    // @spec UI-146, UI-147
+    public bool ShowReadAgain => _selected && _item.CanReadAgain;
+
     internal void Select(bool selected)
     {
         if (_selected != selected)
         {
             _selected = selected;
             Raise(nameof(RegionsUnder));
+            Raise(nameof(ShowReadAgain));
         }
     }
 
@@ -137,6 +143,11 @@ public sealed class ItemViewModel : ViewModelBase
         var old = _item;
         var oldPercent = Percent;
         _item = item;
+
+        if (old.CanReadAgain != item.CanReadAgain)
+        {
+            Raise(nameof(ShowReadAgain));
+        }
 
         if (old.State != item.State)
         {
@@ -197,6 +208,9 @@ public sealed class MainViewModel : ViewModelBase
     private DiscIdentity? _disc;
     private string? _discName;
     private string? _readSpeedLine;
+    private string? _currentStepLine;
+    private bool _currentStepNeedsAttention;
+    private bool _discBeingProcessed;
     private ItemViewModel? _selectedItem;
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private string? _ringPercentText;
@@ -242,6 +256,17 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The read speed of the disc being read and why it is below the maximum; null when there is none.</summary>
     // @spec UI-089, UI-090, UI-091, UI-092, UI-093
     public string? ReadSpeedLine => _readSpeedLine;
+
+    /// <summary>What the app is doing this moment; null when Session says nothing.</summary>
+    // @spec UI-131, UI-132, UI-133, UI-135
+    public string? CurrentStepLine => _currentStepLine;
+
+    // @spec UI-134, UI-135
+    public bool CurrentStepNeedsAttention => _currentStepNeedsAttention;
+
+    /// <summary>True while what is shown moves on with time alone, so it is to be asked for again.</summary>
+    // @spec UI-136
+    public bool DiscBeingProcessed => _discBeingProcessed;
 
     /// <summary>What the app has just been doing, newest first, each with its time of day.</summary>
     // @spec UI-099
@@ -359,6 +384,12 @@ public sealed class MainViewModel : ViewModelBase
         CanTryThoseAgain ? _session.TryThoseAgainAsync(CancellationToken.None) : Task.CompletedTask;
 
     /// <summary>Try again for the disc in the drive.</summary>
+    // @spec UI-146
+    public Task ReadTrackAgainAsync(ItemViewModel row) =>
+        row is { ShowReadAgain: true, TrackNumber: { } track }
+            ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
+            : Task.CompletedTask;
+
     public Task TryAgainAsync() =>
         CanTryAgain && _disc is { } disc ? _session.TryAgainAsync(disc, CancellationToken.None) : Task.CompletedTask;
 
@@ -478,7 +509,9 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _estimatedDiscsRemaining, space?.EstimatedDiscsRemaining, nameof(EstimatedDiscsRemaining));
 
         UpdateNow(view.Now);
-        Dashboard.Update(view.Now, view.Run);
+        UpdateCurrentStep(view.Now?.Step);
+        Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
+        Dashboard.Update(view.Now, view.Run, view.DiscBeingRead);
         UpdateLists(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
@@ -572,7 +605,9 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-099, UI-110
     private void UpdateActivityStrip(IReadOnlyList<TimedActivity> activities)
     {
-        var entries = activities.Select(ActivityLine);
+        // A re-read starting is told by the current step alone.
+        // @spec UI-138
+        var entries = activities.Where(a => a.Activity.Kind != ActivityKind.ReReadStarting).Select(ActivityLine);
         Sync(_activityLines, (_readSpeedLine is { } speed ? entries.Prepend(speed) : entries).ToArray());
     }
 
@@ -601,6 +636,8 @@ public sealed class MainViewModel : ViewModelBase
             SlowReadReason.SlowedAfterReadProblem => "slowed down after a read problem on this disc",
             SlowReadReason.DriveLimitedForDisc => "the drive has limited its speed for this disc",
             SlowReadReason.DriveChoosing => "the drive is choosing this speed",
+            // @spec UI-139
+            SlowReadReason.StrugglingToReadSpot => "the drive is struggling to read a spot",
             _ => null,
         };
         if (reason is not null)
@@ -619,7 +656,7 @@ public sealed class MainViewModel : ViewModelBase
     private static string Wording(Activity activity)
     {
         var track = string.Create(CultureInfo.InvariantCulture, $"Track {activity.TrackNumber}: ");
-        var spot = Position(activity.PositionSectors ?? 0);
+        var spot = TimeText.Position(activity.PositionSectors ?? 0);
         return activity.Kind switch
         {
             ActivityKind.PassStarted => track
@@ -631,6 +668,8 @@ public sealed class MainViewModel : ViewModelBase
             ActivityKind.DisagreementRecorded => $"{track}couldn't get two matching reads at {spot} — marked for you to check",
             ActivityKind.UnreadableRetrying => $"{track}couldn't read the spot at {spot} — trying again",
             ActivityKind.RegionSkipped => $"{track}couldn't read the spot at {spot} — skipped, marked for you to check",
+            // @spec UI-137
+            ActivityKind.SpotRead => string.Create(CultureInfo.InvariantCulture, $"{track}got the spot at {spot} on try {activity.Attempt}"),
             ActivityKind.SpeedLowered => "Slowed the drive down after a read problem",
             ActivityKind.TrackRead => $"{track}read, converting to {FormatNames(activity.Formats ?? OutputFormats.Both)}",
             ActivityKind.TrackSaved => $"{track}saved",
@@ -640,11 +679,64 @@ public sealed class MainViewModel : ViewModelBase
         };
     }
 
-    // @spec UI-108
-    private static string Position(int sectors)
+    private const int ElapsedSaidFrom = 3;
+    private const int AttentionFrom = 10;
+
+    // @spec UI-134
+    private void UpdateCurrentStep(CurrentStep? step)
     {
-        var seconds = sectors / 75;
-        return string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+        Set(ref _currentStepLine, step is null ? null : CurrentStepText(step), nameof(CurrentStepLine));
+        Set(
+            ref _currentStepNeedsAttention,
+            step is { Kind: StepKind.Retrying } && Elapsed(step) >= AttentionFrom,
+            nameof(CurrentStepNeedsAttention));
+    }
+
+    /// <summary>Whole seconds the step has been going.</summary>
+    private static long Elapsed(CurrentStep step) => (long)(step.AsOf - step.Since).TotalSeconds;
+
+    // @spec UI-131, UI-132, UI-133, UI-143
+    private static string CurrentStepText(CurrentStep step)
+    {
+        // @spec UI-148
+        if (step.Kind == StepKind.StartingOver)
+        {
+            return "Right now: starting over — waiting for the drive to finish what it is doing";
+        }
+
+        var track = string.Create(CultureInfo.InvariantCulture, $"track {step.TrackNumber}");
+        var spot = TimeText.Position(step.PositionSectors ?? 0);
+        var line = new StringBuilder("Right now: ").Append(step.Kind switch
+        {
+            StepKind.FirstRead => $"reading {track} for the first time",
+            StepKind.Checking => $"checking {track} against the first read",
+            StepKind.Retrying => $"waiting for the drive to read the spot at {spot} on {track}",
+            StepKind.ReReading => $"re-reading the spot at {spot} on {track}",
+            StepKind.WaitingForDrive => "waiting for the drive to come back",
+            StepKind.WaitingForSaveDrive => "waiting for the save drive",
+            StepKind.WaitingForLocalDisk => "waiting for room on this computer's disk",
+            StepKind.WaitingForConversion => "waiting for conversion to catch up",
+            StepKind.ReadingBySector => $"reading the spot at {spot} on {track} one small piece at a time",
+            StepKind.TryingSilenceAgain => $"trying again for audio the first read could not get at {spot} on {track}",
+            _ => throw new ArgumentOutOfRangeException(nameof(step), step.Kind, "No wording for this step"),
+        });
+
+        var seconds = Elapsed(step);
+        if (seconds >= 60)
+        {
+            line.Append(CultureInfo.InvariantCulture, $" — {seconds / 60} min {seconds % 60} s so far");
+        }
+        else if (seconds >= ElapsedSaidFrom)
+        {
+            line.Append(CultureInfo.InvariantCulture, $" — {seconds} s so far");
+        }
+
+        if (step is { Kind: StepKind.Retrying or StepKind.ReReading, Attempt: { } attempt, AttemptLimit: { } limit })
+        {
+            line.Append(CultureInfo.InvariantCulture, $", try {attempt} of {limit}");
+        }
+
+        return line.ToString();
     }
 
     private static string FormatNames(OutputFormats formats) => formats switch

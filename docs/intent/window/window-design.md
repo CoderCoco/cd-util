@@ -122,6 +122,22 @@ Maximised, the main view has far more room than a track list needs. From 1,100 p
 
 A track with many spots to check says how many on its row and lists them when selected, so a rough track does not push a column of times across the window.
 
+### Current step
+
+The activity strip records what has happened; a person watching a drive grind on one spot for a minute also needs to see that something is happening now. The strip therefore opens with the current step: what the app is doing this second, how long it has been at it once that passes three seconds, and which try it is on where tries are limited. A retry that has run ten seconds is shown in the needs-attention tone, that being the point at which the pipeline treats the spot as hopeless. Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
+
+### Read speed chart
+
+A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. The chart draws itself against the present moment many times a second, so the line glides instead of stepping.
+
+### Reading one track again
+
+Selecting a track's row shows a Read this track again button when Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it.
+
+### Appearance
+
+The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.
+
 ### Activity strip
 
 A strip along the bottom of the main view shows Session's activity list: up to three lines, newest on top, each a time of day and one plain sentence. The sentences avoid the log's vocabulary: a sector is "the spot at 2:54" (minutes and seconds into the track), a pass is a "read", a re-read is an "extra read". The strip is empty when nothing has happened this run.

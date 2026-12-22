@@ -206,6 +206,10 @@ For the disc in the Now view Session provides the makings of a progress ring: on
 
 For a wide window the main view has room to show how the disc is going in numbers. Session gathers them for the disc in the Now view: time spent and a rough time left, counts of recovered and flagged spots from the disc record, how many extra reads the disc has cost and how long re-reading took, what has been saved in each format, where on the disc the laser is, and the last five minutes of read speeds. Counts that come from the disc record survive a restart; the rest describe this run of the app and start again with it. Time left is simple proportion and is offered only once enough progress exists to divide by; a scratched disc makes it rough, and the view says about.
 
+## Speed while nothing is read
+
+The pipeline reports a speed only when audio arrives. When the drive is stuck on a spot nothing arrives, and saying nothing would leave the speed line and chart blank just when the person most wants to know what is going on. After five seconds without a report Session therefore states the speed as zero, with a reason, and fills the history every two seconds so the chart shows an unbroken line along the bottom.
+
 ## Output formats
 
 Settings hold which of MP3 and FLAC are made from audio CDs: both by default, never neither. Like Verify, the choice in effect when a disc is started is stored on the disc and governs it from then on, so a change reaches only discs started afterwards. Ripping a disc again in full takes the choice in effect at that moment; files of a format no longer chosen stay in the library as they are. Discs whose files are copied are unaffected.

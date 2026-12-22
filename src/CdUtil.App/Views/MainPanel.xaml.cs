@@ -18,26 +18,38 @@ namespace CdUtil.App.Views;
 // @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-097, UI-098, UI-118, UI-128
 public partial class MainPanel : UserControl
 {
-    /// <summary>Time on the disc and since the app started move on with nothing else happening.</summary>
+    /// <summary>Times shown move on with nothing else happening, and so does a read that is stuck.</summary>
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
 
     private DashboardViewModel? _dashboard;
+    private MainViewModel? _model;
 
     public MainPanel()
     {
         InitializeComponent();
         SizeChanged += (_, _) => ApplyLayout();
-        DataContextChanged += (_, _) => FollowDashboard();
+        DataContextChanged += (_, _) => FollowModel();
         _tick.Tick += (_, _) => Root?.ViewChanged();
         Loaded += (_, _) => ApplyLayout();
         Unloaded += (_, _) => _tick.Stop();
     }
 
-    private void FollowDashboard()
+    private void FollowModel()
     {
         if (_dashboard is not null)
         {
             _dashboard.PropertyChanged -= OnDashboardChanged;
+        }
+
+        if (_model is not null)
+        {
+            _model.PropertyChanged -= OnModelChanged;
+        }
+
+        _model = Model;
+        if (_model is not null)
+        {
+            _model.PropertyChanged += OnModelChanged;
         }
 
         _dashboard = Model?.Dashboard;
@@ -57,6 +69,18 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.DiscBeingProcessed))
+        {
+            ApplyLayout();
+        }
+    }
+
+    /// <summary>Whether what is shown is to be asked for again once a second.</summary>
+    // @spec UI-136
+    public static bool RefreshesEverySecond(bool wide, bool discBeingProcessed) => wide || discBeingProcessed;
+
     /// <summary>One column, or the list with the dashboard beside it.</summary>
     // @spec UI-118
     private void ApplyLayout()
@@ -65,7 +89,7 @@ public partial class MainPanel : UserControl
         ListColumn.Width = new GridLength(wide ? DashboardLayout.ListShare : 1, GridUnitType.Star);
         DashboardColumn.Width = wide ? new GridLength(1 - DashboardLayout.ListShare, GridUnitType.Star) : new GridLength(0);
         Dashboard.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
-        _tick.IsEnabled = wide;
+        _tick.IsEnabled = RefreshesEverySecond(wide, _model?.DiscBeingProcessed == true);
     }
 
     /// <summary>The root view model, which opens problem details.</summary>
@@ -154,6 +178,14 @@ public partial class MainPanel : UserControl
         if (Model is { } model)
         {
             await model.RipAgainAsync();
+        }
+    }
+
+    private async void OnReadTrackAgain(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ItemViewModel row)
+        {
+            await model.ReadTrackAgainAsync(row);
         }
     }
 

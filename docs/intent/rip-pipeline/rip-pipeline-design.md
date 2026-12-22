@@ -280,6 +280,14 @@ Starting over discards everything the pipeline holds for an unfinished disc that
 
 Besides progress, the pipeline reports the moments of reading a person watching would want to know about, as structured activities rather than text: a pass of a track starting, the two passes differing at a spot, that spot settling after so many re-reads or being recorded as a disagreement, a spot that cannot be read being retried and then recorded as unreadable or unchecked, and the drive accepting a lower speed. Each carries the track number and, where it concerns a spot, its position in sectors from the start of the track. The log keeps its own fuller wording; activities exist for the window.
 
+## Hard-to-read regions
+
+A chunk the drive first reported unreadable and then delivered was got with difficulty, and audio got with difficulty deserves more suspicion than audio that came at once. The first pass records each such chunk on the track as a hard-to-read region. In the second pass a chunk overlapping one must show three identical reads, not two, before it is accepted, re-reading as for a disagreement; where three never agree it is settled by vote and flagged like any other. The regions are kept in the disc record with the others, so the person can see where the disc was hard going.
+
+## Reading one track again
+
+A person who hears a fault in one track can have that track alone read again, from the start and under the present rules, whether or not it was flagged. The files already in the library stay until the new ones are placed, so nothing is lost if the read is interrupted, and a read that gets nothing at all leaves the track as it was.
+
 ## Recovered regions
 
 A spot where the two passes differed and re-reading then produced two identical reads ended well, so it is not flagged; but it is where the disc was hard to read, and the person may want to see that. The pipeline records each such chunk on the track in the disc record as a recovered region, beside the flagged regions, and clears them when the track is read afresh.

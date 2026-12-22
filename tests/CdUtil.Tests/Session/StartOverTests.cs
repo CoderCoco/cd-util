@@ -29,6 +29,27 @@ public class StartOverTests
 
     private static void StartOver(SessionHarness h) => h.Act(() => h.Session.StartOverAsync(None));
 
+    // @spec SES-185
+    [Fact]
+    public void Says_it_is_starting_over_while_the_read_in_progress_has_not_ended()
+    {
+        var h = PartRead();
+        h.Handlers.EndsWhenCancelled = false;
+        h.Advance(TimeSpan.FromSeconds(30));
+        var since = h.Clock.Now;
+
+        StartOver(h);
+
+        var step = h.View.Now!.Step!;
+        Assert.Equal((StepKind.StartingOver, since), (step.Kind, step.Since));
+        Assert.Empty(h.Working.Deleted);
+
+        h.EndReading(Disc, DiscReadEnd.Cancelled);
+
+        Assert.NotEqual(StepKind.StartingOver, h.View.Now!.Step?.Kind);
+        Assert.Equal(2, h.Handlers.ProcessCalls.Count);
+    }
+
     // @spec SES-149
     [Fact]
     public void Start_over_is_offered_while_the_unfinished_disc_in_the_drive_is_being_read()

@@ -10,68 +10,131 @@ public sealed record ChartPoint(double X, double Y);
 /// <summary>A stretch of the chart's width, as shares of it.</summary>
 public sealed record ChartSpan(double From, double To);
 
-/// <summary>The read speed chart, in shares of its width and height, height counted from the bottom.</summary>
-public sealed record SpeedChart(IReadOnlyList<ChartPoint> Points, IReadOnlyList<ChartSpan> Shaded, double? LimitY, string? NowText)
+/// <summary>One entry of the speed chart: how long before the history was taken its second was.</summary>
+public sealed record SpeedEntry(double SecondsAgo, double Speed, bool Rereading);
+
+/// <summary>
+/// What the speed chart shows at one moment, in shares of its width and height, height counted
+/// from the bottom. <see cref="Dot"/> marks the latest entry.
+/// </summary>
+public sealed record SpeedDrawing(IReadOnlyList<IReadOnlyList<ChartPoint>> Lines, IReadOnlyList<ChartSpan> Shaded, ChartPoint? Dot)
+{
+    /// <summary>The points of every line, oldest first.</summary>
+    public IReadOnlyList<ChartPoint> Points => Lines.SelectMany(l => l).ToArray();
+}
+
+/// <summary>
+/// The read speed chart: the entries, oldest first, and the speed its top stands for. Its right
+/// edge is the present moment, so where an entry falls depends on when it is drawn.
+/// <see cref="Live"/> is set while a disc is being read, and the chart then keeps moving.
+/// </summary>
+public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, double Top, double? Maximum, string? NowText, bool Live = false)
 {
     private const double Seconds = 300;
-    private const double Headroom = 1.15;
-    private const int MostPoints = 600;
+    private const double Headroom = 1.25;
+    private const double ScaleStep = 4;
     private const double NarrowestSpan = 0.005;
+    private const double LongestBridgedSeconds = 10;
 
-    public static SpeedChart Empty { get; } = new(Array.Empty<ChartPoint>(), Array.Empty<ChartSpan>(), null, null);
+    public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), ScaleStep, null, null);
 
-    // @spec UI-120
-    public static SpeedChart From(SpeedHistory? history)
+    /// <summary>Where the maximum for the loaded disc is drawn, when known.</summary>
+    public double? LimitY => Maximum / Top;
+
+    /// <param name="history">The history Session provides.</param>
+    /// <param name="leastTop">The top already used for this disc, below which the scale does not go.</param>
+    /// <param name="live">Whether a disc is being read.</param>
+    // @spec UI-120, UI-149, UI-150
+    public static SpeedChart From(SpeedHistory? history, double leastTop = 0, bool live = false)
     {
         if (history is null)
         {
             return Empty;
         }
 
-        var samples = history.Samples.ToArray();
-        var top = Math.Max(1, Math.Max(history.Maximum ?? 0, samples.Length == 0 ? 0 : samples.Max(s => s.Speed))) * Headroom;
-        return new SpeedChart(
-            Line(samples, history.AsOf, top),
-            Rereading(samples, history.AsOf),
-            history.Maximum / top,
-            samples.Length == 0 ? null : "now " + MainViewModel.SpeedText(samples[^1].Speed));
-    }
-
-    private static double Across(DateTimeOffset time, DateTimeOffset asOf) =>
-        Math.Clamp(1 - (asOf - time).TotalSeconds / Seconds, 0, 1);
-
-    private static ChartPoint[] Line(SpeedSample[] samples, DateTimeOffset asOf, double top)
-    {
-        if (samples.Length <= MostPoints)
-        {
-            return samples.Select(s => new ChartPoint(Across(s.Time, asOf), s.Speed / top)).ToArray();
-        }
-
-        // More reports than the chart has room for are drawn one to the second.
-        return samples.GroupBy(s => (int)(asOf - s.Time).TotalSeconds)
-            .Select(g => new ChartPoint(Across(g.Last().Time, asOf), g.Average(s => s.Speed) / top))
+        var entries = history.Samples
+            .Select(s => new SpeedEntry((history.AsOf - s.Time).TotalSeconds, s.Speed, s.Rereading))
             .ToArray();
+        return new SpeedChart(
+            entries,
+            Math.Max(leastTop, ScaleTop(history.Maximum, entries.Select(e => e.Speed))),
+            history.Maximum,
+            entries.Length == 0 ? null : "now " + MainViewModel.SpeedText(entries[^1].Speed),
+            live);
     }
 
-    /// <summary>A report covers the reading since the one before it, so a stretch starts there.</summary>
-    private static List<ChartSpan> Rereading(SpeedSample[] samples, DateTimeOffset asOf)
+    /// <summary>
+    /// The speed the top of the chart stands for: a quarter above the maximum for the loaded
+    /// disc, or above the highest entry where that is not known, raised to a multiple of 4x that
+    /// holds every entry.
+    /// </summary>
+    // @spec UI-150
+    public static double ScaleTop(double? maximum, IEnumerable<double> speeds)
     {
-        var spans = new List<ChartSpan>();
-        for (var i = 0; i < samples.Length; i++)
+        var highest = speeds.DefaultIfEmpty(0).Max();
+        var wanted = Math.Max(Headroom * (maximum ?? highest), highest);
+        // The small subtraction keeps a whole multiple from being raised to the next.
+        return Math.Max(1, Math.Ceiling(wanted / ScaleStep - 1e-9)) * ScaleStep;
+    }
+
+    /// <summary>The chart as it is <paramref name="elapsedSeconds"/> after the history was taken.</summary>
+    // @spec UI-140, UI-149
+    public SpeedDrawing At(double elapsedSeconds)
+    {
+        double Across(SpeedEntry e) => 1 - (e.SecondsAgo + elapsedSeconds) / Seconds;
+
+        var lines = new List<IReadOnlyList<ChartPoint>>();
+        var line = new List<ChartPoint>();
+        SpeedEntry? last = null;
+        foreach (var entry in Entries)
         {
-            if (!samples[i].Rereading)
+            var x = Across(entry);
+            if (x < 0)
             {
                 continue;
             }
 
-            var from = Across(samples[Math.Max(0, i - 1)].Time, asOf);
-            while (i + 1 < samples.Length && samples[i + 1].Rereading)
+            if (last is not null && last.SecondsAgo - entry.SecondsAgo > LongestBridgedSeconds)
+            {
+                lines.Add(line);
+                line = new List<ChartPoint>();
+            }
+
+            line.Add(new ChartPoint(Math.Min(1, x), entry.Speed / Top));
+            last = entry;
+        }
+
+        if (line.Count > 0)
+        {
+            lines.Add(line);
+        }
+
+        return new SpeedDrawing(lines, Rereading(Across), line.Count > 0 ? line[^1] : null);
+    }
+
+    /// <summary>A report covers the reading since the one before it, so a stretch starts there.</summary>
+    // @spec UI-120
+    private List<ChartSpan> Rereading(Func<SpeedEntry, double> across)
+    {
+        var spans = new List<ChartSpan>();
+        for (var i = 0; i < Entries.Count; i++)
+        {
+            if (!Entries[i].Rereading)
+            {
+                continue;
+            }
+
+            var from = across(Entries[Math.Max(0, i - 1)]);
+            while (i + 1 < Entries.Count && Entries[i + 1].Rereading)
             {
                 i++;
             }
 
-            var to = Across(samples[i].Time, asOf);
-            spans.Add(new ChartSpan(Math.Min(from, to - NarrowestSpan), to));
+            var to = Math.Min(1, across(Entries[i]));
+            if (to > 0)
+            {
+                spans.Add(new ChartSpan(Math.Max(0, Math.Min(from, to - NarrowestSpan)), to));
+            }
         }
 
         return spans;
@@ -107,6 +170,10 @@ public sealed class DashboardViewModel : ViewModelBase
 
     private bool _hasFigures;
     private SpeedChart _chart = SpeedChart.Empty;
+
+    // The disc the chart's scale belongs to, and the highest top used for it.
+    private DiscIdentity? _scaleDisc;
+    private double _scaleTop;
     private DashboardTile? _timeTile;
     private DashboardTile? _troubleTile;
     private DashboardTile? _extraReadsTile;
@@ -133,11 +200,11 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public string? RunLine => _runLine;
 
-    internal void Update(NowView? now, RunTotals? run)
+    internal void Update(NowView? now, RunTotals? run, bool beingRead)
     {
         var figures = now?.Figures;
         Set(ref _hasFigures, figures is not null, nameof(HasFigures));
-        Set(ref _chart, SpeedChart.From(now?.Speeds), nameof(Chart));
+        Set(ref _chart, ScaledChart(now, beingRead), nameof(Chart));
         Set(ref _timeTile, figures is null ? null : Time(figures), nameof(TimeTile));
         Set(ref _troubleTile, figures is null ? null : Trouble(figures), nameof(TroubleTile));
         Set(ref _extraReadsTile, figures is null ? null : ExtraReads(figures), nameof(ExtraReadsTile));
@@ -145,6 +212,25 @@ public sealed class DashboardViewModel : ViewModelBase
         Sync(_saved, figures is null ? Array.Empty<SavedFormat>() : Formats(figures));
         Set(ref _tracksLine, figures is null ? null : Tracks(figures), nameof(TracksLine));
         Set(ref _runLine, run is null ? null : Run(run), nameof(RunLine));
+    }
+
+    /// <summary>The chart of the disc shown, on a scale that only rises while that disc stays.</summary>
+    // @spec UI-150
+    private SpeedChart ScaledChart(NowView? now, bool beingRead)
+    {
+        if (now?.Disc != _scaleDisc)
+        {
+            _scaleDisc = now?.Disc;
+            _scaleTop = 0;
+        }
+
+        var chart = SpeedChart.From(now?.Speeds, _scaleTop, beingRead);
+        if (now?.Speeds is not null)
+        {
+            _scaleTop = chart.Top;
+        }
+
+        return chart;
     }
 
     private static string Text(FormattableString text) => FormattableString.Invariant(text);
@@ -159,11 +245,12 @@ public sealed class DashboardViewModel : ViewModelBase
             figures.TimeLeft is { } left ? Text($"about {Math.Ceiling(left.TotalMinutes):0} min left") : null);
     }
 
-    // @spec UI-122
+    // @spec UI-122, UI-145
     private static DashboardTile Trouble(DiscFigures figures) => new(
         "Trouble spots",
         Text($"{figures.Recovered + figures.Flagged}"),
-        Text($"{figures.Recovered} recovered, {figures.Flagged} to check"));
+        Text($"{figures.Recovered} recovered, {figures.Flagged} to check")
+            + (figures.HardToRead > 0 ? Text($", {figures.HardToRead} hard to read") : ""));
 
     // @spec UI-123
     private static DashboardTile ExtraReads(DiscFigures figures) => new(
@@ -176,7 +263,7 @@ public sealed class DashboardViewModel : ViewModelBase
     // @spec UI-124, UI-125
     private static DashboardTile? Spin(ReadSpeed? speed, int? position)
     {
-        if (speed is null || position is not { } sectors)
+        if (speed is null or { Current: 0 } || position is not { } sectors)
         {
             return null;
         }

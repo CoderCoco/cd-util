@@ -94,6 +94,17 @@ public class ReadSpeedLineTests
         }
     }
 
+    // @spec UI-139
+    [Fact]
+    public void A_drive_struggling_at_a_spot_ends_the_line()
+    {
+        var h = new WindowHarness();
+
+        Show(h, new ReadSpeed(0, null, SlowReadReason.StrugglingToReadSpot));
+
+        Assert.Equal("Reading at under 1x — the drive is struggling to read a spot", h.Window.Main.ReadSpeedLine);
+    }
+
     // @spec UI-093
     [Fact]
     public void There_is_no_line_without_a_read_speed()

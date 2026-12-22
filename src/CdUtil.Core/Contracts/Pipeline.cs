@@ -25,11 +25,26 @@ public enum ActivityKind
     TrackSaved,
     DriveStoppedResponding,
     DriveBack,
+
+    /// <summary>A further read of a chunk whose passes differed is starting. Serves RIP-166, UI-138.</summary>
+    ReReadStarting,
+
+    /// <summary>A chunk has been read after one or more attempts failed. Serves RIP-167, UI-137.</summary>
+    SpotRead,
+
+    /// <summary>A first-pass chunk is being read one sector at a time. Serves RIP-168, SES-178.</summary>
+    ReadingBySector,
+
+    /// <summary>The second pass is trying sectors the first stored as silence. Serves RIP-169, SES-178.</summary>
+    TryingSilenceAgain,
 }
 
 /// <summary>
 /// One activity, as facts for the window to word. A position is in sectors from the start of
-/// the track; each value is null where the kind has none. Serves RIP-152..158, SES-155..159.
+/// the track; each value is null where the kind has none. <see cref="Attempt"/> is the attempt or
+/// re-read about to be made, or for <see cref="ActivityKind.SpotRead"/> the attempts made;
+/// <see cref="FurtherRetry"/> marks a retrying activity for a chunk already reported as being
+/// retried. Serves RIP-152..158, RIP-165..167, SES-155..159.
 /// </summary>
 public sealed record Activity(
     ActivityKind Kind,
@@ -37,7 +52,10 @@ public sealed record Activity(
     int? PositionSectors = null,
     int? ExtraReads = null,
     ReadPass? Pass = null,
-    OutputFormats? Formats = null);
+    OutputFormats? Formats = null,
+    int? Attempt = null,
+    int? AttemptLimit = null,
+    bool FurtherRetry = false);
 
 /// <summary>An activity and when it happened. Serves SES-155, UI-099.</summary>
 public sealed record TimedActivity(DateTimeOffset Time, Activity Activity);
@@ -64,6 +82,9 @@ public enum SlowReadReason
     SlowedAfterReadProblem,
     DriveChoosing,
     DriveLimitedForDisc,
+
+    /// <summary>Nothing is arriving: the drive cannot get past a spot. Serves SES-174, UI-139.</summary>
+    StrugglingToReadSpot,
 }
 
 /// <summary>
@@ -117,6 +138,12 @@ public interface IPipelineEvents
 
     /// <summary>The files part of the disc needs a name. Serves COPY-052.</summary>
     void FilesPartNeedsName(DiscIdentity disc);
+
+    /// <summary>
+    /// Nothing of a track being read again on its own could be read, so its earlier files and
+    /// record are kept. Serves RIP-176, SES-183.
+    /// </summary>
+    void ReadAgainGotNothing(DiscIdentity disc, int trackNumber);
 
     /// <summary>
     /// Every item of a part is in a final state. Raised whether or not a read of the disc is

@@ -69,6 +69,8 @@
         </Setter>
     </Style>
 
+    <!-- Everything that can be clicked shows the hand cursor. -->
+    <!-- @spec UI-142 -->
     <Style TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />

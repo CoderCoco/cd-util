@@ -239,15 +239,20 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <ItemsControl Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Focusable="False"
-                                                      ItemsSource="{Binding RegionsUnder}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="0,2,0,0" FontSize="13"
-                                                               Foreground="{DynamicResource AttentionBrush}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2">
+                                            <ItemsControl Focusable="False"
+                                                          ItemsSource="{Binding RegionsUnder}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="0,2,0,0" FontSize="13"
+                                                                   Foreground="{DynamicResource AttentionBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Content="Read this track again" Style="{StaticResource ActionButton}" Click="OnReadTrackAgain"
+                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                    Visibility="{Binding ShowReadAgain, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
                                         <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="Segoe UI Symbol" VerticalAlignment="Center"
                                                    AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding StateText}" />
                                         <TextBlock x:Name="Number" Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}"
@@ -334,19 +339,37 @@
         </Border>
 
         <StackPanel Grid.Row="4">
-            <!-- Activity strip: empty, it takes no space. The read speed line, when shown, is its
-                 first line and is not muted. -->
+            <!-- Activity strip: empty, it takes no space. The current step, when there is one, is its
+                 first line; the read speed line follows. Neither is muted. -->
             <Border Margin="0,12,0,0" Padding="12,4,12,8" CornerRadius="10" BorderThickness="1"
                     BorderBrush="{DynamicResource HairlineBrush}" Background="{DynamicResource WindowBrush}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding ActivityLines.Count}" Value="0">
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding ActivityLines.Count}" Value="0" />
+                                    <Condition Binding="{Binding CurrentStepLine}" Value="{x:Null}" />
+                                </MultiDataTrigger.Conditions>
                                 <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
+                <StackPanel>
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding CurrentStepLine}"
+                           Visibility="{Binding CurrentStepLine, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CurrentStepNeedsAttention}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <ItemsControl ItemsSource="{Binding ActivityLines}" Focusable="False"
                               AlternationCount="2147483647"
                               AutomationProperties.Name="Recent activity">
@@ -378,6 +401,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </StackPanel>
             </Border>
 
             <!-- Footer: where the music goes, then the five counts. -->

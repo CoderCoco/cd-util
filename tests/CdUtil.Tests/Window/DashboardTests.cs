@@ -67,26 +67,91 @@ public class DashboardTests
     [InlineData(160)]
     public void The_disc_map_is_at_least_160_across(double least) => Assert.True(DashboardLayout.DiscMapSize >= least);
 
-    // @spec UI-120
+    private static readonly DiscIdentity DiscA = new("disc-A");
+
+    private static SpeedDrawing Drawn(SpeedChart chart, double elapsed = 0) => chart.At(elapsed);
+
+    // @spec UI-120, UI-149
     [Fact]
     public void The_chart_puts_the_last_five_minutes_left_to_right_under_the_limit()
     {
-        var chart = Chart(40, Sample(300, 0), Sample(150, 20), Sample(0, 40));
+        var chart = Chart(40, Sample(300, 0), Sample(295, 20), Sample(0, 40));
 
-        var top = 40 * 1.15;
-        Assert.Equal(new[] { new ChartPoint(0, 0), new ChartPoint(0.5, 20 / top), new ChartPoint(1, 40 / top) }, chart.Points);
-        Assert.Equal(40 / top, chart.LimitY!.Value, 9);
+        Assert.Equal(52, chart.Top);
+        Assert.Equal(
+            new[] { new ChartPoint(0, 0), new ChartPoint(1 - 295.0 / 300, 20.0 / 52), new ChartPoint(1, 40.0 / 52) },
+            Drawn(chart).Points);
+        Assert.Equal(40.0 / 52, chart.LimitY!.Value, 9);
         Assert.Equal("now 40x", chart.NowText);
+    }
+
+    // @spec UI-149
+    [Fact]
+    public void Each_entry_is_placed_by_how_long_ago_its_second_was_and_moves_left_without_changing_height()
+    {
+        var chart = Chart(40, Sample(299, 8), Sample(3, 20), Sample(2, 30));
+
+        var later = Drawn(chart, 1.5);
+
+        // The oldest has moved off the left edge.
+        Assert.Equal(new[] { new ChartPoint(1 - 4.5 / 300, 20.0 / 52), new ChartPoint(1 - 3.5 / 300, 30.0 / 52) }, later.Points);
+        Assert.Equal(later.Points[^1], later.Dot);
+    }
+
+    // @spec UI-140
+    [Fact]
+    public void The_line_ends_at_the_latest_entry_with_a_dot_and_is_broken_across_more_than_ten_seconds()
+    {
+        var drawn = Drawn(Chart(40, Sample(30, 20), Sample(20, 20), Sample(9, 10), Sample(6, 10)));
+
+        Assert.Equal(
+            new[]
+            {
+                new[] { new ChartPoint(0.9, 20.0 / 52), new ChartPoint(1 - 20.0 / 300, 20.0 / 52) },
+                new[] { new ChartPoint(1 - 9.0 / 300, 10.0 / 52), new ChartPoint(1 - 6.0 / 300, 10.0 / 52) },
+            },
+            drawn.Lines);
+        Assert.Equal(new ChartPoint(1 - 6.0 / 300, 10.0 / 52), drawn.Dot);
+    }
+
+    // @spec UI-150
+    [Theory]
+    [InlineData(16.0, 10, 20)] // 1.25 times the maximum, already a multiple of 4x
+    [InlineData(24.0, 10, 32)]
+    [InlineData(40.0, 39, 52)]
+    [InlineData(16.0, 30, 32)] // an entry above that is still held
+    [InlineData(null, 10, 16)]
+    [InlineData(null, 0, 4)]
+    public void The_top_of_the_chart_is_a_clean_multiple_above_the_maximum_or_the_highest_entry(double? maximum, double speed, double top) =>
+        Assert.Equal(top, Chart(maximum, Sample(1, speed)).Top);
+
+    // @spec UI-150
+    [Fact]
+    public void The_scale_is_not_lowered_while_the_same_disc_is_shown()
+    {
+        var h = new WindowHarness();
+        double Top(DiscIdentity disc, double? maximum, params SpeedSample[] samples)
+        {
+            var view = View(Figures(), new SpeedHistory(samples, maximum, Now));
+            h.Show(view with { Now = view.Now! with { Disc = disc } });
+            return h.Window.Main.Dashboard.Chart.Top;
+        }
+
+        Assert.Equal(52, Top(DiscA, null, Sample(1, 40)));
+        Assert.Equal(52, Top(DiscA, null, Sample(1, 4)));
+        Assert.Equal(52, Top(DiscA, 8, Sample(1, 4)));
+        Assert.Equal(60, Top(DiscA, 48, Sample(1, 4)));
+        Assert.Equal(12, Top(new DiscIdentity("disc-B"), 8, Sample(1, 4)));
     }
 
     // @spec UI-120
     [Fact]
     public void With_no_known_maximum_there_is_no_limit_line_and_the_fastest_speed_sets_the_height()
     {
-        var chart = Chart(null, Sample(10, 10), Sample(0, 5));
+        var chart = Chart(null, Sample(10, 8), Sample(0, 4));
 
         Assert.Null(chart.LimitY);
-        Assert.Equal(1 / 1.15, chart.Points[0].Y, 9);
+        Assert.Equal(8.0 / 12, Drawn(chart).Points[0].Y, 9);
     }
 
     // @spec UI-120
@@ -96,7 +161,23 @@ public class DashboardTests
         var chart = Chart(40,
             Sample(300, 30), Sample(240, 4, true), Sample(180, 4, true), Sample(150, 30), Sample(60, 30), Sample(0, 3, true));
 
-        Assert.Equal(new[] { new ChartSpan(0, 0.4), new ChartSpan(0.8, 1) }, chart.Shaded);
+        Assert.Equal(new[] { new ChartSpan(0, 0.4), new ChartSpan(0.8, 1) }, Drawn(chart).Shaded);
+        // The shading moves left with the line.
+        Assert.Equal(
+            new[] { (0d, 0.3), (0.7, 0.9) },
+            Drawn(chart, 30).Shaded.Select(s => (Math.Round(s.From, 9), Math.Round(s.To, 9))));
+    }
+
+    // @spec UI-149
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_chart_says_whether_a_disc_is_being_read(bool beingRead)
+    {
+        var h = new WindowHarness();
+        h.Show(View(Figures(), new SpeedHistory(new[] { Sample(0, 8) }, 24, Now)) with { DiscBeingRead = beingRead });
+
+        Assert.Equal(beingRead, h.Window.Main.Dashboard.Chart.Live);
     }
 
     // @spec UI-120
@@ -108,21 +189,14 @@ public class DashboardTests
 
     // @spec UI-120
     [Fact]
-    public void A_long_history_is_drawn_one_point_to_the_second()
-    {
-        var samples = Enumerable.Range(0, 3000).Select(i => Sample(299.9 - i * 0.1, 10)).ToArray();
-
-        Assert.InRange(Chart(40, samples).Points.Count, 250, 301);
-    }
-
-    // @spec UI-120
-    [Fact]
     public void With_no_speeds_the_chart_is_empty()
     {
         var chart = Chart(40);
+        var drawn = Drawn(chart);
 
-        Assert.Empty(chart.Points);
-        Assert.Empty(chart.Shaded);
+        Assert.Empty(drawn.Points);
+        Assert.Empty(drawn.Shaded);
+        Assert.Null(drawn.Dot);
         Assert.Null(chart.NowText);
     }
 
@@ -150,6 +224,13 @@ public class DashboardTests
         Assert.Equal(
             new DashboardTile("Trouble spots", "5", "3 recovered, 2 to check"),
             Show(Figures() with { Recovered = 3, Flagged = 2 }).TroubleTile);
+
+    // @spec UI-145
+    [Fact]
+    public void Hard_to_read_spots_are_added_to_the_line_but_not_counted_as_trouble() =>
+        Assert.Equal(
+            new DashboardTile("Trouble spots", "5", "3 recovered, 2 to check, 4 hard to read"),
+            Show(Figures() with { Recovered = 3, Flagged = 2, HardToRead = 4 }).TroubleTile);
 
     // @spec UI-123
     [Theory]
@@ -180,6 +261,7 @@ public class DashboardTests
     {
         Assert.Null(Show(Figures() with { PositionSectors = 100 }).SpinTile);
         Assert.Null(Show(Figures(), speed: new ReadSpeed(10, 40, null)).SpinTile);
+        Assert.Null(Show(Figures() with { PositionSectors = 100 }, speed: new ReadSpeed(0, 40, null)).SpinTile);
     }
 
     // @spec UI-126

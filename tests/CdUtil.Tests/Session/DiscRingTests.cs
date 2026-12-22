@@ -178,4 +178,14 @@ public class DiscRingTests
 
         Assert.All(h.Records.Get(Disc.Id)!.Parts[0].Items, i => Assert.Empty(i.RecoveredRegions));
     }
+
+    // @spec SES-179
+    [Fact]
+    public void Hard_to_read_regions_are_marks_of_their_own_kind()
+    {
+        var h = With(Disc, ItemState.Placed, ItemState.Pending, ItemState.Pending);
+        Set(h, Disc, 1, i => i with { HardToReadRegions = new[] { new HardToReadRegion(1350, 135) } });
+
+        Assert.Equal(new[] { new RingMark(0.1, 0.01, RingMarkKind.HardToRead) }, Ring(h).Segments[0].Marks);
+    }
 }

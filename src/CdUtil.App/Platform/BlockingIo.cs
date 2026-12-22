@@ -11,6 +11,7 @@ public static class BlockingIo
 {
     private const uint ThreadTerminate = 0x0001;
 
+    // @spec DRIVE-056
     public static Task<DeviceResult<T>> RunAsync<T>(Func<DeviceResult<T>> work, CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
@@ -51,19 +52,24 @@ public static class BlockingIo
         var registration = cancellationToken.Register(() =>
         {
             done.TrySetResult(new DeviceResult<T>(NativeMethods.ErrorOperationAborted, default));
-            lock (gate)
-            {
-                if (threadId == 0)
-                {
-                    return;
-                }
 
-                using var handle = NativeMethods.OpenThread(ThreadTerminate, false, threadId);
-                if (!handle.IsInvalid)
+            // On a pool thread: cancelling may not return until the drive answers.
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                lock (gate)
                 {
-                    NativeMethods.CancelSynchronousIo(handle);
+                    if (threadId == 0)
+                    {
+                        return;
+                    }
+
+                    using var handle = NativeMethods.OpenThread(ThreadTerminate, false, threadId);
+                    if (!handle.IsInvalid)
+                    {
+                        NativeMethods.CancelSynchronousIo(handle);
+                    }
                 }
-            }
+            });
         });
         _ = done.Task.ContinueWith(_ => registration.Dispose(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
         return done.Task;

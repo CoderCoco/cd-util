@@ -81,24 +81,28 @@ public class DiscFiguresTests
     public void Time_left_is_in_proportion_to_the_progress_made()
     {
         var h = SessionHarness.Reading(Disc);
-        h.Advance(Seconds(100));
+        h.Advance(Seconds(120));
 
         // Half of one of three tracks, first of two passes: 0.225 / 3 = 7.5%.
         Progress(h, Disc, 1, 50);
 
-        Assert.Equal(100 * (1 - 0.075) / 0.075, Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+        Assert.Equal(120 * (1 - 0.075) / 0.075, Figures(h).TimeLeft!.Value.TotalSeconds, 3);
     }
 
     // @spec SES-167
-    [Fact]
-    public void There_is_no_time_left_under_five_percent()
+    [Theory]
+    [InlineData(119, 50, false)] // under 2 minutes spent
+    [InlineData(120, 13, false)] // risen by 1.95 points
+    [InlineData(120, 14, true)] // risen by 2.1 points
+    [InlineData(1000, 14, false)] // the estimate would be over 3 hours
+    public void Time_left_waits_for_enough_to_divide_by(int seconds, double percent, bool given)
     {
         var h = SessionHarness.Reading(Disc);
-        h.Advance(Seconds(100));
+        h.Advance(Seconds(seconds));
 
-        Progress(h, Disc, 1, 30); // 4.5%
+        Progress(h, Disc, 1, percent);
 
-        Assert.Null(Figures(h).TimeLeft);
+        Assert.Equal(given, Figures(h).TimeLeft is not null);
     }
 
     // @spec SES-167
@@ -106,7 +110,7 @@ public class DiscFiguresTests
     public void There_is_no_time_left_at_one_hundred_percent()
     {
         var h = SessionHarness.Reading(Disc);
-        h.Advance(Seconds(100));
+        h.Advance(Seconds(200));
 
         h.Change(Disc, e => e.Items(PartKind.AudioTracks, ItemState.Placed, ItemState.Placed, ItemState.Placed));
         Speed(h, 1);
@@ -124,11 +128,11 @@ public class DiscFiguresTests
         h.Insert(Disc);
         // Resumed half way through the second track: (1 + 0.225) / 3 is where this reading starts.
         Progress(h, Disc, 2, 50);
-        h.Advance(Seconds(100));
+        h.Advance(Seconds(200));
 
         Progress(h, Disc, 2, 100); // (1 + 0.45) / 3
 
-        Assert.Equal(100 * (1 - 1.45 / 3) / (0.225 / 3), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+        Assert.Equal(200 * (1 - 1.45 / 3) / (0.225 / 3), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
     }
 
     // @spec SES-168
@@ -229,6 +233,58 @@ public class DiscFiguresTests
 
     // @spec SES-171
     [Fact]
+    public void The_speeds_reported_in_one_second_of_the_clock_make_one_entry_with_their_mean()
+    {
+        var h = SessionHarness.Reading(Disc);
+        var start = h.Clock.Now;
+        h.Advance(Seconds(0.2));
+        Speed(h, 30);
+        h.Advance(Seconds(0.3));
+        Speed(h, 4, 40, SlowReadReason.RereadingDamagedSpot);
+        h.Advance(Seconds(0.3));
+        Speed(h, 8);
+        h.Advance(Seconds(0.3));
+        Speed(h, 20);
+
+        Assert.Equal(
+            new[] { new SpeedSample(start, 14, true), new SpeedSample(start + Seconds(1), 20, false) },
+            h.View.Now!.Speeds!.Samples);
+    }
+
+    // @spec SES-171
+    [Fact]
+    public void Every_second_keeps_one_entry_however_many_speeds_were_reported()
+    {
+        var h = SessionHarness.Reading(Disc);
+        var start = h.Clock.Now;
+        for (var i = 0; i < 1000; i++)
+        {
+            Speed(h, i % 10 < 5 ? 10 : 20);
+            h.Advance(Seconds(0.1));
+        }
+
+        var samples = h.View.Now!.Speeds!.Samples;
+
+        Assert.Equal(Enumerable.Range(0, 100).Select(i => start + Seconds(i)), samples.Select(s => s.Time));
+        Assert.All(samples, s => Assert.Equal(15, s.Speed, 9));
+    }
+
+    // @spec SES-171, SES-175
+    [Fact]
+    public void A_speed_reported_in_the_second_of_a_zero_entry_takes_its_place()
+    {
+        var h = SessionHarness.Reading(Disc);
+        var start = h.Clock.Now;
+        h.Advance(Seconds(6.2));
+        Speed(h, 30);
+
+        Assert.Equal(
+            new[] { (2d, 0d), (4d, 0d), (6d, 30d) },
+            h.View.Now!.Speeds!.Samples.Select(s => ((s.Time - start).TotalSeconds, s.Speed)));
+    }
+
+    // @spec SES-171
+    [Fact]
     public void Speeds_older_than_five_minutes_are_left_out()
     {
         var h = SessionHarness.Reading(Disc);
@@ -238,7 +294,8 @@ public class DiscFiguresTests
 
         h.Advance(Seconds(299.5));
 
-        Assert.Equal(new[] { 31d }, h.View.Now!.Speeds!.Samples.Select(s => s.Speed));
+        // The zeros of the silence that followed are in the history too (SES-175).
+        Assert.Equal(new[] { 31d }, h.View.Now!.Speeds!.Samples.Where(s => s.Speed > 0).Select(s => s.Speed));
     }
 
     // @spec SES-171
@@ -290,5 +347,17 @@ public class DiscFiguresTests
         h.ReadToEnd(Disc);
 
         Assert.Equal(new RunTotals(1, Seconds(600)), h.View.Run);
+    }
+
+    // @spec SES-179
+    [Fact]
+    public void Hard_to_read_regions_are_counted_from_the_record()
+    {
+        var h = SessionHarness.Reading(Disc);
+        Set(h, Disc, 1, i => i with { HardToReadRegions = new[] { new HardToReadRegion(0, 26), new HardToReadRegion(100, 26) } });
+        Set(h, Disc, 2, i => i with { HardToReadRegions = new[] { new HardToReadRegion(26, 26) } });
+        Speed(h, 1);
+
+        Assert.Equal((3, 0, 0), (Figures(h).HardToRead, Figures(h).Recovered, Figures(h).Flagged));
     }
 }

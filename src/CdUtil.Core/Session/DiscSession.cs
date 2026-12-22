@@ -237,6 +237,7 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         }
 
         UpdateReadingClock();
+        UpdateStepWait();
         WatchSaveFolders();
         UpdateSleep();
         _events!.ViewChanged();

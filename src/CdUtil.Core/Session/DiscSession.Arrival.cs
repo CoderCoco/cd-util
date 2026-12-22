@@ -209,6 +209,10 @@ public sealed partial class DiscSession
                 {
                     await ResumeAsync(entry, arrived, disc);
                 }
+                else if (InterruptedReadAgain(entry))
+                {
+                    ContinueReadAgain(entry, arrived, disc);
+                }
                 else
                 {
                     await ShowRecordedAsync(identity, disc);
@@ -237,6 +241,21 @@ public sealed partial class DiscSession
         }
 
         Changed();
+    }
+
+    private static bool InterruptedReadAgain(DiscRecordEntry entry) =>
+        entry.Parts.Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items).Any(i => i.ReadingAgain is { Result: null });
+
+    // @spec SES-184, RIP-177
+    private void ContinueReadAgain(DiscRecordEntry entry, ArrivedDisc arrived, InDrive disc)
+    {
+        if (!ReferenceEquals(_current, disc) || _reading is not null || _setup is not null)
+        {
+            return;
+        }
+
+        Log(entry.Identity, "Continuing to read a track again");
+        StartReading(entry.Identity, arrived.Description, ReadMode.TrackAgain);
     }
 
     // @spec SES-031

@@ -5,13 +5,14 @@ using CdUtil.Core.Window;
 namespace CdUtil.App.Views;
 
 /// <summary>Draws the arcs of the disc ring, later arcs over earlier ones.</summary>
-// @spec UI-111, UI-112, UI-113, UI-114
+// @spec UI-111, UI-112, UI-113, UI-114, UI-144
 public sealed class DiscRingElement : FrameworkElement
 {
     private static readonly Brush Track = Frozen(0xD1, 0xD1, 0xD1);
     private static readonly Brush Fill = Frozen(0x1D, 0x9E, 0x75);
     private static readonly Brush Recovered = Frozen(0xEF, 0x9F, 0x27);
     private static readonly Brush ToCheck = Frozen(0xD8, 0x5A, 0x30);
+    private static readonly Brush HardToRead = Frozen(0x85, 0xB7, 0xEB);
     private static readonly Brush Unreadable = Frozen(0xE2, 0x4B, 0x4A);
 
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
@@ -65,6 +66,7 @@ public sealed class DiscRingElement : FrameworkElement
                 RingArcKind.Recovered => Recovered,
                 RingArcKind.ToCheck => ToCheck,
                 RingArcKind.Unreadable => Unreadable,
+                RingArcKind.HardToRead => HardToRead,
                 _ => track,
             }, Stroke);
 

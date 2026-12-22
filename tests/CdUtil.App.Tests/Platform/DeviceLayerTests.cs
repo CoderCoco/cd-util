@@ -57,6 +57,7 @@ public class DeviceLayerTests
         Assert.Equal(new DriveInfo(root).TotalSize, reply.Value.TotalSizeBytes);
     }
 
+    // @spec DRIVE-056
     [Fact]
     public async Task Cancelled_file_work_completes_with_an_error_code_without_waiting_for_the_call()
     {

@@ -60,6 +60,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     }
 
     // @spec RIP-149, RIP-150, RIP-151
+    // @spec RIP-174, RIP-175, RIP-176, RIP-177
     // @spec RIP-010, RIP-012, RIP-014, RIP-015, RIP-080, RIP-082, RIP-090, RIP-095, RIP-120, RIP-121, RIP-124
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
@@ -67,6 +68,10 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         var entry = _record.Get(disc) ?? throw new InvalidOperationException("The disc has no record entry.");
         var rereading = context.Mode is ReadMode.RipAgain or ReadMode.TryThoseAgain;
         var startingOver = context.Mode == ReadMode.StartOver;
+        var trackAgain = context.Mode == ReadMode.TrackAgain;
+        // A reading of the whole disc takes up a track's interrupted reading again with the rest.
+        var continuing = trackAgain || context.Mode == ReadMode.Normal;
+        var holdsBack = false;
         var toc = context.Description.TableOfContents.Value ?? entry.Description.TableOfContents.Value
             ?? throw new InvalidOperationException("The disc has no table of contents.");
         var audio = toc.Tracks.Where(t => t.Type == TrackType.Audio).OrderBy(t => t.Number).ToList();
@@ -83,13 +88,17 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         var generation = Interlocked.Increment(ref _generation);
 
         var reader = new DiscReader(context, audio, _working, _fs, _clock, _events, _diagnostics, _folderGate,
-            (track, change) => ChangeRecoveredAsync(disc, track, change, cancellationToken), cancellationToken);
+            (track, change) => ChangeSpotsAsync(disc, track, change, cancellationToken), cancellationToken);
         context.PresenceGuard.Dropped += reader.OnDropped;
-        if (startingOver) reader.RestoreSpeed();
         var completed = false;
         try
         {
             var items = AudioItems(disc).ToDictionary(i => i.TrackNumber!.Value);
+            var again = items.Values.Where(i => continuing && i.ReadingAgain is { Result: null }).Select(i => i.TrackNumber!.Value).ToHashSet();
+            // The track is still placed in the record, so the part must not look complete while it is read.
+            holdsBack = again.Count > 0;
+            if (holdsBack)
+                lock (_gate) Progress(disc).Rereading = true;
             foreach (var track in audio)
                 if (items.TryGetValue(track.Number, out var item) && item.State is ItemState.Read or ItemState.Placed or ItemState.Failed)
                     reader.AddGoodAudio(track, item.FlaggedRegions);
@@ -97,17 +106,31 @@ public sealed partial class AudioRipPipeline : IRipPipeline
             if (context.Mode == ReadMode.Normal)
             {
                 reader.Resume(audio.Where(t => items.ContainsKey(t.Number)).Select(t => StatePath(disc, t.Number)));
-                foreach (var item in items.Values.Where(i => i.State == ItemState.Read))
+                foreach (var item in items.Values.Where(i => i.State == ItemState.Read && i.ReadingAgain?.Result is null))
                     Queue(new Job(disc, item.TrackNumber!.Value, PcmPath(disc, item.TrackNumber!.Value)), replace: false);
+            }
+
+            else if (trackAgain)
+            {
+                reader.Resume(again.Select(t => TrackPath(disc, t, AgainState)));
             }
 
             foreach (var track in audio)
             {
                 if (!items.TryGetValue(track.Number, out var item)) continue;
-                if (rereading)
+                if (again.Contains(track.Number))
+                {
+                    await ReadOneAgainAsync(reader, disc, entry.VerifyOn, track, item, generation, cancellationToken);
+                }
+                else if (trackAgain)
+                {
+                    continue;
+                }
+                else if (rereading)
                 {
                     var flagged = item.FlaggedRegions.Count > 0 || item.State == ItemState.Unreadable;
                     if (context.Mode == ReadMode.TryThoseAgain && !flagged) continue;
+                    if (item.ReadingAgain is not null) await ForgetReadingAgainAsync(disc, track.Number, cancellationToken);
                     await ReadAgainAsync(reader, disc, context.Mode, entry.VerifyOn, track, item, generation, cancellationToken);
                 }
                 else if (item.State is ItemState.Pending or ItemState.Reading)
@@ -133,6 +156,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         {
             context.PresenceGuard.Dropped -= reader.OnDropped;
             if (rereading) EndReread(disc, generation, completed);
+            else if (holdsBack)
+                lock (_gate) Progress(disc).Rereading = false;
             if (completed) CheckComplete(disc);
         }
     }
@@ -152,7 +177,9 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Checked = false,
                 FlaggedRegions = Array.Empty<FlaggedRegion>(),
                 RecoveredRegions = Array.Empty<RecoveredRegion>(),
+                HardToReadRegions = Array.Empty<HardToReadRegion>(),
                 LibraryFilesOutdated = i.LibraryFiles.Count > 0,
+                ReadingAgain = null,
             }, cancellationToken);
         }
     }
@@ -238,6 +265,80 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }, replace: true);
     }
 
+    /// <summary>
+    /// Reads one track again into working files of its own, which are kept until the new files
+    /// are placed, so that an interrupted read carries on from its checkpoint.
+    /// </summary>
+    // @spec RIP-174, RIP-175, RIP-176, RIP-177
+    private async Task ReadOneAgainAsync(
+        DiscReader reader, DiscIdentity disc, bool verify, TocTrack track, DiscItem item,
+        int generation, CancellationToken cancellationToken)
+    {
+        var pcm = TrackPath(disc, track.Number, AgainPcm);
+        var state = TrackPath(disc, track.Number, AgainState);
+        var marker = item.ReadingAgain!;
+        if (!marker.Started)
+        {
+            // Anything here is from an earlier request.
+            DropCandidates(j => j.Disc == disc && j.Track == track.Number);
+            DeleteTrackFiles(disc, pcm);
+            marker = marker with { Started = true };
+            await UpdateItemAsync(disc, track.Number, i => i with { ReadingAgain = marker }, cancellationToken);
+        }
+
+        var reading = await reader.ReadTrackAsync(track, pcm, state, verify, resume: true);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!reading.AnyRead)
+        {
+            _diagnostics.Log(LogLevel.Info, "RipPipeline", disc,
+                $"Track {track.Number}: nothing could be read again, the existing files are kept");
+            await RestoreAsync(disc, track.Number, cancellationToken);
+            DeleteTrackFiles(disc, pcm);
+            _events.ReadAgainGotNothing(disc, track.Number);
+            return;
+        }
+
+        var result = new ReadAgainResult(reading.Regions, verify && reading.Regions.Count == 0);
+        await UpdateItemAsync(disc, track.Number, i => i with { ReadingAgain = marker with { Result = result } }, cancellationToken);
+        QueueReadAgain(disc, track.Number, result, generation);
+    }
+
+    private void QueueReadAgain(DiscIdentity disc, int track, ReadAgainResult result, int generation)
+    {
+        // Audio still waiting from the earlier read must not be placed over the new.
+        lock (_gate)
+            if (_jobs.TryGetValue(PcmPath(disc, track), out var earlier) && !earlier.Committed)
+            {
+                earlier.Obsolete = true;
+                _jobs.Remove(earlier.Pcm);
+                if (_held.Remove(earlier)) _working.SetHeld(Ref(disc, track), false);
+            }
+
+        Queue(new Job(disc, track, TrackPath(disc, track, AgainPcm))
+        {
+            Candidate = true,
+            Again = true,
+            Generation = generation,
+            Regions = result.FlaggedRegions,
+            Checked = result.Checked,
+        }, replace: true);
+    }
+
+    /// <summary>Puts a track's recorded state back as it was before it was asked to be read again.</summary>
+    // @spec RIP-176
+    private Task RestoreAsync(DiscIdentity disc, int track, CancellationToken cancellationToken)
+        => UpdateItemAsync(disc, track, i => i.ReadingAgain is { } marker
+            ? i with { RecoveredRegions = marker.RecoveredRegions, HardToReadRegions = marker.HardToReadRegions, ReadingAgain = null }
+            : i, cancellationToken);
+
+    /// <summary>The whole disc is being read again, which takes the place of reading one track of it again.</summary>
+    private async Task ForgetReadingAgainAsync(DiscIdentity disc, int track, CancellationToken cancellationToken)
+    {
+        DropCandidates(j => j.Disc == disc && j.Track == track);
+        await UpdateItemAsync(disc, track, i => i with { ReadingAgain = null }, cancellationToken);
+        DeleteTrackFiles(disc, TrackPath(disc, track, AgainPcm));
+    }
+
     // @spec RIP-124
     private void EndReread(DiscIdentity disc, int generation, bool completed)
     {
@@ -252,20 +353,44 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
     }
 
-    // @spec RIP-087
-    public Task QueueUnplacedAsync(CancellationToken cancellationToken)
+    // @spec RIP-087, RIP-177
+    public async Task QueueUnplacedAsync(CancellationToken cancellationToken)
     {
         DeleteLeftovers();
+        await QueueReadAgainUnplacedAsync(cancellationToken);
         foreach (var entry in _record.GetWithItemsRead())
         {
             var disc = entry.Identity;
-            var read = AudioItems(disc).Where(i => i.State == ItemState.Read).ToList();
+            var read = AudioItems(disc).Where(i => i.State == ItemState.Read && i.ReadingAgain?.Result is null).ToList();
             if (read.Count == 0) continue;
             lock (_gate) Progress(disc).Reported = false;
             foreach (var item in read)
                 Queue(new Job(disc, item.TrackNumber!.Value, PcmPath(disc, item.TrackNumber!.Value)), replace: false);
         }
-        return Task.CompletedTask;
+    }
+
+    /// <summary>Tracks that had been read again but not yet placed when the app closed.</summary>
+    private async Task QueueReadAgainUnplacedAsync(CancellationToken cancellationToken)
+    {
+        var entries = _record.GetFinished().Concat(_record.GetReading()).Concat(_record.GetWithItemsRead())
+            .DistinctBy(e => e.Identity).ToList();
+        foreach (var disc in entries.Select(e => e.Identity))
+        {
+            foreach (var item in AudioItems(disc).Where(i => i.ReadingAgain?.Result is not null).ToList())
+            {
+                var track = item.TrackNumber!.Value;
+                if (!_fs.FileExists(TrackPath(disc, track, AgainPcm)))
+                {
+                    // The new audio is gone, so it has to be read again.
+                    await UpdateItemAsync(disc, track,
+                        i => i with { ReadingAgain = i.ReadingAgain! with { Started = false, Result = null } }, cancellationToken);
+                    continue;
+                }
+
+                lock (_gate) Progress(disc).Reported = false;
+                QueueReadAgain(disc, track, item.ReadingAgain!.Result!, Interlocked.Increment(ref _generation));
+            }
+        }
     }
 
     // @spec RIP-094
@@ -303,15 +428,13 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         if (before != after) _diagnostics.Log(LogLevel.Info, "RipPipeline", disc, $"Track {track}: {before} -> {after}");
     }
 
-    private Task ChangeRecoveredAsync(
-        DiscIdentity disc, int track, Func<IReadOnlyList<RecoveredRegion>, IReadOnlyList<RecoveredRegion>> change,
-        CancellationToken cancellationToken)
+    private Task ChangeSpotsAsync(
+        DiscIdentity disc, int track, Func<DiscItem, DiscItem> change, CancellationToken cancellationToken)
     {
-        var current = AudioItems(disc).FirstOrDefault(i => i.TrackNumber == track)?.RecoveredRegions;
-        // An unchanged list is not worth rewriting the record for.
-        if (current is null || ReferenceEquals(change(current), current) || (current.Count == 0 && change(current).Count == 0))
-            return Task.CompletedTask;
-        return UpdateItemAsync(disc, track, i => i with { RecoveredRegions = change(i.RecoveredRegions) }, cancellationToken);
+        var current = AudioItems(disc).FirstOrDefault(i => i.TrackNumber == track);
+        // An unchanged item is not worth rewriting the record for.
+        if (current is null || ReferenceEquals(change(current), current)) return Task.CompletedTask;
+        return UpdateItemAsync(disc, track, change, cancellationToken);
     }
 
     // ---- part complete ----
@@ -349,6 +472,9 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     private string PcmPath(DiscIdentity disc, int track) => TrackPath(disc, track, ".pcm");
 
     private string StatePath(DiscIdentity disc, int track) => TrackPath(disc, track, ".state");
+
+    private const string AgainPcm = ".again.pcm";
+    private const string AgainState = ".again.state";
 
     private static string EncodedPath(string pcm, AudioFormat format)
         => pcm[..^".pcm".Length] + (format == AudioFormat.Mp3 ? ".mp3" : ".flac");

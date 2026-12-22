@@ -45,9 +45,16 @@ public sealed class ScriptedDrive : IOpticalDrive
 
     public int MaxSpeedRequests { get; private set; }
 
+    /// <summary>
+    /// A speed the drive was left set to: until it is told to return to its own, it states this
+    /// as the maximum for the disc, as real drives do.
+    /// </summary>
+    public int? SetSpeedKbPerSec { get; set; }
+
     public Task<DriveResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
     {
         lock (_gate) MaxSpeedRequests++;
+        if (SetSpeedKbPerSec is { } set) return Task.FromResult(new DriveResult<int?>(set, null));
         return Task.FromResult(MaxSpeedFailure is { } kind
             ? new DriveResult<int?>(null, new DriveFailure(kind, 1117, DriveProbeResult.HealthCheckSucceeded))
             : new DriveResult<int?>(MaxSpeedKbPerSec, null));
@@ -197,7 +204,11 @@ public sealed class ScriptedDrive : IOpticalDrive
 
     public Task<DriveResult<bool>> SetSpeedAsync(int kbPerSec, CancellationToken cancellationToken)
     {
-        lock (_gate) SpeedRequests.Add((_timeline.Next(), kbPerSec));
+        lock (_gate)
+        {
+            SpeedRequests.Add((_timeline.Next(), kbPerSec));
+            if (AcceptSpeed) SetSpeedKbPerSec = kbPerSec == 0xFFFF ? null : kbPerSec;
+        }
         return Task.FromResult(new DriveResult<bool>(AcceptSpeed, null));
     }
 

@@ -57,6 +57,8 @@ internal sealed class ForwardingPipelineEvents : IPipelineEvents
 
     public void ReadingResumed(DiscIdentity disc) => Target.ReadingResumed(disc);
 
+    public void ReadAgainGotNothing(DiscIdentity disc, int trackNumber) => Target.ReadAgainGotNothing(disc, trackNumber);
+
     public void ItemEncoding(ItemRef item) => Target.ItemEncoding(item);
 
     public void ItemFlagged(ItemRef item) => Target.ItemFlagged(item);

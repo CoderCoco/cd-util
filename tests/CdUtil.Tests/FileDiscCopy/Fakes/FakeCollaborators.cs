@@ -463,6 +463,7 @@ public sealed class FakePipelineEvents : IPipelineEvents
     public void PlacementHeld(DiscIdentity disc, LibraryErrorKind reason) => Held.Add((disc, reason));
     public void PlacementResumed(DiscIdentity disc) => PlacementResumedFor.Add(disc);
     public void FilesPartNeedsName(DiscIdentity disc) => NeedsName.Add(disc);
+    public void ReadAgainGotNothing(DiscIdentity disc, int trackNumber) { }
     public List<(DiscIdentity Disc, PartKind Part)> Completed { get; } = new();
     public List<(DiscIdentity Disc, ItemRef Item)> Placed { get; } = new();
     public void PartComplete(DiscIdentity disc, PartKind part) => Completed.Add((disc, part));
