@@ -11,11 +11,12 @@ internal sealed class WindowHarness
     public FakeSpeech Speech { get; } = new();
     public FakeDiagnostics Diagnostics { get; } = new();
     public FakeShell Shell { get; } = new();
+    public FakeAudioPlayer Player { get; } = new();
     public WindowViewModel Window { get; }
 
     public WindowHarness()
     {
-        Window = new WindowViewModel(Session, Speech, Diagnostics, Shell);
+        Window = new WindowViewModel(Session, Speech, Diagnostics, Shell, Player);
         Session.Events = Window;
     }
 

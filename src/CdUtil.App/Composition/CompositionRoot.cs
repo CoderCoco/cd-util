@@ -10,6 +10,7 @@ using CdUtil.Core.DriveAccess;
 using CdUtil.Core.FileDiscCopy;
 using CdUtil.Core.Library;
 using CdUtil.Core.Naming;
+using CdUtil.Core.RipCheck;
 using CdUtil.Core.RipPipeline;
 using CdUtil.Core.Session;
 using CdUtil.Core.Speech;
@@ -64,7 +65,8 @@ public sealed class CompositionRoot : IAsyncDisposable
         var speechModel = options.SpeechModel ?? new WhisperSpeechModel();
         var tagReader = new TagLibTagReader();
         _speechModel = speechModel as IDisposable;
-        AlsoDispose(deviceLayer, transport, microphone);
+        var player = options.AudioPlayer ?? new MediaAudioPlayer();
+        AlsoDispose(deviceLayer, transport, microphone, player);
 
         // Components, each after what it is given.
         var drives = new OpticalDrives(deviceLayer, clock, _diagnostics);
@@ -79,7 +81,8 @@ public sealed class CompositionRoot : IAsyncDisposable
             tagReader, new TagLibTagWriter(), new WpfImageScaler(), clock, _diagnostics);
         var ripPipeline = new AudioRipPipeline(
             working, records, library, naming, new LameMp3Encoder(), new CueToolsFlacEncoder(),
-            fileSystem, clock, systemInfo, pipelineEvents, _diagnostics);
+            fileSystem, clock, systemInfo, pipelineEvents, _diagnostics,
+            new CueToolsRipCheck(transport, clock, systemInfo, _diagnostics));
         var fileDiscCopy = new FileDiscCopier(
             working, tagReader, naming, fileSystem, clock, pipelineEvents, _diagnostics, records, library);
         var handlers = new DiscHandlerService(
@@ -91,7 +94,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         pipelineEvents.Attach(_session);
 
         var speech = new DispatcherSpeechToText(new SpeechToText(microphone, speechModel, clock), dispatcher);
-        ViewModel = new WindowViewModel(_session, speech, _diagnostics, shell);
+        ViewModel = new WindowViewModel(_session, speech, _diagnostics, shell, player);
     }
 
     public WindowViewModel ViewModel { get; }

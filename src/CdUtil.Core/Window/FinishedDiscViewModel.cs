@@ -43,6 +43,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     private ItemView _item;
     private IReadOnlyList<SpotLine> _spots;
     private bool _selected;
+    private IReadOnlyList<ClipViewModel> _clips = Array.Empty<ClipViewModel>();
 
     public FinishedTrackViewModel(ItemView item)
     {
@@ -52,17 +53,37 @@ public sealed class FinishedTrackViewModel : ViewModelBase
 
     public int? TrackNumber => _item.TrackNumber;
     public string Title => _item.Title;
-    public ItemDisplayState State => _item.State;
+    public ItemDisplayState State => new ItemViewModel(_item).State;
     public string Mark => ItemViewModel.MarkFor(State);
     public string StateText => new ItemViewModel(_item).StateText;
 
+    // @spec UI-185
+    public string? RipText => RipWords.Row(_item.Verdict);
+    public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
+
     /// <summary>What the row says of the track's spots; null when it has none.</summary>
     // @spec UI-156
-    public string? CountsText => SpotText.Line(_item.Counts);
+    // @spec UI-186
+    public string? CountsText => !RipWords.IsVerified(_item) ? SpotText.Line(_item.Counts)
+        : SpotText.Line(_item.Counts) is { } counts ? $"{RipWords.Verified} · {counts}" : RipWords.Verified;
 
     /// <summary>The spots listed under the row, while it is selected.</summary>
     // @spec UI-157
     public IReadOnlyList<SpotLine> SpotsUnder => _selected ? _spots : Array.Empty<SpotLine>();
+
+    /// <summary>The play buttons of those spots, under them while the row is selected.</summary>
+    // @spec UI-177, UI-178
+    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : Array.Empty<ClipViewModel>();
+
+    internal void Hear(DiscIdentity disc, ClipPlayback playback)
+    {
+        var clips = playback.ClipsFor(disc, _item, _item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)));
+        if (!_clips.SequenceEqual(clips))
+        {
+            _clips = clips;
+            Raise(nameof(ClipsUnder));
+        }
+    }
 
     internal void Select(bool selected)
     {
@@ -70,6 +91,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         {
             _selected = selected;
             Raise(nameof(SpotsUnder));
+            Raise(nameof(ClipsUnder));
         }
     }
 
@@ -79,11 +101,14 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     {
         var old = _item;
         _item = item;
-        if (old.State != item.State)
+        if (old.State != item.State || old.Verdict != item.Verdict)
         {
             Raise(nameof(State));
             Raise(nameof(Mark));
             Raise(nameof(StateText));
+            Raise(nameof(RipText));
+            Raise(nameof(RipDiffers));
+            Raise(nameof(CountsText));
         }
 
         if (!old.Spots.SequenceEqual(item.Spots))
@@ -111,15 +136,18 @@ public sealed class FinishedDiscViewModel : ViewModelBase
     private const string NotRecorded = "not recorded";
 
     private readonly ObservableCollection<FinishedTrackViewModel> _tracks = new();
+    private readonly ClipPlayback _playback;
     private FinishedEntry _entry;
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private IReadOnlyList<LegendEntry> _legend = Array.Empty<LegendEntry>();
     private IReadOnlyList<DashboardTile> _facts = Array.Empty<DashboardTile>();
     private string? _totalsText;
+    private string? _ripLine;
     private FinishedTrackViewModel? _selectedTrack;
 
-    public FinishedDiscViewModel(FinishedEntry entry)
+    internal FinishedDiscViewModel(FinishedEntry entry, ClipPlayback playback)
     {
+        _playback = playback;
         _entry = entry;
         Update(entry);
     }
@@ -141,6 +169,9 @@ public sealed class FinishedDiscViewModel : ViewModelBase
     /// <summary>The spots of all tracks together; null when there are none.</summary>
     // @spec UI-158
     public string? TotalsText => _totalsText;
+
+    // @spec UI-187
+    public string? RipLine => _ripLine;
 
     public IReadOnlyList<FinishedTrackViewModel> Tracks => _tracks;
 
@@ -194,6 +225,11 @@ public sealed class FinishedDiscViewModel : ViewModelBase
             _tracks.RemoveAt(_tracks.Count - 1);
         }
 
+        foreach (var track in _tracks)
+        {
+            track.Hear(entry.Disc, _playback);
+        }
+
         if (_selectedTrack is not null && !_tracks.Contains(_selectedTrack))
         {
             SelectedTrack = null;
@@ -203,8 +239,13 @@ public sealed class FinishedDiscViewModel : ViewModelBase
         if (!_ringArcs.SequenceEqual(arcs))
         {
             _ringArcs = arcs;
-            _legend = RingGeometry.Legend(arcs);
             Raise(nameof(RingArcs));
+        }
+
+        var legend = RingGeometry.Legend(_ringArcs, RingGeometry.Unverified(entry.Map));
+        if (!_legend.SequenceEqual(legend))
+        {
+            _legend = legend;
             Raise(nameof(Legend));
         }
 
@@ -217,6 +258,7 @@ public sealed class FinishedDiscViewModel : ViewModelBase
 
         var totals = SpotText.Line(SpotCounts.Of(entry.Items.SelectMany(i => i.Spots)));
         Set(ref _totalsText, totals, nameof(TotalsText));
+        Set(ref _ripLine, RipWords.Disc(entry.RipLookup, entry.Items), nameof(RipLine));
     }
 
     // @spec UI-154, UI-155

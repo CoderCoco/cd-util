@@ -111,6 +111,21 @@ public class FinishedDiscTests
             disc.Tracks.Select(t => t.CountsText));
     }
 
+    // @spec UI-175
+    [Fact]
+    public void A_spot_awaiting_its_check_is_named_and_left_out_of_the_counts()
+    {
+        var disc = Show(Entry(
+            null,
+            Track(1, Spot(RingMarkKind.HardToReadPending, 75 * 151), Spot(RingMarkKind.Voted, 75 * 200)),
+            Track(2, Spot(RingMarkKind.HardToReadPending))) with { Ring = RingWith(false, 1, RingMarkKind.HardToReadPending) });
+        disc.SelectedTrack = disc.Tracks[0];
+
+        Assert.Equal(new[] { "1 extra check · 1 voted", null }, disc.Tracks.Select(t => t.CountsText));
+        Assert.Equal(new SpotLine(RingArcKind.HardToReadPending, "2:31.0 · hard to read, check pending"), disc.Tracks[0].SpotsUnder[0]);
+        Assert.Equal(new[] { "both reads agreed", "hard to read, check pending" }, disc.Legend.Select(l => l.Name));
+    }
+
     // @spec UI-157
     [Fact]
     public void The_selected_row_alone_lists_its_spots_with_their_kinds_and_positions()

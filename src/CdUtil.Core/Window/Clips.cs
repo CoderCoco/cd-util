@@ -1,0 +1,266 @@
+using System.Globalization;
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Window;
+
+/// <summary>A spot of a track, by its start and length in sectors within the track.</summary>
+public readonly record struct ClipSpot(int StartSector, int LengthSectors)
+{
+    internal int End => StartSector + LengthSectors;
+}
+
+/// <summary>A mark on a clip's progress: where a spot starts and how long it is, as shares of the clip.</summary>
+public sealed record ClipMark(double Start, double Length);
+
+/// <summary>A stretch of a track holding one or more spots, from one sector of it to another.</summary>
+internal sealed record Clip(int FromSector, int ToSector, IReadOnlyList<ClipSpot> Spots)
+{
+    private const int SectorsPerSecond = 75;
+
+    /// <summary>A spot starting less than this after the earlier ones end is heard with them.</summary>
+    private const int Near = 10 * SectorsPerSecond;
+
+    /// <summary>What is heard either side of the spots.</summary>
+    private const int Context = 5 * SectorsPerSecond;
+
+    /// <summary>The clips of a track's spots, in the order they are in the track.</summary>
+    // @spec UI-177
+    public static IReadOnlyList<Clip> Group(IEnumerable<ClipSpot> spots, int trackSectors)
+    {
+        var clips = new List<Clip>();
+        var held = new List<ClipSpot>();
+        var end = 0;
+        foreach (var spot in spots.OrderBy(s => s.StartSector).ThenBy(s => s.LengthSectors))
+        {
+            if (held.Count > 0 && spot.StartSector - end >= Near)
+            {
+                Close();
+            }
+
+            end = held.Count == 0 ? spot.End : Math.Max(end, spot.End);
+            held.Add(spot);
+        }
+
+        if (held.Count > 0)
+        {
+            Close();
+        }
+
+        return clips;
+
+        void Close()
+        {
+            var from = Math.Clamp(held[0].StartSector - Context, 0, trackSectors);
+            var to = Math.Clamp(end + Context, from, trackSectors);
+            clips.Add(new Clip(from, to, held.ToArray()));
+            held.Clear();
+        }
+    }
+
+    public static TimeSpan Time(int sector) => TimeSpan.FromSeconds(sector / (double)SectorsPerSecond);
+}
+
+/// <summary>
+/// One clip as the window offers it: its button, why it cannot be pressed, and while it plays how
+/// far it has got. Wherever the same clip is listed, it is this one object.
+/// </summary>
+public sealed class ClipViewModel : ViewModelBase
+{
+    private readonly ClipPlayback _playback;
+    private readonly Clip _clip;
+    private TrackAudio _audio;
+    private bool _playing;
+    private double _progress;
+    private string? _error;
+
+    internal ClipViewModel(ClipPlayback playback, Clip clip, TrackAudio audio)
+    {
+        _playback = playback;
+        _clip = clip;
+        _audio = audio;
+        double length = Math.Max(1, clip.ToSector - clip.FromSector);
+        Marks = clip.Spots
+            .Select(s => new ClipMark((s.StartSector - clip.FromSector) / length, s.LengthSectors / length))
+            .ToArray();
+    }
+
+    public IReadOnlyList<ClipSpot> Spots => _clip.Spots;
+
+    /// <summary>Where in the track the clip starts and ends.</summary>
+    public TimeSpan From => Clip.Time(_clip.FromSector);
+    public TimeSpan To => Clip.Time(_clip.ToSector);
+
+    /// <summary>The play button's words, or the stop button's while the clip plays.</summary>
+    // @spec UI-178, UI-180
+    public string ButtonText
+    {
+        get
+        {
+            var text = $"{(_playing ? "■" : "▶")} {TimeText.Length(From)} – {TimeText.Length(To)}";
+            return _clip.Spots.Count > 1
+                ? string.Create(CultureInfo.InvariantCulture, $"{text} · {_clip.Spots.Count} spots")
+                : text;
+        }
+    }
+
+    /// <summary>Why there is nothing to play; null when there is.</summary>
+    // @spec UI-181
+    public string? DisabledReason =>
+        File is null ? "not saved yet" : _audio.SaveFolderPath is null ? "the save drive is not connected" : null;
+
+    /// <summary>A playing clip can always be stopped.</summary>
+    public bool IsEnabled => _playing || DisabledReason is null;
+
+    public bool IsPlaying => _playing;
+
+    /// <summary>How far through the clip playback is, from 0 to 1.</summary>
+    // @spec UI-180
+    public double Progress => _progress;
+
+    public IReadOnlyList<ClipMark> Marks { get; }
+
+    /// <summary>Why the last attempt to play it failed; null when it did not.</summary>
+    // @spec UI-183
+    public string? ErrorText => _error is null ? null : $"Couldn't play this: {_error}";
+
+    /// <summary>The button was pressed.</summary>
+    public void Toggle()
+    {
+        if (_playing)
+        {
+            _playback.Stop();
+        }
+        else
+        {
+            _playback.Play(this);
+        }
+    }
+
+    /// <summary>The full path of the file to play, the lossless one where there is one; null while the save folder is away.</summary>
+    // @spec UI-179
+    internal string? Path => _audio.SaveFolderPath is { } folder && File is { } file
+        ? folder.TrimEnd('\\') + "\\" + file.RelativePath
+        : null;
+
+    private LibraryFile? File =>
+        _audio.Files.FirstOrDefault(f => f.Tree == LibraryTree.Flac)
+        ?? _audio.Files.FirstOrDefault(f => f.Tree == LibraryTree.Mp3);
+
+    /// <summary>Takes what is now said of the track's saved audio.</summary>
+    internal void Offer(TrackAudio audio)
+    {
+        var reason = DisabledReason;
+        _audio = audio;
+        if (reason != DisabledReason)
+        {
+            Raise(nameof(DisabledReason));
+            Raise(nameof(IsEnabled));
+        }
+    }
+
+    internal void Started()
+    {
+        SetError(null);
+        SetProgress(0);
+        SetPlaying(true);
+    }
+
+    internal void Stopped(string? error = null)
+    {
+        SetPlaying(false);
+        SetProgress(0);
+        SetError(error);
+    }
+
+    internal void At(TimeSpan position) =>
+        SetProgress(Math.Clamp((position - From) / (To - From > TimeSpan.Zero ? To - From : TimeSpan.FromSeconds(1)), 0, 1));
+
+    private void SetPlaying(bool playing)
+    {
+        if (Set(ref _playing, playing, nameof(IsPlaying)))
+        {
+            Raise(nameof(ButtonText));
+            Raise(nameof(IsEnabled));
+        }
+    }
+
+    private void SetProgress(double progress) => Set(ref _progress, progress, nameof(Progress));
+
+    private void SetError(string? error) => Set(ref _error, error, nameof(ErrorText));
+}
+
+/// <summary>
+/// The one player and the clips offered for it. One clip plays at a time, and each clip of a
+/// track is the same object every time it is asked for, so what is playing stays shown.
+/// </summary>
+internal sealed class ClipPlayback
+{
+    private readonly IAudioPlayer _player;
+    private readonly Dictionary<(DiscIdentity, int, int, int, string), ClipViewModel> _clips = new();
+    private ClipViewModel? _current;
+
+    public ClipPlayback(IAudioPlayer player)
+    {
+        _player = player;
+        _player.Moved += (_, _) => _current?.At(_player.Position);
+        _player.Ended += (_, _) => Finish(null);
+        _player.Failed += (_, reason) => Finish(reason);
+    }
+
+    /// <summary>The clips of these spots of a track; none where its saved audio is not told.</summary>
+    // @spec UI-177
+    public IReadOnlyList<ClipViewModel> ClipsFor(DiscIdentity disc, ItemView item, IEnumerable<ClipSpot> spots)
+    {
+        if (item is not { Audio: { } audio, TrackNumber: { } track })
+        {
+            return Array.Empty<ClipViewModel>();
+        }
+
+        return Clip.Group(spots, audio.LengthSectors)
+            .Select(clip =>
+            {
+                var key = (disc, track, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots));
+                if (_clips.TryGetValue(key, out var known))
+                {
+                    known.Offer(audio);
+                    return known;
+                }
+
+                return _clips[key] = new ClipViewModel(this, clip, audio);
+            })
+            .ToArray();
+    }
+
+    /// <summary>Plays a clip from its start, stopping whatever plays; does nothing where there is nothing to play.</summary>
+    // @spec UI-179, UI-180
+    public void Play(ClipViewModel clip)
+    {
+        if (clip.DisabledReason is not null || clip.Path is not { } path)
+        {
+            return;
+        }
+
+        Stop();
+        _current = clip;
+        clip.Started();
+        _player.Play(path, clip.From, clip.To);
+    }
+
+    // @spec UI-180
+    public void Stop()
+    {
+        if (_current is not null)
+        {
+            _player.Stop();
+            Finish(null);
+        }
+    }
+
+    // @spec UI-183
+    private void Finish(string? error)
+    {
+        var clip = _current;
+        _current = null;
+        clip?.Stopped(error);
+    }
+}

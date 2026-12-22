@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CdUtil.App.Views;
+using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 
 namespace CdUtil.App.Tests.Views;
@@ -82,9 +83,21 @@ public class DiscRingElementTests
 
     // @spec UI-152
     [Theory]
+    [InlineData(RingArcKind.HardToReadPending, 0x85, 0xB7, 0xEB)]
     [InlineData(RingArcKind.ThreeReads, 0x3F, 0x6F, 0xE0)]
     [InlineData(RingArcKind.Voted, 0xF5, 0xD2, 0x1F)]
     [InlineData(RingArcKind.Silence, 0xD6, 0x33, 0x3A)]
     public void The_other_kinds_of_spot_have_their_colours(RingArcKind kind, byte r, byte g, byte b) =>
         Assert.Equal(Rgb(r, g, b), At(Render(new RingArc(0, 90, kind)), 45));
+
+    // @spec UI-175, UI-176
+    [Fact]
+    public void The_disc_map_has_colours_for_audio_awaiting_or_without_a_check()
+    {
+        static Color Of(DiscMapStatus status) => ((SolidColorBrush)DiscMapElement.BrushFor(status)).Color;
+
+        Assert.Equal(Rgb(0x85, 0xB7, 0xEB), Of(DiscMapStatus.HardToReadPending));
+        // The colour of read once, in whichever look is in force.
+        Assert.Contains(Of(DiscMapStatus.ReadNotVerified), new[] { Rgb(0x15, 0x5C, 0x47), Rgb(0x9F, 0xD8, 0xC3) });
+    }
 }

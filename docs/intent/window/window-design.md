@@ -140,6 +140,10 @@ The ring shows tracks; the disc map shows the disc. It draws the audio as a spir
 
 The window speaks as an app, never as "I". A person asked for a name needs to know whether the disc is unknown or the lookup site failed, because the first means typing and the second may only mean waiting; and every press of Search or the microphone shows at once that it was taken and what is happening.
 
+### Hearing a spot
+
+Whether a spot matters is decided by ear, so each can be played from the saved file — what a player will actually get — with five seconds either side for context. Spots close together are heard as one clip, since a cluster is one audible event and playing ten overlapping clips would tell nothing more. Playback uses the operating system's own player, which reads both saved formats.
+
 ### Read speed dial
 
 The speed is what a person checks from across the room, so a wide window shows it as a speedometer above the chart: a needle on an arc, the speed in bytes under it, and the familiar multiple beneath that. The dial and the chart share one scale, so the needle's height and the line's end always agree, and a tick on the arc marks the disc's limit where it is known. The needle glides to each new value in a quarter of a second, so a reading that arrives in steps does not jump. A drive stuck on a spot shows the needle at rest with `stalled on a spot` in the needs-attention tone.

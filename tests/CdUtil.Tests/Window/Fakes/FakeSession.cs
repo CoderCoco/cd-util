@@ -72,6 +72,14 @@ internal sealed class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<bool> CompareRequests { get; } = new();
+
+    public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken)
+    {
+        CompareRequests.Add(compare);
+        return Task.CompletedTask;
+    }
+
     public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken)
     {
         EjectWhenReadRequests.Add(ejectWhenRead);

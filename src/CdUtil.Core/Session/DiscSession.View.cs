@@ -25,7 +25,8 @@ public sealed partial class DiscSession
         DiscBeingRead,
         _settings.OutputFormats,
         _activities.ToArray(),
-        RunTotalsNow());
+        RunTotalsNow(),
+        _settings.CompareWithOtherRips);
 
     private SetupView? SetupView() => _setup is { } setup
         ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)
@@ -187,7 +188,7 @@ public sealed partial class DiscSession
         return new NowView(
             identity,
             entry is null ? "Disc" : NameOf(entry),
-            entry is null ? Array.Empty<ItemView>() : Items(entry, offers: true),
+            entry is null ? Array.Empty<ItemView>() : Items(entry, AttachedPath(entry.SaveFolder, _files.ListVolumes()), offers: true),
             messages,
             Actions(),
             Speed(entry),
@@ -195,7 +196,8 @@ public sealed partial class DiscSession
             entry is null ? null : Figures(entry, ring),
             entry is null ? null : Speeds(entry.Identity),
             Step(entry),
-            entry is null ? null : MapOf(entry));
+            entry is null ? null : MapOf(entry),
+            entry?.RipLookup);
     }
 
     // @spec SES-140, SES-141, SES-174
@@ -280,12 +282,40 @@ public sealed partial class DiscSession
     }
 
     /// <param name="offers">Whether these are the Now view's items, which actions may be offered on.</param>
-    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry, bool offers = false) =>
-        entry.Parts.SelectMany(part => part.Items.Select(item => ItemViewOf(entry.Identity, part, item)
-            with { CanReadAgain = offers && part.Kind == PartKind.AudioTracks && CanReadAgain(entry.Identity, item) })).ToList();
+    /// <param name="folder">Where the disc's save folder is now; null while its volume is not attached.</param>
+    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry, string? folder, bool offers = false) =>
+        entry.Parts.SelectMany(part => part.Items.Select(item => ItemViewOf(entry, part, item)
+            with
+            {
+                CanReadAgain = offers && part.Kind == PartKind.AudioTracks && CanReadAgain(entry.Identity, item),
+                Audio = AudioOf(entry, part, item, folder),
+            })).ToList();
 
-    private ItemView ItemViewOf(DiscIdentity disc, DiscPart part, DiscItem item)
+    private static string? AttachedPath(SaveFolder folder, IReadOnlyList<AttachedVolume> volumes) =>
+        volumes.Any(v => v.SerialNumber == folder.VolumeSerialNumber) ? CurrentPath(folder, volumes) : null;
+
+    /// <summary>
+    /// What can be played of a track. Files left from an earlier read, while the track is read
+    /// again or its disc was started over, do not hold the audio its spots are about.
+    /// </summary>
+    // @spec UI-179, UI-181
+    private static TrackAudio? AudioOf(DiscRecordEntry entry, DiscPart part, DiscItem item, string? folder)
     {
+        var length = part.Kind == PartKind.AudioTracks
+            ? entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0
+            : 0;
+        if (length <= 0)
+        {
+            return null;
+        }
+
+        var current = !item.LibraryFilesOutdated && item.ReadingAgain is null;
+        return new TrackAudio(length, current ? item.LibraryFiles : Array.Empty<LibraryFile>(), folder);
+    }
+
+    private ItemView ItemViewOf(DiscRecordEntry entry, DiscPart part, DiscItem item)
+    {
+        var disc = entry.Identity;
         var title = item.TrackNumber is { } number
             ? part.Naming.AppliedResult?.Tracks.FirstOrDefault(t => t.Number == number)?.Title ?? $"Track {number}"
             : item.DiscPath![(item.DiscPath!.LastIndexOf('\\') + 1)..];
@@ -308,7 +338,7 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(item));
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict);
     }
 
     /// <summary>How far the reading of this item has got, when it is the one being read.</summary>
@@ -356,7 +386,7 @@ public sealed partial class DiscSession
 
         var marks = sectors <= 0
             ? Array.Empty<RingMark>()
-            : SpotsOf(item).Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
+            : SpotsOf(entry, item, live).Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
 
         var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);
         return new RingSegment(weight, Filled(entry, part, reference, item, live), marks, item.State == ItemState.Unreadable);
@@ -367,17 +397,23 @@ public sealed partial class DiscSession
     /// <summary>
     /// The spots of an item that needed extra checking, in the order of where they are. A recovered
     /// region overlapping a hard-to-read one is told by the hard-to-read one, and a hard-to-read one
-    /// overlapping a flagged one by the flagged one.
+    /// overlapping a flagged one by the flagged one. A hard-to-read one is confirmed by three reads
+    /// only once the check has passed over all of it.
     /// </summary>
-    // @spec SES-188
-    private static IReadOnlyList<TrackSpot> SpotsOf(DiscItem item)
+    /// <param name="live">Whether how far a reading under way has got is to show in it.</param>
+    // @spec SES-188, SES-191
+    private IReadOnlyList<TrackSpot> SpotsOf(DiscRecordEntry entry, DiscItem item, bool live = true)
     {
+        var passed = CheckPassed(entry, item, live);
         var matched = item.RecoveredRegions
             .Where(r => !item.HardToReadRegions.Any(h => Overlap(r.StartSector, r.LengthSectors, h.StartSector, h.LengthSectors)))
             .Select(r => new TrackSpot(RingMarkKind.MatchedOnReread, r.StartSector, r.LengthSectors));
         var threeReads = item.HardToReadRegions
             .Where(h => !item.FlaggedRegions.Any(f => Overlap(f.StartSector, f.LengthSectors, h.StartSector, h.LengthSectors)))
-            .Select(h => new TrackSpot(RingMarkKind.ThreeReads, h.StartSector, h.LengthSectors));
+            .Select(h => new TrackSpot(
+                h.StartSector + h.LengthSectors <= passed ? RingMarkKind.ThreeReads : RingMarkKind.HardToReadPending,
+                h.StartSector,
+                h.LengthSectors));
         var flagged = item.FlaggedRegions.Select(f => new TrackSpot(
             f.Kind switch
             {
@@ -391,6 +427,33 @@ public sealed partial class DiscSession
 
         static bool Overlap(int start, int length, int otherStart, int otherLength) =>
             start < otherStart + otherLength && otherStart < start + length;
+    }
+
+    /// <summary>
+    /// How many sectors, from the start of the track, the check of its present read has passed over:
+    /// where the read is under way and in its second pass, as far as that pass has got; else all of
+    /// them for a track recorded as checked, and none for one that is not.
+    /// </summary>
+    // @spec SES-191
+    private int CheckPassed(DiscRecordEntry entry, DiscItem item, bool live)
+    {
+        var reference = new ItemRef(entry.Identity, PartKind.AudioTracks, item.TrackNumber, item.DiscPath);
+        if (live && LiveProgress(reference, item) is { } progress)
+        {
+            var length = entry.Description.TableOfContents.Value?.Tracks
+                .FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0;
+            // The small addition keeps a whole sector from rounding down to the one before.
+            return progress.Pass == ReadPass.First ? 0 : (int)(length * Math.Clamp(progress.Percent / 100, 0, 1) + 1e-6);
+        }
+
+        // A new read of a track keeps the record of the old one's check until it is placed.
+        var recorded = item.ReadingAgain switch
+        {
+            { Result: { } result } => item with { Checked = result.Checked, FlaggedRegions = result.FlaggedRegions },
+            { Started: true } => null,
+            _ => item,
+        };
+        return recorded is not null && Checked(entry, recorded) ? int.MaxValue : 0;
     }
 
     // @spec SES-162
@@ -468,13 +531,14 @@ public sealed partial class DiscSession
                     e.Identity,
                     ListName(e),
                     e.FirstInserted,
-                    Items(e),
+                    Items(e, AttachedPath(e.SaveFolder, volumes)),
                     Ring(e, live: false),
                     FiguresOf(e.RipFigures),
                     e.OutputFormats,
                     SizeOf(folder, files, LibraryTree.Mp3),
                     SizeOf(folder, files, LibraryTree.Flac),
-                    MapOf(e, live: false));
+                    MapOf(e, live: false),
+                    e.RipLookup);
             })
             .ToList();
     }

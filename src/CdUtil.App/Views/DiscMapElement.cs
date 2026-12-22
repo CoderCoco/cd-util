@@ -12,7 +12,7 @@ namespace CdUtil.App.Views;
 /// Paints the disc map its data context holds and passes the pointer on to it. Where everything
 /// lies is decided by <see cref="DiscMapGeometry"/>.
 /// </summary>
-// @spec UI-166, UI-167, UI-168, UI-169, UI-170
+// @spec UI-166, UI-167, UI-168, UI-169, UI-170, UI-182
 public sealed class DiscMapElement : FrameworkElement
 {
     // Turns closer than this are painted solid, or the gaps between them make patterns of their own.
@@ -21,6 +21,7 @@ public sealed class DiscMapElement : FrameworkElement
 
     private DiscMapViewModel? _model;
     private Point? _dragged;
+    private Point? _pressed;
 
     public DiscMapElement()
     {
@@ -31,13 +32,13 @@ public sealed class DiscMapElement : FrameworkElement
     }
 
     /// <summary>The colour of a status, also used to name it in the legend.</summary>
-    // @spec UI-152, UI-166, UI-172
+    // @spec UI-152, UI-166, UI-172, UI-175, UI-176
     public static Brush BrushFor(DiscMapStatus status) => status switch
     {
         DiscMapStatus.NotRead => AppTheme.Brush("NotReadBrush"),
-        DiscMapStatus.ReadOnce => AppTheme.Brush("ReadOnceBrush"),
+        DiscMapStatus.ReadOnce or DiscMapStatus.ReadNotVerified => AppTheme.Brush("ReadOnceBrush"),
         DiscMapStatus.Agreed => DiscRingElement.BrushFor(RingArcKind.Fill),
-        _ => DiscRingElement.BrushFor(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.MatchedOnReread))),
+        _ => DiscRingElement.BrushFor(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 
     private void Follow(DiscMapViewModel? model)
@@ -101,7 +102,7 @@ public sealed class DiscMapElement : FrameworkElement
             geometry.Freeze();
 
             // A spot is wider than a turn where turns are fine, so it can be seen on the whole disc.
-            var thickness = status.Key >= DiscMapStatus.MatchedOnReread ? Math.Max(NarrowestSpot, width) : width;
+            var thickness = status.Key >= DiscMapStatus.HardToReadPending ? Math.Max(NarrowestSpot, width) : width;
             var pen = new Pen(BrushFor(status.Key), thickness) { LineJoin = PenLineJoin.Round };
             drawingContext.DrawGeometry(null, pen, geometry);
         }
@@ -150,6 +151,7 @@ public sealed class DiscMapElement : FrameworkElement
         }
 
         _dragged = e.GetPosition(this);
+        _pressed = _dragged;
         CaptureMouse();
     }
 
@@ -160,6 +162,11 @@ public sealed class DiscMapElement : FrameworkElement
         {
             var to = e.GetPosition(this);
             _dragged = to;
+            if (_pressed is { } pressed && Moved(pressed, to))
+            {
+                _pressed = null;
+            }
+
             _model?.Drag(to.X - from.X, to.Y - from.Y);
         }
 
@@ -169,13 +176,26 @@ public sealed class DiscMapElement : FrameworkElement
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
+        // A press that did not go on to drag the disc is a click.
+        // @spec UI-182
+        var clicked = _pressed is not null;
+        _pressed = null;
         ReleaseMouseCapture();
+        if (clicked)
+        {
+            _model?.Click(At(e));
+        }
     }
+
+    private static bool Moved(Point from, Point to) =>
+        Math.Abs(to.X - from.X) > SystemParameters.MinimumHorizontalDragDistance
+        || Math.Abs(to.Y - from.Y) > SystemParameters.MinimumVerticalDragDistance;
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
         _dragged = null;
+        _pressed = null;
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)

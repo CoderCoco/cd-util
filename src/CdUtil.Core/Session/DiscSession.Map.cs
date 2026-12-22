@@ -9,7 +9,7 @@ public sealed partial class DiscSession
     /// tracks that no item covers is not read.
     /// </summary>
     /// <param name="live">Whether how far a reading under way has got is to show in it.</param>
-    // @spec SES-190
+    // @spec SES-190, SES-191, SES-192
     private DiscMap? MapOf(DiscRecordEntry entry, bool live = true)
     {
         var part = entry.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks);
@@ -40,7 +40,7 @@ public sealed partial class DiscSession
             {
                 var reference = new ItemRef(entry.Identity, part.Kind, item.TrackNumber, item.DiscPath);
                 var progress = live ? LiveProgress(reference, item) : null;
-                AddTrack(entry, item, track.StartSector, track.LengthSectors, progress, Add);
+                AddTrack(entry, item, track.StartSector, track.LengthSectors, progress, SpotsOf(entry, item, live), Add);
             }
 
             next = track.StartSector + track.LengthSectors;
@@ -65,12 +65,12 @@ public sealed partial class DiscSession
         int start,
         int length,
         (ReadPass Pass, double Percent)? progress,
+        IReadOnlyList<TrackSpot> spots,
         Action<int, DiscMapStatus> add)
     {
         // Sectors below the mark have one status and those from it on another.
         int mark;
         DiscMapStatus below, above;
-        var spots = SpotsOf(item);
         if (progress is { } reading)
         {
             mark = (int)(length * Math.Clamp(reading.Percent / 100, 0, 1));
@@ -94,6 +94,13 @@ public sealed partial class DiscSession
             }
         }
 
+        // With Verify off nothing is taken to have passed a check.
+        // @spec SES-192
+        if (!entry.VerifyOn)
+        {
+            (below, above) = (NotVerified(below), NotVerified(above));
+        }
+
         var edges = spots
             .SelectMany(s => new[] { s.StartSector, s.StartSector + s.LengthSectors })
             .Append(0)
@@ -109,14 +116,17 @@ public sealed partial class DiscSession
             {
                 if (spot.StartSector <= edge && edge < spot.StartSector + spot.LengthSectors)
                 {
-                    var kind = DiscMapStatus.MatchedOnReread + (int)spot.Kind;
-                    status = status >= DiscMapStatus.MatchedOnReread && status > kind ? status : kind;
+                    var kind = DiscMapStatus.HardToReadPending + (int)spot.Kind;
+                    status = status >= DiscMapStatus.HardToReadPending && status > kind ? status : kind;
                 }
             }
 
             add(start + edge, status);
         }
     }
+
+    private static DiscMapStatus NotVerified(DiscMapStatus status) =>
+        status is DiscMapStatus.ReadOnce or DiscMapStatus.Agreed ? DiscMapStatus.ReadNotVerified : status;
 
     /// <summary>
     /// Whether the audio outside the item's flagged regions passed a check. An item with a flagged

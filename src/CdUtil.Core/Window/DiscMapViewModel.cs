@@ -21,7 +21,18 @@ public sealed class DiscMapViewModel : ViewModelBase
     private MapPoint? _pointer;
     private string? _hoverText;
 
-    public DiscMapViewModel(DiscIdentity disc) => Disc = disc;
+    private readonly ClipPlayback _playback;
+    private IReadOnlyList<ItemView> _items = Array.Empty<ItemView>();
+    private ClipViewModel? _clip;
+
+    /// <summary>The spot last clicked: its track and its start within it.</summary>
+    private (int Track, int Start)? _spot;
+
+    internal DiscMapViewModel(DiscIdentity disc, ClipPlayback playback)
+    {
+        Disc = disc;
+        _playback = playback;
+    }
 
     public DiscIdentity Disc { get; }
 
@@ -35,7 +46,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     public bool BeingProcessed => _beingProcessed;
 
     /// <summary>The colours the map uses, named.</summary>
-    // @spec UI-172
+    // @spec UI-172, UI-175, UI-176
     public IReadOnlyList<DiscMapLegendEntry> Legend => _legend;
 
     public DiscMapView View => _view;
@@ -44,7 +55,54 @@ public sealed class DiscMapViewModel : ViewModelBase
     // @spec UI-169
     public string? HoverText => _hoverText;
 
+    /// <summary>The clip of the spot last clicked, whose button is shown beside the map; null before one is.</summary>
+    public ClipViewModel? Clip => _clip;
+
+    /// <summary>The map was clicked: a spot there has its clip played.</summary>
+    // @spec UI-182
+    public void Click(MapPoint pointer)
+    {
+        if (_map is not { } map || DiscMapGeometry.SpotAt(map, _view, pointer) is not { } sector)
+        {
+            return;
+        }
+
+        var track = map.Tracks.LastOrDefault(t => t.StartSector <= sector) ?? map.Tracks[0];
+        if (ItemOf(track.Number) is not { Spots.Count: > 0 } item)
+        {
+            return;
+        }
+
+        // The spot there, else the nearest: a painted stretch can be a little wider than its spot.
+        var at = sector - track.StartSector;
+        var spot = item.Spots.MinBy(s => Math.Max(0, Math.Max(s.StartSector - at, at - (s.StartSector + s.LengthSectors - 1))))!;
+        _spot = (track.Number, spot.StartSector);
+        FollowSpot(clicked: true);
+        if (_clip is { } clip)
+        {
+            _playback.Play(clip);
+        }
+    }
+
+    private ItemView? ItemOf(int track) =>
+        _items.FirstOrDefault(i => i.Part == PartKind.AudioTracks && i.TrackNumber == track);
+
+    private void FollowSpot(bool clicked = false)
+    {
+        // A clip still playing keeps its button, though the spots have since changed.
+        if (_spot is not { } spot || (!clicked && _clip is { IsPlaying: true }))
+        {
+            return;
+        }
+
+        var clips = ItemOf(spot.Track) is { } item
+            ? _playback.ClipsFor(Disc, item, item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)))
+            : Array.Empty<ClipViewModel>();
+        Set(ref _clip, clips.FirstOrDefault(c => c.Spots.Any(s => s.StartSector == spot.Start)), nameof(Clip));
+    }
+
     public void Resize(double width, double height) => Show(_view with { Width = width, Height = height });
+
 
     // @spec UI-170
     public void Wheel(MapPoint pointer, double notches) => Show(_view.ZoomedAbout(pointer, notches));
@@ -78,6 +136,8 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
 
         Set(ref _title, now?.Name ?? finished!.Name, nameof(Title));
+        _items = now?.Items ?? finished!.Items;
+        FollowSpot();
         if (_map is { } old && old.EndSector == map.EndSector
             && old.Runs.SequenceEqual(map.Runs) && old.Tracks.SequenceEqual(map.Tracks))
         {
@@ -134,7 +194,8 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         DiscMapStatus.NotRead => "not read",
         DiscMapStatus.ReadOnce => "read once",
+        DiscMapStatus.ReadNotVerified => "read, not verified",
         DiscMapStatus.Agreed => RingGeometry.Name(RingArcKind.Fill),
-        _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.MatchedOnReread))),
+        _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 }

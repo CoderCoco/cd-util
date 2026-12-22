@@ -77,14 +77,73 @@ public class DiscMapTests
             Runs(h));
     }
 
-    // @spec SES-190
-    [Fact]
-    public void Audio_read_without_being_checked_stays_read_once()
+    // @spec SES-192
+    [Theory]
+    [InlineData(ItemState.Read)]
+    [InlineData(ItemState.Placed)]
+    public void With_verify_off_audio_that_has_been_read_is_read_and_not_verified(ItemState state)
     {
-        var h = With(Disc, ItemState.Read, ItemState.Pending, ItemState.Pending);
+        var h = With(Disc, state, ItemState.Pending, ItemState.Pending);
         h.Change(Disc, e => e with { VerifyOn = false });
 
-        Assert.Equal(new[] { (0, DiscMapStatus.ReadOnce), (T, DiscMapStatus.NotRead) }, Runs(h));
+        Assert.Equal(new[] { (0, DiscMapStatus.ReadNotVerified), (T, DiscMapStatus.NotRead) }, Runs(h));
+    }
+
+    // @spec SES-192
+    [Fact]
+    public void With_verify_off_what_the_pass_has_delivered_is_read_and_not_verified()
+    {
+        var h = With(Disc, ItemState.Reading, ItemState.Pending, ItemState.Pending);
+        h.Change(Disc, e => e with { VerifyOn = false });
+
+        Progress(h, 1, ReadPass.First, 50);
+
+        Assert.Equal(new[] { (0, DiscMapStatus.ReadNotVerified), (T / 2, DiscMapStatus.NotRead) }, Runs(h));
+    }
+
+    // @spec SES-191
+    [Theory]
+    [InlineData(ReadPass.First, 50, DiscMapStatus.HardToReadPending)]
+    [InlineData(ReadPass.Second, 1, DiscMapStatus.HardToReadPending)]
+    [InlineData(ReadPass.Second, 50, DiscMapStatus.ThreeReads)]
+    public void A_hard_region_awaits_its_check_until_the_check_has_passed_over_it(ReadPass pass, double percent, DiscMapStatus status)
+    {
+        var h = With(Disc, ItemState.Reading, ItemState.Pending, ItemState.Pending);
+        Set(h, 1, i => i with { HardToReadRegions = new[] { new HardToReadRegion(200, 10) } });
+
+        Progress(h, 1, pass, percent);
+
+        Assert.Equal(status, Map(h).Runs.Single(r => r.StartSector == 200).Status);
+        var mark = Assert.Single(h.View.Now!.Ring!.Segments[0].Marks);
+        Assert.Equal(
+            status == DiscMapStatus.ThreeReads ? RingMarkKind.ThreeReads : RingMarkKind.HardToReadPending,
+            mark.Kind);
+    }
+
+    // @spec SES-191
+    [Fact]
+    public void A_region_the_check_is_only_part_way_through_still_awaits_it()
+    {
+        var h = With(Disc, ItemState.Reading, ItemState.Pending, ItemState.Pending);
+        Set(h, 1, i => i with { HardToReadRegions = new[] { new HardToReadRegion(0, T) } });
+
+        Progress(h, 1, ReadPass.Second, 50);
+
+        Assert.Equal(DiscMapStatus.HardToReadPending, Map(h).Runs[0].Status);
+    }
+
+    // @spec SES-191
+    [Fact]
+    public void A_new_read_of_a_checked_track_that_has_not_finished_awaits_its_check()
+    {
+        var h = With(Disc, ItemState.Placed, ItemState.Placed, ItemState.Placed);
+        Set(h, 1, i => i with
+        {
+            HardToReadRegions = new[] { new HardToReadRegion(200, 10) },
+            ReadingAgain = new TrackReadAgain(Array.Empty<RecoveredRegion>(), Array.Empty<HardToReadRegion>(), Started: true),
+        });
+
+        Assert.Equal(DiscMapStatus.HardToReadPending, Map(h).Runs.Single(r => r.StartSector == 200).Status);
     }
 
     // @spec SES-190
