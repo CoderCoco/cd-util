@@ -131,12 +131,15 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
     }
 
     // @spec SES-122, SES-123, SES-127
-    public Task CloseAsync(CancellationToken cancellationToken)
+    public async Task CloseAsync(CancellationToken cancellationToken)
     {
         if (Closed || !_started)
         {
-            return Task.CompletedTask;
+            return;
         }
+
+        // Noted before the reading is stopped; saved once everything else is done.
+        var processing = _reading is { Abandoned: false } under ? under.Identity : (DiscIdentity?)null;
 
         var unfinished = _records.GetReading().Where(e => !e.SetAside)
             .Concat(_records.GetWithItemsRead().Where(e => e.State == DiscState.Read))
@@ -159,7 +162,11 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
             _sleep.SetKeepAwake(false);
         }
 
-        return Task.CompletedTask;
+        // @spec SES-186
+        if (processing is { } disc)
+        {
+            await SaveRipFiguresAsync(disc, ended: true, cancellationToken);
+        }
     }
 
     private void Subscribe()

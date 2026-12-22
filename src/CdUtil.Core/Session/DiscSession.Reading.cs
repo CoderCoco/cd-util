@@ -110,6 +110,8 @@ public sealed partial class DiscSession
     {
         var disc = run.Identity;
         DiscReadResult result;
+        using var saving = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
+        Fire(SaveRipFiguresWhileAsync(run, saving.Token));
         try
         {
             result = await _handlers.ProcessAsync(disc, description, _settings.Drive!.Value, run.Mode, run.Cancellation.Token);
@@ -118,6 +120,10 @@ public sealed partial class DiscSession
         {
             _diagnostics.Log(LogLevel.Error, Component, disc, error.ToString());
             result = new DiscReadResult(DiscReadEnd.Problem, error.Message);
+        }
+        finally
+        {
+            saving.Cancel();
         }
 
         if (Closed || !ReferenceEquals(_reading, run) || run.Abandoned)
@@ -137,6 +143,8 @@ public sealed partial class DiscSession
         _signalling.Add(disc);
         try
         {
+            // @spec SES-186
+            Fire(SaveRipFiguresAsync(disc, ended: true, _closing.Token));
             Changed();
             switch (result.End)
             {
@@ -395,7 +403,7 @@ public sealed partial class DiscSession
         && item is { TrackNumber: not null, State: ItemState.Read or ItemState.Placed or ItemState.Unreadable }
         && item.ReadingAgain?.Result is null;
 
-    // @spec SES-150, SES-151, SES-152, SES-153, SES-154
+    // @spec SES-150, SES-151, SES-152, SES-153, SES-154, SES-187
     public async Task StartOverAsync(CancellationToken cancellationToken)
     {
         if (_current is not { Identity: { } identity } disc || !Actions().Contains(DiscAction.StartOver))
@@ -476,6 +484,7 @@ public sealed partial class DiscSession
                     OutputFormats = formats,
                     SetAside = false,
                     Problem = null,
+                    RipFigures = null,
                     Parts = e.Parts.Select(p => p with { Items = p.Items.Select(Unread).ToList() }).ToList(),
                 },
                 _closing.Token);
@@ -487,6 +496,8 @@ public sealed partial class DiscSession
             throw;
         }
 
+        // Nothing counted before now belongs to the new reading.
+        TakeUnsaved(identity, ended: true);
         _encoding.RemoveWhere(i => i.Disc == identity);
         _completionPending.Remove(identity);
         _tryingAgain.Remove(identity);
@@ -549,13 +560,21 @@ public sealed partial class DiscSession
             return;
         }
 
-        if (formats != entry.OutputFormats)
+        // @spec SES-187
+        var clear = mode == ReadMode.RipAgain;
+        if (formats != entry.OutputFormats || (clear && entry.RipFigures is not null))
         {
-            await _records.UpdateAsync(identity, e => e with { OutputFormats = formats }, _closing.Token);
+            await _records.UpdateAsync(
+                identity, e => e with { OutputFormats = formats, RipFigures = clear ? null : e.RipFigures }, _closing.Token);
             if (!ReferenceEquals(_current, disc) || _reading is not null)
             {
                 return;
             }
+        }
+
+        if (clear)
+        {
+            TakeUnsaved(identity, ended: true);
         }
 
         _library.Reserve(identity, entry.SaveFolder, room.NeededBytes);
@@ -769,6 +788,7 @@ public sealed partial class DiscSession
             if (reason is WaitingReason.DriveDisconnected or WaitingReason.DriveNotResponding && !run.DriveDropped)
             {
                 run.DriveDropped = true;
+                TallyOf(disc).Count(dropOuts: 1);
                 AddActivity(new Activity(ActivityKind.DriveStoppedResponding));
             }
 
@@ -837,7 +857,7 @@ public sealed partial class DiscSession
     {
         _encoding.Remove(item);
         // A file read again is placed over the old one.
-        _fileSizes.Clear();
+        ForgetSizes(disc);
         if (item is { Part: PartKind.AudioTracks, TrackNumber: { } track })
         {
             AddActivity(new Activity(ActivityKind.TrackSaved, track));

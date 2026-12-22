@@ -1,0 +1,129 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Session;
+
+public sealed partial class DiscSession
+{
+    /// <summary>
+    /// The disc's audio as runs of one status, or null where it has no audio tracks. Audio between
+    /// tracks that no item covers is not read.
+    /// </summary>
+    /// <param name="live">Whether how far a reading under way has got is to show in it.</param>
+    // @spec SES-190
+    private DiscMap? MapOf(DiscRecordEntry entry, bool live = true)
+    {
+        var part = entry.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks);
+        var tracks = entry.Description.TableOfContents.Value?.Tracks
+            .Where(t => t.Type == TrackType.Audio && t.LengthSectors > 0)
+            .OrderBy(t => t.StartSector)
+            .ToList();
+        if (part is null || tracks is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var runs = new List<DiscMapRun>();
+        var next = tracks[0].StartSector;
+        foreach (var track in tracks)
+        {
+            if (track.StartSector > next)
+            {
+                Add(next, DiscMapStatus.NotRead);
+            }
+
+            var item = part.Items.FirstOrDefault(i => i.TrackNumber == track.Number);
+            if (item is null)
+            {
+                Add(track.StartSector, DiscMapStatus.NotRead);
+            }
+            else
+            {
+                var reference = new ItemRef(entry.Identity, part.Kind, item.TrackNumber, item.DiscPath);
+                var progress = live ? LiveProgress(reference, item) : null;
+                AddTrack(entry, item, track.StartSector, track.LengthSectors, progress, Add);
+            }
+
+            next = track.StartSector + track.LengthSectors;
+        }
+
+        return new DiscMap(tracks.Select(t => new DiscMapTrack(t.Number, t.StartSector)).ToArray(), runs, next);
+
+        void Add(int start, DiscMapStatus status)
+        {
+            if (runs.Count == 0 || runs[^1].Status != status)
+            {
+                runs.Add(new DiscMapRun(start, status));
+            }
+        }
+    }
+
+    /// <summary>One track's stretches, the spots that needed extra checking over what the passes have done.</summary>
+    // @spec SES-188, SES-190
+    private static void AddTrack(
+        DiscRecordEntry entry,
+        DiscItem item,
+        int start,
+        int length,
+        (ReadPass Pass, double Percent)? progress,
+        Action<int, DiscMapStatus> add)
+    {
+        // Sectors below the mark have one status and those from it on another.
+        int mark;
+        DiscMapStatus below, above;
+        var spots = SpotsOf(item);
+        if (progress is { } reading)
+        {
+            mark = (int)(length * Math.Clamp(reading.Percent / 100, 0, 1));
+            (below, above) = reading.Pass == ReadPass.First
+                ? (DiscMapStatus.ReadOnce, DiscMapStatus.NotRead)
+                : (DiscMapStatus.Agreed, DiscMapStatus.ReadOnce);
+        }
+        else
+        {
+            mark = length;
+            below = above = item.State switch
+            {
+                ItemState.Unreadable => DiscMapStatus.Silence,
+                ItemState.Read or ItemState.Placed or ItemState.Failed =>
+                    Checked(entry, item) ? DiscMapStatus.Agreed : DiscMapStatus.ReadOnce,
+                _ => DiscMapStatus.NotRead,
+            };
+            if (item.State == ItemState.Unreadable)
+            {
+                spots = Array.Empty<TrackSpot>();
+            }
+        }
+
+        var edges = spots
+            .SelectMany(s => new[] { s.StartSector, s.StartSector + s.LengthSectors })
+            .Append(0)
+            .Append(mark)
+            .Select(edge => Math.Clamp(edge, 0, length))
+            .Where(edge => edge < length)
+            .Distinct()
+            .Order();
+        foreach (var edge in edges)
+        {
+            var status = edge < mark ? below : above;
+            foreach (var spot in spots)
+            {
+                if (spot.StartSector <= edge && edge < spot.StartSector + spot.LengthSectors)
+                {
+                    var kind = DiscMapStatus.MatchedOnReread + (int)spot.Kind;
+                    status = status >= DiscMapStatus.MatchedOnReread && status > kind ? status : kind;
+                }
+            }
+
+            add(start + edge, status);
+        }
+    }
+
+    /// <summary>
+    /// Whether the audio outside the item's flagged regions passed a check. An item with a flagged
+    /// region is not recorded as checked, though the rest of it was where the disc was verified.
+    /// </summary>
+    private static bool Checked(DiscRecordEntry entry, DiscItem item) =>
+        item.Checked
+        || (item.FlaggedRegions.Count > 0
+            && (entry.VerifyOn || item.FlaggedRegions.Any(r => r.Kind == FlaggedRegionKind.Disagreement)));
+}

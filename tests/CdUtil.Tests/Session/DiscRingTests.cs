@@ -118,7 +118,7 @@ public class DiscRingTests
         var segments = Ring(h).Segments;
 
         Assert.Equal(
-            new[] { new RingMark(0.1, 0.01, RingMarkKind.Recovered), new RingMark(0.5, 0.1, RingMarkKind.ToCheck) },
+            new[] { new RingMark(0.1, 0.01, RingMarkKind.MatchedOnReread), new RingMark(0.5, 0.1, RingMarkKind.Voted) },
             segments[0].Marks);
         Assert.False(segments[0].Unreadable);
         Assert.True(segments[1].Unreadable);
@@ -179,13 +179,13 @@ public class DiscRingTests
         Assert.All(h.Records.Get(Disc.Id)!.Parts[0].Items, i => Assert.Empty(i.RecoveredRegions));
     }
 
-    // @spec SES-179
+    // @spec SES-179, SES-188
     [Fact]
-    public void Hard_to_read_regions_are_marks_of_their_own_kind()
+    public void A_hard_to_read_region_with_nothing_flagged_is_a_mark_confirmed_by_three_reads()
     {
         var h = With(Disc, ItemState.Placed, ItemState.Pending, ItemState.Pending);
         Set(h, Disc, 1, i => i with { HardToReadRegions = new[] { new HardToReadRegion(1350, 135) } });
 
-        Assert.Equal(new[] { new RingMark(0.1, 0.01, RingMarkKind.HardToRead) }, Ring(h).Segments[0].Marks);
+        Assert.Equal(new[] { new RingMark(0.1, 0.01, RingMarkKind.ThreeReads) }, Ring(h).Segments[0].Marks);
     }
 }

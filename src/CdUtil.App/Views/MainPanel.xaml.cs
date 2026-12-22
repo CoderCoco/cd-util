@@ -169,6 +169,23 @@ public partial class MainPanel : UserControl
         }
     }
 
+    // @spec UI-165
+    private void OnDiscMap(object sender, RoutedEventArgs e)
+    {
+        if (Model is { DiscMapDisc: { } disc } model)
+        {
+            model.OpenDiscMap(disc);
+        }
+    }
+
+    private void OnFinishedDiscMap(object sender, RoutedEventArgs e)
+    {
+        if (Entry<FinishedDiscViewModel>(sender) is { } entry)
+        {
+            Model?.OpenDiscMap(entry.Disc);
+        }
+    }
+
     private void OnOpenReports(object sender, RoutedEventArgs e) => Model?.OpenReportsFolder();
 
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Model?.OpenLogFolder();
@@ -251,7 +268,7 @@ public partial class MainPanel : UserControl
 
     private void OnWrongAlbum(object sender, RoutedEventArgs e)
     {
-        if (Entry<FinishedEntry>(sender) is { } entry)
+        if (Entry<FinishedDiscViewModel>(sender) is { Entry: var entry })
         {
             Model?.WrongAlbum(entry);
         }
@@ -259,7 +276,7 @@ public partial class MainPanel : UserControl
 
     private async void OnMakeReport(object sender, RoutedEventArgs e)
     {
-        if (Model is { } model && Entry<FinishedEntry>(sender) is { } entry)
+        if (Model is { } model && Entry<FinishedDiscViewModel>(sender) is { Entry: var entry })
         {
             try
             {

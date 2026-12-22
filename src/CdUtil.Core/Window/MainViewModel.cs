@@ -196,6 +196,8 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ObservableCollection<ProblemView> _problems = new();
     private readonly ObservableCollection<UnfinishedEntry> _unfinished = new();
     private readonly ObservableCollection<FinishedEntry> _finished = new();
+    private readonly ObservableCollection<FinishedDiscViewModel> _finishedDiscs = new();
+    private IReadOnlyList<LegendEntry> _ringLegend = Array.Empty<LegendEntry>();
     private IReadOnlyList<FinishedEntry> _allFinished = Array.Empty<FinishedEntry>();
 
     private string _statusText = "";
@@ -213,6 +215,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _discBeingProcessed;
     private ItemViewModel? _selectedItem;
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
+    private DiscIdentity? _discMapDisc;
     private string? _ringPercentText;
     private string? _ringCountText;
     private int _finishingCount;
@@ -304,6 +307,19 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-116, UI-117
     public string? RingCountText => _ringCountText;
 
+    /// <summary>The disc whose map the ring of the disc in the drive opens; null where it has none.</summary>
+    // @spec UI-165
+    public DiscIdentity? DiscMapDisc => _discMapDisc;
+
+    public bool HasDiscMap => _discMapDisc is not null;
+
+    /// <summary>Raised when the person clicks a disc ring.</summary>
+    internal event Action<DiscIdentity>? DiscMapAsked;
+
+    /// <summary>The person clicked the ring of this disc.</summary>
+    // @spec UI-165
+    public void OpenDiscMap(DiscIdentity disc) => DiscMapAsked?.Invoke(disc);
+
     /// <summary>What Session has to say about the disc in the drive.</summary>
     public IReadOnlyList<string> Messages => _messages;
 
@@ -328,6 +344,14 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The finished discs that match <see cref="FinishedFilterText"/>.</summary>
     public IReadOnlyList<FinishedEntry> Finished => _finished;
+
+    /// <summary>The same discs, each with what the list shows of it.</summary>
+    // @spec UI-154
+    public IReadOnlyList<FinishedDiscViewModel> FinishedDiscs => _finishedDiscs;
+
+    /// <summary>The colours of the disc ring named; empty when it has no spot.</summary>
+    // @spec UI-153
+    public IReadOnlyList<LegendEntry> RingLegend => _ringLegend;
 
     /// <summary>The person clicked a list's count.</summary>
     // @spec UI-026
@@ -540,6 +564,11 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _readSpeedLine, ReadSpeedText(now?.Speed), nameof(ReadSpeedLine));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
+        if (Set(ref _discMapDisc, now?.Map is null ? null : now.Disc, nameof(DiscMapDisc)))
+        {
+            Raise(nameof(HasDiscMap));
+        }
+
         UpdateRing(now?.Ring, items);
         for (var i = 0; i < items.Count; i++)
         {
@@ -593,7 +622,9 @@ public sealed class MainViewModel : ViewModelBase
         if (!_ringArcs.SequenceEqual(arcs))
         {
             _ringArcs = arcs;
+            _ringLegend = RingGeometry.Legend(arcs);
             Raise(nameof(RingArcs));
+            Raise(nameof(RingLegend));
         }
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
@@ -800,6 +831,33 @@ public sealed class MainViewModel : ViewModelBase
             ? _allFinished
             : _allFinished.Where(e => e.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
         Sync(_finished, shown, SameFinished);
+        SyncDiscs(shown);
+    }
+
+    /// <summary>Keeps each disc's row from one view to the next, so that what is open in it stays open.</summary>
+    private void SyncDiscs(IReadOnlyList<FinishedEntry> shown)
+    {
+        var known = _finishedDiscs.ToDictionary(d => d.Disc);
+        for (var i = 0; i < shown.Count; i++)
+        {
+            if (!known.TryGetValue(shown[i].Disc, out var disc))
+            {
+                _finishedDiscs.Insert(i, new FinishedDiscViewModel(shown[i]));
+                continue;
+            }
+
+            disc.Update(shown[i]);
+            var at = _finishedDiscs.IndexOf(disc);
+            if (at != i)
+            {
+                _finishedDiscs.Move(at, i);
+            }
+        }
+
+        while (_finishedDiscs.Count > shown.Count)
+        {
+            _finishedDiscs.RemoveAt(_finishedDiscs.Count - 1);
+        }
     }
 
     private static bool SameFinished(FinishedEntry a, FinishedEntry b) =>

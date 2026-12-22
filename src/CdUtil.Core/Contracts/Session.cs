@@ -87,7 +87,14 @@ public sealed record ItemView(
     ItemDisplayState State,
     double? Percent,
     IReadOnlyList<FlaggedRegion> FlaggedRegions,
-    bool CanReadAgain = false);
+    bool CanReadAgain = false,
+    IReadOnlyList<TrackSpot>? Spots = null)
+{
+    public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
+
+    /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
+    public SpotCounts Counts => SpotCounts.Of(Spots);
+}
 
 /// <summary>Actions Session may offer for the disc in the drive. Serves SES-033, SES-034, SES-043, SES-050.</summary>
 public enum DiscAction
@@ -116,7 +123,8 @@ public sealed record NowView(
     DiscRing? Ring = null,
     DiscFigures? Figures = null,
     SpeedHistory? Speeds = null,
-    CurrentStep? Step = null);
+    CurrentStep? Step = null,
+    DiscMap? Map = null);
 
 /// <summary>What the app is doing with the disc this moment. Serves SES-176, UI-131.</summary>
 public enum StepKind
@@ -171,7 +179,8 @@ public sealed record DiscFigures(
     int TracksEncoding,
     int TracksWaiting,
     int? PositionSectors,
-    int HardToRead = 0);
+    int HardToRead = 0,
+    SpotCounts? Spots = null);
 
 /// <summary>One whole second of the clock and the mean of the read speeds reported in it. Serves SES-171.</summary>
 public sealed record SpeedSample(DateTimeOffset Time, double Speed, bool Rereading);
@@ -186,15 +195,36 @@ public sealed record SpeedHistory(IReadOnlyList<SpeedSample> Samples, double? Ma
 public sealed record RunTotals(int DiscsRead, TimeSpan Elapsed);
 
 /// <summary>
-/// Whether a marked spot of a ring segment was only hard to read, ended well after a difference,
-/// or is for the person to check. The order is the drawing order: a later kind is drawn over an
-/// earlier one. Serves SES-163, SES-179, UI-144.
+/// How a spot that needed extra checking was settled. The order is the drawing order: a later kind
+/// is drawn over an earlier one. Serves SES-188, UI-152.
 /// </summary>
 public enum RingMarkKind
 {
-    HardToRead,
-    Recovered,
-    ToCheck,
+    MatchedOnReread,
+    ThreeReads,
+    Voted,
+    NotChecked,
+    Silence,
+}
+
+/// <summary>One spot of a track: its kind, and its start and length in sectors within the track. Serves SES-188, SES-189.</summary>
+public sealed record TrackSpot(RingMarkKind Kind, int StartSector, int LengthSectors);
+
+/// <summary>The number of spots of each kind, and of all that needed extra checking. Serves SES-189.</summary>
+public sealed record SpotCounts(int Matched, int ThreeReads, int Voted, int NotChecked, int Silence)
+{
+    public int Total => Matched + ThreeReads + Voted + NotChecked + Silence;
+
+    public static SpotCounts Of(IEnumerable<TrackSpot> spots)
+    {
+        var by = spots.ToLookup(s => s.Kind);
+        return new SpotCounts(
+            by[RingMarkKind.MatchedOnReread].Count(),
+            by[RingMarkKind.ThreeReads].Count(),
+            by[RingMarkKind.Voted].Count(),
+            by[RingMarkKind.NotChecked].Count(),
+            by[RingMarkKind.Silence].Count());
+    }
 }
 
 /// <summary>A marked spot: where it starts and how long it is, as shares of the item's length. Serves SES-163.</summary>
@@ -211,6 +241,38 @@ public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingM
 /// the items are placed. Serves SES-161, SES-164, SES-165.
 /// </summary>
 public sealed record DiscRing(IReadOnlyList<RingSegment> Segments, int Percent, int Placed, int Total);
+
+/// <summary>
+/// What a stretch of a disc's audio is known to be. From <see cref="MatchedOnReread"/> on these are
+/// the spot kinds of <see cref="RingMarkKind"/>, in its order. Serves SES-190.
+/// </summary>
+public enum DiscMapStatus
+{
+    NotRead,
+
+    /// <summary>Delivered by one read that no check has passed.</summary>
+    ReadOnce,
+
+    /// <summary>Both reads agreed.</summary>
+    Agreed,
+    MatchedOnReread,
+    ThreeReads,
+    Voted,
+    NotChecked,
+    Silence,
+}
+
+/// <summary>Where one audio track starts, in sectors from the start of the disc. Serves SES-190.</summary>
+public sealed record DiscMapTrack(int Number, int StartSector);
+
+/// <summary>A stretch of one status, from its start sector up to the next run's. Serves SES-190.</summary>
+public sealed record DiscMapRun(int StartSector, DiscMapStatus Status);
+
+/// <summary>
+/// The disc's audio as a list of runs: the first starts at the first audio sector, the last ends
+/// before <see cref="EndSector"/>, and no two adjacent runs have the same status. Serves SES-190.
+/// </summary>
+public sealed record DiscMap(IReadOnlyList<DiscMapTrack> Tracks, IReadOnlyList<DiscMapRun> Runs, int EndSector);
 
 /// <summary>A disc read but not yet complete. Serves SES-101.</summary>
 public sealed record FinishingEntry(DiscIdentity Disc, string Name, int ItemsRemaining);
@@ -230,8 +292,28 @@ public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOff
 /// <summary>One problem as listed. Serves SES-081, SES-104, UI-060.</summary>
 public sealed record ProblemView(DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain);
 
-/// <summary>A finished disc with at least one placed item. Serves SES-105.</summary>
-public sealed record FinishedEntry(DiscIdentity Disc, string Name, DateTimeOffset Inserted, IReadOnlyList<ItemView> Items);
+/// <summary>
+/// What processing a finished disc took, with the average read speed where a speed was measured.
+/// Serves SES-189.
+/// </summary>
+public sealed record FinishedFigures(TimeSpan TimeSpent, TimeSpan ReReading, int ExtraReads, int DropOuts, double? AverageSpeed);
+
+/// <summary>
+/// A finished disc with at least one placed item: its items, its ring as the disc record gives it,
+/// its rip figures where the record has them, and the sizes of its files of each format.
+/// Serves SES-105, SES-189.
+/// </summary>
+public sealed record FinishedEntry(
+    DiscIdentity Disc,
+    string Name,
+    DateTimeOffset Inserted,
+    IReadOnlyList<ItemView> Items,
+    DiscRing? Ring = null,
+    FinishedFigures? Figures = null,
+    OutputFormats Formats = OutputFormats.Both,
+    long Mp3Bytes = 0,
+    long FlacBytes = 0,
+    DiscMap? Map = null);
 
 /// <summary>What opened a naming question. Serves UI-040, UI-052, SES-067.</summary>
 public enum NamingQuestionOrigin
@@ -257,7 +339,8 @@ public sealed record NamingQuestion(
     bool CouldNotLookUp,
     IReadOnlyList<NamingCandidate> Candidates,
     string AlbumText,
-    string ArtistText);
+    string ArtistText,
+    LookupFailure? Failure = null);
 
 /// <summary>
 /// The setup view's content. An invalid choice carries its reason; Start is enabled only when
@@ -400,7 +483,8 @@ public interface ISession
     void SetQuestionText(string album, string artist);
 
     /// <summary>Search from the open question. Serves NAME-030, NAME-055, UI-044.</summary>
-    Task<TextSearchResult> SearchAsync(string album, string? artist, CancellationToken cancellationToken);
+    Task<TextSearchResult> SearchAsync(
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null);
 
     /// <summary>
     /// A candidate or search result was chosen and confirmed in the open question. False when

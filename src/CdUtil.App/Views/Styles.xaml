@@ -12,7 +12,7 @@
     <views:EqualsNameConverter x:Key="EqualsName" />
     <views:ItemMarkConverter x:Key="ItemMark" />
     <views:ItemTextConverter x:Key="ItemText" />
-    <views:FlaggedRegionsConverter x:Key="RegionsText" />
+    <views:ArcBrushConverter x:Key="ArcBrush" />
     <views:MomentConverter x:Key="Moment" />
     <views:LengthConverter x:Key="Length" />
     <views:ActivityPartConverter x:Key="ActivityPart" />
@@ -24,6 +24,29 @@
         <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The colours of a disc ring named. -->
+    <Style x:Key="Legend" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,0">
+                        <Ellipse Width="9" Height="9" Margin="0,0,5,0" VerticalAlignment="Center"
+                                 Fill="{Binding Kind, Converter={StaticResource ArcBrush}}" />
+                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" />
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="Error" TargetType="TextBlock">
@@ -102,6 +125,31 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A disc ring that opens the disc map: nothing of a button but the pointer, hover and focus. -->
+    <!-- @spec UI-142, UI-165 -->
+    <Style x:Key="RingButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="ToolTip" Value="Open the disc map" />
+        <Setter Property="AutomationProperties.Name" Value="Open the disc map" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Hover" Background="{DynamicResource HoverBrush}" CornerRadius="1000" Visibility="Hidden" />
+                        <ContentPresenter />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

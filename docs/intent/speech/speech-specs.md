@@ -27,4 +27,5 @@ SPEECH-001 and SPEECH-016 are verified by inspection.
 - [x] **SPEECH-014**: If Windows denies microphone access, then Speech to text shall report itself unavailable with the reason and return `Failed` with that reason.
 - [x] **SPEECH-015**: When recording devices are added or removed, Speech to text shall re-evaluate whether it is available.
 - [x] **SPEECH-023**: Speech to text shall raise `AvailabilityChanged` only when its availability changes.
+- [x] **SPEECH-025**: While listening, Speech to text shall tell the caller of that listen when recording starts and when turning what was recorded into text starts, and shall say whether no recording device is present.
 - [x] **SPEECH-016**: Speech to text shall take no action on transcribed text other than returning it to the caller.

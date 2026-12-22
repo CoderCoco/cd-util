@@ -67,14 +67,11 @@ public sealed class ItemMarkConverter : OneWayConverter
         value is ItemDisplayState state ? ItemViewModel.MarkFor(state) : "";
 }
 
-/// <summary>The flagged regions of a raw item, in words.</summary>
-// @spec UI-024
-public sealed class FlaggedRegionsConverter : OneWayConverter
+/// <summary>The colour of a kind of arc of the disc ring.</summary>
+public sealed class ArcBrushConverter : OneWayConverter
 {
     public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is IReadOnlyList<FlaggedRegion> regions
-            ? string.Join(", ", regions.Select(r => new FlaggedRegionViewModel(r).Text))
-            : "";
+        DiscRingElement.BrushFor(value is RingArcKind kind ? kind : RingArcKind.Track);
 }
 
 /// <summary>A moment as a time of day, with the date when it is not today.</summary>

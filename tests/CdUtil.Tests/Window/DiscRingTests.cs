@@ -72,19 +72,19 @@ public class DiscRingTests
     [Fact]
     public void Marks_are_drawn_over_the_arc_at_their_position() =>
         AssertArcs(
-            Arcs(Segment(1, 1, false, new RingMark(0.25, 0.5, RingMarkKind.Recovered), new RingMark(0.75, 0.1, RingMarkKind.ToCheck))),
+            Arcs(Segment(1, 1, false, new RingMark(0.25, 0.5, RingMarkKind.MatchedOnReread), new RingMark(0.75, 0.1, RingMarkKind.NotChecked))),
             new RingArc(0, 360, RingArcKind.Track),
             new RingArc(0, 360, RingArcKind.Fill),
-            new RingArc(90, 180, RingArcKind.Recovered),
-            new RingArc(270, 36, RingArcKind.ToCheck));
+            new RingArc(90, 180, RingArcKind.MatchedOnReread),
+            new RingArc(270, 36, RingArcKind.NotChecked));
 
     // @spec UI-113
     [Fact]
     public void A_short_mark_is_at_least_3_degrees_and_stays_within_its_arc()
     {
-        var arcs = Arcs(Segment(1, 0, false, new RingMark(0.999, 0.001, RingMarkKind.ToCheck)), Segment(1));
+        var arcs = Arcs(Segment(1, 0, false, new RingMark(0.999, 0.001, RingMarkKind.NotChecked)), Segment(1));
 
-        var mark = Assert.Single(arcs, a => a.Kind == RingArcKind.ToCheck);
+        var mark = Assert.Single(arcs, a => a.Kind == RingArcKind.NotChecked);
         Assert.Equal(3, mark.Sweep, 6);
         Assert.Equal(178.5, mark.Start + mark.Sweep, 6);
     }
@@ -93,9 +93,9 @@ public class DiscRingTests
     [Fact]
     public void A_mark_on_an_arc_shorter_than_3_degrees_covers_only_that_arc()
     {
-        var arcs = Arcs(Segment(1, 0, false, new RingMark(0, 0.1, RingMarkKind.Recovered)), Segment(199));
+        var arcs = Arcs(Segment(1, 0, false, new RingMark(0, 0.1, RingMarkKind.MatchedOnReread)), Segment(199));
 
-        var mark = Assert.Single(arcs, a => a.Kind == RingArcKind.Recovered);
+        var mark = Assert.Single(arcs, a => a.Kind == RingArcKind.MatchedOnReread);
         Assert.Equal(0, mark.Start, 6);
         Assert.Equal(arcs[0].Sweep, mark.Sweep, 6);
     }
@@ -104,7 +104,7 @@ public class DiscRingTests
     [Fact]
     public void An_unreadable_items_whole_arc_is_in_the_problem_colour() =>
         AssertArcs(
-            Arcs(Segment(1, 1, true, new RingMark(0, 1, RingMarkKind.ToCheck)), Segment(1)),
+            Arcs(Segment(1, 1, true, new RingMark(0, 1, RingMarkKind.NotChecked)), Segment(1)),
             new RingArc(0, 178.5, RingArcKind.Unreadable),
             new RingArc(180, 178.5, RingArcKind.Track));
 
@@ -151,13 +151,15 @@ public class DiscRingTests
         Assert.Equal(1, raised);
     }
 
-    // @spec UI-144
+    // @spec UI-152
     [Fact]
-    public void A_hard_to_read_mark_is_drawn_beneath_recovered_and_to_check_marks() =>
+    public void Each_kind_of_mark_is_drawn_in_its_own_colour_a_later_kind_over_an_earlier_one() =>
         Assert.Equal(
-            new[] { RingArcKind.Track, RingArcKind.HardToRead, RingArcKind.Recovered, RingArcKind.ToCheck },
+            new[]
+            {
+                RingArcKind.Track, RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted, RingArcKind.NotChecked,
+                RingArcKind.Silence,
+            },
             Arcs(Segment(1, 0, false,
-                new RingMark(0.1, 0.1, RingMarkKind.ToCheck),
-                new RingMark(0.1, 0.1, RingMarkKind.Recovered),
-                new RingMark(0.1, 0.1, RingMarkKind.HardToRead))).Select(a => a.Kind));
+                Enum.GetValues<RingMarkKind>().Reverse().Select(k => new RingMark(0.1, 0.1, k)).ToArray())).Select(a => a.Kind));
 }

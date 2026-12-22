@@ -91,9 +91,10 @@ public class DiscFiguresTests
 
     // @spec SES-167
     [Theory]
-    [InlineData(119, 50, false)] // under 2 minutes spent
-    [InlineData(120, 13, false)] // risen by 1.95 points
-    [InlineData(120, 14, true)] // risen by 2.1 points
+    [InlineData(14, 50, false)] // under 15 seconds since reading started
+    [InlineData(15, 50, true)]
+    [InlineData(15, 13, false)] // risen by 1.95 points
+    [InlineData(15, 14, true)] // risen by 2.1 points
     [InlineData(1000, 14, false)] // the estimate would be over 3 hours
     public void Time_left_waits_for_enough_to_divide_by(int seconds, double percent, bool given)
     {
@@ -103,6 +104,22 @@ public class DiscFiguresTests
         Progress(h, Disc, 1, percent);
 
         Assert.Equal(given, Figures(h).TimeLeft is not null);
+    }
+
+    // @spec SES-167
+    [Fact]
+    public void The_fifteen_seconds_run_from_the_start_of_reading_through_a_wait()
+    {
+        var h = SessionHarness.Reading(Disc);
+        h.Advance(Seconds(5));
+        h.Pipeline(p => p.ReadingPaused(Disc.Id, WaitingReason.DriveNotResponding));
+        h.Advance(Seconds(10));
+        h.Pipeline(p => p.ReadingResumed(Disc.Id));
+
+        Progress(h, Disc, 1, 50);
+
+        // 15 seconds have passed, of which 5 were spent reading; the estimate is worked from the 5.
+        Assert.Equal(5 * (1 - 0.075) / 0.075, Figures(h).TimeLeft!.Value.TotalSeconds, 3);
     }
 
     // @spec SES-167

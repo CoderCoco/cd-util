@@ -48,9 +48,16 @@ public sealed class SpeechToText : ISpeechToText
     private string? Reason => deviceExists ? accessDenied : NoDeviceReason;
 
     // @spec SPEECH-008, SPEECH-020
-    public async Task<ListenResult> ListenAsync(CancellationToken cancellationToken)
+    // @spec SPEECH-013
+    public bool IsMicrophoneMissing
     {
-        var listen = new Listen(cancellationToken);
+        get { lock (gate) { return !deviceExists; } }
+    }
+
+    // @spec UI-163
+    public async Task<ListenResult> ListenAsync(CancellationToken cancellationToken, IProgress<ListenStage>? stages = null)
+    {
+        var listen = new Listen(cancellationToken, stages);
         Listen? previous;
         lock (gate)
         {
@@ -132,9 +139,13 @@ public sealed class SpeechToText : ISpeechToText
             return Failed(denied);
         }
 
-        return samples is null
-            ? Result(ListenOutcome.NothingHeard)
-            : await TranscribeAsync(samples, token);
+        if (samples is null)
+        {
+            return Result(ListenOutcome.NothingHeard);
+        }
+
+        listen.Stages?.Report(ListenStage.Transcribing);
+        return await TranscribeAsync(samples, token);
     }
 
     // @spec SPEECH-010, SPEECH-022, SPEECH-024
@@ -187,6 +198,7 @@ public sealed class SpeechToText : ISpeechToText
         await using (start.Recording)
         {
             Change(() => accessDenied = null);
+            listen.Stages?.Report(ListenStage.Recording);
 
             using var ending = CancellationTokenSource.CreateLinkedTokenSource(
                 listen.Cancelled.Token, listen.Stopped.Token);
@@ -251,8 +263,10 @@ public sealed class SpeechToText : ISpeechToText
     private static ListenResult Failed(string reason) => new(ListenOutcome.Failed, null, reason);
 
     /// <summary>One listen request and the two ways it can be ended from outside.</summary>
-    private sealed class Listen(CancellationToken cancellationToken)
+    private sealed class Listen(CancellationToken cancellationToken, IProgress<ListenStage>? stages)
     {
+        public IProgress<ListenStage>? Stages { get; } = stages;
+
         /// <summary>The caller's token, or a newer listen: the result is Cancelled.</summary>
         public CancellationTokenSource Cancelled { get; } =
             CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

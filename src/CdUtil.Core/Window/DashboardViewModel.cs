@@ -235,22 +235,24 @@ public sealed class DashboardViewModel : ViewModelBase
 
     private static string Text(FormattableString text) => FormattableString.Invariant(text);
 
+    /// <summary>A time taken, as hours, minutes and seconds.</summary>
+    internal static string Clock(TimeSpan spent) => Text($"{(long)spent.TotalHours}:{spent.Minutes:00}:{spent.Seconds:00}");
+
     // @spec UI-121
     private static DashboardTile Time(DiscFigures figures)
     {
-        var spent = figures.TimeSpent;
         return new DashboardTile(
             "Time on disc",
-            Text($"{(long)spent.TotalHours}:{spent.Minutes:00}:{spent.Seconds:00}"),
+            Clock(figures.TimeSpent),
             figures.TimeLeft is { } left ? Text($"about {Math.Ceiling(left.TotalMinutes):0} min left") : null);
     }
 
-    // @spec UI-122, UI-145
-    private static DashboardTile Trouble(DiscFigures figures) => new(
-        "Trouble spots",
-        Text($"{figures.Recovered + figures.Flagged}"),
-        Text($"{figures.Recovered} recovered, {figures.Flagged} to check")
-            + (figures.HardToRead > 0 ? Text($", {figures.HardToRead} hard to read") : ""));
+    // @spec UI-122, SES-188
+    private static DashboardTile Trouble(DiscFigures figures)
+    {
+        var spots = figures.Spots ?? SpotCounts.Of(Array.Empty<TrackSpot>());
+        return new DashboardTile("Trouble spots", Text($"{spots.Total}"), SpotText.Parts(spots));
+    }
 
     // @spec UI-123
     private static DashboardTile ExtraReads(DiscFigures figures) => new(
@@ -290,7 +292,7 @@ public sealed class DashboardViewModel : ViewModelBase
         .Select(f => new SavedFormat(f.Name, Size(f.Bytes)))
         .ToArray();
 
-    private static string Size(long bytes)
+    internal static string Size(long bytes)
     {
         const double Gigabyte = 1024d * 1024 * 1024;
         return bytes >= Gigabyte

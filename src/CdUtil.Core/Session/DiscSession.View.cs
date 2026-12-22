@@ -194,7 +194,8 @@ public sealed partial class DiscSession
             ring,
             entry is null ? null : Figures(entry, ring),
             entry is null ? null : Speeds(entry.Identity),
-            Step(entry));
+            Step(entry),
+            entry is null ? null : MapOf(entry));
     }
 
     // @spec SES-140, SES-141, SES-174
@@ -307,7 +308,7 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions);
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(item));
     }
 
     /// <summary>How far the reading of this item has got, when it is the one being read.</summary>
@@ -317,10 +318,11 @@ public sealed partial class DiscSession
             ? (progress.Pass, progress.Percent)
             : null;
 
+    /// <param name="live">Whether how far a reading under way has got is to show in it.</param>
     // @spec SES-161, SES-164, SES-165
-    private DiscRing? Ring(DiscRecordEntry entry)
+    private DiscRing? Ring(DiscRecordEntry entry, bool live = true)
     {
-        var segments = Segments(entry);
+        var segments = Segments(entry, live);
         if (segments.Count == 0)
         {
             return null;
@@ -332,8 +334,8 @@ public sealed partial class DiscSession
         return new DiscRing(segments, (int)Math.Floor(mean * 100 + 1e-9), items.Count(i => i.State == ItemState.Placed), items.Count);
     }
 
-    private IReadOnlyList<RingSegment> Segments(DiscRecordEntry entry) => entry.Parts
-        .SelectMany(part => part.Items.Select(item => Segment(entry, part.Kind, item)))
+    private IReadOnlyList<RingSegment> Segments(DiscRecordEntry entry, bool live = true) => entry.Parts
+        .SelectMany(part => part.Items.Select(item => Segment(entry, part.Kind, item, live)))
         .ToList();
 
     /// <summary>The disc's overall progress: the weighted mean of the filled shares.</summary>
@@ -344,8 +346,8 @@ public sealed partial class DiscSession
         return weight > 0 ? segments.Sum(s => s.Weight * s.Filled) / weight : 0;
     }
 
-    // @spec SES-161, SES-162, SES-163, SES-179
-    private RingSegment Segment(DiscRecordEntry entry, PartKind part, DiscItem item)
+    // @spec SES-161, SES-162, SES-163, SES-179, SES-188
+    private RingSegment Segment(DiscRecordEntry entry, PartKind part, DiscItem item, bool live)
     {
         var sectors = entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0;
         var weight = part == PartKind.AudioTracks
@@ -354,22 +356,48 @@ public sealed partial class DiscSession
 
         var marks = sectors <= 0
             ? Array.Empty<RingMark>()
-            : item.RecoveredRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.Recovered))
-                .Concat(item.FlaggedRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.ToCheck)))
-                .Concat(item.HardToReadRegions.Select(r => Mark(r.StartSector, r.LengthSectors, RingMarkKind.HardToRead)))
-                .ToArray();
+            : SpotsOf(item).Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
 
         var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);
-        return new RingSegment(weight, Filled(entry, part, reference, item), marks, item.State == ItemState.Unreadable);
+        return new RingSegment(weight, Filled(entry, part, reference, item, live), marks, item.State == ItemState.Unreadable);
 
         RingMark Mark(int start, int length, RingMarkKind kind) => new((double)start / sectors, (double)length / sectors, kind);
     }
 
+    /// <summary>
+    /// The spots of an item that needed extra checking, in the order of where they are. A recovered
+    /// region overlapping a hard-to-read one is told by the hard-to-read one, and a hard-to-read one
+    /// overlapping a flagged one by the flagged one.
+    /// </summary>
+    // @spec SES-188
+    private static IReadOnlyList<TrackSpot> SpotsOf(DiscItem item)
+    {
+        var matched = item.RecoveredRegions
+            .Where(r => !item.HardToReadRegions.Any(h => Overlap(r.StartSector, r.LengthSectors, h.StartSector, h.LengthSectors)))
+            .Select(r => new TrackSpot(RingMarkKind.MatchedOnReread, r.StartSector, r.LengthSectors));
+        var threeReads = item.HardToReadRegions
+            .Where(h => !item.FlaggedRegions.Any(f => Overlap(f.StartSector, f.LengthSectors, h.StartSector, h.LengthSectors)))
+            .Select(h => new TrackSpot(RingMarkKind.ThreeReads, h.StartSector, h.LengthSectors));
+        var flagged = item.FlaggedRegions.Select(f => new TrackSpot(
+            f.Kind switch
+            {
+                FlaggedRegionKind.Disagreement => RingMarkKind.Voted,
+                FlaggedRegionKind.Unchecked => RingMarkKind.NotChecked,
+                _ => RingMarkKind.Silence,
+            },
+            f.StartSector,
+            f.LengthSectors));
+        return matched.Concat(threeReads).Concat(flagged).OrderBy(s => s.StartSector).ThenBy(s => s.Kind).ToArray();
+
+        static bool Overlap(int start, int length, int otherStart, int otherLength) =>
+            start < otherStart + otherLength && otherStart < start + length;
+    }
+
     // @spec SES-162
-    private double Filled(DiscRecordEntry entry, PartKind part, ItemRef reference, DiscItem item)
+    private double Filled(DiscRecordEntry entry, PartKind part, ItemRef reference, DiscItem item, bool live)
     {
         // An item being read again is still placed in the record, but shows how far the new read is.
-        if (LiveProgress(reference, item) is { } progress)
+        if (live && LiveProgress(reference, item) is { } progress)
         {
             var share = Math.Clamp(progress.Percent / 100, 0, 1);
             // Trying flagged tracks again checks them whether or not the disc was verified.
@@ -423,9 +451,40 @@ public sealed partial class DiscSession
             .OrderByDescending(p => p.Time)
             .ToList();
 
-    private IReadOnlyList<FinishedEntry> Finished() =>
-        _records.GetFinished()
+    // @spec SES-105, SES-189
+    private IReadOnlyList<FinishedEntry> Finished()
+    {
+        var finished = _records.GetFinished()
             .Where(e => e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Placed)))
-            .Select(e => new FinishedEntry(e.Identity, ListName(e), e.FirstInserted, Items(e)))
             .ToList();
+        // Asked once: where each save folder now is goes for every disc on it.
+        var volumes = finished.Count > 0 ? _files.ListVolumes() : Array.Empty<AttachedVolume>();
+        return finished
+            .Select(e =>
+            {
+                var folder = CurrentPath(e.SaveFolder, volumes);
+                var files = e.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
+                return new FinishedEntry(
+                    e.Identity,
+                    ListName(e),
+                    e.FirstInserted,
+                    Items(e),
+                    Ring(e, live: false),
+                    FiguresOf(e.RipFigures),
+                    e.OutputFormats,
+                    SizeOf(folder, files, LibraryTree.Mp3),
+                    SizeOf(folder, files, LibraryTree.Flac),
+                    MapOf(e, live: false));
+            })
+            .ToList();
+    }
+
+    private static FinishedFigures? FiguresOf(RipFigures? figures) => figures is null
+        ? null
+        : new FinishedFigures(
+            figures.TimeSpent,
+            figures.ReReading,
+            figures.ExtraReads,
+            figures.DropOuts,
+            figures.SpeedSeconds > 0 ? figures.SpeedSum / figures.SpeedSeconds : null);
 }

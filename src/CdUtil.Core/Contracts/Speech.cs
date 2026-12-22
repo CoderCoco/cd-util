@@ -10,6 +10,16 @@ public enum ListenOutcome
     Cancelled,
 }
 
+/// <summary>The two things a listen does that take time. Serves UI-163.</summary>
+public enum ListenStage
+{
+    /// <summary>The microphone is being recorded.</summary>
+    Recording,
+
+    /// <summary>Recording has ended and what was recorded is being turned into text.</summary>
+    Transcribing,
+}
+
 /// <summary>
 /// Result of a listen: cleaned text for <see cref="ListenOutcome.Text"/>, the reason for
 /// <see cref="ListenOutcome.Failed"/>. Serves SPEECH-011..014, UI-049..051.
@@ -28,13 +38,17 @@ public interface ISpeechToText
     /// <summary>The reason when not available. Serves SPEECH-013, SPEECH-014, UI-048.</summary>
     string? UnavailableReason { get; }
 
+    /// <summary>Whether there is no recording device at all. Serves SPEECH-013, UI-163.</summary>
+    bool IsMicrophoneMissing { get; }
+
     event EventHandler? AvailabilityChanged;
 
     /// <summary>
     /// Records and transcribes one phrase. Starting another listen cancels a running one,
-    /// which returns Cancelled. Serves SPEECH-002..012.
+    /// which returns Cancelled. <paramref name="stages"/> is told as recording starts and as
+    /// transcribing starts. Serves SPEECH-002..012, UI-163.
     /// </summary>
-    Task<ListenResult> ListenAsync(CancellationToken cancellationToken);
+    Task<ListenResult> ListenAsync(CancellationToken cancellationToken, IProgress<ListenStage>? stages = null);
 
     /// <summary>The person stops the running listen; what was recorded is transcribed. Serves SPEECH-004, UI-047.</summary>
     void StopListening();

@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Controls;
+using CdUtil.Core.Window;
 
 namespace CdUtil.App.Views;
 
@@ -9,5 +11,14 @@ public partial class DashboardPanel : UserControl
     public DashboardPanel()
     {
         InitializeComponent();
+    }
+
+    // @spec UI-165
+    private void OnDiscMap(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel { DiscMapDisc: { } disc } model)
+        {
+            model.OpenDiscMap(disc);
+        }
     }
 }

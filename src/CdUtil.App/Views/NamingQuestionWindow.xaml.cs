@@ -12,6 +12,7 @@ namespace CdUtil.App.Views;
 /// </summary>
 // @spec UI-040, UI-041, UI-042, UI-043, UI-044, UI-045, UI-046, UI-047, UI-048, UI-049
 // @spec UI-050, UI-051, UI-052, UI-053, UI-054, UI-087, UI-088
+// @spec UI-159, UI-160, UI-161, UI-162, UI-163, UI-164
 public partial class NamingQuestionWindow : Window
 {
     private readonly NamingQuestionViewModel _model;

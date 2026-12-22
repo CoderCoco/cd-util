@@ -143,7 +143,8 @@ public sealed record PartNaming(
     NamingStatus Status,
     NamingResult? AppliedResult,
     IReadOnlyList<NamingCandidate> Candidates,
-    bool RetryDue);
+    bool RetryDue,
+    LookupFailure? Failure = null);
 
 /// <summary>Whether a pending operation moves files or only rewrites tags. Serves REC-019, NAME-062.</summary>
 public enum PendingOperationKind
@@ -182,9 +183,32 @@ public sealed record SaveFolder(string Path, uint VolumeSerialNumber);
 public sealed record DiscProblem(string Reason, DateTimeOffset Time, string? ReportPath);
 
 /// <summary>
+/// What processing a disc took, added up over every run of the app: the time spent, the part of it
+/// spent re-reading damaged spots, the extra reads, the times the drive dropped out, and the sum and
+/// count of the per-second read speeds. Serves REC-049, SES-186, SES-189.
+/// </summary>
+public sealed record RipFigures(
+    TimeSpan TimeSpent,
+    TimeSpan ReReading,
+    int ExtraReads,
+    int DropOuts,
+    double SpeedSum,
+    int SpeedSeconds)
+{
+    /// <summary>These figures with more added to them.</summary>
+    public RipFigures Plus(RipFigures more) => new(
+        TimeSpent + more.TimeSpent,
+        ReReading + more.ReReading,
+        ExtraReads + more.ExtraReads,
+        DropOuts + more.DropOuts,
+        SpeedSum + more.SpeedSum,
+        SpeedSeconds + more.SpeedSeconds);
+}
+
+/// <summary>
 /// A disc's entry in the disc record. <see cref="SuffixedAlbumFolder"/> is the album folder
 /// actually used when a numeric suffix was added to the disc's album folder, else null.
-/// Serves REC-010..017, REC-028, REC-043, RIP-014, LIB-030, SES-106, SES-134.
+/// Serves REC-010..017, REC-028, REC-043, REC-049, REC-050, RIP-014, LIB-030, SES-106, SES-134.
 /// </summary>
 public sealed record DiscRecordEntry(
     DiscIdentity Identity,
@@ -198,7 +222,8 @@ public sealed record DiscRecordEntry(
     IReadOnlyList<string> OwnedLeafFolders,
     DiscProblem? Problem,
     string? SuffixedAlbumFolder = null,
-    OutputFormats OutputFormats = OutputFormats.Both);
+    OutputFormats OutputFormats = OutputFormats.Both,
+    RipFigures? RipFigures = null);
 
 /// <summary>
 /// A problem entry for a disc that has no record of its own (no identity, no claiming handler,

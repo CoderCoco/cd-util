@@ -119,17 +119,21 @@ public class NamingQuestionTests
         Assert.Equal(("Mezzanine", "Massive"), h.Session.QuestionTexts.Last());
     }
 
-    // @spec UI-042
+    // @spec UI-042, UI-159
     [Fact]
     public void Opened_because_a_lookup_got_no_answer_it_adds_that_the_disc_could_not_be_looked_up()
     {
         var h = new WindowHarness();
 
-        var q = h.Ask(Views.Question() with { CouldNotLookUp = true });
+        var q = h.Ask(Views.Question() with
+        {
+            CouldNotLookUp = true,
+            Failure = new LookupFailure(LookupFailureCause.NoConnection),
+        });
 
         Assert.Equal(
-            "I couldn't look this one up. Type the name now, or leave it and I'll try again later.",
-            q.CouldNotLookUpText);
+            "No internet connection. Type the name, or leave it and the lookup is tried again later.",
+            q.WhyAskedText);
     }
 
     // @spec UI-042
@@ -140,7 +144,7 @@ public class NamingQuestionTests
 
         var q = h.Ask(Views.Question() with { CouldNotLookUp = false });
 
-        Assert.Null(q.CouldNotLookUpText);
+        Assert.DoesNotContain("tried again later", q.WhyAskedText);
     }
 
     // @spec UI-043
@@ -393,7 +397,7 @@ public class NamingQuestionTests
         h.Speech.Finish(new ListenResult(ListenOutcome.NothingHeard, null, null));
         await listening;
 
-        Assert.Equal("Didn't catch that", q.AlbumSpeak.Message);
+        Assert.Equal("Didn't catch that — try again", q.AlbumSpeak.Message);
         Assert.Null(q.ArtistSpeak.Message);
         Assert.False(q.AlbumSpeak.IsListening);
         Assert.Equal("kept", q.AlbumText);

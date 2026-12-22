@@ -95,6 +95,9 @@ Design: `naming-design.md`
 - [x] **NAME-106**: Naming shall leave files that kept their own album and artist out of the group of NAME-104 and fill them in by their own groups.
 - [x] **NAME-107**: If "Use this name anyway" was chosen with no artist typed, then Naming shall make no fill-in search for the group of NAME-104.
 - [x] **NAME-108**: Naming shall make no fill-in search for files named from a picked release; their cover and year come from that release.
+- [x] **NAME-109**: When a disc lookup or a text search ends without an answer, Naming shall give its cause as one of: the lookup site answered with an error, with its HTTP status; no connection to the site could be made; or the site did not answer in time.
+- [x] **NAME-110**: While a text search is trying again after a failed request, Naming shall report the number of the attempt and the number of attempts allowed.
+- [x] **NAME-111**: When a text search given both an album and an artist finds no match, Naming shall search once more with the album and artist exchanged, and shall return any matches found marked as found with the two exchanged.
 - [x] **NAME-062**: Before starting to apply a naming result to a part of a disc, Naming shall record the operation as pending on that part in the disc record, and shall clear it when the operation ends.
 - [x] **NAME-063**: When the save folder becomes reachable or the app starts while a naming operation is pending for a disc, Naming shall complete that operation.
 - [x] **NAME-066**: Naming shall not record the adding of missing cover and year to copied files as a pending operation; if it is interrupted, the files not yet reached shall simply remain without the added fields.

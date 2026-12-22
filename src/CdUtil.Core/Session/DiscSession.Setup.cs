@@ -235,8 +235,10 @@ public sealed partial class DiscSession
     }
 
     /// <summary>The folder's path with the letter its volume has now.</summary>
-    private string CurrentPath(SaveFolder folder) =>
-        _files.ListVolumes().FirstOrDefault(v => v.SerialNumber == folder.VolumeSerialNumber) is { } volume && folder.Path.Length >= 2
+    private string CurrentPath(SaveFolder folder) => CurrentPath(folder, _files.ListVolumes());
+
+    private static string CurrentPath(SaveFolder folder, IReadOnlyList<AttachedVolume> volumes) =>
+        volumes.FirstOrDefault(v => v.SerialNumber == folder.VolumeSerialNumber) is { } volume && folder.Path.Length >= 2
             ? volume.Letter + folder.Path[1..]
             : folder.Path;
 

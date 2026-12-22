@@ -36,7 +36,15 @@ public static class AppTheme
     public static Brush Brush(string key)
     {
         _palette ??= (ResourceDictionary)Application.LoadComponent(Source);
-        return (Brush)_palette[key];
+        var brush = (Brush)_palette[key];
+
+        // Frozen, so drawing code may use it from whichever thread it is on.
+        if (brush.CanFreeze)
+        {
+            brush.Freeze();
+        }
+
+        return brush;
     }
 
     private static object? ReadSetting()

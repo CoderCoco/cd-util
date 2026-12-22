@@ -53,7 +53,7 @@ public sealed partial class NamingService
 
     // The disc-ID lookup for names. Nothing is stored unless the part still has the status it
     // had when the lookup was asked for.
-    // @spec NAME-005, NAME-020, NAME-021, NAME-022, NAME-023, NAME-024, NAME-027, NAME-028, NAME-040, NAME-041, NAME-044, NAME-045
+    // @spec NAME-005, NAME-020, NAME-021, NAME-022, NAME-023, NAME-024, NAME-027, NAME-028, NAME-040, NAME-041, NAME-044, NAME-045, NAME-109
     private async Task LookUpNamesAsync(DiscIdentity disc, NamingStatus expected)
     {
         var entry = records.Get(disc);
@@ -77,7 +77,7 @@ public sealed partial class NamingService
         {
             Decide(disc, "no answer to the disc ID lookup, awaiting an answer: " + reply.Error);
             await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting,
-                n => n with { Status = NamingStatus.AwaitingAnswer, RetryDue = true });
+                n => n with { Status = NamingStatus.AwaitingAnswer, RetryDue = true, Failure = reply.Failure });
             return;
         }
 

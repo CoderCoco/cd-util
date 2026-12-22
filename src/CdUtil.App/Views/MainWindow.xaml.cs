@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private WindowViewModel? _model;
     private NamingQuestionWindow? _naming;
     private ProblemDetailsWindow? _problem;
+    private readonly Dictionary<DiscMapViewModel, DiscMapWindow> _discMaps = new();
     private Point? _namingPosition;
 
     public MainWindow()
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
         Main.Root = model;
         Main.DataContext = model.Main;
         model.PropertyChanged += OnModelChanged;
+        model.DiscMapRequested += ShowDiscMap;
         ShowSetup();
         ShowNamingQuestion();
         ShowProblemDetails();
@@ -109,14 +111,43 @@ public partial class MainWindow : Window
         _problem.Activate();
     }
 
+    // @spec UI-165
+    private void ShowDiscMap(DiscMapViewModel map)
+    {
+        if (!_discMaps.TryGetValue(map, out var window))
+        {
+            var model = _model!;
+            window = new DiscMapWindow(map, model.ViewChanged);
+            window.Closed += (_, _) =>
+            {
+                _discMaps.Remove(map);
+                model.CloseDiscMap(map);
+            };
+            _discMaps[map] = window;
+        }
+
+        window.Show();
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
         if (_model is not null)
         {
             _model.PropertyChanged -= OnModelChanged;
+            _model.DiscMapRequested -= ShowDiscMap;
         }
 
         _naming?.CloseFromHost();
         _problem?.CloseFromHost();
+        foreach (var map in _discMaps.Values.ToList())
+        {
+            map.Close();
+        }
     }
 }

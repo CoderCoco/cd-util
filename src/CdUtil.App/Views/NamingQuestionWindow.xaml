@@ -28,8 +28,7 @@
             <TextBlock Style="{StaticResource Muted}" Text="{Binding Summary, Mode=OneWay}" />
             <TextBlock Text="{Binding WhichPartText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
                        Visibility="{Binding WhichPartText, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
-            <TextBlock Text="{Binding CouldNotLookUpText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
-                       Visibility="{Binding CouldNotLookUpText, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
+            <TextBlock Text="{Binding WhyAskedText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0" />
             <TextBlock Style="{StaticResource Muted}" Text="Possible matches:" Margin="0,16,0,6" />
         </StackPanel>
 
@@ -40,15 +39,16 @@
             <Button Content="Use this match" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
                     IsEnabled="{Binding CanConfirm, Mode=OneWay}" Click="OnConfirm" />
 
-            <TextBlock Style="{StaticResource Muted}" Text="Or tell me:" Margin="0,16,0,6" />
+            <TextBlock Style="{StaticResource Muted}" Text="Or type it:" Margin="0,16,0,6" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -65,24 +65,30 @@
                             <Setter Property="AutomationProperties.Name" Value="Speak the album name" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsListening}" Value="True">
-                                    <Setter Property="Content" Value="⏹ Listening…" />
-                                    <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
+                                    <Setter Property="Content" Value="⏹" />
                                     <Setter Property="AutomationProperties.Name" Value="Listening for the album name. Stop" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                    <Setter Property="Content" Value="⏺" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
+                                    <Setter Property="AutomationProperties.Name" Value="Recording the album name. Stop" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
                 </Button>
-                <TextBlock Grid.Column="3" DataContext="{Binding AlbumSpeak, Mode=OneWay}" Text="{Binding Message, Mode=OneWay}"
-                           Margin="8,0,0,0" MaxWidth="140" TextWrapping="Wrap" VerticalAlignment="Center"
+                <TextBlock x:Name="AlbumSpeakMessage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                           DataContext="{Binding AlbumSpeak, Mode=OneWay}" Text="{Binding Message, Mode=OneWay}"
+                           Margin="0,4,0,0" TextWrapping="Wrap"
                            AutomationProperties.LiveSetting="Polite"
                            Visibility="{Binding Message, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
 
-                <Label Foreground="{DynamicResource TextBrush}" Grid.Row="1" Content="A_rtist" Target="{Binding ElementName=ArtistBox}" VerticalAlignment="Center" Margin="0,8,0,0" />
-                <TextBox x:Name="ArtistBox" Grid.Row="1" Grid.Column="1" MinHeight="40" FontSize="15" Margin="0,8,0,0" IsInactiveSelectionHighlightEnabled="True"
+                <Label Foreground="{DynamicResource TextBrush}" Grid.Row="2" Content="A_rtist" Target="{Binding ElementName=ArtistBox}" VerticalAlignment="Center" Margin="0,8,0,0" />
+                <TextBox x:Name="ArtistBox" Grid.Row="2" Grid.Column="1" MinHeight="40" FontSize="15" Margin="0,8,0,0" IsInactiveSelectionHighlightEnabled="True"
                          AutomationProperties.Name="Artist"
                          Text="{Binding ArtistText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <Grid Grid.Row="1" Grid.Column="2" Margin="0,8,0,0">
+                <Grid Grid.Row="2" Grid.Column="2" Margin="0,8,0,0">
                     <Button x:Name="ArtistSpeakButton" DataContext="{Binding ArtistSpeak, Mode=OneWay}" Click="OnSpeak"
                             IsEnabled="{Binding IsEnabled, Mode=OneWay}" ToolTip="{Binding DisabledReason, Mode=OneWay}">
                         <Button.Style>
@@ -91,25 +97,35 @@
                                 <Setter Property="AutomationProperties.Name" Value="Speak the artist name" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsListening}" Value="True">
-                                        <Setter Property="Content" Value="⏹ Listening…" />
-                                        <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
+                                        <Setter Property="Content" Value="⏹" />
                                         <Setter Property="AutomationProperties.Name" Value="Listening for the artist name. Stop" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                        <Setter Property="Content" Value="⏺" />
+                                        <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
+                                        <Setter Property="AutomationProperties.Name" Value="Recording the artist name. Stop" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
                 </Grid>
-                <TextBlock Grid.Row="1" Grid.Column="3" DataContext="{Binding ArtistSpeak, Mode=OneWay}" Text="{Binding Message, Mode=OneWay}"
-                           Margin="8,6,0,0" MaxWidth="140" TextWrapping="Wrap" VerticalAlignment="Center"
+                <TextBlock x:Name="ArtistSpeakMessage" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2"
+                           DataContext="{Binding ArtistSpeak, Mode=OneWay}" Text="{Binding Message, Mode=OneWay}"
+                           Margin="0,4,0,0" TextWrapping="Wrap"
                            AutomationProperties.LiveSetting="Polite"
                            Visibility="{Binding Message, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
             </Grid>
 
-            <WrapPanel HorizontalAlignment="Right" Margin="0,16,0,0">
+            <TextBlock x:Name="SearchStatusText" Text="{Binding SearchStatus, Mode=OneWay}" TextWrapping="Wrap" Margin="0,12,0,0"
+                       FontWeight="SemiBold" HorizontalAlignment="Right" AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding SearchStatus, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
+
+            <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
                 <Button Content="_Use this name anyway" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanAnswer, Mode=OneWay}" Click="OnUseThisName"
                         Visibility="{Binding CanUseThisNameAnyway, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                <Button Content="_Search" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanAnswer, Mode=OneWay}" Click="OnSearch" IsDefault="True" />
+                <Button Content="_Search" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanSearch, Mode=OneWay}" Click="OnSearch" IsDefault="True" />
                 <Button Content="_Later" Style="{StaticResource ActionButton}" Margin="0" Click="OnLater" IsCancel="True" />
             </WrapPanel>
         </StackPanel>

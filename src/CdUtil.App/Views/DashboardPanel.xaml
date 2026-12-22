@@ -35,7 +35,10 @@
 
                 <!-- The disc map -->
                 <Border Style="{StaticResource Card}" Padding="20">
-                    <Grid Width="180" Height="180" VerticalAlignment="Center" AutomationProperties.Name="Disc map">
+                    <StackPanel VerticalAlignment="Center">
+                    <Button Style="{StaticResource RingButton}" Click="OnDiscMap" HorizontalAlignment="Center"
+                            IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
+                    <Grid Width="180" Height="180" AutomationProperties.Name="Disc map">
                         <views:DiscRingElement Stroke="16" Arcs="{Binding RingArcs, Mode=OneWay}"
                                                TrackBrush="{DynamicResource RingTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -45,6 +48,9 @@
                                        HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
+                    </Button>
+                    <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend}" Width="180" Margin="0,10,0,0" />
+                    </StackPanel>
                 </Border>
 
                 <!-- The speed chart -->

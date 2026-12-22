@@ -81,15 +81,19 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- The disc ring, with the overall progress inside it. -->
-                <Grid Grid.RowSpan="2" Width="64" Height="64" Margin="0,0,16,0" VerticalAlignment="Top"
-                      Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
+                <Button Grid.RowSpan="2" Style="{StaticResource RingButton}" Margin="0,0,16,0" VerticalAlignment="Top"
+                        Click="OnDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}"
+                        Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
+                    <Grid Width="64" Height="64">
                     <views:DiscRingElement Arcs="{Binding RingArcs, Mode=OneWay}" TrackBrush="{DynamicResource RingTrackBrush}" />
                     <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Grid>
+                    </Grid>
+                </Button>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock FontSize="13" TextWrapping="Wrap"
@@ -106,6 +110,9 @@
                 <!-- Under the name and the actions, so it has their whole width. -->
                 <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine}"
                            Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
+
+                <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend}"
+                              Margin="0,6,0,0" />
 
                 <!-- Narrow, so several actions stand one above another and leave the name room. -->
                 <WrapPanel Grid.Column="2" MaxWidth="140" Margin="12,0,0,0" VerticalAlignment="Top">
@@ -604,7 +611,7 @@
                     <TextBox x:Name="FilterBox" AutomationProperties.Name="Filter finished discs by artist or album"
                              Text="{Binding FinishedFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
-                <ListBox Style="{StaticResource RowList}" ItemsSource="{Binding Finished}" AutomationProperties.Name="Finished">
+                <ListBox Style="{StaticResource RowList}" ItemsSource="{Binding FinishedDiscs}" AutomationProperties.Name="Finished">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
@@ -618,23 +625,96 @@
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
                                     </StackPanel>
                                 </DockPanel>
-                                <Expander Header="Tracks and files">
-                                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False" Margin="20,2,0,0">
+
+                                <!-- The summary: what the rip was like and how damaged the disc is. -->
+                                <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
+                                <DockPanel Margin="0,8,0,0">
+                                    <Button DockPanel.Dock="Left" Style="{StaticResource RingButton}" Margin="0,0,16,0"
+                                            VerticalAlignment="Top" Click="OnFinishedDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
+                                        <views:DiscRingElement Width="72" Height="72" Stroke="8" Arcs="{Binding RingArcs, Mode=OneWay}"
+                                                               TrackBrush="{DynamicResource RingTrackBrush}" />
+                                    </Button>
+                                    <ItemsControl ItemsSource="{Binding Facts}" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <WrapPanel>
-                                                    <TextBlock Width="24" FontFamily="Segoe UI Symbol"
-                                                               Text="{Binding State, Converter={StaticResource ItemMark}}"
-                                                               ToolTip="{Binding Converter={StaticResource ItemText}}"
-                                                               AutomationProperties.Name="{Binding Converter={StaticResource ItemText}}" />
-                                                    <TextBlock Width="28" Text="{Binding TrackNumber, StringFormat=00}" />
-                                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                                    <TextBlock Margin="12,0,0,0" Foreground="{DynamicResource AttentionBrush}"
-                                                               Text="{Binding FlaggedRegions, Converter={StaticResource RegionsText}}" />
-                                                </WrapPanel>
+                                                <StackPanel Margin="0,0,20,6">
+                                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Label}" />
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Value}" />
+                                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Detail}"
+                                                               Visibility="{Binding Detail, Converter={StaticResource PresentToVisibility}}" />
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                </DockPanel>
+                                <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding Legend}" Margin="0,4,0,0" />
+
+                                <Expander Header="Tracks and files">
+                                    <ListBox ItemsSource="{Binding Tracks}" SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
+                                             Margin="12,2,0,0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Tracks and files">
+                                        <!-- No scroller of its own: the list around it scrolls. -->
+                                        <ListBox.Template>
+                                            <ControlTemplate TargetType="ListBox">
+                                                <ItemsPresenter />
+                                            </ControlTemplate>
+                                        </ListBox.Template>
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                                <Setter Property="Cursor" Value="Hand" />
+                                                <Setter Property="Padding" Value="4,3" />
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Width="24" FontFamily="Segoe UI Symbol"
+                                                               Text="{Binding Mark}" ToolTip="{Binding StateText}"
+                                                               AutomationProperties.Name="{Binding StateText}" />
+                                                    <TextBlock DockPanel.Dock="Left" Width="28" Text="{Binding TrackNumber, StringFormat=00}" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding CountsText}"
+                                                                   Visibility="{Binding CountsText, Converter={StaticResource PresentToVisibility}}" />
+                                                        <ItemsControl ItemsSource="{Binding SpotsUnder}" Focusable="False">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding Text}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding Kind}" Value="MatchedOnReread">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotMatchedBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Kind}" Value="ThreeReads">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotThreeReadsBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Kind}" Value="Voted">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotVotedBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Kind}" Value="NotChecked">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotNotCheckedBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Kind}" Value="Silence">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotSilenceBrush}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
                                 </Expander>
                             </StackPanel>
                         </DataTemplate>

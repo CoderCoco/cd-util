@@ -99,8 +99,10 @@ public sealed partial class NamingService : INaming
         return new SuggestedText(Blank(text?.AlbumTitle), Blank(text?.AlbumArtist));
     }
 
-    // @spec NAME-030, NAME-031, NAME-041, NAME-055
-    public async Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    // @spec NAME-030, NAME-031, NAME-041, NAME-055, NAME-109, NAME-110, NAME-111
+    public async Task<TextSearchResult> SearchAsync(
+        DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken,
+        IProgress<LookupAttempt>? retrying = null)
     {
         var none = new TextSearchResult(true, Array.Empty<NamingCandidate>());
         var entry = records.Get(disc);
@@ -110,11 +112,33 @@ public sealed partial class NamingService : INaming
         }
 
         var lengths = await LengthsAsync(entry, part, cancellationToken);
-        var reply = await musicBrainz.SearchReleasesAsync(album.Trim(), Blank(artist), cancellationToken);
+        var found = await SearchOnceAsync(disc, album.Trim(), Blank(artist), lengths, retrying, cancellationToken);
+
+        // Album and artist are easily typed into each other's boxes.
+        if (found is { Answered: true, Results.Count: 0 } && Blank(artist) is { } other)
+        {
+            Decide(disc, "no match: searching with album and artist exchanged");
+            var exchanged = await SearchOnceAsync(disc, other, album.Trim(), lengths, retrying, cancellationToken);
+            found = exchanged with { Exchanged = exchanged.Results.Count > 0 };
+        }
+
+        if (found.Answered)
+        {
+            Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, null));
+        }
+
+        return found;
+    }
+
+    private async Task<TextSearchResult> SearchOnceAsync(
+        DiscIdentity disc, string album, string? artist, IReadOnlyList<TimeSpan?> lengths,
+        IProgress<LookupAttempt>? retrying, CancellationToken cancellationToken)
+    {
+        var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken, retrying);
         if (!reply.Answered)
         {
             Decide(disc, "text search got no answer: " + reply.Error);
-            return new TextSearchResult(false, Array.Empty<NamingCandidate>());
+            return new TextSearchResult(false, Array.Empty<NamingCandidate>(), reply.Failure);
         }
 
         var results = reply.Value!
@@ -122,7 +146,6 @@ public sealed partial class NamingService : INaming
             .Select(r => Candidate(r, lengths.Count))
             .ToList();
         Decide(disc, $"text search: {results.Count} of {reply.Value!.Count} releases have {lengths.Count} tracks of matching length");
-        Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, null));
         return new TextSearchResult(true, results);
     }
 

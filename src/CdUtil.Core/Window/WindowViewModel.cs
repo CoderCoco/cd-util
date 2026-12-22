@@ -18,6 +18,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     private SetupViewModel? _setup;
     private NamingQuestionViewModel? _namingQuestion;
     private ProblemDetailsViewModel? _problemDetails;
+    private readonly Dictionary<DiscIdentity, DiscMapViewModel> _discMaps = new();
 
     public WindowViewModel(ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell)
     {
@@ -25,6 +26,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
         _speech = speech;
         _shell = shell;
         Main = new MainViewModel(session, diagnostics, shell);
+        Main.DiscMapAsked += OpenDiscMap;
     }
 
     /// <summary>The setup view, while Session shows setup; otherwise null.</summary>
@@ -43,6 +45,39 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
         ShowProblemDetails(new ProblemDetailsViewModel(_session, _shell, problem));
 
     public void CloseProblemDetails() => ShowProblemDetails(null);
+
+    /// <summary>
+    /// Raised to put a disc map on screen; the one already open for the disc is raised again, to
+    /// be brought forward.
+    /// </summary>
+    public event Action<DiscMapViewModel>? DiscMapRequested;
+
+    /// <summary>The window of a disc map has closed.</summary>
+    public void CloseDiscMap(DiscMapViewModel map)
+    {
+        if (_discMaps.GetValueOrDefault(map.Disc) == map)
+        {
+            _discMaps.Remove(map.Disc);
+        }
+    }
+
+    // @spec UI-165
+    private void OpenDiscMap(DiscIdentity disc)
+    {
+        if (!_discMaps.TryGetValue(disc, out var map))
+        {
+            map = new DiscMapViewModel(disc);
+            map.Update(_session.View);
+            if (map.Map is null)
+            {
+                return;
+            }
+
+            _discMaps[disc] = map;
+        }
+
+        DiscMapRequested?.Invoke(map);
+    }
 
     /// <summary>The person clicked a notification the shell showed for <paramref name="request"/>.</summary>
     // @spec UI-071, UI-073, UI-074, UI-075
@@ -84,6 +119,11 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     {
         var view = _session.View;
         Main.Update(view);
+
+        foreach (var map in _discMaps.Values)
+        {
+            map.Update(view);
+        }
 
         if (view.Setup is null)
         {

@@ -308,6 +308,14 @@ do not hold up accepting discs.
 
 **Dates** in messages use the system short date format.
 
+## Disc map
+
+The disc record keeps only the stretches of a track that had trouble, with everything between them implied good. Session turns that, with each track's progress, into one list of runs for the whole disc — a start sector and a status, a new run only where the status changes — so a clean disc is a single run and a view can draw any disc by reading the list in order.
+
+## Rip figures
+
+The time a disc took, how much of it went to re-reading, and how fast it read are known only while it is processed, so Session adds them up as it goes and keeps them in the disc record; the finished list reads them back. The kind of each spot needs no extra record: it follows from which regions cover it.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

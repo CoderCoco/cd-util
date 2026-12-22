@@ -220,17 +220,20 @@ public class DashboardTests
 
     // @spec UI-122
     [Fact]
-    public void Trouble_spots_are_the_recovered_and_the_flagged_together() =>
+    public void Trouble_spots_are_all_that_needed_extra_checking_by_kind() =>
         Assert.Equal(
-            new DashboardTile("Trouble spots", "5", "3 recovered, 2 to check"),
-            Show(Figures() with { Recovered = 3, Flagged = 2 }).TroubleTile);
+            new DashboardTile("Trouble spots", "9", "3 matched · 1 triple-matched · 2 voted · 2 not checked · 1 silent"),
+            Show(Figures() with { Spots = new SpotCounts(3, 1, 2, 2, 1) }).TroubleTile);
 
-    // @spec UI-145
+    // @spec UI-122
     [Fact]
-    public void Hard_to_read_spots_are_added_to_the_line_but_not_counted_as_trouble() =>
+    public void Kinds_there_are_none_of_are_left_out_of_the_trouble_line()
+    {
         Assert.Equal(
-            new DashboardTile("Trouble spots", "5", "3 recovered, 2 to check, 4 hard to read"),
-            Show(Figures() with { Recovered = 3, Flagged = 2, HardToRead = 4 }).TroubleTile);
+            new DashboardTile("Trouble spots", "4", "4 triple-matched"),
+            Show(Figures() with { Spots = new SpotCounts(0, 4, 0, 0, 0) }).TroubleTile);
+        Assert.Equal(new DashboardTile("Trouble spots", "0", null), Show(Figures()).TroubleTile);
+    }
 
     // @spec UI-123
     [Theory]

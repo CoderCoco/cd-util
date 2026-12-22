@@ -13,5 +13,14 @@
     <SolidColorBrush x:Key="ProblemBrush" Color="#C93B3A" />
     <SolidColorBrush x:Key="ProblemTintBrush" Color="#451A1A" />
     <SolidColorBrush x:Key="RingTrackBrush" Color="#454543" />
+    <!-- The disc map: read by one pass only, and not read. -->
+    <SolidColorBrush x:Key="ReadOnceBrush" Color="#155C47" />
+    <SolidColorBrush x:Key="NotReadBrush" Color="#4A4A47" />
     <SolidColorBrush x:Key="HoverBrush" Color="#14FFFFFF" />
+    <!-- Text in the colour of a kind of spot, readable on the surface. -->
+    <SolidColorBrush x:Key="SpotMatchedBrush" Color="#5FD6E4" />
+    <SolidColorBrush x:Key="SpotThreeReadsBrush" Color="#8FB0FF" />
+    <SolidColorBrush x:Key="SpotVotedBrush" Color="#F2D64B" />
+    <SolidColorBrush x:Key="SpotNotCheckedBrush" Color="#F59A52" />
+    <SolidColorBrush x:Key="SpotSilenceBrush" Color="#F47B80" />
 </ResourceDictionary>

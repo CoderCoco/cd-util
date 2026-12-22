@@ -122,11 +122,19 @@ internal sealed class FakeSession : ISession
 
     public void SetQuestionText(string album, string artist) => QuestionTexts.Add((album, artist));
 
-    public Task<TextSearchResult> SearchAsync(string album, string? artist, CancellationToken cancellationToken)
+    public Task<TextSearchResult> SearchAsync(
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
     {
         Searches.Add((album, artist));
-        return Task.FromResult(SearchResult);
+        Retrying = retrying;
+        return HeldSearch?.Task ?? Task.FromResult(SearchResult);
     }
+
+    /// <summary>When set, a search stays running until the test completes this.</summary>
+    public TaskCompletionSource<TextSearchResult>? HeldSearch { get; set; }
+
+    /// <summary>What the latest search was given to report further attempts to.</summary>
+    public IProgress<LookupAttempt>? Retrying { get; private set; }
 
     /// <summary>What a pick reports; a test can hold it unfinished.</summary>
     public Task<bool> ChooseResult { get; set; } = Task.FromResult(true);

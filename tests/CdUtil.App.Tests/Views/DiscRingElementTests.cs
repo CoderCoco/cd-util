@@ -58,15 +58,15 @@ public class DiscRingElementTests
         var pixels = Render(
             new RingArc(0, 90, RingArcKind.Track),
             new RingArc(90, 90, RingArcKind.Fill),
-            new RingArc(180, 60, RingArcKind.Recovered),
-            new RingArc(240, 60, RingArcKind.ToCheck),
+            new RingArc(180, 60, RingArcKind.MatchedOnReread),
+            new RingArc(240, 60, RingArcKind.NotChecked),
             new RingArc(300, 40, RingArcKind.Unreadable));
 
         Assert.Equal(Rgb(0xD1, 0xD1, 0xD1), At(pixels, 45));
         Assert.Equal(Rgb(0x1D, 0x9E, 0x75), At(pixels, 135));
-        Assert.Equal(Rgb(0xEF, 0x9F, 0x27), At(pixels, 210));
-        Assert.Equal(Rgb(0xD8, 0x5A, 0x30), At(pixels, 270));
-        Assert.Equal(Rgb(0xE2, 0x4B, 0x4A), At(pixels, 320));
+        Assert.Equal(Rgb(0x22, 0xC3, 0xD6), At(pixels, 210));
+        Assert.Equal(Rgb(0xEC, 0x7A, 0x1C), At(pixels, 270));
+        Assert.Equal(Rgb(0xD6, 0x33, 0x3A), At(pixels, 320));
         Assert.Equal(0, At(pixels, 350).A);
     }
 
@@ -80,8 +80,11 @@ public class DiscRingElementTests
         Assert.Equal(0, pixels[(Size / 2 * Size + Size / 2) * 4 + 3]);
     }
 
-    // @spec UI-144
-    [Fact]
-    public void A_hard_to_read_arc_is_painted_pale_blue() =>
-        Assert.Equal(Rgb(0x85, 0xB7, 0xEB), At(Render(new RingArc(0, 90, RingArcKind.HardToRead)), 45));
+    // @spec UI-152
+    [Theory]
+    [InlineData(RingArcKind.ThreeReads, 0x3F, 0x6F, 0xE0)]
+    [InlineData(RingArcKind.Voted, 0xF5, 0xD2, 0x1F)]
+    [InlineData(RingArcKind.Silence, 0xD6, 0x33, 0x3A)]
+    public void The_other_kinds_of_spot_have_their_colours(RingArcKind kind, byte r, byte g, byte b) =>
+        Assert.Equal(Rgb(r, g, b), At(Render(new RingArc(0, 90, kind)), 45));
 }

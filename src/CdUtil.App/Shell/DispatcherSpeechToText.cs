@@ -30,7 +30,10 @@ public sealed class DispatcherSpeechToText : ISpeechToText
 
     public event EventHandler? AvailabilityChanged;
 
-    public Task<ListenResult> ListenAsync(CancellationToken cancellationToken) => _inner.ListenAsync(cancellationToken);
+    public bool IsMicrophoneMissing => _inner.IsMicrophoneMissing;
+
+    public Task<ListenResult> ListenAsync(CancellationToken cancellationToken, IProgress<ListenStage>? stages = null) =>
+        _inner.ListenAsync(cancellationToken, stages);
 
     public void StopListening() => _inner.StopListening();
 }

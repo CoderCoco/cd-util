@@ -17,6 +17,11 @@ public class SpeechToTextTests
 
     private ISpeechToText CreateSpeech() => new SpeechToText(microphone, model, clock);
 
+    private sealed class Stages(Action<ListenStage> told) : IProgress<ListenStage>
+    {
+        public void Report(ListenStage value) => told(value);
+    }
+
     // A hang guard only: no test relies on this time passing.
     private static Task<T> Guard<T>(Task<T> task) => task.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -43,6 +48,62 @@ public class SpeechToTextTests
         var samples = Assert.Single(model.Transcribed);
         Assert.InRange(samples.Length, Audio.SamplesIn(milliseconds - 100), Audio.SamplesIn(milliseconds + 100));
         Assert.Equal(recording.ScriptedSamples.Take(samples.Length), samples);
+    }
+
+    // ---- What is told while listening --------------------------------------------------
+
+    // @spec UI-163
+    [Fact]
+    public async Task Tells_the_listener_as_recording_starts_and_again_as_transcribing_starts()
+    {
+        var recording = ScriptOnePhrase();
+        var speech = CreateSpeech();
+        var told = new List<(ListenStage Stage, int Started, bool Stopped, int Transcribed)>();
+
+        await Guard(speech.ListenAsync(
+            CancellationToken.None,
+            new Stages(stage => told.Add((stage, microphone.StartCount, recording.IsDisposed, model.Transcribed.Count)))));
+
+        Assert.Equal(
+            new[] { (ListenStage.Recording, 1, false, 0), (ListenStage.Transcribing, 1, true, 0) }, told);
+    }
+
+    // @spec UI-163
+    [Fact]
+    public async Task A_listen_that_hears_nothing_is_never_said_to_be_transcribing()
+    {
+        microphone.Script(Audio.Silence(10000));
+        var told = new List<ListenStage>();
+
+        await Guard(CreateSpeech().ListenAsync(CancellationToken.None, new Stages(told.Add)));
+
+        Assert.Equal(new[] { ListenStage.Recording }, told);
+    }
+
+    // @spec UI-163
+    [Fact]
+    public async Task A_listen_whose_recording_is_refused_is_never_said_to_be_recording()
+    {
+        microphone.DeniedReason = "Denied";
+        var told = new List<ListenStage>();
+
+        await Guard(CreateSpeech().ListenAsync(CancellationToken.None, new Stages(told.Add)));
+
+        Assert.Empty(told);
+    }
+
+    // @spec SPEECH-013
+    [Fact]
+    public void Says_whether_there_is_no_recording_device_at_all()
+    {
+        var speech = CreateSpeech();
+        Assert.False(speech.IsMicrophoneMissing);
+
+        microphone.ChangeDevices(false);
+        Assert.True(speech.IsMicrophoneMissing);
+
+        microphone.ChangeDevices(true);
+        Assert.False(speech.IsMicrophoneMissing);
     }
 
     // ---- Recording --------------------------------------------------------------------

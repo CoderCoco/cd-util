@@ -7,10 +7,12 @@ public enum RingArcKind
 {
     Track,
     Fill,
-    Recovered,
-    ToCheck,
+    MatchedOnReread,
+    ThreeReads,
+    Voted,
+    NotChecked,
+    Silence,
     Unreadable,
-    HardToRead,
 }
 
 /// <summary>One arc to draw: angles in degrees, 0 at the top, clockwise.</summary>
@@ -24,10 +26,10 @@ public static class RingGeometry
     private const double NarrowestMark = 3;
 
     /// <summary>
-    /// The arcs in drawing order: for each segment its track, its fill and its marks, the
-    /// hard-to-read ones first, then the recovered ones, so one to check is drawn over both.
+    /// The arcs in drawing order: for each segment its track, its fill and its marks, a mark of a
+    /// later kind over one of an earlier kind.
     /// </summary>
-    // @spec UI-111, UI-112, UI-113, UI-114, UI-117, UI-144
+    // @spec UI-111, UI-112, UI-113, UI-114, UI-117, UI-152
     public static IReadOnlyList<RingArc> Arcs(DiscRing? ring)
     {
         var arcs = new List<RingArc>();
@@ -69,15 +71,47 @@ public static class RingGeometry
                 var width = Math.Min(sweep, Math.Max(NarrowestMark, mark.Length * sweep));
                 // Not Math.Clamp: rounding can put the upper bound a hair below the lower one.
                 var from = Math.Max(start, Math.Min(start + mark.Start * sweep, start + sweep - width));
-                arcs.Add(new RingArc(from, width, mark.Kind switch
-                {
-                    RingMarkKind.HardToRead => RingArcKind.HardToRead,
-                    RingMarkKind.Recovered => RingArcKind.Recovered,
-                    _ => RingArcKind.ToCheck,
-                }));
+                arcs.Add(new RingArc(from, width, ArcKind(mark.Kind)));
             }
         }
 
         return arcs;
+    }
+
+    public static RingArcKind ArcKind(RingMarkKind kind) => kind switch
+    {
+        RingMarkKind.MatchedOnReread => RingArcKind.MatchedOnReread,
+        RingMarkKind.ThreeReads => RingArcKind.ThreeReads,
+        RingMarkKind.Voted => RingArcKind.Voted,
+        RingMarkKind.NotChecked => RingArcKind.NotChecked,
+        _ => RingArcKind.Silence,
+    };
+
+    /// <summary>What a colour of the ring stands for, in words.</summary>
+    public static string Name(RingArcKind kind) => kind switch
+    {
+        RingArcKind.MatchedOnReread => "matched on re-read",
+        RingArcKind.ThreeReads => "three reads matched",
+        RingArcKind.Voted => "pieced together by vote",
+        RingArcKind.NotChecked => "not checked",
+        RingArcKind.Silence or RingArcKind.Unreadable => "silence",
+        _ => "both reads agreed",
+    };
+
+    /// <summary>
+    /// Names each colour on a ring that has at least one spot; empty otherwise. A track that could
+    /// not be read is drawn in the colour of silence.
+    /// </summary>
+    // @spec UI-153
+    public static IReadOnlyList<LegendEntry> Legend(IReadOnlyList<RingArc> arcs)
+    {
+        var present = arcs.Select(a => a.Kind == RingArcKind.Unreadable ? RingArcKind.Silence : a.Kind).ToHashSet();
+        var spots = new[]
+        {
+            RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted, RingArcKind.NotChecked, RingArcKind.Silence,
+        };
+        return spots.Any(present.Contains)
+            ? spots.Prepend(RingArcKind.Fill).Where(present.Contains).Select(k => new LegendEntry(k, Name(k))).ToArray()
+            : Array.Empty<LegendEntry>();
     }
 }

@@ -9,7 +9,7 @@ public sealed partial class DiscSession
     private static readonly TimeSpan SpeedHistoryKept = TimeSpan.FromMinutes(5);
 
     // What a time-left estimate needs before it is worth giving.
-    private static readonly TimeSpan EstimateAfter = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan EstimateAfter = TimeSpan.FromSeconds(15);
     private const double LeastRise = 0.02;
     private static readonly TimeSpan LongestEstimate = TimeSpan.FromHours(3);
 
@@ -18,6 +18,11 @@ public sealed partial class DiscSession
 
     /// <summary>Sizes of placed files already asked for, so that every view does not ask the save drive again.</summary>
     private readonly Dictionary<string, long> _fileSizes = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>How often the rip figures are saved while a disc is processed.</summary>
+    private static readonly TimeSpan FiguresSavedEvery = TimeSpan.FromSeconds(30);
+
+    private static readonly RipFigures NoFigures = new(TimeSpan.Zero, TimeSpan.Zero, 0, 0, 0, 0);
 
     private DateTimeOffset? _appStarted;
 
@@ -40,6 +45,9 @@ public sealed partial class DiscSession
 
         public DateTimeOffset? RunningSince { get; set; }
 
+        /// <summary>When reading last started.</summary>
+        public DateTimeOffset StartedAt { get; set; }
+
         /// <summary>The progress there was when reading last started; null until the reading has shown it.</summary>
         public double? Baseline { get; set; }
 
@@ -55,6 +63,35 @@ public sealed partial class DiscSession
         public double? Maximum { get; set; }
 
         public double? DriveBest { get; set; }
+
+        /// <summary>What has been counted for the rip figures and not yet saved.</summary>
+        public RipFigures Unsaved { get; set; } = NoFigures;
+
+        /// <summary>How much of <see cref="Spent"/> and the time running is already counted.</summary>
+        public TimeSpan SpentCounted { get; set; }
+
+        /// <summary>The second speeds are being reported in, counted once it is over.</summary>
+        public SpeedSecond? OpenSecond { get; set; }
+
+        /// <summary>
+        /// Counts something that happened, both for this run and for the rip figures, so that what is
+        /// shown while reading and what is saved cannot differ.
+        /// </summary>
+        public void Count(int extraReads = 0, TimeSpan reReading = default, int dropOuts = 0)
+        {
+            ExtraReads += extraReads;
+            ReReading += reReading;
+            Unsaved = Unsaved.Plus(new RipFigures(TimeSpan.Zero, reReading, extraReads, dropOuts, 0, 0));
+        }
+
+        public void CountOpenSecond()
+        {
+            if (OpenSecond is { } second)
+            {
+                Unsaved = Unsaved.Plus(new RipFigures(TimeSpan.Zero, TimeSpan.Zero, 0, 0, second.Sample.Speed, 1));
+                OpenSecond = null;
+            }
+        }
     }
 
     private DiscTally TallyOf(DiscIdentity disc)
@@ -95,10 +132,13 @@ public sealed partial class DiscSession
     private void RestartTally(DiscIdentity disc, ReadMode mode)
     {
         var tally = TallyOf(disc);
+        CountTime(tally);
         tally.Spent = TimeSpan.Zero;
+        tally.SpentCounted = TimeSpan.Zero;
         tally.RunningSince = null;
         tally.DifferedAt = null;
         tally.Baseline = null;
+        tally.StartedAt = _clock.Now;
 
         // A disc resumed or read again only shows how far it had got once the reading reports it.
         if (!ReadingAgain(mode) && _records.Get(disc) is { } entry
@@ -122,7 +162,7 @@ public sealed partial class DiscSession
     private void TallyActivity(DiscIdentity disc, Activity activity)
     {
         var tally = TallyOf(disc);
-        tally.ExtraReads += activity.ExtraReads ?? 0;
+        tally.Count(extraReads: activity.ExtraReads ?? 0);
         if (activity.Kind == ActivityKind.PassesDiffer)
         {
             tally.DifferedAt ??= TimeSpent(tally);
@@ -130,7 +170,7 @@ public sealed partial class DiscSession
         else if (activity.Kind is ActivityKind.SpotSettled or ActivityKind.DisagreementRecorded or ActivityKind.RegionSkipped
             && tally.DifferedAt is { } from)
         {
-            tally.ReReading += TimeSpent(tally) - from;
+            tally.Count(reReading: TimeSpent(tally) - from);
             tally.DifferedAt = null;
         }
     }
@@ -141,6 +181,15 @@ public sealed partial class DiscSession
         var tally = TallyOf(disc);
         var second = SpeedSecond.Of(_clock.Now);
         var rereading = speed.Reason == SlowReadReason.RereadingDamagedSpot;
+        if (tally.OpenSecond is { } open && open.Time != second)
+        {
+            tally.CountOpenSecond();
+        }
+
+        tally.OpenSecond = tally.OpenSecond is { } same
+            ? same with { Total = same.Total + speed.Current, Reports = same.Reports + 1 }
+            : new SpeedSecond(second, speed.Current, 1, rereading);
+
         var speeds = tally.Speeds;
         if (speeds.Count > 0 && speeds[^1] is var last && last.Time == second)
         {
@@ -199,20 +248,21 @@ public sealed partial class DiscSession
             tally.ExtraReads,
             tally.ReReading,
             entry.OutputFormats,
-            files.Where(f => f.Tree == LibraryTree.Mp3).Sum(f => FileSize(folder, f)),
-            files.Where(f => f.Tree == LibraryTree.Flac).Sum(f => FileSize(folder, f)),
+            SizeOf(folder, files, LibraryTree.Mp3),
+            SizeOf(folder, files, LibraryTree.Flac),
             tracks.Count(t => t.Item.State == ItemState.Placed),
             tracks.Count(t => t.Item.State == ItemState.Read && _encoding.Contains(t.Ref)),
             tracks.Count(t => t.Item.State == ItemState.Read && !_encoding.Contains(t.Ref)),
             Position(entry),
-            items.Sum(i => i.HardToReadRegions.Count));
+            items.Sum(i => i.HardToReadRegions.Count),
+            SpotCounts.Of(items.SelectMany(SpotsOf)));
     }
 
     // @spec SES-167
     private TimeSpan? TimeLeft(DiscRecordEntry entry, DiscRing? ring, DiscTally tally, TimeSpan spent)
     {
         if (_reading?.Identity != entry.Identity || ring is not { Percent: < 100 }
-            || tally.Baseline is not { } baseline || spent < EstimateAfter)
+            || tally.Baseline is not { } baseline || _clock.Now - tally.StartedAt < EstimateAfter)
         {
             return null;
         }
@@ -244,6 +294,86 @@ public sealed partial class DiscSession
         return item is not null && track is not null && LiveProgress(progress.Item, item) is { } live
             ? track.StartSector + (int)(track.LengthSectors * Math.Clamp(live.Percent / 100, 0, 1))
             : null;
+    }
+
+    private long SizeOf(string folder, IReadOnlyList<LibraryFile> files, LibraryTree tree) =>
+        files.Where(f => f.Tree == tree).Sum(f => FileSize(folder, f));
+
+    /// <summary>Forgets the sizes of a disc's files, which may have been replaced.</summary>
+    private void ForgetSizes(DiscIdentity disc)
+    {
+        if (_records.Get(disc) is { } entry)
+        {
+            var folder = CurrentPath(entry.SaveFolder);
+            foreach (var file in entry.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles))
+            {
+                _fileSizes.Remove(Path.Combine(folder, file.RelativePath));
+            }
+        }
+    }
+
+    /// <summary>Counts for the rip figures the time spent that has not been counted yet.</summary>
+    private void CountTime(DiscTally tally)
+    {
+        var spent = TimeSpent(tally);
+        tally.Unsaved = tally.Unsaved with { TimeSpent = tally.Unsaved.TimeSpent + spent - tally.SpentCounted };
+        tally.SpentCounted = spent;
+    }
+
+    /// <summary>What there is to add to a disc's rip figures, which is then no longer held here.</summary>
+    /// <param name="ended">Whether processing has ended, so that no more will come in the second under way.</param>
+    private RipFigures TakeUnsaved(DiscIdentity disc, bool ended)
+    {
+        var tally = TallyOf(disc);
+        CountTime(tally);
+        if (ended || tally.OpenSecond?.Time < SpeedSecond.Of(_clock.Now))
+        {
+            tally.CountOpenSecond();
+        }
+
+        var unsaved = tally.Unsaved;
+        tally.Unsaved = NoFigures;
+        return unsaved;
+    }
+
+    // @spec SES-186
+    private async Task SaveRipFiguresAsync(DiscIdentity disc, bool ended, CancellationToken cancellationToken)
+    {
+        var more = TakeUnsaved(disc, ended);
+        if (more == NoFigures)
+        {
+            return;
+        }
+
+        try
+        {
+            await _records.UpdateAsync(disc, e => e with { RipFigures = (e.RipFigures ?? NoFigures).Plus(more) }, cancellationToken);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            // Held for the next saving.
+            var tally = TallyOf(disc);
+            tally.Unsaved = tally.Unsaved.Plus(more);
+            _diagnostics.Log(LogLevel.Error, Component, disc, $"The rip figures could not be saved: {error.Message}");
+            return;
+        }
+
+        Changed();
+    }
+
+    // @spec SES-186
+    private async Task SaveRipFiguresWhileAsync(ReadingRun run, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            await _clock.DelayAsync(FiguresSavedEvery, cancellationToken);
+            if (!ReferenceEquals(_reading, run) || run.Abandoned)
+            {
+                return;
+            }
+
+            await SaveRipFiguresAsync(run.Identity, ended: false, _closing.Token);
+        }
     }
 
     /// <summary>The size of a placed file, or nothing while the save folder does not give it.</summary>

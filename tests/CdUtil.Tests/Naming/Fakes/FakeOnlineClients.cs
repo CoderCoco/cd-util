@@ -52,8 +52,17 @@ internal sealed class FakeMusicBrainz : IMusicBrainzClient
         return Remember(answer(discId), r => r.Releases);
     }
 
-    public Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(string album, string? artist, CancellationToken cancellationToken)
+    /// <summary>Attempts the next search says it made, before it answers.</summary>
+    public List<LookupAttempt> Attempts { get; } = new();
+
+    public Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
     {
+        foreach (var attempt in Attempts)
+        {
+            retrying?.Report(attempt);
+        }
+
         Func<string, string?, Task<OnlineReply<IReadOnlyList<MbRelease>>>> answer;
         lock (Searches)
         {

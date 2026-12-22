@@ -5,15 +5,31 @@ using CdUtil.Core.Window;
 namespace CdUtil.App.Views;
 
 /// <summary>Draws the arcs of the disc ring, later arcs over earlier ones.</summary>
-// @spec UI-111, UI-112, UI-113, UI-114, UI-144
+// @spec UI-111, UI-112, UI-113, UI-114, UI-152
 public sealed class DiscRingElement : FrameworkElement
 {
     private static readonly Brush Track = Frozen(0xD1, 0xD1, 0xD1);
+
+    // Hues in order from certain to lost, the same in both looks.
     private static readonly Brush Fill = Frozen(0x1D, 0x9E, 0x75);
-    private static readonly Brush Recovered = Frozen(0xEF, 0x9F, 0x27);
-    private static readonly Brush ToCheck = Frozen(0xD8, 0x5A, 0x30);
-    private static readonly Brush HardToRead = Frozen(0x85, 0xB7, 0xEB);
-    private static readonly Brush Unreadable = Frozen(0xE2, 0x4B, 0x4A);
+    private static readonly Brush MatchedOnReread = Frozen(0x22, 0xC3, 0xD6);
+    private static readonly Brush ThreeReads = Frozen(0x3F, 0x6F, 0xE0);
+    private static readonly Brush Voted = Frozen(0xF5, 0xD2, 0x1F);
+    private static readonly Brush NotChecked = Frozen(0xEC, 0x7A, 0x1C);
+    private static readonly Brush Silence = Frozen(0xD6, 0x33, 0x3A);
+
+    /// <summary>The colour of a kind of arc, also used to name it in a legend.</summary>
+    // @spec UI-152
+    public static Brush BrushFor(RingArcKind kind) => kind switch
+    {
+        RingArcKind.Fill => Fill,
+        RingArcKind.MatchedOnReread => MatchedOnReread,
+        RingArcKind.ThreeReads => ThreeReads,
+        RingArcKind.Voted => Voted,
+        RingArcKind.NotChecked => NotChecked,
+        RingArcKind.Silence or RingArcKind.Unreadable => Silence,
+        _ => Track,
+    };
 
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
         nameof(Stroke), typeof(double), typeof(DiscRingElement),
@@ -60,15 +76,7 @@ public sealed class DiscRingElement : FrameworkElement
 
         foreach (var arc in Arcs ?? Array.Empty<RingArc>())
         {
-            var pen = new Pen(arc.Kind switch
-            {
-                RingArcKind.Fill => Fill,
-                RingArcKind.Recovered => Recovered,
-                RingArcKind.ToCheck => ToCheck,
-                RingArcKind.Unreadable => Unreadable,
-                RingArcKind.HardToRead => HardToRead,
-                _ => track,
-            }, Stroke);
+            var pen = new Pen(arc.Kind == RingArcKind.Track ? track : BrushFor(arc.Kind), Stroke);
 
             // An arc cannot end where it starts, so a whole circle is drawn as one.
             if (arc.Sweep >= 359.99)

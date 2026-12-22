@@ -66,7 +66,7 @@ internal sealed class FakeNaming : INaming
     public SuggestedText GetSuggestedText(DiscIdentity disc, PartKind part) =>
         Suggested.TryGetValue((disc, part), out var text) ? text : new SuggestedText(null, null);
 
-    public Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    public Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
     {
         SearchCalls.Add((disc, part, album, artist));
         return Task.FromResult(SearchAnswer);

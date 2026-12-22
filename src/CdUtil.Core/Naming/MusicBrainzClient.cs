@@ -38,8 +38,9 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             cancellationToken);
     }
 
-    // @spec NAME-030, NAME-031
-    public async Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(string album, string? artist, CancellationToken cancellationToken)
+    // @spec NAME-030, NAME-031, NAME-109, NAME-110
+    public async Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
     {
         var query = $"release:{Phrase(album)}";
         if (!string.IsNullOrWhiteSpace(artist))
@@ -51,21 +52,22 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             $"{Root}release?query={Uri.EscapeDataString(query)}&limit={SearchLimit}&fmt=json",
             root => Items(root, "releases").Select(r => Text(r, "id")).OfType<string>().ToList(),
             () => Array.Empty<string>(),
-            cancellationToken);
+            cancellationToken,
+            retrying);
         if (!found.Answered)
         {
-            return new OnlineReply<IReadOnlyList<MbRelease>>(false, null, found.Error);
+            return new OnlineReply<IReadOnlyList<MbRelease>>(false, null, found.Error, found.Failure);
         }
 
         // A search names the releases only; their tracks come from a lookup of each.
         var releases = new List<MbRelease>();
         foreach (var id in found.Value!)
         {
-            var release = await GetReleaseAsync(id, cancellationToken);
+            var release = await FetchReleaseAsync(id, cancellationToken, retrying);
             if (!release.Answered)
             {
                 // A partial list could make one release look like the only match.
-                return new OnlineReply<IReadOnlyList<MbRelease>>(false, null, release.Error);
+                return new OnlineReply<IReadOnlyList<MbRelease>>(false, null, release.Error, release.Failure);
             }
 
             if (release.Value is not null)
@@ -79,18 +81,25 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
     // @spec NAME-086
     public Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken)
+        => FetchReleaseAsync(releaseId, cancellationToken, null);
+
+    private Task<OnlineReply<MbRelease>> FetchReleaseAsync(
+        string releaseId, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying)
         => GetAsync<MbRelease>(
             $"{Root}release/{Uri.EscapeDataString(releaseId)}?inc=artist-credits+recordings+media+release-groups&fmt=json",
             root => Release(root, null),
             () => null!, // answered: there is no such release
-            cancellationToken);
+            cancellationToken,
+            retrying);
 
-    private async Task<OnlineReply<T>> GetAsync<T>(string address, Func<JsonElement, T> parse, Func<T> notFound, CancellationToken cancellationToken)
+    private async Task<OnlineReply<T>> GetAsync<T>(
+        string address, Func<JsonElement, T> parse, Func<T> notFound, CancellationToken cancellationToken,
+        IProgress<LookupAttempt>? retrying = null)
     {
-        var reply = await gate.GetAsync(new Uri(address), cancellationToken);
+        var reply = await gate.GetAsync(new Uri(address), cancellationToken, retrying);
         if (!reply.Answered)
         {
-            return new OnlineReply<T>(false, default, reply.Error);
+            return new OnlineReply<T>(false, default, reply.Error, reply.Failure);
         }
 
         var response = reply.Value!;
@@ -101,7 +110,9 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
         if (response.StatusCode != 200)
         {
-            return new OnlineReply<T>(false, default, $"HTTP {response.StatusCode}");
+            return new OnlineReply<T>(
+                false, default, $"HTTP {response.StatusCode}",
+                new LookupFailure(LookupFailureCause.SiteError, response.StatusCode));
         }
 
         try
@@ -111,7 +122,9 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException)
         {
-            return new OnlineReply<T>(false, default, "unreadable answer: " + error.Message);
+            return new OnlineReply<T>(
+                false, default, "unreadable answer: " + error.Message,
+                new LookupFailure(LookupFailureCause.SiteError, response.StatusCode));
         }
     }
 

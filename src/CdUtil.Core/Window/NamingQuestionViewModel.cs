@@ -14,11 +14,16 @@ public enum NamingBox
 // @spec UI-046
 public sealed class SpeakButtonViewModel : ViewModelBase
 {
-    private const string NothingHeardMessage = "Didn't catch that";
+    private const string NothingHeardMessage = "Didn't catch that — try again";
+    private const string NoMicrophoneMessage = "No microphone found";
+    private const string StartingMessage = "Getting ready…";
+    private const string RecordingMessage = "Listening…";
+    private const string TranscribingMessage = "Working out what was said…";
 
     private readonly ISpeechToText _speech;
     private readonly NamingBox _box;
     private bool _isListening;
+    private bool _isRecording;
     private string? _message;
     private bool _closed;
 
@@ -43,14 +48,21 @@ public sealed class SpeakButtonViewModel : ViewModelBase
     // @spec UI-047
     public bool IsListening => _isListening;
 
-    /// <summary>What is shown beside the button after a listen that produced no text; otherwise null.</summary>
-    public string? Message => _message;
+    /// <summary>True while the microphone is being recorded for this box.</summary>
+    // @spec UI-163
+    public bool IsRecording => _isRecording;
+
+    /// <summary>
+    /// What is shown beside the button: how a running listen is getting on, why one produced
+    /// no text, or that there is no microphone; otherwise null.
+    /// </summary>
+    public string? Message => _speech.IsMicrophoneMissing ? NoMicrophoneMessage : _message;
 
     /// <summary>
     /// The button was clicked. When not listening, starts a listen; the task completes when
     /// that listen has ended and its result is shown. When listening, stops the listen.
     /// </summary>
-    // @spec UI-047, UI-050, UI-051
+    // @spec UI-047, UI-050, UI-051, UI-163
     public async Task ClickAsync()
     {
         if (_closed)
@@ -69,16 +81,18 @@ public sealed class SpeakButtonViewModel : ViewModelBase
             return;
         }
 
-        Set(ref _message, null, nameof(Message));
         Set(ref _isListening, true, nameof(IsListening));
+        Set(ref _message, StartingMessage, nameof(Message));
         ListenResult result;
         try
         {
-            result = await _speech.ListenAsync(CancellationToken.None);
+            result = await _speech.ListenAsync(CancellationToken.None, new Stages(this));
         }
         finally
         {
             Set(ref _isListening, false, nameof(IsListening));
+            Set(ref _isRecording, false, nameof(IsRecording));
+            Set(ref _message, null, nameof(Message));
         }
 
         if (_closed)
@@ -93,6 +107,9 @@ public sealed class SpeakButtonViewModel : ViewModelBase
                 break;
             case ListenOutcome.NothingHeard:
                 Set(ref _message, NothingHeardMessage, nameof(Message));
+                break;
+            case ListenOutcome.NoMicrophone:
+                Set(ref _message, NoMicrophoneMessage, nameof(Message));
                 break;
             case ListenOutcome.Failed:
                 Set(ref _message, result.FailureReason, nameof(Message));
@@ -115,6 +132,24 @@ public sealed class SpeakButtonViewModel : ViewModelBase
     {
         Raise(nameof(IsEnabled));
         Raise(nameof(DisabledReason));
+        Raise(nameof(Message));
+    }
+
+    private void Reached(ListenStage stage)
+    {
+        if (_closed || !_isListening)
+        {
+            return;
+        }
+
+        Set(ref _isRecording, stage == ListenStage.Recording, nameof(IsRecording));
+        Set(ref _message, stage == ListenStage.Recording ? RecordingMessage : TranscribingMessage, nameof(Message));
+    }
+
+    /// <summary>Told at once, on the thread that says so, unlike <see cref="Progress{T}"/>.</summary>
+    private sealed class Stages(SpeakButtonViewModel button) : IProgress<ListenStage>
+    {
+        public void Report(ListenStage value) => button.Reached(value);
     }
 }
 
@@ -123,8 +158,15 @@ public sealed class SpeakButtonViewModel : ViewModelBase
 public sealed class NamingQuestionViewModel : ViewModelBase
 {
     private const string JustCameOutLine = "The disc that just came out";
-    private const string CouldNotLookUpSentence =
-        "I couldn't look this one up. Type the name now, or leave it and I'll try again later.";
+    private const string NoMatchSentence =
+        "No match was found for this disc. Type the name, or leave it for later.";
+    private const string NoSureMatchSentence =
+        "No sure match was found for this disc. Pick one below or type the name.";
+    private const string FilesSentence =
+        "This disc's name could not be read from its files. Type the name, or leave it for later.";
+    private const string TryLaterSentence = "Type the name, or leave it and the lookup is tried again later.";
+    private const string SearchingText = "Searching…";
+    private const string NoAlbumToSearchText = "Type an album name to search";
     private const string PickFailedSentence =
         "Couldn't get that album's details. Check the internet connection and pick it again.";
 
@@ -136,7 +178,9 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     private NamingCandidate? _selectedMatch;
     private string _albumText;
     private string _artistText;
-    private int _searchNumber;
+    private bool _searching;
+    private bool _matchesExchanged;
+    private string? _searchStatus;
     private bool _fetchingPick;
     private string? _pickFailedMessage;
     private bool _closed;
@@ -199,9 +243,33 @@ public sealed class NamingQuestionViewModel : ViewModelBase
             ? "This is about the disc's audio tracks."
             : "This is about the disc's files.";
 
-    /// <summary>The could-not-look-up sentence, when the question was opened for that; otherwise null.</summary>
-    // @spec UI-042
-    public string? CouldNotLookUpText => _question.CouldNotLookUp ? CouldNotLookUpSentence : null;
+    /// <summary>Why a name is being asked for.</summary>
+    // @spec UI-042, UI-159, UI-173
+    public string WhyAskedText => this switch
+    {
+        { _matches.Count: > 0 } => NoSureMatchSentence,
+        // A disc's files are only ever named from what they hold.
+        { _question.Part: PartKind.AudioFiles } => FilesSentence,
+        { _question.CouldNotLookUp: true } => $"{Sentence(_question.Failure)} {TryLaterSentence}",
+        _ => NoMatchSentence,
+    };
+
+    /// <summary>False while a search runs, and while a pick is being fetched.</summary>
+    // @spec UI-160
+    public bool CanSearch => !_searching && !_fetchingPick;
+
+    /// <summary>How the running search is getting on, or how the last one ended; otherwise null.</summary>
+    // @spec UI-160, UI-161
+    public string? SearchStatus => _searchStatus;
+
+    private static string Sentence(LookupFailure? failure) => failure switch
+    {
+        { Cause: LookupFailureCause.SiteError, HttpStatus: var status } =>
+            $"The lookup site is not answering (error {status}).",
+        { Cause: LookupFailureCause.NoConnection } => "No internet connection.",
+        { Cause: LookupFailureCause.TimedOut } => "The lookup site took too long to answer.",
+        _ => "The lookup got no answer.",
+    };
 
     /// <summary>True when the question is to appear in front of other windows without taking keyboard focus.</summary>
     // @spec UI-052
@@ -221,6 +289,13 @@ public sealed class NamingQuestionViewModel : ViewModelBase
             if (Set(ref _selectedMatch, value))
             {
                 Raise(nameof(CanConfirm));
+
+                // @spec UI-162
+                if (value is not null && _matchesExchanged)
+                {
+                    AlbumText = value.AlbumTitle;
+                    ArtistText = value.AlbumArtist;
+                }
             }
         }
     }
@@ -291,27 +366,93 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         }
     }
 
-    // @spec UI-044
+    // @spec UI-044, UI-160, UI-161
     public async Task SearchAsync()
     {
-        if (_closed || _fetchingPick)
+        if (_closed || !CanSearch)
         {
             return;
         }
 
         SetPickFailed(null);
-        var number = ++_searchNumber;
-        var result = await _session.SearchAsync(_albumText, ArtistOrNull, CancellationToken.None);
+        var album = _albumText.Trim();
+        var artist = ArtistOrNull;
+        if (album.Length == 0)
+        {
+            SetSearchStatus(NoAlbumToSearchText);
+            return;
+        }
 
-        // A search that got no answer found nothing out, so what is listed stays.
-        if (_closed || number != _searchNumber || !result.Answered)
+        SetSearching(true);
+        SetSearchStatus(SearchingText);
+        TextSearchResult result;
+        try
+        {
+            result = await _session.SearchAsync(_albumText, artist, CancellationToken.None, new Retries(this));
+        }
+        catch
+        {
+            SetSearchStatus(null);
+            throw;
+        }
+        finally
+        {
+            SetSearching(false);
+        }
+
+        if (_closed)
         {
             return;
         }
 
+        // A search that got no answer found nothing out, so what is listed stays.
+        if (!result.Answered)
+        {
+            SetSearchStatus(Sentence(result.Failure));
+            return;
+        }
+
         SelectedMatch = null;
+        _matchesExchanged = result.Exchanged;
         Sync(_matches, result.Results);
+        Raise(nameof(WhyAskedText));
         Set(ref _showingSearchResults, true, nameof(ShowingSearchResults));
+        SetSearchStatus(Outcome(result, album, artist?.Trim()));
+    }
+
+    private static string Outcome(TextSearchResult result, string album, string? artist)
+    {
+        if (result.Results.Count == 0)
+        {
+            return artist is null ? $"No matches for {album}" : $"No matches for {album} by {artist}";
+        }
+
+        var matches = result.Results.Count == 1 ? "1 match" : $"{result.Results.Count} matches";
+        return result.Exchanged ? $"{matches} with album and artist the other way round" : matches;
+    }
+
+    private void SetSearching(bool searching)
+    {
+        _searching = searching;
+        Raise(nameof(CanSearch));
+    }
+
+    private void SetSearchStatus(string? status) => Set(ref _searchStatus, status, nameof(SearchStatus));
+
+    private void Retrying(LookupAttempt attempt)
+    {
+        if (_searching && !_closed)
+        {
+            SetSearchStatus(attempt.Number > 1
+                ? $"{SearchingText} trying again ({attempt.Number} of {attempt.Allowed})"
+                : SearchingText);
+        }
+    }
+
+    /// <summary>Told at once, on the thread that says so, unlike <see cref="Progress{T}"/>.</summary>
+    private sealed class Retries(NamingQuestionViewModel model) : IProgress<LookupAttempt>
+    {
+        public void Report(LookupAttempt value) => model.Retrying(value);
     }
 
     public Task UseThisNameAnywayAsync()
@@ -354,6 +495,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
             }
 
             Sync(_matches, _candidates);
+            Raise(nameof(WhyAskedText));
         }
     }
 
@@ -370,6 +512,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     private void SetFetchingPick(bool fetching)
     {
         _fetchingPick = fetching;
+        Raise(nameof(CanSearch));
         Raise(nameof(CanConfirm));
         Raise(nameof(CanAnswer));
     }

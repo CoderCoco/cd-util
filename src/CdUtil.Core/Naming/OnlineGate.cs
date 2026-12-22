@@ -40,9 +40,10 @@ public sealed class OnlineGate
     /// One GET, sent again while the server says it is busy; not answered when the request
     /// failed, timed out or stayed busy.
     /// </summary>
-    // @spec NAME-089, NAME-090, NAME-091
+    // @spec NAME-089, NAME-090, NAME-091, NAME-109, NAME-110
     // @spec DIAG-007
-    public async Task<OnlineReply<HttpGetResponse>> GetAsync(Uri address, CancellationToken cancellationToken)
+    public async Task<OnlineReply<HttpGetResponse>> GetAsync(
+        Uri address, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
     {
         // The turn is kept until the final answer, so nothing else leaves while this request
         // waits to be repeated.
@@ -61,16 +62,27 @@ public sealed class OnlineGate
                 var sent = clock.Now;
                 nextSend = sent + Spacing;
                 var reply = await SendOnceAsync(address, sent, cancellationToken);
+                var attempts = BusyWaits.Length + 1;
                 if (!reply.Answered || !IsBusy(reply.Value!.StatusCode))
                 {
+                    if (repeats > 0 && reply.Answered)
+                    {
+                        // Through at last: what follows is not a further attempt.
+                        retrying?.Report(new LookupAttempt(1, attempts));
+                    }
+
                     return reply;
                 }
 
                 if (repeats == BusyWaits.Length)
                 {
-                    return new OnlineReply<HttpGetResponse>(false, null, $"HTTP {reply.Value.StatusCode}");
+                    var status = reply.Value.StatusCode;
+                    return new OnlineReply<HttpGetResponse>(
+                        false, null, $"HTTP {status}", new LookupFailure(LookupFailureCause.SiteError, status));
                 }
 
+                // Told before the wait, which is the long part of trying again.
+                retrying?.Report(new LookupAttempt(repeats + 2, attempts));
                 await clock.DelayAsync(BusyWaits[repeats], cancellationToken);
             }
         }
@@ -96,7 +108,7 @@ public sealed class OnlineGate
             cancellationToken.ThrowIfCancellationRequested();
             request.Cancel();
             _ = send.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-            return Failed(address, sent, "timed out");
+            return Failed(address, sent, "timed out", LookupFailureCause.TimedOut);
         }
 
         timer.Cancel();
@@ -109,17 +121,21 @@ public sealed class OnlineGate
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
-            return Failed(address, sent, $"failed: {error.GetType().Name}: {error.Message}");
+            // A transport with a time limit of its own says so by cancelling.
+            var cause = error is OperationCanceledException or TimeoutException
+                ? LookupFailureCause.TimedOut
+                : LookupFailureCause.NoConnection;
+            return Failed(address, sent, $"failed: {error.GetType().Name}: {error.Message}", cause);
         }
     }
 
     private async Task<HttpGetResponse> Send(Uri address, CancellationToken cancellationToken)
         => await transport.GetAsync(address, userAgent, cancellationToken);
 
-    private OnlineReply<HttpGetResponse> Failed(Uri address, DateTimeOffset sent, string outcome)
+    private OnlineReply<HttpGetResponse> Failed(Uri address, DateTimeOffset sent, string outcome, LookupFailureCause cause)
     {
         Log(LogLevel.Warning, address, sent, outcome);
-        return new OnlineReply<HttpGetResponse>(false, null, outcome);
+        return new OnlineReply<HttpGetResponse>(false, null, outcome, new LookupFailure(cause));
     }
 
     private void Log(LogLevel level, Uri address, DateTimeOffset sent, string outcome)

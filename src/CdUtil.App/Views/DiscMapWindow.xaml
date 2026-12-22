@@ -1,0 +1,49 @@
+<Window x:Class="CdUtil.App.Views.DiscMapWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:CdUtil.App.Views"
+        Title="Disc map" Width="760" Height="840" MinWidth="420" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <views:DiscMapBrushConverter x:Key="MapBrush" />
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Muted}" Text="Wheel to zoom · drag to move · double-click for the whole disc" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <!-- Keeps its line while empty, so the disc does not jump as the pointer moves. -->
+            <TextBlock Text="{Binding HoverText, Mode=OneWay}" MinHeight="20" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Legend, Mode=OneWay}" Focusable="False" Margin="0,8,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                            <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" VerticalAlignment="Center"
+                                       Fill="{Binding Status, Converter={StaticResource MapBrush}}" />
+                            <TextBlock Margin="6,0,0,0" FontSize="13" Text="{Binding Name}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Border Style="{StaticResource Card}" Padding="4">
+            <views:DiscMapElement AutomationProperties.Name="Disc map" />
+        </Border>
+    </DockPanel>
+</Window>

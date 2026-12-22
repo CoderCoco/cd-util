@@ -70,11 +70,18 @@ public sealed partial class DiscSession
             NoAnswer(disc, part),
             part.Naming.Candidates,
             album,
-            artist);
+            artist,
+            NoAnswer(disc, part) ? CauseOf(part.Naming) : null);
         _question = new OpenQuestion(++_questionsShown, question, next, onlyUnnamed, Unnamed(disc, part));
         _events!.OpenNamingQuestion(question);
         Changed();
     }
+
+    // A lookup still running is one Session has given up waiting for: it has not answered in time.
+    // A record saved without a cause gives none.
+    // @spec NAME-109, UI-159, UI-173
+    private static LookupFailure? CauseOf(PartNaming naming) =>
+        naming.Status == NamingStatus.AwaitingAnswer ? naming.Failure : new LookupFailure(LookupFailureCause.TimedOut);
 
     // @spec SES-069
     public void SetQuestionText(string album, string artist)
@@ -86,7 +93,8 @@ public sealed partial class DiscSession
         }
     }
 
-    public async Task<TextSearchResult> SearchAsync(string album, string? artist, CancellationToken cancellationToken) =>
+    public async Task<TextSearchResult> SearchAsync(
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null) =>
         _question is { Question: var q }
             ? await _naming.SearchAsync(q.Disc, q.Part, album, artist, cancellationToken)
             : new TextSearchResult(true, Array.Empty<NamingCandidate>());

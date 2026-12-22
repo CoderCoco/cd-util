@@ -80,7 +80,7 @@ When setup was opened at the person's request, **Cancel** is offered.
 │   ( ) Artist A – Album One (1998)              │
 │   ( ) Artist B – Album Two (2003)              │
 │                                                │
-│ Or tell me:                                    │
+│ Or type it:                                    │
 │   Album  [                         ] [🎤]      │
 │   Artist [                         ] [🎤]      │
 │                              [Search]  [Later] │
@@ -88,19 +88,21 @@ When setup was opened at the person's request, **Cancel** is offered.
 ```
 
 - The first line says which disc the question is for: "The disc that just came
-  out" when opened by a disc finishing, otherwise the time it was inserted. A
-  question opened because a lookup got no answer adds "I couldn't look this one
-  up. Type the name now, or leave it and I'll try again later."
+  out" when opened by a disc finishing, otherwise the time it was inserted. Beneath
+  it the window says why a name is asked for: no match, the lookup site
+  failing with its error, no connection, or no answer in time.
 - Only one question window exists at a time.
 - Choosing a candidate and confirming applies it.
-- **Search** lists results in place of the candidates; each shows artist,
+- **Search** shows that it is searching, and any further attempt, then its
+  outcome, and lists results in place of the candidates; each shows artist,
   album, year and track count.
 - **Use this name anyway** is shown whenever the Album box has text other than
   whitespace.
-- 🎤 shows a listening state while recording and can be clicked again to stop.
+- 🎤 shows each stage beneath its box — getting ready, listening, working out
+  what was said — and can be clicked again to stop.
   It is disabled, with the reason on hover, when speech is unavailable. Text it
   produces replaces the contents of its box and is selected for editing. When
-  nothing was heard it shows "Didn't catch that" beside the button; when
+  nothing was heard it shows "Didn't catch that — try again" there; when
   listening failed it shows the reason there.
 - **Later** closes the window.
 - The window appears in front of other windows when opened by a disc finishing,
@@ -125,6 +127,18 @@ A track with many spots to check says how many on its row and lists them when se
 ### Current step
 
 The activity strip records what has happened; a person watching a drive grind on one spot for a minute also needs to see that something is happening now. The strip therefore opens with the current step: what the app is doing this second, how long it has been at it once that passes three seconds, and which try it is on where tries are limited. A retry that has run ten seconds is shown in the needs-attention tone, that being the point at which the pipeline treats the spot as hopeless. Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
+
+### Finished discs
+
+A finished disc is where a person judges how damaged it was, so it keeps the picture the rip had: the ring, the figures, and the count of spots by how each was settled. Spots are coloured by hue, in order from certain to lost — green, teal, blue for audio confirmed by matching reads; yellow and orange for audio worth listening to; red for a gap — because shades of one colour cannot be told apart on a thin ring. Track rows carry counts, and positions appear only for the selected track, so a badly damaged track does not flood the list.
+
+### Disc map
+
+The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so the spiral is drawn with 150 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Place along the spiral is true; angle is not, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
+
+### Asking for a name
+
+The window speaks as an app, never as "I". A person asked for a name needs to know whether the disc is unknown or the lookup site failed, because the first means typing and the second may only mean waiting; and every press of Search or the microphone shows at once that it was taken and what is happening.
 
 ### Read speed chart
 

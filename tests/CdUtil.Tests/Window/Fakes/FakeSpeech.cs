@@ -21,8 +21,22 @@ internal sealed class FakeSpeech : ISpeechToText
         AvailabilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public Task<ListenResult> ListenAsync(CancellationToken cancellationToken)
+    public bool IsMicrophoneMissing { get; private set; }
+
+    public void SetMicrophoneMissing(bool missing)
     {
+        IsMicrophoneMissing = missing;
+        SetAvailability(!missing, missing ? "No recording device was found" : null);
+    }
+
+    private IProgress<ListenStage>? _stages;
+
+    /// <summary>The running listen reaches this stage.</summary>
+    public void Report(ListenStage stage) => _stages?.Report(stage);
+
+    public Task<ListenResult> ListenAsync(CancellationToken cancellationToken, IProgress<ListenStage>? stages = null)
+    {
+        _stages = stages;
         ListenCalls++;
         _running = new TaskCompletionSource<ListenResult>();
         return _running.Task;

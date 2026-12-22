@@ -51,6 +51,39 @@ public class ReadingCompleteTests
         Assert.Equal(expectedEjects, h.Drive.Ejects);
     }
 
+    // @spec NAME-109, UI-159
+    [Fact]
+    public void The_question_carries_the_cause_recorded_for_a_lookup_without_an_answer()
+    {
+        var cause = new LookupFailure(LookupFailureCause.SiteError, 503);
+
+        var h = ReadWith(TestDisc.AudioCd("disc-A"), Names.Awaiting with { Failure = cause });
+
+        Assert.Equal(cause, h.Events.QuestionOnScreen!.Failure);
+    }
+
+    // A lookup Session has stopped waiting for has not answered in time.
+    // @spec NAME-109, UI-159
+    [Fact]
+    public void The_question_about_a_lookup_still_running_says_it_timed_out()
+    {
+        var h = ReadWith(TestDisc.AudioCd("disc-A"), Names.LookingUp);
+        h.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.True(h.Events.QuestionOnScreen!.CouldNotLookUp);
+        Assert.Equal(new LookupFailure(LookupFailureCause.TimedOut), h.Events.QuestionOnScreen!.Failure);
+    }
+
+    // @spec UI-173
+    [Fact]
+    public void The_question_about_a_lookup_recorded_without_a_cause_carries_none()
+    {
+        var h = ReadWith(TestDisc.AudioCd("disc-A"), Names.Awaiting);
+
+        Assert.True(h.Events.QuestionOnScreen!.CouldNotLookUp);
+        Assert.Null(h.Events.QuestionOnScreen!.Failure);
+    }
+
     // @spec SES-061
     [Theory]
     [InlineData(true, 1)]

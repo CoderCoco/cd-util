@@ -41,11 +41,30 @@ public sealed record NamingCandidate(string ReleaseId, string AlbumArtist, strin
 /// </summary>
 public sealed record SuggestedText(string? Album, string? Artist);
 
+/// <summary>Why an online request ended without an answer. Serves NAME-109, UI-159, UI-161.</summary>
+public enum LookupFailureCause
+{
+    SiteError,
+    NoConnection,
+    TimedOut,
+}
+
+/// <summary>The cause, with the HTTP status when the site answered with an error. Serves NAME-109.</summary>
+public sealed record LookupFailure(LookupFailureCause Cause, int? HttpStatus = null);
+
 /// <summary>
-/// Result of a search by text: results in MusicBrainz's order, or no answer when the request
-/// failed or timed out. Serves NAME-030, NAME-031, NAME-041, NAME-055.
+/// Which attempt at a request is being made, of how many allowed. A number of 1 after a larger
+/// one says the request that was being tried again has got through. Serves NAME-110, UI-160.
 /// </summary>
-public sealed record TextSearchResult(bool Answered, IReadOnlyList<NamingCandidate> Results);
+public sealed record LookupAttempt(int Number, int Allowed);
+
+/// <summary>
+/// Result of a search by text: results in MusicBrainz's order, or no answer, with its cause, when
+/// the request failed or timed out. <see cref="Exchanged"/> marks results found with the album
+/// and artist the other way round. Serves NAME-030, NAME-031, NAME-041, NAME-055, NAME-109, NAME-111.
+/// </summary>
+public sealed record TextSearchResult(
+    bool Answered, IReadOnlyList<NamingCandidate> Results, LookupFailure? Failure = null, bool Exchanged = false);
 
 /// <summary>Raised when a part's naming status or applied result changes. Serves NAME-002, NAME-028, NAME-044, NAME-045, SES-072.</summary>
 public sealed record NamingChangedEvent(DiscIdentity Disc, PartKind Part, NamingStatus Status);
@@ -80,8 +99,13 @@ public interface INaming
     /// <summary>Serves NAME-029.</summary>
     SuggestedText GetSuggestedText(DiscIdentity disc, PartKind part);
 
-    /// <summary>Search by album name and optional artist. Serves NAME-030, NAME-031, NAME-055, NAME-048.</summary>
-    Task<TextSearchResult> SearchAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken);
+    /// <summary>
+    /// Search by album name and optional artist. <paramref name="retrying"/> is told of each
+    /// further attempt at a failed request. Serves NAME-030, NAME-031, NAME-055, NAME-048, NAME-110.
+    /// </summary>
+    Task<TextSearchResult> SearchAsync(
+        DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken,
+        IProgress<LookupAttempt>? retrying = null);
 
     /// <summary>
     /// The person picked a candidate or a search result. True when the pick was applied; false
@@ -143,7 +167,7 @@ public interface INaming
 /// Reply to one online request: answered with a value, or no answer (failed or timed out),
 /// which is never the same as "no match". Serves NAME-040, NAME-041.
 /// </summary>
-public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error);
+public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error, LookupFailure? Failure = null);
 
 /// <summary>One track of a MusicBrainz medium. Serves NAME-030, NAME-055.</summary>
 public sealed record MbTrack(int Number, string Title, string? Artist, TimeSpan? Length);
@@ -191,7 +215,8 @@ public interface IMusicBrainzClient
     Task<OnlineReply<MbDiscLookup>> LookupDiscAsync(string discId, TableOfContents tableOfContents, CancellationToken cancellationToken);
 
     /// <summary>Release search by text, in the service's relevance order. Serves NAME-030, NAME-031, NAME-052.</summary>
-    Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(string album, string? artist, CancellationToken cancellationToken);
+    Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null);
 
     /// <summary>One release by its identifier, with its track titles. Serves NAME-086.</summary>
     Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken);
