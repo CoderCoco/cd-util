@@ -171,7 +171,7 @@ internal sealed class FakeLibrary : ILibrary
 
     public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) => Task.FromResult(Reachable);
 
-    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken)
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken)
         => Task.FromResult(new SaveFolderSpace(Reachable, "MUSIC", 100_000_000_000, 100));
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -182,7 +182,7 @@ internal sealed class FakeLibrary : ILibrary
     public Task<PlacementResult> PlaceCopiedFileAsync(PlaceCopiedFileRequest request, CancellationToken cancellationToken)
         => throw new NotSupportedException("Naming does not place files.");
 
-    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken)
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken)
         => throw new NotSupportedException("Naming does not check room.");
 
     public void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes)

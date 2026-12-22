@@ -112,6 +112,22 @@ public sealed partial class DiscSession
         Changed();
     }
 
+    // @spec SES-012, SES-142, SES-143, SES-145, SES-147
+    public async Task SetOutputFormatsAsync(OutputFormats formats, CancellationToken cancellationToken)
+    {
+        if ((formats & OutputFormats.Both) == 0)
+        {
+            return;
+        }
+
+        _settings = _settings with { OutputFormats = formats & OutputFormats.Both };
+        await _settingsStore.SaveAsync(_settings, cancellationToken);
+        await RefreshSpaceAsync();
+        // @spec SES-148
+        await RecheckHeldAsync();
+        Changed();
+    }
+
     // @spec SES-012
     public async Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken)
     {
@@ -161,7 +177,7 @@ public sealed partial class DiscSession
         if (_files.GetVolume(path) is { } volume)
         {
             setup.Serial = volume.SerialNumber;
-            setup.Space = await _library.GetSpaceAsync(new SaveFolder(path, volume.SerialNumber), cancellationToken);
+            setup.Space = await _library.GetSpaceAsync(new SaveFolder(path, volume.SerialNumber), _settings.OutputFormats, cancellationToken);
         }
     }
 
@@ -224,9 +240,10 @@ public sealed partial class DiscSession
             ? volume.Letter + folder.Path[1..]
             : folder.Path;
 
+    // @spec SES-147
     private async Task RefreshSpaceAsync()
     {
-        _space = _settings.SaveFolder is { } folder ? await _library.GetSpaceAsync(folder, _closing.Token) : null;
+        _space = _settings.SaveFolder is { } folder ? await _library.GetSpaceAsync(folder, _settings.OutputFormats, _closing.Token) : null;
     }
 
     private OpticalDriveInfo? SelectedDriveInfo() => _driveList.FirstOrDefault(d => d.Details.DriveKey == _settings.Drive);

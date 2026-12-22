@@ -120,6 +120,10 @@ failure for the log. An operation on a drive that is not attached carries error
 `Unreadable` is the only classification that says something about the disc
 surface.
 
+## Maximum read speed
+
+Drive access can ask a drive for the fastest speed at which it reads the disc now loaded, in kilobytes per second. The answer is the drive's own claim. A drive that does not answer the question, or answers zero, has no known maximum; that is an ordinary outcome and not a failure of the disc.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

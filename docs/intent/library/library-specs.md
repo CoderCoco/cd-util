@@ -59,15 +59,16 @@ Design: `library-design.md`
 
 ## Space
 
-- [x] **LIB-060**: Before an audio CD is started, Library shall estimate the space it needs as the uncompressed size of its audio tracks, plus 2.4 MB per minute of audio, plus 50 MB.
+- [x] **LIB-060**: Before an audio CD is started, Library shall estimate the space it needs as 50 MB, plus the uncompressed size of its audio tracks where FLAC is among the disc's output formats, plus 2.4 MB per minute of audio where MP3 is among them.
 - [x] **LIB-061**: Before an audio-file disc is started, Library shall estimate the space it needs as the total size of its audio files plus 50 MB.
 - [x] **LIB-067**: Before a disc claimed by both handlers is started, Library shall estimate the space it needs as the sum of the audio CD estimate and the audio-file disc estimate.
 - [x] **LIB-068**: Before a disc is ripped again, Library shall estimate the space it needs in full, as for a disc never seen, without counting the space of the files to be replaced as free.
 - [x] **LIB-062**: Library shall hold each started disc's space estimate as a reservation, reduce it by the actual size of each file placed, and release it when the disc is complete or is set aside by the person.
 - [x] **LIB-063**: Library shall report that there is room for a disc only when free space on the save folder's volume, minus all current reservations held against that same volume, is at least the disc's estimate.
 - [x] **LIB-064**: When the app starts, Library shall recompute a reservation for every disc that is not yet complete and not set aside.
-- [x] **LIB-065**: Library shall report the save folder's free space and an estimate of discs remaining equal to free space divided by the average space used per completed disc.
-- [x] **LIB-066**: While fewer than three discs have completed, Library shall use 450 MB as the average space per disc when estimating discs remaining.
+- [x] **LIB-065**: Library shall report the save folder's free space and an estimate of discs remaining equal to free space divided by the sum, over the output formats it is asked about, of the average space a completed audio CD's files of that format use.
+- [x] **LIB-066**: While fewer than three audio CDs with files of a format have completed, Library shall use 130 MB for MP3 and 320 MB for FLAC as that format's average space per disc when estimating discs remaining.
+- [x] **LIB-080**: Library shall work out each format's average space per disc from the files of that format now in the save folder that belong to completed audio CDs, counting only discs that have files of that format.
 
 ## Save folder away or full
 

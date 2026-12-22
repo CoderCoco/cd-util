@@ -157,6 +157,10 @@ public interface IOpticalDrive
     /// <summary>The value says whether the drive accepted the speed. Serves DRIVE-024, RIP-050, RIP-051.</summary>
     Task<DriveResult<bool>> SetSpeedAsync(int kbPerSec, CancellationToken cancellationToken);
 
+    /// <summary>The drive's fastest read speed for the loaded disc in kB/s; a null value with no failure means not known. Serves DRIVE-051, DRIVE-052, RIP-142.</summary>
+    Task<DriveResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
+        => Task.FromResult(new DriveResult<int?>(null, null));
+
     /// <summary>Asks the drive to open its tray; null on success. Serves DRIVE-025, SES-074.</summary>
     Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken);
 

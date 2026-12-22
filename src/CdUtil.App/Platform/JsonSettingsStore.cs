@@ -8,7 +8,7 @@ namespace CdUtil.App.Platform;
 /// Settings in <c>settings.json</c> in the local data folder, replaced in one step. A file that
 /// cannot be parsed is set aside and counts as never set up; a file that cannot be read throws.
 /// </summary>
-// @spec SES-002, SES-012
+// @spec SES-002, SES-012, SES-142
 public sealed class JsonSettingsStore(string folder) : ISettingsStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -16,7 +16,7 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly string _path = Path.Combine(folder, "settings.json");
 
-    private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true);
+    private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true, OutputFormats OutputFormats = OutputFormats.Both);
 
     public async Task<AppSettings?> LoadAsync(CancellationToken cancellationToken)
     {
@@ -50,7 +50,9 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
                 stored.DriveLetter,
                 stored.SaveFolder is { } save ? new SaveFolder(save, stored.SaveVolumeSerialNumber) : null,
                 stored.Verify,
-                stored.EjectWhenRead);
+                stored.EjectWhenRead,
+                // Settings naming neither format count as naming none, which is both.
+                (stored.OutputFormats & OutputFormats.Both) is var chosen && chosen != 0 ? chosen : OutputFormats.Both);
         }
         finally
         {
@@ -66,7 +68,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
             settings.SaveFolder?.Path,
             settings.SaveFolder?.VolumeSerialNumber ?? 0,
             settings.Verify,
-            settings.EjectWhenRead);
+            settings.EjectWhenRead,
+            settings.OutputFormats);
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

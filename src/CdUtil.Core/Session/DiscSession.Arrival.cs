@@ -247,7 +247,7 @@ public sealed partial class DiscSession
         await RemoveEntriesAsync(entry.Identity);
         if (wasSetAside)
         {
-            var room = await _library.CheckRoomAsync(entry.SaveFolder, arrived.Description, entry.Parts.Select(p => p.Kind).ToList(), _closing.Token);
+            var room = await _library.CheckRoomAsync(entry.SaveFolder, arrived.Description, entry.Parts.Select(p => p.Kind).ToList(), entry.OutputFormats, _closing.Token);
             _library.Reserve(entry.Identity, entry.SaveFolder, room.NeededBytes);
         }
 
@@ -333,9 +333,11 @@ public sealed partial class DiscSession
     /// The room check, and whether it stops the disc. A save folder that is away stops
     /// nothing: the files are held until it returns.
     /// </summary>
-    private async Task<(RoomCheck Room, bool Fits)> CheckRoomAsync(SaveFolder folder, DiscDescription description, IReadOnlyList<PartKind> parts)
+    // @spec SES-147
+    private async Task<(RoomCheck Room, bool Fits)> CheckRoomAsync(
+        SaveFolder folder, DiscDescription description, IReadOnlyList<PartKind> parts, OutputFormats formats)
     {
-        var room = await _library.CheckRoomAsync(folder, description, parts, _closing.Token);
+        var room = await _library.CheckRoomAsync(folder, description, parts, formats, _closing.Token);
         return (room, room.HasRoom || !await _library.IsReachableAsync(folder, _closing.Token));
     }
 
@@ -344,7 +346,7 @@ public sealed partial class DiscSession
     {
         var folder = _settings.SaveFolder!;
         var parts = ClaimedParts(arrived.Description);
-        var (room, fits) = await CheckRoomAsync(folder, arrived.Description, parts.Select(p => p.Kind).ToList());
+        var (room, fits) = await CheckRoomAsync(folder, arrived.Description, parts.Select(p => p.Kind).ToList(), _settings.OutputFormats);
         if (!ReferenceEquals(_current, disc) || _reading is not null || _setup is not null)
         {
             return;
@@ -367,7 +369,7 @@ public sealed partial class DiscSession
         await CreateAndStartAsync(arrived, folder, parts, room);
     }
 
-    // @spec SES-011, SES-016, SES-126
+    // @spec SES-011, SES-016, SES-126, SES-144, SES-145
     private async Task CreateAndStartAsync(ArrivedDisc arrived, SaveFolder folder, List<NewDiscPart> parts, RoomCheck room)
     {
         var identity = arrived.Identity!.Value;
@@ -378,7 +380,7 @@ public sealed partial class DiscSession
         }
 
         await _records.CreateAsync(
-            new NewDiscRecord(identity, _clock.Now, arrived.Description, _settings.Verify, folder, parts), _closing.Token);
+            new NewDiscRecord(identity, _clock.Now, arrived.Description, _settings.Verify, folder, parts, _settings.OutputFormats), _closing.Token);
         _library.Reserve(identity, folder, room.NeededBytes);
         Log(identity, "Starting the disc");
         StartReading(identity, arrived.Description, ReadMode.Normal);
@@ -412,7 +414,7 @@ public sealed partial class DiscSession
         var folder = _settings.SaveFolder!;
         var parts = ClaimedParts(held.Disc.Description);
         held.Checking = true;
-        var (room, fits) = await CheckRoomAsync(folder, held.Disc.Description, parts.Select(p => p.Kind).ToList());
+        var (room, fits) = await CheckRoomAsync(folder, held.Disc.Description, parts.Select(p => p.Kind).ToList(), _settings.OutputFormats);
         held.Checking = false;
         if (!ReferenceEquals(_held, held) || _setup is not null || _reading is not null)
         {

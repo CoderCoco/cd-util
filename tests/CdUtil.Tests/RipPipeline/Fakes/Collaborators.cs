@@ -136,10 +136,10 @@ public sealed class FakeLibrary : ILibrary
     public Task<PlacementResult> PlaceCopiedFileAsync(PlaceCopiedFileRequest request, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task<LibraryError?> RewriteFileAsync(DiscIdentity disc, string relativePath, Func<string, CancellationToken, Task> changeCopy, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken) => throw new InvalidOperationException();
-    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken) => Task.FromResult(new RoomCheck(true, 0, 1L << 40));
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken) => Task.FromResult(new RoomCheck(true, 0, 1L << 40));
     public void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes) { }
     public void ReleaseReservation(DiscIdentity disc) { }
-    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken) => Task.FromResult(new SaveFolderSpace(true, "Music", 1L << 40, 100));
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken) => Task.FromResult(new SaveFolderSpace(true, "Music", 1L << 40, 100));
     public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) => Task.FromResult(true);
 }
 
@@ -250,7 +250,10 @@ public sealed class RecordingEvents : IPipelineEvents
 
     public IReadOnlyList<WaitingReason> PauseReasons => Of("Paused").Select(e => (WaitingReason)e.Data!).ToList();
 
+    public IReadOnlyList<ReadSpeed> Speeds => Of("Speed").Select(e => (ReadSpeed)e.Data!).ToList();
+
     public void ItemProgress(ItemRef item, ReadPass pass, double percent) => Add("Progress", (item.TrackNumber!.Value, pass, percent));
+    public void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed) => Add("Speed", speed);
     public void ReadingPaused(DiscIdentity disc, WaitingReason reason) => Add("Paused", reason);
     public void ReadingResumed(DiscIdentity disc) => Add("Resumed", disc);
     public void ItemEncoding(ItemRef item) => Add("Encoding", item);

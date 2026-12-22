@@ -21,6 +21,12 @@ Design: `session-design.md`
 - [x] **SES-015**: When setup that was shown at the person's request is closed with Start or Cancel, Session shall treat a disc that is in the selected drive and not being read as arriving media.
 - [x] **SES-016**: When the Verify setting is changed, Session shall apply the new value to discs started afterwards and not to a disc already started.
 - [x] **SES-126**: When starting a disc, Session shall store the Verify setting in effect as that disc's Verify mode.
+- [x] **SES-142**: Session shall remember between runs which of MP3 and FLAC are chosen as output formats, with both chosen by default.
+- [x] **SES-143**: If a change to the output formats would leave neither MP3 nor FLAC chosen, then Session shall refuse the change and leave the setting as it was.
+- [x] **SES-144**: When starting a disc, Session shall store the output formats in effect as that disc's output formats.
+- [x] **SES-145**: When the output formats setting is changed, Session shall apply the new value to discs started afterwards and not to a disc already started.
+- [x] **SES-146**: When a disc is ripped again in full, Session shall store the output formats in effect at that moment as that disc's output formats.
+- [x] **SES-147**: When asking Library for room or for the estimate of discs remaining, Session shall give it the output formats that apply: the disc's own for a started disc, the setting's otherwise.
 
 ## One disc at a time
 
@@ -44,6 +50,7 @@ Design: `session-design.md`
 - [x] **SES-040**: When setup completes or the app starts with a disc already in the selected drive, Session shall treat that disc as arriving media.
 - [x] **SES-041**: If there is not room on the save folder's volume for an arriving disc, then Session shall not start it, create no record for it, show "Not enough space on <drive>", naming the drive by its letter (as `I:`), with the space needed and the space free, play the problem sound once, and leave the disc in the tray.
 - [x] **SES-042**: When free space changes or the save folder setting is changed while a disc is held for lack of space, Session shall check again whether there is room for it.
+- [x] **SES-148**: When the output formats setting is changed while a disc is held for lack of space, Session shall check again whether there is room for it.
 - [x] **SES-045**: When a check made for a disc held for lack of space finds room, Session shall start that disc without any action by the person.
 - [x] **SES-046**: When a check made for a disc held for lack of space still finds too little room, Session shall update the figures in the message and play no sound.
 
@@ -109,6 +116,8 @@ Design: `session-design.md`
 ## Lists
 
 - [x] **SES-100**: Session shall provide a Now view of the disc being read with each track's or file's state and progress and the current waiting reason, if any.
+- [x] **SES-140**: While an audio track is being read, Session shall provide in the Now view the read speed, maximum and reason last reported by the rip pipeline for that disc.
+- [x] **SES-141**: While reading is paused for a waiting reason, or no audio track is being read, Session shall provide no read speed in the Now view.
 - [x] **SES-101**: Session shall provide a Finishing list of discs whose reading is complete and which are not yet complete, each with its number of items remaining.
 - [x] **SES-102**: Session shall provide a Needs a name list of disc parts waiting for the person, each with its track or file count, total length, time inserted, and any partial on-disc text.
 - [x] **SES-103**: Session shall provide an Unfinished list of discs in state `reading` that are not in the drive and have not been set aside, each with a Forget this disc action.

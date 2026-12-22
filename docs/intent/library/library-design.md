@@ -130,6 +130,10 @@ is not yet complete.
 divided by the average space actually used per disc so far (450 MB until three
 discs have completed).
 
+### Space by output format
+
+An audio CD needs room only for the formats it will be made in, so its estimate adds the FLAC share and the MP3 share separately. The discs-remaining figure learns each format by itself, from the completed audio CDs that have files of it, and adds up the formats it is asked about; that keeps the figure right when the person changes formats partway through a stack. Until three discs have completed in a format, a fixed figure stands in for it: 130 MB for MP3 and 320 MB for FLAC.
+
 ## Staying out of the window's way
 
 A large library on a slow USB drive takes seconds to list. Library does its

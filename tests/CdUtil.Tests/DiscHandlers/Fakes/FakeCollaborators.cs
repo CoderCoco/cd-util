@@ -171,7 +171,7 @@ internal sealed class FakeLibrary : ILibrary
     public Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken)
         => throw new NotSupportedException("Disc handlers renames nothing in the library.");
 
-    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken)
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken)
         => Task.FromResult(new RoomCheck(true, 0, long.MaxValue));
 
     public void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes)
@@ -182,7 +182,7 @@ internal sealed class FakeLibrary : ILibrary
     {
     }
 
-    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken)
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken)
         => Task.FromResult(new SaveFolderSpace(true, "SAVE", long.MaxValue, 999));
 
     public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) => Task.FromResult(true);

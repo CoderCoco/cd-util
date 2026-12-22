@@ -22,6 +22,21 @@ public enum WaitingReason
     WaitingForDisc,
 }
 
+/// <summary>Why audio is arriving slower than the drive's maximum. Serves RIP-143..145, UI-091.</summary>
+public enum SlowReadReason
+{
+    RereadingDamagedSpot,
+    SlowedAfterReadProblem,
+    DriveChoosing,
+}
+
+/// <summary>
+/// Measured read speed as a multiple of playback speed, the drive's maximum likewise or null
+/// when not known, and the reason when the measured speed is under 90% of a known maximum.
+/// Serves RIP-139..146, SES-140, UI-089..093.
+/// </summary>
+public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason);
+
 /// <summary>
 /// Milestones the rip pipeline and file-disc copy report as they happen, for Session and the
 /// Window. Serves RIP-070, RIP-088, RIP-100, RIP-102, RIP-103, RIP-110, COPY-022, COPY-043,
@@ -31,6 +46,11 @@ public interface IPipelineEvents
 {
     /// <summary>Track or file, pass, and percent of that pass completed. Serves RIP-110.</summary>
     void ItemProgress(ItemRef item, ReadPass pass, double percent);
+
+    /// <summary>How fast the disc's audio is arriving, sent with each progress report once measured. Serves RIP-139..146, SES-140.</summary>
+    void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed)
+    {
+    }
 
     /// <summary>Reading of the disc is paused for this reason. Serves RIP-070, RIP-100, RIP-102, COPY-022.</summary>
     void ReadingPaused(DiscIdentity disc, WaitingReason reason);

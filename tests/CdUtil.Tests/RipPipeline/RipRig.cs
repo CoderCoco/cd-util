@@ -25,6 +25,9 @@ public sealed class RipRig
     public FakeFlacEncoder Flac { get; } = new();
     public RecordingEvents Events { get; }
     public FakePresenceGuard Guard { get; }
+
+    /// <summary>The output formats of the records this rig writes.</summary>
+    public OutputFormats Formats { get; set; } = OutputFormats.Both;
     public FakeSystemInfo System { get; } = new();
 
     private WorkingFiles? _working;
@@ -97,7 +100,7 @@ public sealed class RipRig
     {
         var part = new DiscPart(PartKind.AudioTracks, items, new PartNaming(NamingStatus.LookingUp, null, Array.Empty<NamingCandidate>(), false), null);
         Record.Put(new DiscRecordEntry(disc, Clock.Now, FakeContext.Describe(Drive), DiscState.Reading, verify, false,
-            new[] { part }, Save, Array.Empty<string>(), null));
+            new[] { part }, Save, Array.Empty<string>(), null, OutputFormats: Formats));
     }
 
     public DiscItem ItemOf(int track) => Record.Get(Disc)!.Parts[0].Items.Single(i => i.TrackNumber == track);

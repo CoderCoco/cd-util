@@ -15,7 +15,7 @@ Design: `disc-record-design.md`
 
 ## Content
 
-- [x] **REC-010**: A disc's entry shall hold the disc identity, the time first inserted, the full disc description as first gathered, the disc state, the disc's Verify mode, whether the person has set the disc aside, its parts, the save folder path and volume serial number in use when the disc was started, the leaf folders it owns, and any problem with its reason, time and report path.
+- [x] **REC-010**: A disc's entry shall hold the disc identity, the time first inserted, the full disc description as first gathered, the disc state, the disc's Verify mode, the disc's output formats, whether the person has set the disc aside, its parts, the save folder path and volume serial number in use when the disc was started, the leaf folders it owns, and any problem with its reason, time and report path.
 - [x] **REC-011**: Each part of a disc's entry shall hold its kind, its items, its own naming status, applied naming result, candidates, whether a lookup retry is due, and any pending operation.
 - [x] **REC-035**: A disc's entry shall have at most one part of each kind, the kinds being audio tracks and audio files, each kind belonging to the one handler that claims it.
 - [x] **REC-012**: Each item of a disc's entry shall hold its state, whether it was checked, its flagged regions, its library paths relative to the save folder, and whether its tags could not be written because of its format.
@@ -49,6 +49,7 @@ Design: `disc-record-design.md`
 - [x] **REC-041**: The disc record shall keep, for each audio-file item, the track number and title a naming result gave it, and shall return them unchanged after the app restarts.
 - [x] **REC-042**: The disc record shall keep, for each audio-file item, whether the file lacked names when it was read, and shall return it unchanged after the app restarts.
 - [x] **REC-043**: The disc record shall keep, for each disc, the album folder actually used when a numeric suffix was added to it, and shall return it unchanged after the app restarts.
+- [x] **REC-044**: When an entry read from storage holds no output formats, the disc record shall return it with both MP3 and FLAC as its output formats.
 - [x] **REC-031**: If a record file cannot be parsed, then the disc record shall have the working files stored under that disc's identity deleted.
 - [x] **REC-032**: If a record file has a schema version newer than the app understands, then the disc record shall leave the file and that disc's working files unchanged.
 - [x] **REC-033**: If a disc is inserted whose record file has a schema version newer than the app understands, then the disc record shall report that the disc was handled by a newer version of the app so that it is not processed.

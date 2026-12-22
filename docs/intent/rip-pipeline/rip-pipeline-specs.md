@@ -16,6 +16,8 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-012**: The rip pipeline shall produce library files for every audio track of a disc in which at least one sector was read successfully, however many regions of it are flagged.
 - [x] **RIP-013**: If no sector of an audio track could be read successfully, then the rip pipeline shall mark that track unreadable, produce no library file for it, and delete its working files.
 - [x] **RIP-014**: The rip pipeline shall use the Verify mode stored in the disc record for every track of that disc, regardless of later changes to the setting.
+- [x] **RIP-147**: The rip pipeline shall use the output formats stored in the disc record for every track of that disc, regardless of later changes to the setting.
+- [x] **RIP-148**: When a disc is ripped again with output formats that leave out a format it has files of in the library, the rip pipeline shall leave those files in the library unchanged.
 - [x] **RIP-015**: When processing starts for an audio CD whose record already exists, the rip pipeline shall not read tracks already recorded as read, placed or unreadable, and shall continue a track recorded as being read from its checkpoint.
 
 ## Reading with Verify on
@@ -93,16 +95,16 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-080**: When an audio track's reading is complete, the rip pipeline shall queue it for encoding without waiting for any other track to be read.
 - [x] **RIP-081**: The rip pipeline shall run encoding on background workers numbering the machine's logical processor count minus one, with a minimum of one.
 - [x] **RIP-082**: The rip pipeline shall continue reading audio tracks while earlier tracks are being encoded.
-- [x] **RIP-083**: When encoding an audio track, the rip pipeline shall produce a FLAC file and an MP3 file at 320 kbps constant bitrate from the track's working audio.
+- [x] **RIP-083**: When encoding an audio track, the rip pipeline shall produce from the track's working audio a FLAC file where FLAC is among the disc's output formats and an MP3 file at 320 kbps constant bitrate where MP3 is among them, and no file of a format that is not.
 - [x] **RIP-084**: When a FLAC file has been encoded for an audio track, the rip pipeline shall decode it and compare the result with the track's working audio.
 - [x] **RIP-085**: If the decoded FLAC of an audio track differs from the track's working audio, then the rip pipeline shall treat the encode attempt as failed.
-- [x] **RIP-086**: When both files of an audio track have been encoded and the FLAC confirmed, the rip pipeline shall have their tags and cover written, have both placed in the library, mark the track placed in the disc record, and then delete its working files.
+- [x] **RIP-086**: When every file of an audio track called for by the disc's output formats has been encoded, and the FLAC confirmed where one is called for, the rip pipeline shall have their tags and cover written, have them placed in the library, mark the track placed in the disc record, and then delete its working files.
 - [x] **RIP-092**: When an audio track's files are placed, the rip pipeline shall have them tagged and placed according to the naming result that is current for the disc at the moment of placement, taken within the same one-at-a-time sequence in which Library places and renames that disc's files, so that a file encoded before a naming result was applied and placed after it carries that result's tags and path.
 - [x] **RIP-087**: When the app starts, the rip pipeline shall queue for encoding every audio track recorded as read, and shall not queue tracks recorded as failed.
 - [x] **RIP-088**: If an audio track's files cannot be placed because the save folder is not reachable or its volume is full, then the rip pipeline shall hold the track and retry when the library reports the folder reachable or free space increased, without counting a failure.
 - [x] **RIP-089**: If encoding or placing an audio track fails for a reason other than the save folder being unreachable or full, then the rip pipeline shall retry the step that failed twice, and if it still fails, mark the track failed and keep its working audio.
-- [x] **RIP-093**: If one of an audio track's two files has been placed in the library when the track is marked failed, then the rip pipeline shall leave the placed file in the library.
-- [x] **RIP-094**: When asked to try a failed audio track again, the rip pipeline shall encode and place from the kept working audio whichever of its two files is not yet in the library.
+- [x] **RIP-093**: If one of an audio track's files has been placed in the library when the track is marked failed, then the rip pipeline shall leave the placed file in the library.
+- [x] **RIP-094**: When asked to try a failed audio track again, the rip pipeline shall encode and place from the kept working audio whichever of the files called for by the disc's output formats is not yet in the library.
 - [x] **RIP-095**: If writing an audio track's working files to the local disk fails for a reason other than low free space, then the rip pipeline shall stop reading the disc with its last checkpoint kept and report an error it cannot continue past.
 - [x] **RIP-090**: When every audio track of a disc has been read or marked unreadable, the rip pipeline shall report its part read.
 - [x] **RIP-091**: When every audio track of a disc is placed, unreadable or failed, the rip pipeline shall report its part complete.
@@ -126,3 +128,11 @@ Design: `rip-pipeline-design.md`
 ## Progress
 
 - [x] **RIP-110**: While reading an audio track, the rip pipeline shall report the track number, which pass is running, and the percentage of that pass completed.
+- [x] **RIP-139**: While reading an audio track, the rip pipeline shall report with each progress report the read speed measured as the audio sectors the drive delivered during the last 5 seconds of reading, re-reads included, divided by that time, as a multiple of 75 sectors a second.
+- [x] **RIP-140**: The rip pipeline shall report no read speed for a disc until one second of its reading has been measured.
+- [x] **RIP-141**: The rip pipeline shall leave time during which reading is paused out of the read speed measurement.
+- [x] **RIP-142**: When reading of an audio disc starts, the rip pipeline shall ask the drive once for its maximum read speed and shall report it with each read speed as a multiple of 176.4 kilobytes per second, or as not known.
+- [x] **RIP-143**: While the measured read speed is under 90% of a known maximum and the rip pipeline is re-reading a damaged spot, the rip pipeline shall report re-reading a damaged spot as the reason.
+- [x] **RIP-144**: While the measured read speed is under 90% of a known maximum, the rip pipeline is not re-reading a damaged spot, and the drive has accepted a lower read speed for this disc, the rip pipeline shall report the lowered speed as the reason.
+- [x] **RIP-145**: While the measured read speed is under 90% of a known maximum and neither RIP-143 nor RIP-144 applies, the rip pipeline shall report that the drive is choosing the speed as the reason.
+- [x] **RIP-146**: While the measured read speed is at least 90% of the maximum, or the maximum is not known, the rip pipeline shall report no reason.

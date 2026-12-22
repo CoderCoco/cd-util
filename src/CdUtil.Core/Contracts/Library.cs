@@ -8,6 +8,24 @@ public enum AudioFormat
 }
 
 /// <summary>
+/// Which of the two formats are made from an audio CD's tracks: at least one. The setting, and
+/// each started disc, holds one. Serves SES-142..147, REC-010, RIP-083, LIB-060, LIB-065.
+/// </summary>
+[Flags]
+public enum OutputFormats
+{
+    Mp3 = 1,
+    Flac = 2,
+    Both = Mp3 | Flac,
+}
+
+public static class OutputFormatsExtensions
+{
+    public static bool Includes(this OutputFormats formats, AudioFormat format) =>
+        (formats & (format == AudioFormat.Mp3 ? OutputFormats.Mp3 : OutputFormats.Flac)) != 0;
+}
+
+/// <summary>
 /// Kinds of library error. <see cref="SaveGone"/> and <see cref="SaveFull"/> are not failures of
 /// the work being done; <see cref="PathTooLong"/> is the refusal of a placement whose path
 /// cannot be made to fit. Serves LIB-029, LIB-074, LIB-075, RIP-088, RIP-089, COPY-043, COPY-044.
@@ -111,9 +129,9 @@ public interface ILibrary : ISaveRoom
     /// <summary>
     /// Whether there is room on a save folder's volume for a disc claimed for the given parts,
     /// counting current reservations; ripping again is estimated the same way, in full.
-    /// Serves LIB-060, LIB-061, LIB-063, LIB-067, LIB-068, SES-030, SES-041, SES-051.
+    /// Serves LIB-060, LIB-061, LIB-063, LIB-067, LIB-068, SES-030, SES-041, SES-051, SES-147.
     /// </summary>
-    Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken);
+    Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken);
 
     /// <summary>Holds a started disc's estimate as a reservation. Serves LIB-062.</summary>
     void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes);
@@ -121,8 +139,8 @@ public interface ILibrary : ISaveRoom
     /// <summary>Releases a disc's reservation when it completes or is set aside. Serves LIB-062, SES-106.</summary>
     void ReleaseReservation(DiscIdentity disc);
 
-    /// <summary>Serves LIB-065, LIB-066, LIB-071..073.</summary>
-    Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken);
+    /// <summary>Discs remaining is estimated for the given formats. Serves LIB-065, LIB-066, LIB-071..073, LIB-080.</summary>
+    Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken);
 
     /// <summary>Serves LIB-071..073, SES-009, SES-112.</summary>
     Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken);

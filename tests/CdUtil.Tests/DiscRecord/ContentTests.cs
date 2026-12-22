@@ -84,6 +84,39 @@ public class ContentTests
     }
 
     // @spec REC-010
+    [Theory]
+    [InlineData(OutputFormats.Mp3)]
+    [InlineData(OutputFormats.Flac)]
+    [InlineData(OutputFormats.Both)]
+    public async Task An_entry_keeps_the_discs_output_formats(OutputFormats formats)
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+
+        var created = await store.CreateAsync(Sample.NewDisc(Sample.DiscA) with { OutputFormats = formats }, None);
+
+        Assert.Equal(formats, created.OutputFormats);
+        Assert.Equal(formats, (await world.StartAppAsync()).Get(Sample.DiscA)!.OutputFormats);
+    }
+
+    // @spec REC-044
+    [Fact]
+    public async Task An_entry_stored_without_output_formats_reads_as_both()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscA) with { OutputFormats = OutputFormats.Flac }, None);
+        var path = world.RecordFileOf(Sample.DiscA);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(world.Fs.ReadAllBytes(path))!.AsObject();
+        Assert.True(root["entry"]!.AsObject().Remove("outputFormats"), "The record file has no output formats.");
+        world.Fs.WriteAllBytes(path, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(root));
+
+        var restarted = await world.StartAppAsync();
+
+        Assert.Equal(OutputFormats.Both, restarted.Get(Sample.DiscA)!.OutputFormats);
+    }
+
+    // @spec REC-010
     [Fact]
     public async Task An_entry_keeps_the_full_description_of_a_disc_with_audio_tracks_and_verify_off()
     {

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
@@ -161,6 +162,7 @@ public sealed class MainViewModel : ViewModelBase
     private int? _estimatedDiscsRemaining;
     private DiscIdentity? _disc;
     private string? _discName;
+    private string? _readSpeedLine;
     private int _finishingCount;
     private int _needsNameCount;
     private int _problemsCount;
@@ -170,6 +172,7 @@ public sealed class MainViewModel : ViewModelBase
     private string _finishedFilterText = "";
     private bool _verify;
     private bool _ejectWhenRead;
+    private OutputFormats _outputFormats = OutputFormats.Both;
     private bool _discBeingRead;
 
     public MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell)
@@ -196,6 +199,10 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The name of the disc being read; null when there is none.</summary>
     // @spec UI-022
     public string? DiscName => _discName;
+
+    /// <summary>The read speed of the disc being read and why it is below the maximum; null when there is none.</summary>
+    // @spec UI-089, UI-090, UI-091, UI-092, UI-093
+    public string? ReadSpeedLine => _readSpeedLine;
 
     public IReadOnlyList<ItemViewModel> Items => _items;
 
@@ -307,6 +314,30 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-032
     public string? VerifyNote => _discBeingRead ? NextDiscNote : null;
 
+    // @spec UI-028, UI-094
+    public bool Mp3Chosen => _outputFormats.Includes(AudioFormat.Mp3);
+    public bool FlacChosen => _outputFormats.Includes(AudioFormat.Flac);
+
+    /// <summary>False for the only chosen format, which cannot be cleared.</summary>
+    // @spec UI-095
+    public bool CanChangeMp3 => _outputFormats != OutputFormats.Mp3;
+    public bool CanChangeFlac => _outputFormats != OutputFormats.Flac;
+
+    /// <summary>Shown beside the output format checkboxes while a disc is being read; otherwise null.</summary>
+    // @spec UI-096
+    public string? OutputFormatsNote => _discBeingRead ? NextDiscNote : null;
+
+    public Task SetMp3Async(bool chosen) => SetFormatAsync(OutputFormats.Mp3, chosen);
+
+    public Task SetFlacAsync(bool chosen) => SetFormatAsync(OutputFormats.Flac, chosen);
+
+    // @spec UI-095
+    private Task SetFormatAsync(OutputFormats format, bool chosen)
+    {
+        var formats = chosen ? _outputFormats | format : _outputFormats & ~format;
+        return formats == 0 ? Task.CompletedTask : _session.SetOutputFormatsAsync(formats, CancellationToken.None);
+    }
+
     // @spec UI-029
     public bool CanChangeDriveAndSaveFolder => !_discBeingRead;
 
@@ -347,8 +378,16 @@ public sealed class MainViewModel : ViewModelBase
 
         Set(ref _verify, view.Verify, nameof(Verify));
         Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
+        if (Set(ref _outputFormats, view.OutputFormats, nameof(Mp3Chosen)))
+        {
+            Raise(nameof(FlacChosen));
+            Raise(nameof(CanChangeMp3));
+            Raise(nameof(CanChangeFlac));
+        }
+
         if (Set(ref _discBeingRead, view.DiscBeingRead, nameof(VerifyNote)))
         {
+            Raise(nameof(OutputFormatsNote));
             Raise(nameof(CanChangeDriveAndSaveFolder));
             Raise(nameof(ChangeDriveAndSaveFolderDisabledReason));
         }
@@ -359,6 +398,7 @@ public sealed class MainViewModel : ViewModelBase
         var sameDisc = now?.Disc == _disc;
         _disc = now?.Disc;
         Set(ref _discName, now?.Name, nameof(DiscName));
+        Set(ref _readSpeedLine, ReadSpeedText(now?.Speed), nameof(ReadSpeedLine));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
         for (var i = 0; i < items.Count; i++)
@@ -393,6 +433,34 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(CanTryAgain));
         }
     }
+
+    private static string? ReadSpeedText(ReadSpeed? speed)
+    {
+        if (speed is null)
+        {
+            return null;
+        }
+
+        var current = speed.Current < 0.5 ? "under 1x" : Multiple(speed.Current);
+        if (speed.Maximum is not { } maximum)
+        {
+            return $"Reading at {current}";
+        }
+
+        var reason = speed.Reason switch
+        {
+            SlowReadReason.RereadingDamagedSpot => "re-reading a damaged spot",
+            SlowReadReason.SlowedAfterReadProblem => "slowed down after a read problem on this disc",
+            SlowReadReason.DriveChoosing => "the drive is choosing this speed",
+            _ => null,
+        };
+        return reason is null
+            ? $"Reading at {current} (drive maximum {Multiple(maximum)})"
+            : $"Reading at {current} of {Multiple(maximum)} — {reason}";
+    }
+
+    private static string Multiple(double speed) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(speed, MidpointRounding.AwayFromZero):0}x");
 
     private void UpdateLists(SessionView view)
     {

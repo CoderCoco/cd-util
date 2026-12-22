@@ -106,6 +106,14 @@
                 <CheckBox Content="_Verify" Margin="0,8,0,0" IsChecked="{Binding Verify, Mode=OneWay}" Click="OnVerify" />
                 <TextBlock Style="{StaticResource Muted}" Margin="20,2,0,0" Text="{Binding VerifyNote}"
                            Visibility="{Binding VerifyNote, Converter={StaticResource PresentToVisibility}}" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <CheckBox Content="MP3" Margin="0,0,16,0" IsChecked="{Binding Mp3Chosen, Mode=OneWay}"
+                              IsEnabled="{Binding CanChangeMp3, Mode=OneWay}" Click="OnMp3" />
+                    <CheckBox Content="FLAC" IsChecked="{Binding FlacChosen, Mode=OneWay}"
+                              IsEnabled="{Binding CanChangeFlac, Mode=OneWay}" Click="OnFlac" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Muted}" Margin="20,2,0,0" Text="{Binding OutputFormatsNote}"
+                           Visibility="{Binding OutputFormatsNote, Converter={StaticResource PresentToVisibility}}" />
                 <CheckBox Content="_Eject when a disc is read" Margin="0,8,0,0"
                           IsChecked="{Binding EjectWhenRead, Mode=OneWay}" Click="OnEjectWhenRead" />
                 <WrapPanel Margin="0,8,0,0">
@@ -121,6 +129,8 @@
                 <StackPanel Margin="0,8">
                     <TextBlock Text="{Binding DiscName}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"
                                Visibility="{Binding DiscName, Converter={StaticResource PresentToVisibility}}" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding ReadSpeedLine}"
+                               Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
                     <ItemsControl ItemsSource="{Binding Messages}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

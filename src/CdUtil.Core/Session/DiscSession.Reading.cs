@@ -28,6 +28,8 @@ public sealed partial class DiscSession
         public WaitingReason? Pause { get; set; }
 
         public (ItemRef Item, ReadPass Pass, double Percent)? Progress { get; set; }
+
+        public ReadSpeed? Speed { get; set; }
     }
 
     // @spec SES-020, SES-021
@@ -237,7 +239,7 @@ public sealed partial class DiscSession
         Changed();
     }
 
-    // @spec SES-050, SES-051, SES-052, SES-055, SES-056
+    // @spec SES-050, SES-051, SES-052, SES-055, SES-056, SES-146, SES-147
     public Task RipAgainAsync(CancellationToken cancellationToken) => ReadAgainAsync(ReadMode.RipAgain);
 
     // @spec SES-050, SES-053, SES-055, SES-056
@@ -252,7 +254,9 @@ public sealed partial class DiscSession
         }
 
         var entry = _records.Get(identity)!;
-        var (room, fits) = await CheckRoomAsync(entry.SaveFolder, entry.Description, entry.Parts.Select(p => p.Kind).ToList());
+        // Ripping again takes the formats chosen now; trying again keeps the disc's own.
+        var formats = mode == ReadMode.RipAgain ? _settings.OutputFormats : entry.OutputFormats;
+        var (room, fits) = await CheckRoomAsync(entry.SaveFolder, entry.Description, entry.Parts.Select(p => p.Kind).ToList(), formats);
         if (!ReferenceEquals(_current, disc) || _reading is not null)
         {
             return;
@@ -265,6 +269,15 @@ public sealed partial class DiscSession
             _events!.PlaySound(SoundKind.Problem);
             Changed();
             return;
+        }
+
+        if (formats != entry.OutputFormats)
+        {
+            await _records.UpdateAsync(identity, e => e with { OutputFormats = formats }, _closing.Token);
+            if (!ReferenceEquals(_current, disc) || _reading is not null)
+            {
+                return;
+            }
         }
 
         _library.Reserve(identity, entry.SaveFolder, room.NeededBytes);
@@ -405,6 +418,16 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == item.Disc)
         {
             run.Progress = (item, pass, percent);
+            Changed();
+        }
+    });
+
+    // @spec SES-140
+    public void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed) => Run(() =>
+    {
+        if (_reading is { } run && run.Identity == disc)
+        {
+            run.Speed = speed;
             Changed();
         }
     });

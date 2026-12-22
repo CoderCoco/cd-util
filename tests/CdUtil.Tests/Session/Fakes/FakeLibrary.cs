@@ -13,6 +13,11 @@ internal sealed class FakeLibrary : ILibrary, ISaveRoom
 
     public List<(SaveFolder SaveFolder, DiscDescription Description)> RoomChecks { get; } = new();
 
+    /// <summary>The output formats given with each room check, and with each space estimate.</summary>
+    public List<OutputFormats> RoomFormats { get; } = new();
+
+    public List<OutputFormats> SpaceFormats { get; } = new();
+
     public SaveFolderSpace Space { get; set; } = new(true, "MUSIC", 50_000_000_000, 111);
 
     public HashSet<SaveFolder> Unreachable { get; } = new();
@@ -46,8 +51,9 @@ internal sealed class FakeLibrary : ILibrary, ISaveRoom
         return Task.CompletedTask;
     }
 
-    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken)
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken)
     {
+        RoomFormats.Add(formats);
         _log.Add("Library.CheckRoom");
         RoomChecks.Add((saveFolder, description));
         return Task.FromResult(Room);
@@ -57,8 +63,11 @@ internal sealed class FakeLibrary : ILibrary, ISaveRoom
 
     public void ReleaseReservation(DiscIdentity disc) => Released.Add(disc);
 
-    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
-        Task.FromResult(Unreachable.Contains(saveFolder) ? new SaveFolderSpace(false, null, 0, 0) : Space);
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken)
+    {
+        SpaceFormats.Add(formats);
+        return Task.FromResult(Unreachable.Contains(saveFolder) ? new SaveFolderSpace(false, null, 0, 0) : Space);
+    }
 
     public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken)
     {

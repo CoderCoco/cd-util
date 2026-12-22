@@ -9,7 +9,7 @@ public class SpaceTests : LibraryTestBase
     private static readonly PartKind[] Both = { PartKind.AudioTracks, PartKind.AudioFiles };
 
     private Task<RoomCheck> Check(DiscDescription description, PartKind[] parts, SaveFolder? save = null) =>
-        Sut.CheckRoomAsync(save ?? Save, description, parts, CancellationToken.None);
+        Sut.CheckRoomAsync(save ?? Save, description, parts, OutputFormats.Both, CancellationToken.None);
 
     // Ten 3-minute audio tracks: 30 minutes, 135,000 sectors.
     private const long CdAudioBytes = 135_000L * SectorBytes;
@@ -195,7 +195,7 @@ public class SpaceTests : LibraryTestBase
         SeedCompletedDisc("three", 400 * Mb);
         Fs.SetFreeBytes('E', 9 * Gb);
 
-        var space = await Sut.GetSpaceAsync(Save, CancellationToken.None);
+        var space = await Sut.GetSpaceAsync(Save, OutputFormats.Both, CancellationToken.None);
 
         Assert.True(space.Reachable);
         Assert.Equal("MUSIC", space.VolumeLabel);
@@ -216,7 +216,7 @@ public class SpaceTests : LibraryTestBase
 
         Fs.SetFreeBytes('E', 9 * Gb);
 
-        var space = await Sut.GetSpaceAsync(Save, CancellationToken.None);
+        var space = await Sut.GetSpaceAsync(Save, OutputFormats.Both, CancellationToken.None);
 
         Assert.Equal(20, space.EstimatedDiscsRemaining);
     }

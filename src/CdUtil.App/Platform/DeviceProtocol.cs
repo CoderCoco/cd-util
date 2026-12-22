@@ -19,6 +19,7 @@ public static class DeviceProtocol
     public const uint IoctlCdromReadTocEx = (CdRomDevice << 16) | (ReadAccess << 14) | (0x0015 << 2) | Buffered;
     public const uint IoctlCdromRawRead = (CdRomDevice << 16) | (ReadAccess << 14) | (0x000F << 2) | OutDirect;
     public const uint IoctlCdromSetSpeed = (CdRomDevice << 16) | (ReadAccess << 14) | (0x0018 << 2) | Buffered;
+    public const uint IoctlCdromGetPerformance = (CdRomDevice << 16) | (ReadAccess << 14) | (0x001C << 2) | Buffered;
     public const uint IoctlStorageCheckVerify2 = (MassStorageDevice << 16) | (AnyAccess << 14) | (0x0200 << 2) | Buffered;
     public const uint IoctlStorageEjectMedia = (MassStorageDevice << 16) | (ReadAccess << 14) | (0x0202 << 2) | Buffered;
     public const uint IoctlStorageQueryProperty = (MassStorageDevice << 16) | (AnyAccess << 14) | (0x0500 << 2) | Buffered;
@@ -28,6 +29,11 @@ public static class DeviceProtocol
     public const int FullTocBufferBytes = 4096;
     public const int CdTextBufferBytes = 4 + (2048 * CdTextPackBytes);
 
+    /// <summary>Room for a CDROM_PERFORMANCE_HEADER and 32 nominal performance descriptors.</summary>
+    public const int PerformanceBufferBytes = PerformanceHeaderBytes + (32 * PerformanceDescriptorBytes);
+
+    private const int PerformanceHeaderBytes = 8;
+    private const int PerformanceDescriptorBytes = 16;
     private const int CdTextPackBytes = 18;
     private const int RawReadOffsetUnit = 2048;
     private const int CddaTrackMode = 2;
@@ -62,6 +68,47 @@ public static class DeviceProtocol
         BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(4), (ushort)Math.Clamp(kbPerSec, 0, ushort.MaxValue));
         BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(6), ushort.MaxValue);
         return request;
+    }
+
+    /// <summary>
+    /// CDROM_PERFORMANCE_REQUEST for the nominal read performance: five 32-bit values,
+    /// CdromPerformanceRequest, CdromReadPerformance, CdromNominalPerformance,
+    /// Cdrom10Nominal20Exceptions (each 1 in ntddcdrm.h) and a starting address of 0.
+    /// </summary>
+    public static byte[] ReadPerformanceRequest()
+    {
+        var request = new byte[20];
+        for (var field = 0; field < 4; field++)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(request.AsSpan(field * 4), 1);
+        }
+
+        return request;
+    }
+
+    /// <summary>
+    /// The fastest speed in kB/s named by a CDROM_PERFORMANCE_HEADER and its
+    /// CDROM_NOMINAL_PERFORMANCE_DESCRIPTORs (all big-endian), or null when it names none. A
+    /// drive's speed varies across the disc, so both ends of every extent are considered.
+    /// </summary>
+    public static int? MaxReadSpeedKbPerSec(byte[] response)
+    {
+        // Bit 0 of byte 4 (Except) says the descriptors are exceptions, which hold no speeds.
+        if (response.Length < PerformanceHeaderBytes || (response[4] & 0x01) != 0)
+        {
+            return null;
+        }
+
+        // The stated length leaves out its own 4 bytes and may exceed what was returned.
+        var end = (int)Math.Min(response.Length, BinaryPrimitives.ReadUInt32BigEndian(response) + 4L);
+        uint fastest = 0;
+        for (var at = PerformanceHeaderBytes; at + PerformanceDescriptorBytes <= end; at += PerformanceDescriptorBytes)
+        {
+            fastest = Math.Max(fastest, BinaryPrimitives.ReadUInt32BigEndian(response.AsSpan(at + 4)));
+            fastest = Math.Max(fastest, BinaryPrimitives.ReadUInt32BigEndian(response.AsSpan(at + 12)));
+        }
+
+        return fastest == 0 ? null : (int)Math.Min(fastest, int.MaxValue);
     }
 
     /// <summary>STORAGE_PROPERTY_QUERY for StorageDeviceProperty, standard query.</summary>

@@ -112,6 +112,20 @@ Shows the reason, the time, and **Open report** and **Copy report**. Copy places
 the full report text, obtained from Session, on the clipboard. Both are disabled
 when the problem has no report path.
 
+### Output format checkboxes
+
+Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be cleared. While a disc is being read they carry the same note as Verify: a change takes effect from the next disc.
+
+### Read speed line
+
+Under the disc being read, the main view shows one line built from the read speed Session provides, with speeds rounded to whole multiples and a measured speed under 0.5x written as `under 1x`:
+
+- maximum not known: `Reading at 38x`
+- no reason given: `Reading at 38x (drive maximum 48x)`
+- with a reason: `Reading at 4x of 48x — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc` or `the drive is choosing this speed`
+
+The line is absent when Session provides no read speed.
+
 ## Notifications and sounds
 
 Windows notifications are raised for: a disc read, a disc that needs a name, a

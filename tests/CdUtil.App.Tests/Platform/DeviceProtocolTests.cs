@@ -12,6 +12,7 @@ public class DeviceProtocolTests
         Assert.Equal(0x00024054u, DeviceProtocol.IoctlCdromReadTocEx);
         Assert.Equal(0x0002403Eu, DeviceProtocol.IoctlCdromRawRead);
         Assert.Equal(0x00024060u, DeviceProtocol.IoctlCdromSetSpeed);
+        Assert.Equal(0x00024070u, DeviceProtocol.IoctlCdromGetPerformance);
         Assert.Equal(0x002D0800u, DeviceProtocol.IoctlStorageCheckVerify2);
         Assert.Equal(0x002D4808u, DeviceProtocol.IoctlStorageEjectMedia);
         Assert.Equal(0x002D1400u, DeviceProtocol.IoctlStorageQueryProperty);
@@ -49,6 +50,57 @@ public class DeviceProtocolTests
             DeviceProtocol.SetSpeedRequest(2832));
         Assert.Equal(0xFF, DeviceProtocol.SetSpeedRequest(1_000_000)[4]);
         Assert.Equal(0xFF, DeviceProtocol.SetSpeedRequest(1_000_000)[5]);
+    }
+
+    // @spec DRIVE-051
+    [Fact]
+    public void Performance_request_asks_for_the_nominal_read_performance()
+        => Assert.Equal(
+            new byte[] { 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 },
+            DeviceProtocol.ReadPerformanceRequest());
+
+    // @spec DRIVE-051
+    [Fact]
+    public void Maximum_read_speed_is_the_fastest_of_both_ends_of_every_extent()
+    {
+        var response = PerformanceResponse((1764, 4234), (4234, 3000));
+
+        Assert.Equal(4234, DeviceProtocol.MaxReadSpeedKbPerSec(response));
+    }
+
+    // @spec DRIVE-051
+    [Fact]
+    public void Descriptors_beyond_the_stated_length_are_ignored()
+    {
+        var response = PerformanceResponse((1764, 2000), (9000, 9000));
+        BinaryPrimitives.WriteUInt32BigEndian(response, 4 + 16);
+
+        Assert.Equal(2000, DeviceProtocol.MaxReadSpeedKbPerSec(response));
+    }
+
+    // @spec DRIVE-052
+    [Fact]
+    public void A_response_naming_no_speed_has_no_maximum()
+    {
+        Assert.Null(DeviceProtocol.MaxReadSpeedKbPerSec([]));
+        Assert.Null(DeviceProtocol.MaxReadSpeedKbPerSec(PerformanceResponse()));
+        Assert.Null(DeviceProtocol.MaxReadSpeedKbPerSec(PerformanceResponse((0, 0))));
+        var exceptions = PerformanceResponse((1764, 4234));
+        exceptions[4] = 0x01;
+        Assert.Null(DeviceProtocol.MaxReadSpeedKbPerSec(exceptions));
+    }
+
+    private static byte[] PerformanceResponse(params (uint Start, uint End)[] extents)
+    {
+        var response = new byte[8 + (16 * extents.Length)];
+        BinaryPrimitives.WriteUInt32BigEndian(response, (uint)response.Length - 4);
+        for (var i = 0; i < extents.Length; i++)
+        {
+            BinaryPrimitives.WriteUInt32BigEndian(response.AsSpan(8 + (16 * i) + 4), extents[i].Start);
+            BinaryPrimitives.WriteUInt32BigEndian(response.AsSpan(8 + (16 * i) + 12), extents[i].End);
+        }
+
+        return response;
     }
 
     // @spec DRIVE-020

@@ -91,7 +91,8 @@ internal sealed class FakeDiscRecordStore : IDiscRecordStore
             parts,
             newDisc.SaveFolder,
             Array.Empty<string>(),
-            null);
+            null,
+            OutputFormats: newDisc.OutputFormats);
         _entries[entry.Identity] = entry;
         return Task.FromResult(entry);
     }

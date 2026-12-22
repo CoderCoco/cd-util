@@ -71,7 +71,7 @@ public sealed partial class AudioRipPipeline
         foreach (var job in dropped) DeleteTrackFiles(job.Disc, job.Pcm);
     }
 
-    // @spec RIP-083, RIP-086, RIP-089
+    // @spec RIP-083, RIP-086, RIP-089, RIP-094, RIP-147, RIP-148
     private async Task RunAsync(Job job, CancellationToken cancellationToken)
     {
         try
@@ -85,8 +85,9 @@ public sealed partial class AudioRipPipeline
             }
 
             _events.ItemEncoding(Ref(job.Disc, job.Track));
+            var chosen = _record.Get(job.Disc)!.OutputFormats;
             var formats = new[] { AudioFormat.Flac, AudioFormat.Mp3 }
-                .Where(f => !job.Placed.ContainsKey(f)
+                .Where(f => chosen.Includes(f) && !job.Placed.ContainsKey(f)
                     && (job.Candidate || job.Fresh || item.LibraryFiles.All(l => l.Tree != TreeOf(f))))
                 .ToList();
 
@@ -238,7 +239,7 @@ public sealed partial class AudioRipPipeline
         foreach (var job in jobs) Start(job);
     }
 
-    // @spec RIP-003, RIP-086, RIP-122, RIP-123
+    // @spec RIP-003, RIP-086, RIP-122, RIP-123, RIP-148
     private async Task CompleteAsync(Job job, CancellationToken cancellationToken)
     {
         await UpdateItemAsync(job.Disc, job.Track, i => job.Candidate
@@ -247,7 +248,8 @@ public sealed partial class AudioRipPipeline
                 State = ItemState.Placed,
                 Checked = job.Checked,
                 FlaggedRegions = job.Regions,
-                LibraryFiles = job.Placed.Values.ToList(),
+                // A file of a format not made this time stays the disc's own.
+                LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
             }
             : i with { State = ItemState.Placed, LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values) }, cancellationToken);
 

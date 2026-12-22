@@ -140,6 +140,8 @@ version of the app: inserted, it is reported as a problem disc with the reason
 - **Verify mode and set aside.** The entry holds the Verify mode the disc was
   started with, and whether the person has set the disc aside with Forget this
   disc.
+- **Output formats.** The entry holds which of MP3 and FLAC the disc is made
+  in. An entry stored without them reads as both.
 
 ## Decisions & Alternatives
 

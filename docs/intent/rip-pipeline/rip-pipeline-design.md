@@ -268,6 +268,24 @@ Part complete is reported through the pipeline events whenever it happens,
 whether or not a read of the disc is running, so that work finished after a
 restart or a retry is still seen.
 
+## Output formats
+
+A disc's record says which of MP3 and FLAC to make for it. Encoding produces only those, the FLAC round-trip check runs only when a FLAC is made, and a track is placed once every file called for is ready. A track with only an MP3 has no lossless copy once its working audio is deleted; that is the person's choice, made in settings. When a disc is ripped again with fewer formats than before, files of the dropped format are neither replaced nor removed.
+
+## Read speed
+
+While an audio disc is being read, the pipeline reports how fast audio is arriving, so the person can see whether a slow disc is the drive's doing or the app's. The speed is measured, not taken from the drive: the audio sectors the drive delivered during the last 5 seconds of reading, re-reads included, divided by that time, expressed as a multiple of playback speed (75 sectors a second is 1x). Nothing is reported until one second of reading has been measured, and time spent paused is not part of the measurement.
+
+When a disc's reading starts, the pipeline asks the drive once for its maximum read speed and reports it alongside as a multiple of playback speed (176.4 kB/s is 1x), or as not known.
+
+When the measured speed is under 90% of a known maximum, the report carries one reason, the first of these that applies:
+
+1. the pipeline is re-reading a damaged spot;
+2. the drive accepted the pipeline's request for a lower speed on this disc;
+3. otherwise, the drive is choosing the speed.
+
+The third reason is all the pipeline can honestly say: drives read the inner part of a disc slower than the outer part and slow themselves on discs they find hard, and report neither.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

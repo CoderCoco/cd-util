@@ -22,7 +22,8 @@ public sealed partial class DiscSession
         _question?.Question,
         _settings.Verify,
         _settings.EjectWhenRead,
-        DiscBeingRead);
+        DiscBeingRead,
+        _settings.OutputFormats);
 
     private SetupView? SetupView() => _setup is { } setup
         ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)
@@ -178,7 +179,23 @@ public sealed partial class DiscSession
             entry is null ? "Disc" : NameOf(entry),
             entry is null ? Array.Empty<ItemView>() : Items(entry),
             messages,
-            Actions());
+            Actions(),
+            Speed(entry));
+    }
+
+    // @spec SES-140, SES-141
+    private ReadSpeed? Speed(DiscRecordEntry? entry)
+    {
+        if (_reading is not { Speed: { } speed } run || Waiting() is not null || run.Progress is { Item.Part: not PartKind.AudioTracks })
+        {
+            return null;
+        }
+
+        // Reading again leaves items as they were, so only a first read can tell from them that the tracks are done.
+        var audio = entry?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks);
+        var reading = audio is not null
+            && (run.Mode != ReadMode.Normal || audio.Items.Any(i => i.State is ItemState.Pending or ItemState.Reading));
+        return reading ? speed : null;
     }
 
     private static string AlreadyRipped(DiscRecordEntry entry)

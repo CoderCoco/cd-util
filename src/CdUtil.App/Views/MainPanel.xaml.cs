@@ -13,6 +13,7 @@ namespace CdUtil.App.Views;
 /// </summary>
 // @spec UI-001, UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026, UI-027, UI-028, UI-029
 // @spec UI-030, UI-031, UI-032, UI-076, UI-077, UI-078, UI-079
+// @spec UI-089, UI-090, UI-091, UI-092, UI-093
 public partial class MainPanel : UserControl
 {
     public MainPanel()
@@ -63,6 +64,26 @@ public partial class MainPanel : UserControl
         if (Model is { } model)
         {
             await model.SetVerifyAsync(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
+    private async void OnMp3(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetMp3Async(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
+    private async void OnFlac(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetFlacAsync(box.IsChecked == true);
             Refresh(box, ToggleButton.IsCheckedProperty);
         }
     }

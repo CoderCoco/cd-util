@@ -38,6 +38,8 @@ internal sealed class DiscReader
     private const int MaxSlowSkipSectors = 30 * 75;
     private static readonly TimeSpan SlowFailureAfter = TimeSpan.FromSeconds(10);
     private const int ReducedSpeedKbPerSec = 706; // 4x
+    private const double PlaybackKbPerSec = 176.4;
+    private const double NearMaximum = 0.9;
     private static readonly TimeSpan CheckpointDue = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan DiskFullInterval = TimeSpan.FromSeconds(5);
@@ -57,9 +59,18 @@ internal sealed class DiscReader
 
     private bool _speedWanted;
     private bool _speedSet;
+    private bool _speedAccepted;
     private bool _confirmNeeded;
     private volatile bool _dropped;
     private CancellationTokenSource? _pause;
+
+    // Read speed, measured over the whole disc.
+    private readonly ReadSpeedMeter _meter;
+    private bool _maximumAsked;
+    private double? _maximum;
+
+    /// <summary>A damaged spot has been re-read since the last progress report.</summary>
+    private bool _rereading;
 
     // The track being read.
     private TocTrack _track = null!;
@@ -90,6 +101,7 @@ internal sealed class DiscReader
         _diagnostics = diagnostics;
         _folderGate = folderGate;
         _cancellation = cancellationToken;
+        _meter = new ReadSpeedMeter(clock);
         _good = new bool[audioTracks.Count == 0 ? 0 : audioTracks.Max(t => t.StartSector + t.LengthSectors)];
     }
 
@@ -153,7 +165,9 @@ internal sealed class DiscReader
                 // Low space is waited out; reading goes back to the last checkpoint.
                 _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc, "Reading paused: the local disk is full");
                 _events.ReadingPaused(Disc, WaitingReason.LocalDiskNearlyFull);
+                _meter.Pause();
                 await _clock.DelayAsync(DiskFullInterval, _cancellation);
+                _meter.Resume();
                 _events.ReadingResumed(Disc);
                 _confirmNeeded = true;
                 resume = true;
@@ -243,12 +257,37 @@ internal sealed class DiscReader
         await SaveCheckpointAsync();
     }
 
-    // @spec RIP-110
+    // @spec RIP-110, RIP-139, RIP-140
     private void ReportProgress()
-        => _events.ItemProgress(
+    {
+        _events.ItemProgress(
             new ItemRef(Disc, PartKind.AudioTracks, _track.Number, null),
             _checkpoint.Pass,
             100.0 * _checkpoint.NextSector / _track.LengthSectors);
+        if (_meter.Speed() is { } speed)
+            _events.ReadSpeedMeasured(Disc, new ReadSpeed(speed, _maximum, ReasonFor(speed)));
+        _rereading = false;
+    }
+
+    // @spec RIP-143, RIP-144, RIP-145, RIP-146
+    private SlowReadReason? ReasonFor(double speed)
+    {
+        if (_maximum is not { } maximum || speed >= NearMaximum * maximum) return null;
+        if (_rereading) return SlowReadReason.RereadingDamagedSpot;
+        return _speedAccepted ? SlowReadReason.SlowedAfterReadProblem : SlowReadReason.DriveChoosing;
+    }
+
+    /// <summary>Asks the drive for its maximum, once; a drive that cannot say leaves it not known.</summary>
+    // @spec RIP-142
+    private async Task AskMaximumSpeedAsync()
+    {
+        if (_maximumAsked) return;
+        _maximumAsked = true;
+        var result = await _context.Drive.GetMaxReadSpeedAsync(_cancellation);
+        _maximum = result.Failure is null ? result.Value / PlaybackKbPerSec : null;
+        _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+            _maximum is null ? "Maximum read speed not known" : $"Maximum read speed {result.Value} kB/s");
+    }
 
     private ChunkWork Work(int position)
         => _work is { } work && work.Position == position ? work : _work = new ChunkWork(position);
@@ -476,6 +515,7 @@ internal sealed class DiscReader
             Cleanly(length);
             if (data.AsSpan().SequenceEqual(stored)) return;
             work.Reads = new List<byte[]> { stored, data };
+            _rereading = true;
             _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
                 $"Track {_track.Number}: the passes differ at sector {first}");
             await SlowDownAsync();
@@ -516,6 +556,7 @@ internal sealed class DiscReader
     private async Task RecoverSilenceAsync(ChunkWork work, int first, int chunk, int chunkLength)
     {
         var length = work.SegmentLength;
+        _rereading = true;
         work.SectorReads ??= Enumerable.Range(0, length).Select(_ => new List<byte[]>()).ToArray();
         work.Recovered ??= new byte[length][];
 
@@ -574,9 +615,11 @@ internal sealed class DiscReader
     {
         _cancellation.ThrowIfCancellationRequested();
         var asked = _clock.Now;
+        var measuredFrom = _meter.Asked();
         var result = await _context.Drive.ReadAudioAsync(start, count, _cancellation);
         if (result.Failure is null)
         {
+            _meter.Delivered(measuredFrom, count);
             Array.Fill(_good, true, start, count);
             await CheckpointIfDueAsync();
             return (result.Value!, false);
@@ -587,6 +630,7 @@ internal sealed class DiscReader
         _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
             $"Read of {count} sectors at disc sector {start} failed: {result.Failure.Kind} ({result.Failure.WindowsErrorCode})");
         if (result.Failure.Kind != DriveFailureKind.Unreadable) throw new DriveDropException(result.Failure.Kind);
+        _rereading = true;
         await SlowDownAsync();
         await CheckpointIfDueAsync();
         return (null, slow);
@@ -674,6 +718,7 @@ internal sealed class DiscReader
         var result = await _context.Drive.SetSpeedAsync(ReducedSpeedKbPerSec, _cancellation);
         if (result.Failure is not null) return;
         _speedSet = true;
+        _speedAccepted = result.Value;
         _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
             result.Value ? "Read speed lowered" : "The drive refused a lower read speed");
     }
@@ -763,7 +808,21 @@ internal sealed class DiscReader
     }
 
     /// <summary>Waits for the backlog limits, and confirms the disc after any pause.</summary>
+    // @spec RIP-141
     private async Task GateAsync()
+    {
+        _meter.Pause();
+        try
+        {
+            await PassGateAsync();
+        }
+        finally
+        {
+            _meter.Resume();
+        }
+    }
+
+    private async Task PassGateAsync()
     {
         _dropped = false;
         bool paused;
@@ -790,7 +849,7 @@ internal sealed class DiscReader
         {
             await SaveCheckpointAsync();
             await WaitForDiscAsync(DriveFailureKind.DriveGone);
-            await GateAsync();
+            await PassGateAsync();
             return;
         }
 
@@ -801,13 +860,17 @@ internal sealed class DiscReader
         }
         _confirmNeeded = false;
 
+        await AskMaximumSpeedAsync();
+
         // A speed reduction carried over from a checkpoint is asked for again.
         if (_speedWanted && !_speedSet) await SlowDownAsync();
     }
 
-    // @spec RIP-070, RIP-072, RIP-073
+    // @spec RIP-070, RIP-072, RIP-073, RIP-141
     private async Task WaitForDiscAsync(DriveFailureKind kind)
     {
+        // Left paused if reading stops for good; the reader is not used again.
+        _meter.Pause();
         var reason = kind switch
         {
             DriveFailureKind.DriveGone => WaitingReason.DriveDisconnected,
@@ -838,7 +901,9 @@ internal sealed class DiscReader
         _events.ReadingResumed(Disc);
         // A drive that reconnected has forgotten the speed asked for.
         _speedSet = false;
+        _speedAccepted = false;
         if (_speedWanted) await SlowDownAsync();
+        _meter.Resume();
     }
 
     private byte[] ReadStored(int sector, int count)

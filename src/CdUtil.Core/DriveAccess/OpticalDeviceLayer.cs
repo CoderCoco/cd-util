@@ -73,6 +73,10 @@ public interface IOpticalDeviceHandle : IDisposable
     /// <summary>Requests a read speed; the value says whether the drive accepted it.</summary>
     Task<DeviceResult<bool>> SetSpeedAsync(int kbPerSec, CancellationToken cancellationToken);
 
+    /// <summary>The drive's stated fastest read speed for the loaded disc in kB/s; a null value with no error means the drive did not say.</summary>
+    Task<DeviceResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
+        => Task.FromResult(new DeviceResult<int?>(0, null));
+
     /// <summary>Asks the drive to open its tray. Returns the Windows error code, 0 on success.</summary>
     Task<int> EjectAsync(CancellationToken cancellationToken);
 

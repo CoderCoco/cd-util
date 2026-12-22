@@ -68,6 +68,34 @@ public class AppAdapterTests
         Assert.Equal(settings, await store.LoadAsync(CancellationToken.None));
     }
 
+    // @spec SES-142
+    [Theory]
+    [InlineData(OutputFormats.Mp3)]
+    [InlineData(OutputFormats.Flac)]
+    public async Task The_chosen_output_formats_are_saved(OutputFormats formats)
+    {
+        using var temp = new TempFolder();
+        var settings = new AppSettings(null, null, null, true, true, formats);
+
+        await new JsonSettingsStore(temp.Path).SaveAsync(settings, CancellationToken.None);
+
+        Assert.Equal(settings, await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None));
+    }
+
+    // @spec SES-142
+    [Theory]
+    [InlineData("""{ "Verify": false }""")]
+    [InlineData("""{ "Verify": false, "OutputFormats": 0 }""")]
+    public async Task Settings_saved_without_output_formats_load_as_both(string json)
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), json);
+
+        var loaded = await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None);
+
+        Assert.Equal(OutputFormats.Both, loaded!.OutputFormats);
+    }
+
     [Fact]
     public async Task Unreadable_settings_are_set_aside_and_count_as_never_set_up()
     {

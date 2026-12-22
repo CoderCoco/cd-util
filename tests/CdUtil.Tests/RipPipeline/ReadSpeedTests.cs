@@ -1,0 +1,212 @@
+using CdUtil.Core.Contracts;
+using CdUtil.Tests.RipPipeline.Fakes;
+
+namespace CdUtil.Tests.RipPipeline;
+
+/// <summary>The measured read speed, the drive's maximum and why a read is slower than it.</summary>
+public class ReadSpeedTests
+{
+    /// <summary>24x.</summary>
+    private const int FastDriveKb = 4234;
+
+    private static readonly TimeSpan Second = TimeSpan.FromSeconds(1);
+
+    /// <summary>One whole chunk a second.</summary>
+    private const double ChunkASecond = 26 / 75.0;
+
+    private static RipRig Rig(bool verify, params int[] lengths)
+    {
+        var rig = new RipRig().Insert(verify, lengths);
+        rig.Drive.ReadDuration = Second;
+        rig.Drive.MaxSpeedKbPerSec = FastDriveKb;
+        return rig;
+    }
+
+    /// <summary>The speed reported with the progress report of the given chunk of a one-track disc.</summary>
+    private static ReadSpeed SpeedAtChunk(RipRig rig, int chunk, ReadPass pass = ReadPass.First)
+    {
+        var progress = rig.Events.Of("Progress");
+        var chunks = progress
+            .Select((e, i) => (e.Seq, Data: ((int Track, ReadPass Pass, double Percent))e.Data!, Next: i + 1 < progress.Count ? progress[i + 1].Seq : int.MaxValue))
+            .Where(e => e.Data.Pass == pass)
+            .ToList();
+        var at = chunks[chunk];
+        return (ReadSpeed)rig.Events.Of("Speed").Single(s => s.Seq > at.Seq && s.Seq < at.Next).Data!;
+    }
+
+    // @spec RIP-139
+    [Fact]
+    public async Task Reports_the_measured_speed_with_each_progress_report_as_a_multiple_of_playback()
+    {
+        var rig = Rig(verify: false, 260);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(rig.Events.Progress.Count, rig.Events.Speeds.Count);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(ChunkASecond, s.Current, 6));
+    }
+
+    // @spec RIP-139
+    [Fact]
+    public async Task Measures_only_the_last_5_seconds_of_reading()
+    {
+        var rig = Rig(verify: false, 520);
+        var reads = 0;
+        rig.Drive.BeforeRead = (_, _) => rig.Drive.ReadDuration = TimeSpan.FromSeconds(++reads <= 10 ? 1 : 2);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(ChunkASecond, SpeedAtChunk(rig, 9).Current, 6);
+        // Two whole reads and half of a third fall in the window.
+        Assert.Equal(13 / 75.0, SpeedAtChunk(rig, 19).Current, 6);
+    }
+
+    // @spec RIP-139
+    [Fact]
+    public async Task Counts_the_audio_re_read_while_retrying()
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        // The window is full of reads from elsewhere and the attempts at the damaged chunk.
+        Assert.InRange(SpeedAtChunk(rig, 5).Current, 0.5 * ChunkASecond, ChunkASecond);
+    }
+
+    // @spec RIP-140
+    [Fact]
+    public async Task Reports_no_speed_until_one_second_of_the_discs_reading_has_been_measured()
+    {
+        var rig = Rig(verify: false, 130, 390);
+        rig.Drive.ReadDuration = TimeSpan.FromMilliseconds(100);
+
+        await rig.ReadToEnd();
+
+        // 20 chunks: the tenth completes one second of reading, and the next track does not start over.
+        Assert.Equal(20, rig.Events.Progress.Count);
+        Assert.Equal(11, rig.Events.Speeds.Count);
+    }
+
+    // @spec RIP-141
+    [Fact]
+    public async Task Leaves_the_time_reading_is_paused_out_of_the_measurement()
+    {
+        var rig = Rig(verify: false, 260);
+        var reads = 0;
+        rig.Drive.BeforeRead = (_, _) => rig.Drive.ReadDuration = ++reads == 6 ? TimeSpan.Zero : Second;
+        var dropped = false;
+        rig.Drive.Intercept = (start, _) =>
+        {
+            if (start != 130 || dropped) return null;
+            dropped = true;
+            return DriveFailureKind.DriveGone;
+        };
+        rig.Guard.OnWait = () => rig.Clock.Advance(TimeSpan.FromMinutes(10));
+
+        await rig.ReadToEnd();
+
+        Assert.NotEmpty(rig.Events.PauseReasons);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(ChunkASecond, s.Current, 6));
+    }
+
+    // @spec RIP-142
+    [Fact]
+    public async Task Asks_the_maximum_speed_once_and_reports_it_as_a_multiple_of_playback()
+    {
+        var rig = Rig(verify: true, 260, 260);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(1, rig.Drive.MaxSpeedRequests);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(FastDriveKb / 176.4, s.Maximum!.Value, 6));
+    }
+
+    // @spec RIP-142, RIP-146
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reports_the_maximum_as_not_known_and_gives_no_reason(bool fails)
+    {
+        var rig = Rig(verify: false, 260);
+        rig.Drive.MaxSpeedKbPerSec = null;
+        if (fails) rig.Drive.MaxSpeedFailure = DriveFailureKind.Failed;
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(1, rig.Drive.MaxSpeedRequests);
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s =>
+        {
+            Assert.Null(s.Maximum);
+            Assert.Null(s.Reason);
+        });
+        Assert.Empty(rig.Events.PauseReasons);
+    }
+
+    // @spec RIP-143, RIP-144
+    [Fact]
+    public async Task Gives_re_reading_a_damaged_spot_first_and_the_lowered_speed_afterwards()
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(SlowReadReason.DriveChoosing, SpeedAtChunk(rig, 4).Reason);
+        Assert.Equal(SlowReadReason.RereadingDamagedSpot, SpeedAtChunk(rig, 5).Reason);
+        Assert.Equal(SlowReadReason.SlowedAfterReadProblem, SpeedAtChunk(rig, 6).Reason);
+    }
+
+    // @spec RIP-143
+    [Fact]
+    public async Task Gives_re_reading_a_damaged_spot_when_the_two_passes_differ()
+    {
+        var rig = Rig(verify: true, 260);
+        rig.Drive.VarySectorOnRead(130, readNumber: 2, variant: 1);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(SlowReadReason.RereadingDamagedSpot, SpeedAtChunk(rig, 5, ReadPass.Second).Reason);
+        Assert.Equal(SlowReadReason.SlowedAfterReadProblem, SpeedAtChunk(rig, 6, ReadPass.Second).Reason);
+    }
+
+    // @spec RIP-145
+    [Fact]
+    public async Task Says_the_drive_is_choosing_the_speed_when_nothing_else_explains_it()
+    {
+        var rig = Rig(verify: false, 260);
+
+        await rig.ReadToEnd();
+
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(SlowReadReason.DriveChoosing, s.Reason));
+    }
+
+    // @spec RIP-144, RIP-145
+    [Fact]
+    public async Task Says_the_drive_is_choosing_the_speed_when_it_refused_the_lower_one()
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.AcceptSpeed = false;
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(SlowReadReason.DriveChoosing, SpeedAtChunk(rig, 6).Reason);
+    }
+
+    // @spec RIP-146
+    [Theory]
+    [InlineData(64, false)] // measured 95% of the maximum
+    [InlineData(70, true)] // measured 87% of the maximum
+    public async Task Gives_a_reason_only_under_90_percent_of_the_maximum(int maxKb, bool expectReason)
+    {
+        var rig = Rig(verify: false, 260);
+        rig.Drive.MaxSpeedKbPerSec = maxKb;
+
+        await rig.ReadToEnd();
+
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(expectReason ? SlowReadReason.DriveChoosing : null, s.Reason));
+    }
+}

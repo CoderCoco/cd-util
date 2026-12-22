@@ -5,7 +5,7 @@ namespace CdUtil.Core.Contracts;
 /// known), the save folder, Verify and eject-when-read (both default on).
 /// Serves SES-012, DRIVE-003, LIB-070.
 /// </summary>
-public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead);
+public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both);
 
 /// <summary>
 /// Where settings are kept. A null load means the app has never been set up (first run).
@@ -107,7 +107,8 @@ public sealed record NowView(
     string Name,
     IReadOnlyList<ItemView> Items,
     IReadOnlyList<string> Messages,
-    IReadOnlyList<DiscAction> Actions);
+    IReadOnlyList<DiscAction> Actions,
+    ReadSpeed? Speed = null);
 
 /// <summary>A disc read but not yet complete. Serves SES-101.</summary>
 public sealed record FinishingEntry(DiscIdentity Disc, string Name, int ItemsRemaining);
@@ -190,7 +191,8 @@ public sealed record SessionView(
     NamingQuestion? OpenQuestion,
     bool Verify,
     bool EjectWhenRead,
-    bool DiscBeingRead);
+    bool DiscBeingRead,
+    OutputFormats OutputFormats = OutputFormats.Both);
 
 /// <summary>
 /// What Session asks of the Window. The Window raises a notification or plays a sound only
@@ -250,6 +252,9 @@ public interface ISession
 
     /// <summary>Serves SES-016.</summary>
     Task SetVerifyAsync(bool verify, CancellationToken cancellationToken);
+
+    /// <summary>A change that would choose neither format is refused. Serves SES-142, SES-143, SES-145.</summary>
+    Task SetOutputFormatsAsync(OutputFormats formats, CancellationToken cancellationToken);
 
     /// <summary>Serves SES-012.</summary>
     Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken);

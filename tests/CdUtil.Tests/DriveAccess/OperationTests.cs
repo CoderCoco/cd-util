@@ -167,6 +167,71 @@ public class OperationTests
         Assert.Equal(1411, Assert.Single(device.RequestsOf(DeviceOp.SetSpeed)).KbPerSec);
     }
 
+    // @spec DRIVE-051
+    [Fact]
+    public async Task The_maximum_read_speed_is_the_one_the_drive_states()
+    {
+        var rig = new DriveRig();
+        var (device, drive) = rig.OpenSingleDrive();
+        device.MaxReadSpeed = 4234;
+
+        var result = await drive.GetMaxReadSpeedAsync(None);
+
+        Assert.Null(result.Failure);
+        Assert.Equal(4234, result.Value);
+        Assert.Single(device.RequestsOf(DeviceOp.GetMaxReadSpeed));
+    }
+
+    // @spec DRIVE-052
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public async Task A_drive_that_states_no_speed_has_no_known_maximum(int? stated)
+    {
+        var rig = new DriveRig();
+        var (device, drive) = rig.OpenSingleDrive();
+        device.MaxReadSpeed = stated;
+
+        var result = await drive.GetMaxReadSpeedAsync(None);
+
+        Assert.Null(result.Failure);
+        Assert.Null(result.Value);
+    }
+
+    // @spec DRIVE-052
+    [Fact]
+    public async Task A_healthy_drive_that_fails_the_maximum_speed_question_has_no_known_maximum()
+    {
+        var rig = new DriveRig();
+        var (device, drive) = rig.OpenSingleDrive();
+        device.MaxReadSpeed = 4234;
+        device.FailNext(DeviceOp.GetMaxReadSpeed, Win32.IoDevice);
+
+        var result = await drive.GetMaxReadSpeedAsync(None);
+
+        Assert.Null(result.Failure);
+        Assert.Null(result.Value);
+    }
+
+    // @spec DRIVE-051, DRIVE-040, DRIVE-041
+    [Theory]
+    [InlineData(true, DriveFailureKind.DriveGone)]
+    [InlineData(false, DriveFailureKind.MediaGone)]
+    public async Task A_drop_during_the_maximum_speed_question_is_still_a_failure(bool detach, DriveFailureKind expected)
+    {
+        var rig = new DriveRig();
+        var (device, drive) = rig.OpenSingleDrive();
+        device.FailNext(DeviceOp.GetMaxReadSpeed, Win32.NotReady, () =>
+        {
+            if (detach) rig.Layer.Detach(device);
+            else device.MediaPresent = false;
+        });
+
+        var result = await drive.GetMaxReadSpeedAsync(None);
+
+        Assert.Equal(expected, result.Failure?.Kind);
+    }
+
     // @spec DRIVE-025
     [Fact]
     public async Task Eject_asks_the_drive_to_open_its_tray_and_reports_success()

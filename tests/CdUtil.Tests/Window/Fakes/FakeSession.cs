@@ -19,6 +19,7 @@ internal sealed class FakeSession : ISession
     public int CancelSetupCalls { get; private set; }
     public List<bool> VerifyRequests { get; } = new();
     public List<bool> EjectWhenReadRequests { get; } = new();
+    public List<OutputFormats> OutputFormatsRequests { get; } = new();
     public List<(DiscIdentity Disc, PartKind Part)> OpenQuestionRequests { get; } = new();
     public List<(string Album, string Artist)> QuestionTexts { get; } = new();
     public List<(string Album, string? Artist)> Searches { get; } = new();
@@ -62,6 +63,12 @@ internal sealed class FakeSession : ISession
     public Task SetVerifyAsync(bool verify, CancellationToken cancellationToken)
     {
         VerifyRequests.Add(verify);
+        return Task.CompletedTask;
+    }
+
+    public Task SetOutputFormatsAsync(OutputFormats formats, CancellationToken cancellationToken)
+    {
+        OutputFormatsRequests.Add(formats);
         return Task.CompletedTask;
     }
 

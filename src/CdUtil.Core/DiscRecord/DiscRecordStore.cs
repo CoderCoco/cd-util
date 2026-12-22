@@ -7,7 +7,7 @@ namespace CdUtil.Core.DiscRecord;
 /// The disc record: one JSON file per disc under <c>discs\</c> in the app's local data folder,
 /// replaced in full on every change, with the whole set held in memory after loading.
 /// </summary>
-// @spec REC-001, REC-002, REC-010, REC-011, REC-012, REC-013, REC-014, REC-015, REC-019, REC-043
+// @spec REC-001, REC-002, REC-010, REC-011, REC-012, REC-013, REC-014, REC-015, REC-019, REC-043, REC-044
 public sealed class DiscRecordStore : IDiscRecordStore
 {
     /// <summary>The schema version this version of the app writes and understands.</summary>
@@ -144,7 +144,8 @@ public sealed class DiscRecordStore : IDiscRecordStore
                 parts,
                 newDisc.SaveFolder,
                 Array.Empty<string>(),
-                Problem: null);
+                Problem: null,
+                OutputFormats: newDisc.OutputFormats);
 
             return await StoreAsync(entry, cancellationToken).ConfigureAwait(false);
         }

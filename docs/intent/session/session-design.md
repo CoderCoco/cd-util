@@ -190,6 +190,14 @@ second copy of the album.
 **Wrong album?** opens the naming question for a named disc. It does not need
 the disc.
 
+## Output formats
+
+Settings hold which of MP3 and FLAC are made from audio CDs: both by default, never neither. Like Verify, the choice in effect when a disc is started is stored on the disc and governs it from then on, so a change reaches only discs started afterwards. Ripping a disc again in full takes the choice in effect at that moment; files of a format no longer chosen stay in the library as they are. Discs whose files are copied are unaffected.
+
+## Read speed
+
+The Now view carries the read speed the rip pipeline last reported for the disc being read: the measured speed, the drive's maximum if known, and the reason if one was given. It is absent while reading is paused for any waiting reason, when no audio track is being read, and for discs whose files are copied.
+
 ## Waiting states
 
 Whenever reading is not progressing, Session shows one reason. When several

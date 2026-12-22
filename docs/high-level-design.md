@@ -89,7 +89,8 @@ hand a problem back to a developer as a file.
 
 1. After setup, a disc needs zero interaction unless the app genuinely cannot
    name it.
-2. Every audio CD yields an MP3 and a FLAC per track, carrying artist, album,
+2. Every audio CD yields, per track, an MP3, a FLAC or both as the person has
+   chosen (both unless changed), carrying artist, album,
    title, track number, year and cover art, readable by simple players such as
    car stereos.
 3. Discs that already hold audio files have those files copied with their audio
@@ -234,7 +235,9 @@ drive, so the drive is the only thing a disc ever waits on.
 **Two output formats from one read.** MP3 at 320 kbps for universal playback and
 FLAC as the lossless master, in parallel folder trees so the MP3 tree can be
 copied to a player on its own. MP3 only would mean re-ripping fragile discs to
-ever improve quality; FLAC only would not play in many cars.
+ever improve quality; FLAC only would not play in many cars. Both are made
+unless the person unticks one in settings; the choice in effect when a disc is
+started is that disc's for good, and at least one format is always chosen.
 
 **Tags written for old players.** MP3 tags use ID3v2.3 plus ID3v1, with a JPEG
 front cover no larger than 600×600. ID3v2.4 and large covers are more capable

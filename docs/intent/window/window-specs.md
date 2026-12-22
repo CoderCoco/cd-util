@@ -22,6 +22,11 @@ Design: `window-design.md`
 - [x] **UI-021**: The main view shall show the selected drive, the save folder, its free space, and the estimated discs remaining.
 - [x] **UI-022**: The main view shall show, for the disc being read, its name and each track or file with one of these states: not started, reading, checking, read, encoding, placed and checked, placed but not checked, flagged, unreadable, failed.
 - [x] **UI-023**: While a track is being read or checked, the main view shall show its percentage progress.
+- [x] **UI-089**: While Session provides a read speed with no known maximum, the main view shall show `Reading at Nx` under the disc being read, N being the measured speed rounded to a whole number.
+- [x] **UI-090**: While Session provides a read speed with a known maximum and no reason, the main view shall show `Reading at Nx (drive maximum Mx)`.
+- [x] **UI-091**: While Session provides a read speed with a reason, the main view shall show `Reading at Nx of Mx — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc` or `the drive is choosing this speed` according to the reason.
+- [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
+- [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-024**: The main view shall show each flagged track with the kind and time position of each of its flagged regions.
 - [x] **UI-025**: The main view shall show a placed track of a disc whose Verify mode was off with a mark different from both a checked track's and a flagged track's.
 - [x] **UI-031**: The main view shall show a placed copied file as placed and checked, whatever the Verify setting.
@@ -31,9 +36,12 @@ Design: `window-design.md`
 - [x] **UI-079**: While the person has typed filter text for the Finished list, the main view shall show only the entries whose artist or album matches that text, case-insensitively.
 - [x] **UI-026**: The main view shall show the Finishing, Needs a name, Problems, Unfinished and Finished lists each as a count that opens the list in place.
 - [x] **UI-027**: While the Needs a name count or the Problems count is greater than zero, the main view shall emphasise that count.
-- [x] **UI-028**: The main view shall offer settings for changing the drive and save folder, Verify, eject-when-read, opening the reports folder, and opening the log folder.
+- [x] **UI-028**: The main view shall offer settings for changing the drive and save folder, Verify, the output formats, eject-when-read, opening the reports folder, and opening the log folder.
 - [x] **UI-029**: While a disc is being read, the main view shall disable changing the drive and save folder and show the reason.
 - [x] **UI-032**: While a disc is being read, the main view shall show beside the Verify setting that a change takes effect from the next disc.
+- [x] **UI-094**: The main view shall offer the output formats as two checkboxes labelled `MP3` and `FLAC`.
+- [x] **UI-095**: While only one output format is chosen, the main view shall not let that format's checkbox be cleared.
+- [x] **UI-096**: While a disc is being read, the main view shall show beside the output format checkboxes that a change takes effect from the next disc.
 
 ## Naming question
 

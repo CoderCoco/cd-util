@@ -76,7 +76,7 @@ public class BackgroundWorkTests : LibraryTestBase
     [Fact]
     public async Task Reporting_space_does_not_block_the_caller()
     {
-        var space = await AskWhileTheDriveIsSlow(library => library.GetSpaceAsync(Save, CancellationToken.None));
+        var space = await AskWhileTheDriveIsSlow(library => library.GetSpaceAsync(Save, OutputFormats.Both, CancellationToken.None));
 
         Assert.True(space.Reachable);
         Assert.Equal("MUSIC", space.VolumeLabel);
@@ -95,7 +95,7 @@ public class BackgroundWorkTests : LibraryTestBase
     public async Task Checking_for_room_does_not_block_the_caller()
     {
         var check = await AskWhileTheDriveIsSlow(
-            library => library.CheckRoomAsync(Save, AudioCd(1), new[] { PartKind.AudioTracks }, CancellationToken.None));
+            library => library.CheckRoomAsync(Save, AudioCd(1), new[] { PartKind.AudioTracks }, OutputFormats.Both, CancellationToken.None));
 
         Assert.True(check.HasRoom);
         Assert.Equal(100 * Gb, check.FreeBytes);

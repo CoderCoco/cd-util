@@ -73,6 +73,20 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
             : new DeviceResult<bool>(reply.ErrorCode, false);
     }
 
+    // @spec DRIVE-051, DRIVE-052
+    public async Task<DeviceResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
+    {
+        var reply = await SendAsync(DeviceProtocol.IoctlCdromGetPerformance, DeviceProtocol.ReadPerformanceRequest(), DeviceProtocol.PerformanceBufferBytes, cancellationToken).ConfigureAwait(false);
+        if (reply.Succeeded)
+        {
+            return new DeviceResult<int?>(0, DeviceProtocol.MaxReadSpeedKbPerSec(reply.Value!));
+        }
+
+        return DeviceProtocol.IsRefusal(reply.ErrorCode)
+            ? new DeviceResult<int?>(0, null)
+            : new DeviceResult<int?>(reply.ErrorCode, null);
+    }
+
     // @spec DRIVE-025
     public async Task<int> EjectAsync(CancellationToken cancellationToken)
         => (await SendAsync(DeviceProtocol.IoctlStorageEjectMedia, [], 0, cancellationToken).ConfigureAwait(false)).ErrorCode;

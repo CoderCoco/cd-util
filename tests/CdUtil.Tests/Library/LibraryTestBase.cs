@@ -279,7 +279,7 @@ public abstract class LibraryTestBase
 
     protected async Task<long> FreeAfterReservations(SaveFolder? save = null)
     {
-        var check = await Sut.CheckRoomAsync(save ?? Save, AudioCd(1), new[] { PartKind.AudioTracks }, CancellationToken.None);
+        var check = await Sut.CheckRoomAsync(save ?? Save, AudioCd(1), new[] { PartKind.AudioTracks }, OutputFormats.Both, CancellationToken.None);
         return check.FreeBytes;
     }
 }

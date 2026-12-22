@@ -38,7 +38,7 @@ public class SaveFolderTests : LibraryTestBase
         }
 
         Assert.Equal(expected, await Reachable(save));
-        Assert.Equal(expected, (await Sut.GetSpaceAsync(save, CancellationToken.None)).Reachable);
+        Assert.Equal(expected, (await Sut.GetSpaceAsync(save, OutputFormats.Both, CancellationToken.None)).Reachable);
     }
 
     // @spec LIB-072
@@ -177,7 +177,7 @@ public class SaveFolderTests : LibraryTestBase
         SeedDisc("old", trackCount: 1, state: DiscState.Finished);
         Fs.SetFreeBytes('E', Gb);
         await Sut.StartAsync(CancellationToken.None);
-        await Sut.GetSpaceAsync(Save, CancellationToken.None);
+        await Sut.GetSpaceAsync(Save, OutputFormats.Both, CancellationToken.None);
 
         Fs.SetFreeBytes('E', 50 * Gb);
 
@@ -186,7 +186,7 @@ public class SaveFolderTests : LibraryTestBase
         for (var second = 0; second < 600 && !announced.Task.IsCompleted; second++)
         {
             Clock.Advance(TimeSpan.FromSeconds(1));
-            await Sut.GetSpaceAsync(Save, CancellationToken.None);
+            await Sut.GetSpaceAsync(Save, OutputFormats.Both, CancellationToken.None);
             await Task.Yield();
         }
 

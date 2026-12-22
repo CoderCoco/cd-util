@@ -154,7 +154,8 @@ public sealed record DiscRecordEntry(
     SaveFolder SaveFolder,
     IReadOnlyList<string> OwnedLeafFolders,
     DiscProblem? Problem,
-    string? SuffixedAlbumFolder = null);
+    string? SuffixedAlbumFolder = null,
+    OutputFormats OutputFormats = OutputFormats.Both);
 
 /// <summary>
 /// A problem entry for a disc that has no record of its own (no identity, no claiming handler,
@@ -178,7 +179,8 @@ public sealed record NewDiscRecord(
     DiscDescription Description,
     bool VerifyOn,
     SaveFolder SaveFolder,
-    IReadOnlyList<NewDiscPart> Parts);
+    IReadOnlyList<NewDiscPart> Parts,
+    OutputFormats OutputFormats = OutputFormats.Both);
 
 /// <summary>
 /// The disc record: a durable store with no behaviour beyond keeping itself consistent.

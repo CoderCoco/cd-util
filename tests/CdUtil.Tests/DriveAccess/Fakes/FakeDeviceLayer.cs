@@ -9,6 +9,7 @@ public enum DeviceOp
     ReadCdTextPacks,
     ReadRawAudio,
     SetSpeed,
+    GetMaxReadSpeed,
     Eject,
     ReadVolumeInfo,
     ListDirectory,
@@ -75,6 +76,8 @@ public sealed class FakeDevice
     public byte[] FullToc { get; set; } = FullTocBuilder.SimpleAudioDisc();
     public byte[] CdTextPacks { get; set; } = Array.Empty<byte>();
     public bool SpeedAccepted { get; set; } = true;
+    /// <summary>The fastest speed the drive states, or null when it does not say.</summary>
+    public int? MaxReadSpeed { get; set; }
     public VolumeInfo? Volume { get; set; } = new VolumeInfo("CDFS", "Audio CD", 0x1234ABCD, 0);
     public Dictionary<string, List<DeviceDirectoryEntry>> Directories { get; } = new(StringComparer.OrdinalIgnoreCase) { [""] = new() };
     public Dictionary<string, byte[]> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -297,6 +300,10 @@ public sealed class FakeDeviceLayer : IOpticalDeviceLayer
         public Task<DeviceResult<bool>> SetSpeedAsync(int kbPerSec, CancellationToken cancellationToken) =>
             _device.RunAsync(new DeviceRequest(DeviceOp.SetSpeed, _id, KbPerSec: kbPerSec), IsValid, cancellationToken,
                 () => new DeviceResult<bool>(0, _device.SpeedAccepted));
+
+        public Task<DeviceResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken) =>
+            _device.RunAsync(new DeviceRequest(DeviceOp.GetMaxReadSpeed, _id), IsValid, cancellationToken,
+                () => new DeviceResult<int?>(0, _device.MaxReadSpeed));
 
         public async Task<int> EjectAsync(CancellationToken cancellationToken)
         {

@@ -118,6 +118,23 @@ public sealed class OpticalDrive : IOpticalDrive
         return result.Failure;
     }
 
+    // @spec DRIVE-051, DRIVE-052
+    public async Task<DriveResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
+    {
+        var result = await RunAsync(
+            path => SendAsync(path, (handle, token) => handle.GetMaxReadSpeedAsync(token), DeviceAccess.OtherTimeout, cancellationToken),
+            isRead: false,
+            cancellationToken).ConfigureAwait(false);
+
+        // A drive that is healthy and still fails the question has simply not answered it.
+        if (result.Failure is { Kind: DriveFailureKind.Failed })
+        {
+            return new DriveResult<int?>(null, null);
+        }
+
+        return result.Value is <= 0 ? new DriveResult<int?>(null, null) : result;
+    }
+
     // @spec DRIVE-026
     public Task<DriveResult<VolumeRead>> ReadVolumeInfoAsync(CancellationToken cancellationToken)
         => RunAsync(

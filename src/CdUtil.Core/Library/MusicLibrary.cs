@@ -14,7 +14,8 @@ public sealed partial class MusicLibrary : ILibrary
     private const string Component = "Library";
     private const long Megabyte = 1_000_000;
     private const long MarginBytes = 50 * Megabyte;
-    private const long DefaultDiscBytes = 450 * Megabyte;
+    private const long DefaultMp3DiscBytes = 130 * Megabyte;
+    private const long DefaultFlacDiscBytes = 320 * Megabyte;
     private const int SectorBytes = 2352;
     private const int SectorsPerMinute = 75 * 60;
     private const long Mp3BytesPerMinute = 2_400_000;
@@ -45,8 +46,8 @@ public sealed partial class MusicLibrary : ILibrary
     /// </summary>
     private readonly ConcurrentDictionary<(DiscIdentity Disc, ItemKey Item), long> _heldForFull = new();
 
-    /// <summary>Library size of each completed disc already measured.</summary>
-    private readonly ConcurrentDictionary<DiscIdentity, long> _discSizes = new();
+    /// <summary>Size of the ripped files, by format, of each completed audio CD already measured.</summary>
+    private readonly ConcurrentDictionary<DiscIdentity, (long Mp3, long Flac)> _discSizes = new();
 
     public MusicLibrary(IFileSystem fileSystem, IDiscRecordStore discRecord, IClock clock, IDiagnostics diagnostics)
     {
@@ -86,8 +87,8 @@ public sealed partial class MusicLibrary : ILibrary
         foreach (var disc in discs.Where(e => e.State != DiscState.Finished && !e.SetAside))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var estimate = Estimate(disc.Description, disc.Parts.Select(p => p.Kind).ToList());
-            var placed = _saveFolders.Locate(disc.SaveFolder) is { } found ? LibraryBytes(found.Root, disc) : 0;
+            var estimate = Estimate(disc.Description, disc.Parts.Select(p => p.Kind).ToList(), disc.OutputFormats);
+            var placed = _saveFolders.Locate(disc.SaveFolder) is { } found ? LibraryBytes(found.Root, disc, FilesToBeMade(disc)) : 0;
             Reserve(disc.Identity, disc.SaveFolder, Math.Max(0, estimate - placed));
         }
 
@@ -226,13 +227,13 @@ public sealed partial class MusicLibrary : ILibrary
     }
 
     // @spec LIB-060, LIB-061, LIB-063, LIB-067, LIB-068, LIB-079
-    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, CancellationToken cancellationToken) =>
-        Task.Run(() => CheckRoom(saveFolder, description, claimedParts), cancellationToken);
+    public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken) =>
+        Task.Run(() => CheckRoom(saveFolder, description, claimedParts, formats), cancellationToken);
 
-    private RoomCheck CheckRoom(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts)
+    private RoomCheck CheckRoom(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats)
     {
         var events = new List<Action>();
-        var needed = Estimate(description, claimedParts);
+        var needed = Estimate(description, claimedParts, formats);
         RoomCheck check;
         if (_saveFolders.Observe(saveFolder, events) is { } found)
         {
@@ -303,18 +304,18 @@ public sealed partial class MusicLibrary : ILibrary
         }
     }
 
-    // @spec LIB-065, LIB-066, LIB-079
-    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, CancellationToken cancellationToken) =>
-        Task.Run(() => GetSpace(saveFolder), cancellationToken);
+    // @spec LIB-065, LIB-066, LIB-079, LIB-080
+    public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken) =>
+        Task.Run(() => GetSpace(saveFolder, formats), cancellationToken);
 
-    private SaveFolderSpace GetSpace(SaveFolder saveFolder)
+    private SaveFolderSpace GetSpace(SaveFolder saveFolder, OutputFormats formats)
     {
         var events = new List<Action>();
         var space = new SaveFolderSpace(false, null, 0, 0);
         if (_saveFolders.Observe(saveFolder, events) is { } found)
         {
             var free = found.Volume.FreeBytes;
-            space = new SaveFolderSpace(true, found.Volume.Label, free, (int)Math.Min(int.MaxValue, free / AverageDiscBytes()));
+            space = new SaveFolderSpace(true, found.Volume.Label, free, (int)Math.Min(int.MaxValue, free / AverageDiscBytes(formats)));
         }
 
         SaveFolderMonitor.Raise(events);
@@ -540,7 +541,7 @@ public sealed partial class MusicLibrary : ILibrary
     private SemaphoreSlim DiscLock(DiscIdentity disc) => _discLocks.GetOrAdd(disc, _ => new SemaphoreSlim(1, 1));
 
     // @spec LIB-060, LIB-061, LIB-067, LIB-068
-    private static long Estimate(DiscDescription description, IReadOnlyList<PartKind> parts)
+    private static long Estimate(DiscDescription description, IReadOnlyList<PartKind> parts, OutputFormats formats)
     {
         long estimate = 0;
         if (parts.Contains(PartKind.AudioTracks))
@@ -548,7 +549,16 @@ public sealed partial class MusicLibrary : ILibrary
             long sectors = description.TableOfContents.Value?.Tracks
                 .Where(t => t.Type == TrackType.Audio)
                 .Sum(t => (long)t.LengthSectors) ?? 0;
-            estimate += (sectors * SectorBytes) + (sectors * Mp3BytesPerMinute / SectorsPerMinute) + MarginBytes;
+            estimate += MarginBytes;
+            if (formats.Includes(AudioFormat.Flac))
+            {
+                estimate += sectors * SectorBytes;
+            }
+
+            if (formats.Includes(AudioFormat.Mp3))
+            {
+                estimate += sectors * Mp3BytesPerMinute / SectorsPerMinute;
+            }
         }
 
         if (parts.Contains(PartKind.AudioFiles))
@@ -562,11 +572,12 @@ public sealed partial class MusicLibrary : ILibrary
         return estimate;
     }
 
-    // @spec LIB-065, LIB-066
-    private long AverageDiscBytes()
+    /// <summary>The space a completed audio CD made in these formats takes, on average.</summary>
+    // @spec LIB-065, LIB-066, LIB-080
+    private long AverageDiscBytes(OutputFormats formats)
     {
-        var measured = new List<long>();
-        foreach (var disc in _discRecord.GetFinished())
+        var measured = new List<(long Mp3, long Flac)>();
+        foreach (var disc in _discRecord.GetFinished().Where(e => e.Parts.Any(p => p.Kind == PartKind.AudioTracks)))
         {
             if (!_discSizes.TryGetValue(disc.Identity, out var size))
             {
@@ -575,26 +586,52 @@ public sealed partial class MusicLibrary : ILibrary
                     continue;
                 }
 
-                size = LibraryBytes(found.Root, disc);
-                if (size > 0)
+                var ripped = disc.Parts.Where(p => p.Kind == PartKind.AudioTracks)
+                    .SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
+                size = (
+                    LibraryBytes(found.Root, disc, ripped.Where(f => f.Tree == LibraryTree.Mp3)),
+                    LibraryBytes(found.Root, disc, ripped.Where(f => f.Tree == LibraryTree.Flac)));
+                if (size != default)
                 {
                     _discSizes[disc.Identity] = size;
                 }
             }
 
-            if (size > 0)
-            {
-                measured.Add(size);
-            }
+            measured.Add(size);
         }
 
-        return measured.Count < 3 ? DefaultDiscBytes : Math.Max(1, (long)measured.Average());
+        long total = 0;
+        if (formats.Includes(AudioFormat.Mp3))
+        {
+            total += Average(measured.Select(m => m.Mp3), DefaultMp3DiscBytes);
+        }
+
+        if (formats.Includes(AudioFormat.Flac))
+        {
+            total += Average(measured.Select(m => m.Flac), DefaultFlacDiscBytes);
+        }
+
+        return Math.Max(1, total);
     }
 
-    private long LibraryBytes(string root, DiscRecordEntry disc)
+    /// <summary>The average over the discs that have files of a format; a fixed figure until there are three.</summary>
+    private static long Average(IEnumerable<long> sizes, long fallback)
+    {
+        var having = sizes.Where(s => s > 0).ToList();
+        return having.Count < 3 ? fallback : (long)having.Average();
+    }
+
+    /// <summary>A disc's library files, leaving out ripped files of a format it is not made in.</summary>
+    private static IEnumerable<LibraryFile> FilesToBeMade(DiscRecordEntry disc) =>
+        disc.Parts.SelectMany(part => part.Items
+            .SelectMany(i => i.LibraryFiles)
+            .Where(f => part.Kind != PartKind.AudioTracks
+                || disc.OutputFormats.Includes(f.Tree == LibraryTree.Mp3 ? AudioFormat.Mp3 : AudioFormat.Flac)));
+
+    private long LibraryBytes(string root, DiscRecordEntry disc, IEnumerable<LibraryFile> files)
     {
         long total = 0;
-        foreach (var file in disc.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles))
+        foreach (var file in files)
         {
             var path = root + "\\" + file.RelativePath;
             try
