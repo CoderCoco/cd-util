@@ -8,6 +8,41 @@ public enum ReadPass
 }
 
 /// <summary>
+/// The moments of reading a person watching would want to know about. The rip pipeline reports
+/// those up to <see cref="SpeedLowered"/>; Session adds the rest. Serves RIP-152..158,
+/// SES-155..159, UI-100..107.
+/// </summary>
+public enum ActivityKind
+{
+    PassStarted,
+    PassesDiffer,
+    SpotSettled,
+    DisagreementRecorded,
+    UnreadableRetrying,
+    RegionSkipped,
+    SpeedLowered,
+    TrackRead,
+    TrackSaved,
+    DriveStoppedResponding,
+    DriveBack,
+}
+
+/// <summary>
+/// One activity, as facts for the window to word. A position is in sectors from the start of
+/// the track; each value is null where the kind has none. Serves RIP-152..158, SES-155..159.
+/// </summary>
+public sealed record Activity(
+    ActivityKind Kind,
+    int? TrackNumber = null,
+    int? PositionSectors = null,
+    int? ExtraReads = null,
+    ReadPass? Pass = null,
+    OutputFormats? Formats = null);
+
+/// <summary>An activity and when it happened. Serves SES-155, UI-099.</summary>
+public sealed record TimedActivity(DateTimeOffset Time, Activity Activity);
+
+/// <summary>
 /// The reasons reading is not progressing, in the order Session shows them when several apply.
 /// Serves SES-110, SES-111, SES-115, RIP-070, RIP-100, RIP-102.
 /// </summary>
@@ -22,20 +57,22 @@ public enum WaitingReason
     WaitingForDisc,
 }
 
-/// <summary>Why audio is arriving slower than the drive's maximum. Serves RIP-143..145, UI-091.</summary>
+/// <summary>Why audio is arriving slower than the reference speed. Serves RIP-143..145, RIP-160, UI-091.</summary>
 public enum SlowReadReason
 {
     RereadingDamagedSpot,
     SlowedAfterReadProblem,
     DriveChoosing,
+    DriveLimitedForDisc,
 }
 
 /// <summary>
-/// Measured read speed as a multiple of playback speed, the drive's maximum likewise or null
-/// when not known, and the reason when the measured speed is under 90% of a known maximum.
-/// Serves RIP-139..146, SES-140, UI-089..093.
+/// Measured read speed as a multiple of playback speed; the maximum for the loaded disc and the
+/// drive's best read speed likewise, each null when not known; and the reason when the measured
+/// speed is under 90% of the reference speed.
+/// Serves RIP-139..146, RIP-159, RIP-160, SES-140, UI-089..093, UI-109, UI-110.
 /// </summary>
-public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason);
+public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason, double? DriveBest = null);
 
 /// <summary>
 /// Milestones the rip pipeline and file-disc copy report as they happen, for Session and the
@@ -49,6 +86,9 @@ public interface IPipelineEvents
 
     /// <summary>How fast the disc's audio is arriving, sent with each progress report once measured. Serves RIP-139..146, SES-140.</summary>
     void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed);
+
+    /// <summary>Something happened while reading the disc. Serves RIP-152..158, SES-156.</summary>
+    void ActivityReported(DiscIdentity disc, Activity activity);
 
     /// <summary>Reading of the disc is paused for this reason. Serves RIP-070, RIP-100, RIP-102, COPY-022.</summary>
     void ReadingPaused(DiscIdentity disc, WaitingReason reason);

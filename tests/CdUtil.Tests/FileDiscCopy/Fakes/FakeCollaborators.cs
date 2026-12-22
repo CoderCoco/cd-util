@@ -453,6 +453,8 @@ public sealed class FakePipelineEvents : IPipelineEvents
     public List<DiscIdentity> NeedsName { get; } = new();
 
     public void ItemProgress(ItemRef item, ReadPass pass, double percent) => Progress.Add((item, pass, percent));
+    public List<(DiscIdentity Disc, Activity Activity)> Activities { get; } = new();
+    public void ActivityReported(DiscIdentity disc, Activity activity) => Activities.Add((disc, activity));
     public void ReadingPaused(DiscIdentity disc, WaitingReason reason) => Paused.Add((disc, reason));
     public void ReadingResumed(DiscIdentity disc) => Resumed.Add(disc);
     public void ItemEncoding(ItemRef item) => Encoding.Add(item);

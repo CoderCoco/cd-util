@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.DriveAccess;
 using Microsoft.Win32.SafeHandles;
@@ -87,6 +88,10 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
             : new DeviceResult<int?>(reply.ErrorCode, null);
     }
 
+    // @spec DRIVE-053, DRIVE-054, DRIVE-055
+    public Task<DeviceResult<BestReadSpeedAnswer>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
+        => OnVolumeAsync(AskCapabilities, cancellationToken);
+
     // @spec DRIVE-025
     public async Task<int> EjectAsync(CancellationToken cancellationToken)
         => (await SendAsync(DeviceProtocol.IoctlStorageEjectMedia, [], 0, cancellationToken).ConfigureAwait(false)).ErrorCode;
@@ -109,6 +114,40 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
         _disposed = true;
         OverlappedIo.Cancel(_device, 0);
         _device.Dispose();
+    }
+
+    /// <summary>
+    /// Pass-through needs read and write access, which the handle for everything else does not
+    /// have, and must be synchronous, so it has a handle of its own for this one question.
+    /// </summary>
+    private DeviceResult<BestReadSpeedAnswer> AskCapabilities()
+    {
+        using var device = NativeMethods.CreateFileW(
+            $@"\\.\{_root[0]}:", NativeMethods.GenericRead | NativeMethods.GenericWrite,
+            NativeMethods.ShareRead | NativeMethods.ShareWrite, 0, NativeMethods.OpenExisting, 0, 0);
+        if (device.IsInvalid)
+        {
+            return new DeviceResult<BestReadSpeedAnswer>(Marshal.GetLastWin32Error(), null);
+        }
+
+        var request = DeviceProtocol.ModeSensePassThroughRequest();
+        var buffer = Marshal.AllocHGlobal(request.Length);
+        try
+        {
+            Marshal.Copy(request, 0, buffer, request.Length);
+            if (!NativeMethods.DeviceIoControl(device, DeviceProtocol.IoctlScsiPassThrough, buffer, request.Length, buffer, request.Length, out var returned, 0))
+            {
+                return new DeviceResult<BestReadSpeedAnswer>(Marshal.GetLastWin32Error(), null);
+            }
+
+            var response = new byte[Math.Clamp(returned, 0, request.Length)];
+            Marshal.Copy(buffer, response, 0, response.Length);
+            return new DeviceResult<BestReadSpeedAnswer>(0, DeviceProtocol.PassThroughAnswer(response));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
     }
 
     private async Task<DeviceResult<byte[]>> SendAsync(uint code, byte[] input, int outputSize, CancellationToken cancellationToken)

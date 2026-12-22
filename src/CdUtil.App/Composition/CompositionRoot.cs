@@ -67,7 +67,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         AlsoDispose(deviceLayer, transport, microphone);
 
         // Components, each after what it is given.
-        var drives = new OpticalDrives(deviceLayer, clock);
+        var drives = new OpticalDrives(deviceLayer, clock, _diagnostics);
         var pipelineEvents = new ForwardingPipelineEvents();
         DiscRecordStore? records = null;
         var working = new WorkingFiles(fileSystem, systemInfo, () => records!, pipelineEvents, clock, _diagnostics);

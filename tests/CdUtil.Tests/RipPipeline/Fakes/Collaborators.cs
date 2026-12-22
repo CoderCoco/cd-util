@@ -254,6 +254,9 @@ public sealed class RecordingEvents : IPipelineEvents
 
     public void ItemProgress(ItemRef item, ReadPass pass, double percent) => Add("Progress", (item.TrackNumber!.Value, pass, percent));
     public void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed) => Add("Speed", speed);
+    public IReadOnlyList<Activity> Activities => Of("Activity").Select(e => (Activity)e.Data!).ToList();
+
+    public void ActivityReported(DiscIdentity disc, Activity activity) => Add("Activity", activity);
     public void ReadingPaused(DiscIdentity disc, WaitingReason reason) => Add("Paused", reason);
     public void ReadingResumed(DiscIdentity disc) => Add("Resumed", disc);
     public void ItemEncoding(ItemRef item) => Add("Encoding", item);

@@ -12,6 +12,12 @@ public readonly record struct DeviceResult<T>(int ErrorCode, T? Value)
 }
 
 /// <summary>
+/// The drive's answer to the capabilities question: its best read speed in kB/s, or null with
+/// <see cref="WhyUnknown"/> saying what the answer lacked.
+/// </summary>
+public sealed record BestReadSpeedAnswer(int? KbPerSec, string? WhyUnknown);
+
+/// <summary>
 /// One optical drive as Windows currently reports it. Strings come from the storage device
 /// descriptor, trimmed; <see cref="SerialNumber"/> is null when the device reports none.
 /// <see cref="MediaPresent"/> is whether the drive reports that it holds a disc.
@@ -76,6 +82,9 @@ public interface IOpticalDeviceHandle : IDisposable
     /// <summary>The drive's stated fastest read speed for the loaded disc in kB/s; a null value with no error means the drive did not say.</summary>
     Task<DeviceResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
         => Task.FromResult(new DeviceResult<int?>(0, null));
+
+    /// <summary>The maximum read speed in the drive's capabilities record (MMC mode page 2Ah). An error code means Windows did not carry the question.</summary>
+    Task<DeviceResult<BestReadSpeedAnswer>> GetBestReadSpeedAsync(CancellationToken cancellationToken);
 
     /// <summary>Asks the drive to open its tray. Returns the Windows error code, 0 on success.</summary>
     Task<int> EjectAsync(CancellationToken cancellationToken);

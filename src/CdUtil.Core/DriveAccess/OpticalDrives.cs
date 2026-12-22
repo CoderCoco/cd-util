@@ -13,13 +13,15 @@ public sealed class OpticalDrives : IOpticalDrives
 
     private readonly DeviceAccess _access;
     private readonly IClock _clock;
+    private readonly IDiagnostics _diagnostics;
     private readonly SemaphoreSlim _checking = new(1, 1);
 
     /// <summary>The state last reported, by device path. Guarded by <see cref="_checking"/>.</summary>
     private Dictionary<string, AttachedOpticalDevice> _reported = new();
 
-    public OpticalDrives(IOpticalDeviceLayer deviceLayer, IClock clock)
+    public OpticalDrives(IOpticalDeviceLayer deviceLayer, IClock clock, IDiagnostics diagnostics)
     {
+        _diagnostics = diagnostics;
         _access = new DeviceAccess(deviceLayer, clock);
         _clock = clock;
 
@@ -49,7 +51,7 @@ public sealed class OpticalDrives : IOpticalDrives
     }
 
     public IOpticalDrive Open(DriveKey driveKey, char? lastKnownLetter)
-        => new OpticalDrive(_access, driveKey, lastKnownLetter);
+        => new OpticalDrive(_access, _diagnostics, driveKey, lastKnownLetter);
 
     // @spec DRIVE-016
     private async Task PollAsync()

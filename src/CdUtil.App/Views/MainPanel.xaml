@@ -214,8 +214,38 @@
             </ScrollViewer>
         </Border>
 
+        <StackPanel Grid.Row="4">
+        <!-- Activity strip: empty, it takes no space. The read speed line, when shown, is its
+             first line and is not muted. -->
+        <ItemsControl ItemsSource="{Binding ActivityLines}" Focusable="False"
+                      AlternationCount="2147483647"
+                      AutomationProperties.Name="Recent activity">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Margin="0,4,0,0" Text="{Binding}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}"
+                                                       Value="0" />
+                                            <Condition Binding="{Binding DataContext.ReadSpeedLine, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource PresentToVisibility}}"
+                                                       Value="{x:Static Visibility.Visible}" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Foreground"
+                                                Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <!-- The five counts -->
-        <WrapPanel Grid.Row="4" Margin="0,8,0,0">
+        <WrapPanel Margin="0,8,0,0">
             <ToggleButton Style="{StaticResource CountButton}" Tag="Finishing" Click="OnCount"
                           Content="{Binding FinishingCount}" ContentStringFormat="Finishing ({0})"
                           IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finishing}" />
@@ -260,6 +290,7 @@
                 <TextBlock Text="{Binding FinishedCount, StringFormat=Finished ({0})}" />
             </ToggleButton>
         </WrapPanel>
+        </StackPanel>
 
         <!-- The opened list -->
         <Grid Grid.Row="5">

@@ -7,6 +7,7 @@ namespace CdUtil.App.Platform;
 internal static class NativeMethods
 {
     public const uint GenericRead = 0x80000000;
+    public const uint GenericWrite = 0x40000000;
     public const uint FileReadAttributes = 0x80;
     public const uint ShareRead = 1;
     public const uint ShareWrite = 2;

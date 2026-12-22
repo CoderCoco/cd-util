@@ -16,6 +16,9 @@ internal sealed class FakeOpticalDrive : IOpticalDrive
 
     public static DriveFailure TrayStuck { get; } = new(DriveFailureKind.Failed, 21, DriveProbeResult.HealthCheckSucceeded);
 
+    public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
+        => Task.FromResult(new DriveResult<int?>(null, null));
+
     public Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken)
     {
         Ejects++;

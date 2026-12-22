@@ -51,6 +51,8 @@ internal sealed class ForwardingPipelineEvents : IPipelineEvents
 
     public void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed) => Target.ReadSpeedMeasured(disc, speed);
 
+    public void ActivityReported(DiscIdentity disc, Activity activity) => Target.ActivityReported(disc, activity);
+
     public void ReadingPaused(DiscIdentity disc, WaitingReason reason) => Target.ReadingPaused(disc, reason);
 
     public void ReadingResumed(DiscIdentity disc) => Target.ReadingResumed(disc);

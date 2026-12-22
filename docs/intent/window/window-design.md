@@ -112,6 +112,10 @@ Shows the reason, the time, and **Open report** and **Copy report**. Copy places
 the full report text, obtained from Session, on the clipboard. Both are disabled
 when the problem has no report path.
 
+### Activity strip
+
+A strip along the bottom of the main view shows Session's activity list: up to three lines, newest on top, each a time of day and one plain sentence. The sentences avoid the log's vocabulary: a sector is "the spot at 2:54" (minutes and seconds into the track), a pass is a "read", a re-read is an "extra read". The strip is empty when nothing has happened this run.
+
 ### Start over
 
 An unfinished disc in the drive has a `Start over` button beside it. Because one click would throw away reading that may have taken a long time, the main view asks first: `Start this disc over? Everything read so far will be read again.` with `Start over` and `Cancel`.
@@ -124,9 +128,12 @@ Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be c
 
 Under the disc being read, the main view shows one line built from the read speed Session provides, with speeds rounded to whole multiples and a measured speed under 0.5x written as `under 1x`:
 
-- maximum not known: `Reading at 38x`
-- no reason given: `Reading at 38x (drive maximum 48x)`
-- with a reason: `Reading at 4x of 48x — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc` or `the drive is choosing this speed`
+- `Reading at 38x`, always;
+- then ` · this disc up to 40x` when the drive states a maximum for the loaded disc;
+- then ` · drive up to 48x` when the drive's best is known;
+- then ` — ` and the reason when one is given: `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed`.
+
+The same line is repeated as the first line of the activity strip, where the eye goes for what is happening now.
 
 The line is absent when Session provides no read speed.
 

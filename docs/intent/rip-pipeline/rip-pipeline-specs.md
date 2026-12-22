@@ -134,8 +134,17 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-139**: While reading an audio track, the rip pipeline shall report with each progress report the read speed measured as the audio sectors the drive delivered during the last 5 seconds of reading, re-reads included, divided by that time, as a multiple of 75 sectors a second.
 - [x] **RIP-140**: The rip pipeline shall report no read speed for a disc until one second of its reading has been measured.
 - [x] **RIP-141**: The rip pipeline shall leave time during which reading is paused out of the read speed measurement.
-- [x] **RIP-142**: When reading of an audio disc starts, the rip pipeline shall ask the drive once for its maximum read speed and shall report it with each read speed as a multiple of 176.4 kilobytes per second, or as not known.
-- [x] **RIP-143**: While the measured read speed is under 90% of a known maximum and the rip pipeline is re-reading a damaged spot, the rip pipeline shall report re-reading a damaged spot as the reason.
-- [x] **RIP-144**: While the measured read speed is under 90% of a known maximum, the rip pipeline is not re-reading a damaged spot, and the drive has accepted a lower read speed for this disc, the rip pipeline shall report the lowered speed as the reason.
-- [x] **RIP-145**: While the measured read speed is under 90% of a known maximum and neither RIP-143 nor RIP-144 applies, the rip pipeline shall report that the drive is choosing the speed as the reason.
-- [x] **RIP-146**: While the measured read speed is at least 90% of the maximum, or the maximum is not known, the rip pipeline shall report no reason.
+- [x] **RIP-142**: When reading of an audio disc starts, the rip pipeline shall ask the drive once for its maximum read speed for the loaded disc and once for the drive's best read speed, and shall report each with every read speed as a multiple of 176.4 kilobytes per second, or as not known.
+- [x] **RIP-143**: While the measured read speed is under 90% of the reference speed and the rip pipeline is re-reading a damaged spot, the rip pipeline shall report re-reading a damaged spot as the reason.
+- [x] **RIP-144**: While the measured read speed is under 90% of the reference speed, the rip pipeline is not re-reading a damaged spot, and the drive has accepted a lower read speed for this disc, the rip pipeline shall report the lowered speed as the reason.
+- [x] **RIP-145**: While the measured read speed is under 90% of the reference speed and none of RIP-143, RIP-144 and RIP-160 applies, the rip pipeline shall report that the drive is choosing the speed as the reason.
+- [x] **RIP-146**: While the measured read speed is at least 90% of the reference speed, or no reference speed is known, the rip pipeline shall report no reason.
+- [x] **RIP-159**: The rip pipeline shall take as the reference speed the drive's best read speed where known, and otherwise the maximum read speed for the loaded disc where known.
+- [x] **RIP-160**: While the measured read speed is under 90% of the reference speed, neither RIP-143 nor RIP-144 applies, the maximum for the loaded disc is under 90% of the drive's best read speed, and the measured read speed is at least 90% of the maximum for the loaded disc, the rip pipeline shall report that the drive has limited its speed for this disc as the reason.
+- [x] **RIP-152**: When a pass of an audio track starts or resumes, the rip pipeline shall report the track number and which pass it is as an activity.
+- [x] **RIP-153**: When a second-pass chunk differs from the stored chunk, the rip pipeline shall report as an activity the track number and the chunk's position in sectors from the start of the track.
+- [x] **RIP-154**: When re-reads of a chunk whose passes differed produce two byte-identical reads, the rip pipeline shall report as an activity the track number, the chunk's position and the number of re-reads made.
+- [x] **RIP-155**: When a disagreement region is recorded for a chunk, the rip pipeline shall report as an activity the track number and the chunk's position.
+- [x] **RIP-156**: When a chunk is first found `Unreadable` and is about to be retried, the rip pipeline shall report as an activity the track number and the chunk's position, once for that chunk.
+- [x] **RIP-157**: When an unreadable or unchecked region is recorded for a track, the rip pipeline shall report as an activity the track number and the region's position.
+- [x] **RIP-158**: When the drive accepts the lower read speed requested for a disc, the rip pipeline shall report it as an activity.

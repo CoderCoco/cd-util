@@ -5,7 +5,7 @@ namespace CdUtil.Core.Session;
 
 public sealed partial class DiscSession
 {
-    // @spec SES-008, SES-100, SES-101, SES-102, SES-103, SES-104, SES-105
+    // @spec SES-008, SES-100, SES-101, SES-102, SES-103, SES-104, SES-105, SES-155, SES-160
     public SessionView View => new(
         SetupView(),
         Status(),
@@ -23,7 +23,8 @@ public sealed partial class DiscSession
         _settings.Verify,
         _settings.EjectWhenRead,
         DiscBeingRead,
-        _settings.OutputFormats);
+        _settings.OutputFormats,
+        _activities.ToArray());
 
     private SetupView? SetupView() => _setup is { } setup
         ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)

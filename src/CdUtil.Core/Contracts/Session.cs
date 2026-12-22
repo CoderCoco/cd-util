@@ -195,7 +195,8 @@ public sealed record SessionView(
     bool Verify,
     bool EjectWhenRead,
     bool DiscBeingRead,
-    OutputFormats OutputFormats = OutputFormats.Both);
+    OutputFormats OutputFormats = OutputFormats.Both,
+    IReadOnlyList<TimedActivity>? Activities = null);
 
 /// <summary>
 /// What Session asks of the Window. The Window raises a notification or plays a sound only

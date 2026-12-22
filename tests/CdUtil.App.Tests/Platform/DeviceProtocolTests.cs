@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using CdUtil.App.Platform;
+using CdUtil.Core.DriveAccess;
 
 namespace CdUtil.App.Tests.Platform;
 
@@ -13,6 +14,7 @@ public class DeviceProtocolTests
         Assert.Equal(0x0002403Eu, DeviceProtocol.IoctlCdromRawRead);
         Assert.Equal(0x00024060u, DeviceProtocol.IoctlCdromSetSpeed);
         Assert.Equal(0x00024070u, DeviceProtocol.IoctlCdromGetPerformance);
+        Assert.Equal(0x0004D004u, DeviceProtocol.IoctlScsiPassThrough);
         Assert.Equal(0x002D0800u, DeviceProtocol.IoctlStorageCheckVerify2);
         Assert.Equal(0x002D4808u, DeviceProtocol.IoctlStorageEjectMedia);
         Assert.Equal(0x002D1400u, DeviceProtocol.IoctlStorageQueryProperty);
@@ -100,6 +102,99 @@ public class DeviceProtocolTests
             BinaryPrimitives.WriteUInt32BigEndian(response.AsSpan(8 + (16 * i) + 12), extents[i].End);
         }
 
+        return response;
+    }
+
+    // @spec DRIVE-053, DRIVE-055
+    [Fact]
+    public void The_pass_through_request_is_a_read_only_mode_sense_of_page_2Ah()
+    {
+        var request = DeviceProtocol.ModeSensePassThroughRequest();
+
+        // SCSI_PASS_THROUGH on x64 is 56 bytes; 32 bytes of sense and 256 of data follow it.
+        Assert.Equal(56 + 32 + 256, request.Length);
+        Assert.Equal(56, BinaryPrimitives.ReadUInt16LittleEndian(request));
+        Assert.Equal(10, request[6]); // CdbLength
+        Assert.Equal(32, request[7]); // SenseInfoLength
+        Assert.Equal(1, request[8]); // SCSI_IOCTL_DATA_IN
+        Assert.Equal(256u, BinaryPrimitives.ReadUInt32LittleEndian(request.AsSpan(12)));
+        Assert.Equal(8u, BinaryPrimitives.ReadUInt32LittleEndian(request.AsSpan(16))); // seconds
+        Assert.Equal(88UL, BinaryPrimitives.ReadUInt64LittleEndian(request.AsSpan(24)));
+        Assert.Equal(56u, BinaryPrimitives.ReadUInt32LittleEndian(request.AsSpan(32)));
+        Assert.Equal(new byte[] { 0x5A, 0, 0x2A, 0, 0, 0, 0, 0x01, 0x00, 0, 0, 0, 0, 0, 0, 0 }, request[36..52]);
+    }
+
+    // @spec DRIVE-053
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    public void The_best_read_speed_follows_the_header_and_any_block_descriptors(int blockDescriptorBytes)
+    {
+        var response = ModeSenseResponse(8467, blockDescriptorBytes);
+
+        Assert.Equal(new BestReadSpeedAnswer(8467, null), DeviceProtocol.PassThroughAnswer(response));
+    }
+
+    // @spec DRIVE-054
+    [Fact]
+    public void A_capabilities_page_naming_a_speed_of_zero_gives_no_speed()
+        => AssertNoSpeed(ModeSenseResponse(0), "zero");
+
+    // @spec DRIVE-054
+    [Fact]
+    public void A_check_condition_gives_no_speed_and_names_the_status_and_sense()
+    {
+        var response = ModeSenseResponse(8467);
+        response[2] = 0x02;
+        response[56 + 2] = 0x05;
+        response[56 + 12] = 0x24;
+
+        AssertNoSpeed(response, "SCSI status 0x02, sense 5/24/00");
+    }
+
+    // @spec DRIVE-054
+    [Fact]
+    public void An_answer_without_the_capabilities_page_gives_no_speed()
+    {
+        var otherPage = ModeSenseResponse(8467);
+        otherPage[88 + 8] = 0x0E;
+        var shortPage = ModeSenseResponse(8467);
+        shortPage[88 + 9] = 6;
+        var cutOff = ModeSenseResponse(8467);
+        BinaryPrimitives.WriteUInt32LittleEndian(cutOff.AsSpan(12), 16);
+        var statedShort = ModeSenseResponse(8467);
+        BinaryPrimitives.WriteUInt16BigEndian(statedShort.AsSpan(88), 14);
+        var longDescriptors = ModeSenseResponse(8467);
+        BinaryPrimitives.WriteUInt16BigEndian(longDescriptors.AsSpan(88 + 6), 5000);
+
+        foreach (var response in new[] { otherPage, shortPage, cutOff, statedShort, longDescriptors, new byte[20], ModeSenseResponse(8467)[..90] })
+        {
+            AssertNoSpeed(response, "capabilities page");
+        }
+    }
+
+    private static void AssertNoSpeed(byte[] response, string why)
+    {
+        var answer = DeviceProtocol.PassThroughAnswer(response);
+
+        Assert.Null(answer.KbPerSec);
+        Assert.Contains(why, answer.WhyUnknown);
+    }
+
+    /// <summary>A returned pass-through buffer: mode parameter header, block descriptors, page 2Ah.</summary>
+    private static byte[] ModeSenseResponse(ushort maxReadKbPerSec, int blockDescriptorBytes = 0)
+    {
+        const int pageBytes = 2 + 0x14;
+        var response = DeviceProtocol.ModeSensePassThroughRequest();
+        var data = response.AsSpan(88);
+        var length = 8 + blockDescriptorBytes + pageBytes;
+        BinaryPrimitives.WriteUInt32LittleEndian(response.AsSpan(12), (uint)length);
+        BinaryPrimitives.WriteUInt16BigEndian(data, (ushort)(length - 2));
+        BinaryPrimitives.WriteUInt16BigEndian(data[6..], (ushort)blockDescriptorBytes);
+        var page = data[(8 + blockDescriptorBytes)..];
+        page[0] = 0x80 | 0x2A; // the top bit says the page can be saved
+        page[1] = 0x14;
+        BinaryPrimitives.WriteUInt16BigEndian(page[8..], maxReadKbPerSec);
         return response;
     }
 

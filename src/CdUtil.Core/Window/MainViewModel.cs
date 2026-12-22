@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
@@ -146,6 +147,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private readonly ObservableCollection<ItemViewModel> _items = new();
     private readonly ObservableCollection<string> _messages = new();
+    private readonly ObservableCollection<string> _activityLines = new();
     private readonly ObservableCollection<DiscAction> _actions = new();
     private readonly ObservableCollection<FinishingEntry> _finishing = new();
     private readonly ObservableCollection<NeedsNameEntry> _needsName = new();
@@ -205,6 +207,10 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The read speed of the disc being read and why it is below the maximum; null when there is none.</summary>
     // @spec UI-089, UI-090, UI-091, UI-092, UI-093
     public string? ReadSpeedLine => _readSpeedLine;
+
+    /// <summary>What the app has just been doing, newest first, each with its time of day.</summary>
+    // @spec UI-099
+    public IReadOnlyList<string> ActivityLines => _activityLines;
 
     public IReadOnlyList<ItemViewModel> Items => _items;
 
@@ -408,6 +414,7 @@ public sealed class MainViewModel : ViewModelBase
 
         UpdateNow(view.Now);
         UpdateLists(view);
+        UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
         Set(ref _verify, view.Verify, nameof(Verify));
         Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
@@ -474,6 +481,15 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The read speed line, when there is one, heads the strip.</summary>
+    // @spec UI-099, UI-110
+    private void UpdateActivityStrip(IReadOnlyList<TimedActivity> activities)
+    {
+        var entries = activities.Select(ActivityLine);
+        Sync(_activityLines, (_readSpeedLine is { } speed ? entries.Prepend(speed) : entries).ToArray());
+    }
+
+    // @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-109
     private static string? ReadSpeedText(ReadSpeed? speed)
     {
         if (speed is null)
@@ -481,23 +497,75 @@ public sealed class MainViewModel : ViewModelBase
             return null;
         }
 
-        var current = speed.Current < 0.5 ? "under 1x" : Multiple(speed.Current);
-        if (speed.Maximum is not { } maximum)
+        var line = new StringBuilder("Reading at ").Append(speed.Current < 0.5 ? "under 1x" : Multiple(speed.Current));
+        if (speed.Maximum is { } maximum)
         {
-            return $"Reading at {current}";
+            line.Append(" · this disc up to ").Append(Multiple(maximum));
+        }
+
+        if (speed.DriveBest is { } best)
+        {
+            line.Append(" · drive up to ").Append(Multiple(best));
         }
 
         var reason = speed.Reason switch
         {
             SlowReadReason.RereadingDamagedSpot => "re-reading a damaged spot",
             SlowReadReason.SlowedAfterReadProblem => "slowed down after a read problem on this disc",
+            SlowReadReason.DriveLimitedForDisc => "the drive has limited its speed for this disc",
             SlowReadReason.DriveChoosing => "the drive is choosing this speed",
             _ => null,
         };
-        return reason is null
-            ? $"Reading at {current} (drive maximum {Multiple(maximum)})"
-            : $"Reading at {current} of {Multiple(maximum)} — {reason}";
+        if (reason is not null)
+        {
+            line.Append(" — ").Append(reason);
+        }
+
+        return line.ToString();
     }
+
+    // @spec UI-099
+    private static string ActivityLine(TimedActivity entry) => string.Create(
+        CultureInfo.InvariantCulture, $"{entry.Time.ToLocalTime():HH':'mm':'ss}  {Wording(entry.Activity)}");
+
+    // @spec UI-100, UI-101, UI-102, UI-103, UI-104, UI-105, UI-106, UI-107
+    private static string Wording(Activity activity)
+    {
+        var track = string.Create(CultureInfo.InvariantCulture, $"Track {activity.TrackNumber}: ");
+        var spot = Position(activity.PositionSectors ?? 0);
+        return activity.Kind switch
+        {
+            ActivityKind.PassStarted => track
+                + (activity.Pass == ReadPass.Second ? "checking it against the first read" : "reading"),
+            ActivityKind.PassesDiffer => $"{track}the two reads didn't match at {spot} — reading that spot again",
+            ActivityKind.SpotSettled => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{track}the spot at {spot} now matches (took {activity.ExtraReads} extra {(activity.ExtraReads == 1 ? "read" : "reads")})"),
+            ActivityKind.DisagreementRecorded => $"{track}couldn't get two matching reads at {spot} — marked for you to check",
+            ActivityKind.UnreadableRetrying => $"{track}couldn't read the spot at {spot} — trying again",
+            ActivityKind.RegionSkipped => $"{track}couldn't read the spot at {spot} — skipped, marked for you to check",
+            ActivityKind.SpeedLowered => "Slowed the drive down after a read problem",
+            ActivityKind.TrackRead => $"{track}read, converting to {FormatNames(activity.Formats ?? OutputFormats.Both)}",
+            ActivityKind.TrackSaved => $"{track}saved",
+            ActivityKind.DriveStoppedResponding => "The CD drive stopped responding — waiting for it",
+            ActivityKind.DriveBack => "The CD drive is back — carrying on",
+            _ => throw new ArgumentOutOfRangeException(nameof(activity), activity.Kind, "No wording for this activity"),
+        };
+    }
+
+    // @spec UI-108
+    private static string Position(int sectors)
+    {
+        var seconds = sectors / 75;
+        return string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+    }
+
+    private static string FormatNames(OutputFormats formats) => formats switch
+    {
+        OutputFormats.Mp3 => "MP3",
+        OutputFormats.Flac => "FLAC",
+        _ => "MP3 and FLAC",
+    };
 
     private static string Multiple(double speed) =>
         string.Create(CultureInfo.InvariantCulture, $"{Math.Round(speed, MidpointRounding.AwayFromZero):0}x");

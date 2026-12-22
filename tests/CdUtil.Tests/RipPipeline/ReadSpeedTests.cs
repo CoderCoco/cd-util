@@ -3,7 +3,7 @@ using CdUtil.Tests.RipPipeline.Fakes;
 
 namespace CdUtil.Tests.RipPipeline;
 
-/// <summary>The measured read speed, the drive's maximum and why a read is slower than it.</summary>
+/// <summary>The measured read speed, the drive's two speed figures and why a read is slower than them.</summary>
 public class ReadSpeedTests
 {
     /// <summary>24x.</summary>
@@ -195,11 +195,11 @@ public class ReadSpeedTests
         Assert.Equal(SlowReadReason.DriveChoosing, SpeedAtChunk(rig, 6).Reason);
     }
 
-    // @spec RIP-146
+    // @spec RIP-146, RIP-159
     [Theory]
     [InlineData(64, false)] // measured 95% of the maximum
     [InlineData(70, true)] // measured 87% of the maximum
-    public async Task Gives_a_reason_only_under_90_percent_of_the_maximum(int maxKb, bool expectReason)
+    public async Task With_no_known_best_gives_a_reason_only_under_90_percent_of_the_maximum(int maxKb, bool expectReason)
     {
         var rig = Rig(verify: false, 260);
         rig.Drive.MaxSpeedKbPerSec = maxKb;
@@ -208,5 +208,101 @@ public class ReadSpeedTests
 
         Assert.NotEmpty(rig.Events.Speeds);
         Assert.All(rig.Events.Speeds, s => Assert.Equal(expectReason ? SlowReadReason.DriveChoosing : null, s.Reason));
+    }
+
+    // @spec RIP-142
+    [Fact]
+    public async Task Asks_the_best_speed_once_and_reports_it_as_a_multiple_of_playback()
+    {
+        var rig = Rig(verify: true, 260, 260);
+        rig.Drive.BestSpeedKbPerSec = 8467;
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(1, rig.Drive.BestSpeedRequests);
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(8467 / 176.4, s.DriveBest!.Value, 6));
+    }
+
+    // @spec RIP-142
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reports_the_best_speed_as_not_known(bool fails)
+    {
+        var rig = Rig(verify: false, 260);
+        if (fails) rig.Drive.BestSpeedFailure = DriveFailureKind.DriveGone;
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(1, rig.Drive.BestSpeedRequests);
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Null(s.DriveBest));
+        Assert.Empty(rig.Events.PauseReasons);
+    }
+
+    // The measured speed is 26/75x, about 61.2 kB/s.
+
+    // @spec RIP-146, RIP-159
+    [Theory]
+    [InlineData(64, false)] // measured 95% of the best
+    [InlineData(70, true)] // measured 87% of the best
+    public async Task The_best_speed_is_the_reference_over_the_discs_maximum(int bestKb, bool expectReason)
+    {
+        var rig = Rig(verify: false, 260);
+        rig.Drive.MaxSpeedKbPerSec = 8467;
+        rig.Drive.BestSpeedKbPerSec = bestKb;
+
+        await rig.ReadToEnd();
+
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(expectReason, s.Reason is not null));
+    }
+
+    // @spec RIP-145, RIP-159
+    [Fact]
+    public async Task With_only_the_best_speed_known_it_is_the_reference()
+    {
+        var rig = Rig(verify: false, 260);
+        rig.Drive.MaxSpeedKbPerSec = null;
+        rig.Drive.BestSpeedKbPerSec = 8467;
+
+        await rig.ReadToEnd();
+
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(SlowReadReason.DriveChoosing, s.Reason));
+    }
+
+    // @spec RIP-145, RIP-160
+    [Theory]
+    [InlineData(64, 100, SlowReadReason.DriveLimitedForDisc)] // disc 64% of best, read at 95% of disc
+    [InlineData(70, 100, SlowReadReason.DriveChoosing)] // read at 87% of disc
+    [InlineData(64, 70, SlowReadReason.DriveChoosing)] // disc 91% of best
+    public async Task Says_the_drive_has_limited_its_speed_for_this_disc(int maxKb, int bestKb, SlowReadReason expected)
+    {
+        var rig = Rig(verify: false, 260);
+        rig.Drive.MaxSpeedKbPerSec = maxKb;
+        rig.Drive.BestSpeedKbPerSec = bestKb;
+
+        await rig.ReadToEnd();
+
+        Assert.NotEmpty(rig.Events.Speeds);
+        Assert.All(rig.Events.Speeds, s => Assert.Equal(expected, s.Reason));
+    }
+
+    // @spec RIP-143, RIP-144, RIP-160
+    [Fact]
+    public async Task Re_reading_and_the_lowered_speed_come_before_the_drives_limit_for_the_disc()
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.MaxSpeedKbPerSec = 64;
+        rig.Drive.BestSpeedKbPerSec = 8467;
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(SlowReadReason.DriveLimitedForDisc, SpeedAtChunk(rig, 4).Reason);
+        Assert.Equal(SlowReadReason.RereadingDamagedSpot, SpeedAtChunk(rig, 5).Reason);
+        Assert.Equal(SlowReadReason.SlowedAfterReadProblem, SpeedAtChunk(rig, 6).Reason);
     }
 }

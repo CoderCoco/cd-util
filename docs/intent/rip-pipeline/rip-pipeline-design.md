@@ -272,6 +272,10 @@ restart or a retry is still seen.
 
 Starting over discards everything the pipeline holds for an unfinished disc that is not yet in the library: working audio, checkpoints, queued encoding and placing, and the fact that speed was reduced. Reading then begins at track 1 at the drive's own speed. Files already placed are replaced one by one as their new versions are placed, as when a disc is read again.
 
+## Activity reported
+
+Besides progress, the pipeline reports the moments of reading a person watching would want to know about, as structured activities rather than text: a pass of a track starting, the two passes differing at a spot, that spot settling after so many re-reads or being recorded as a disagreement, a spot that cannot be read being retried and then recorded as unreadable or unchecked, and the drive accepting a lower speed. Each carries the track number and, where it concerns a spot, its position in sectors from the start of the track. The log keeps its own fuller wording; activities exist for the window.
+
 ## Output formats
 
 A disc's record says which of MP3 and FLAC to make for it. Encoding produces only those, the FLAC round-trip check runs only when a FLAC is made, and a track is placed once every file called for is ready. A track with only an MP3 has no lossless copy once its working audio is deleted; that is the person's choice, made in settings. When a disc is ripped again with fewer formats than before, files of the dropped format are neither replaced nor removed.
@@ -280,15 +284,16 @@ A disc's record says which of MP3 and FLAC to make for it. Encoding produces onl
 
 While an audio disc is being read, the pipeline reports how fast audio is arriving, so the person can see whether a slow disc is the drive's doing or the app's. The speed is measured, not taken from the drive: the audio sectors the drive delivered during the last 5 seconds of reading, re-reads included, divided by that time, expressed as a multiple of playback speed (75 sectors a second is 1x). Nothing is reported until one second of reading has been measured, and time spent paused is not part of the measurement.
 
-When a disc's reading starts, the pipeline asks the drive once for its maximum read speed and reports it alongside as a multiple of playback speed (176.4 kB/s is 1x), or as not known.
+When a disc's reading starts, the pipeline asks the drive once for two figures and reports them alongside as multiples of playback speed (176.4 kB/s is 1x), each possibly not known: the maximum for the disc now loaded, and the drive's best whatever the disc.
 
-When the measured speed is under 90% of a known maximum, the report carries one reason, the first of these that applies:
+The reference speed is the drive's best where known, otherwise the disc's maximum. When the measured speed is under 90% of the reference, the report carries one reason, the first of these that applies:
 
 1. the pipeline is re-reading a damaged spot;
 2. the drive accepted the pipeline's request for a lower speed on this disc;
-3. otherwise, the drive is choosing the speed.
+3. the disc's maximum is under 90% of the drive's best and reading is within 10% of the disc's maximum: the drive has limited its speed for this disc;
+4. otherwise, the drive is choosing the speed.
 
-The third reason is all the pipeline can honestly say: drives read the inner part of a disc slower than the outer part and slow themselves on discs they find hard, and report neither.
+Drives give no reason for their speed, so these are worked out from what the pipeline knows. The last is all it can honestly say: drives read the inner part of a disc slower than the outer part and slow themselves on discs they find hard, and report neither.
 
 ## Decisions & Alternatives
 

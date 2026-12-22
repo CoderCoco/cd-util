@@ -22,11 +22,23 @@ Design: `window-design.md`
 - [x] **UI-021**: The main view shall show the selected drive, the save folder, its free space, and the estimated discs remaining.
 - [x] **UI-022**: The main view shall show, for the disc being read, its name and each track or file with one of these states: not started, reading, checking, read, encoding, placed and checked, placed but not checked, flagged, unreadable, failed.
 - [x] **UI-023**: While a track is being read or checked, the main view shall show its percentage progress.
-- [x] **UI-089**: While Session provides a read speed with no known maximum, the main view shall show `Reading at Nx` under the disc being read, N being the measured speed rounded to a whole number.
-- [x] **UI-090**: While Session provides a read speed with a known maximum and no reason, the main view shall show `Reading at Nx (drive maximum Mx)`.
-- [x] **UI-091**: While Session provides a read speed with a reason, the main view shall show `Reading at Nx of Mx — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc` or `the drive is choosing this speed` according to the reason.
+- [x] **UI-089**: While Session provides a read speed, the main view shall show under the disc being read a read speed line beginning `Reading at Nx`, N being the measured speed rounded to a whole number.
+- [x] **UI-090**: While the read speed has a known maximum for the loaded disc, the read speed line shall continue with ` · this disc up to Mx`.
+- [x] **UI-091**: While the read speed has a reason, the read speed line shall end with ` — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed` according to the reason.
+- [x] **UI-109**: While the read speed has a known best read speed for the drive, the read speed line shall continue, after any part for the loaded disc, with ` · drive up to Bx`.
+- [x] **UI-110**: While Session provides a read speed, the main view shall show the read speed line again as the first line of the activity strip, above the activity entries.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
+- [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.
+- [x] **UI-100**: The main view shall word a pass starting as `Track N: reading` for the first pass and `Track N: checking it against the first read` for the second.
+- [x] **UI-101**: The main view shall word the passes differing as `Track N: the two reads didn't match at M:SS — reading that spot again`.
+- [x] **UI-102**: The main view shall word a settled spot as `Track N: the spot at M:SS now matches (took K extra reads)`, with `1 extra read` when K is 1.
+- [x] **UI-103**: The main view shall word a recorded disagreement as `Track N: couldn't get two matching reads at M:SS — marked for you to check`.
+- [x] **UI-104**: The main view shall word an unreadable spot being retried as `Track N: couldn't read the spot at M:SS — trying again`, and a recorded unreadable or unchecked region as `Track N: couldn't read the spot at M:SS — skipped, marked for you to check`.
+- [x] **UI-105**: The main view shall word the lowered speed as `Slowed the drive down after a read problem`.
+- [x] **UI-106**: The main view shall word a track read as `Track N: read, converting to MP3 and FLAC`, naming only the disc's output formats, and a track saved as `Track N: saved`.
+- [x] **UI-107**: The main view shall word the drive dropping away as `The CD drive stopped responding — waiting for it` and its return as `The CD drive is back — carrying on`.
+- [x] **UI-108**: The main view shall write a position as whole minutes and two-digit seconds from the start of the track, at 75 sectors a second, rounded down.
 - [x] **UI-024**: The main view shall show each flagged track with the kind and time position of each of its flagged regions.
 - [x] **UI-025**: The main view shall show a placed track of a disc whose Verify mode was off with a mark different from both a checked track's and a flagged track's.
 - [x] **UI-031**: The main view shall show a placed copied file as placed and checked, whatever the Verify setting.

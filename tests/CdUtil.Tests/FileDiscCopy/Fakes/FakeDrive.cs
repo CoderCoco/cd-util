@@ -184,6 +184,9 @@ public sealed class FakeDrive : IOpticalDrive
         return Task.FromResult(new DriveResult<bool>(true, null));
     }
 
+    public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
+        => Task.FromResult(new DriveResult<int?>(null, null));
+
     public Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken)
     {
         OtherCalls.Add(nameof(EjectAsync));

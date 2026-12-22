@@ -161,6 +161,9 @@ public interface IOpticalDrive
     Task<DriveResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
         => Task.FromResult(new DriveResult<int?>(null, null));
 
+    /// <summary>The drive's best read speed in kB/s, whatever the disc or with none; a null value with no failure means not known. Serves DRIVE-053..055, RIP-142.</summary>
+    Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken);
+
     /// <summary>Asks the drive to open its tray; null on success. Serves DRIVE-025, SES-074.</summary>
     Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken);
 

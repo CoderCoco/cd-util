@@ -1,11 +1,12 @@
 using System.Buffers.Binary;
 using System.Text;
+using CdUtil.Core.DriveAccess;
 
 namespace CdUtil.App.Platform;
 
 /// <summary>
 /// The bytes exchanged with the CD-ROM and storage drivers: control codes, request buffers and
-/// response decoding, following ntddcdrm.h and ntddstor.h.
+/// response decoding, following ntddcdrm.h, ntddstor.h and ntddscsi.h.
 /// </summary>
 public static class DeviceProtocol
 {
@@ -15,11 +16,14 @@ public static class DeviceProtocol
     private const uint OutDirect = 2;
     private const uint AnyAccess = 0;
     private const uint ReadAccess = 1;
+    private const uint WriteAccess = 2;
+    private const uint ControllerDevice = 0x04;
 
     public const uint IoctlCdromReadTocEx = (CdRomDevice << 16) | (ReadAccess << 14) | (0x0015 << 2) | Buffered;
     public const uint IoctlCdromRawRead = (CdRomDevice << 16) | (ReadAccess << 14) | (0x000F << 2) | OutDirect;
     public const uint IoctlCdromSetSpeed = (CdRomDevice << 16) | (ReadAccess << 14) | (0x0018 << 2) | Buffered;
     public const uint IoctlCdromGetPerformance = (CdRomDevice << 16) | (ReadAccess << 14) | (0x001C << 2) | Buffered;
+    public const uint IoctlScsiPassThrough = (ControllerDevice << 16) | ((ReadAccess | WriteAccess) << 14) | (0x0401 << 2) | Buffered;
     public const uint IoctlStorageCheckVerify2 = (MassStorageDevice << 16) | (AnyAccess << 14) | (0x0200 << 2) | Buffered;
     public const uint IoctlStorageEjectMedia = (MassStorageDevice << 16) | (ReadAccess << 14) | (0x0202 << 2) | Buffered;
     public const uint IoctlStorageQueryProperty = (MassStorageDevice << 16) | (AnyAccess << 14) | (0x0500 << 2) | Buffered;
@@ -31,6 +35,19 @@ public static class DeviceProtocol
 
     /// <summary>Room for a CDROM_PERFORMANCE_HEADER and 32 nominal performance descriptors.</summary>
     public const int PerformanceBufferBytes = PerformanceHeaderBytes + (32 * PerformanceDescriptorBytes);
+
+    // SCSI_PASS_THROUGH as laid out on x64 (the app's only target): DataBufferOffset is a
+    // ULONG_PTR aligned to 8 bytes at 24, the CDB starts at 36 and the size rounds up to 56.
+    private const int PassThroughBytes = 56;
+    private const int SenseBytes = 32;
+    private const int CapabilitiesBytes = 256;
+    private const int PassThroughDataAt = PassThroughBytes + SenseBytes;
+    private const byte ScsiDataIn = 1;
+    private const uint PassThroughSeconds = 8;
+    private const byte ModeSense10 = 0x5A;
+    private const byte CapabilitiesPage = 0x2A;
+    private const int ModeHeaderBytes = 8;
+    private const int MaxReadSpeedAt = 8;
 
     private const int PerformanceHeaderBytes = 8;
     private const int PerformanceDescriptorBytes = 16;
@@ -109,6 +126,78 @@ public static class DeviceProtocol
         }
 
         return fastest == 0 ? null : (int)Math.Min(fastest, int.MaxValue);
+    }
+
+    /// <summary>
+    /// A SCSI_PASS_THROUGH asking, data in, for the current values of mode page 2Ah with
+    /// MODE SENSE(10), followed by room for the sense data and the page. It is the only command
+    /// this app sends by pass-through, so there is nothing to choose.
+    /// </summary>
+    // @spec DRIVE-055
+    public static byte[] ModeSensePassThroughRequest()
+    {
+        var request = new byte[PassThroughDataAt + CapabilitiesBytes];
+        BinaryPrimitives.WriteUInt16LittleEndian(request, PassThroughBytes);
+        request[6] = 10; // CdbLength
+        request[7] = SenseBytes;
+        request[8] = ScsiDataIn;
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(12), CapabilitiesBytes);
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(16), PassThroughSeconds);
+        BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(24), PassThroughDataAt);
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(32), PassThroughBytes);
+        request[36] = ModeSense10;
+        request[38] = CapabilitiesPage;
+        BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(43), CapabilitiesBytes);
+        return request;
+    }
+
+    /// <summary>
+    /// The maximum read speed in kB/s in what IOCTL_SCSI_PASS_THROUGH returned for
+    /// <see cref="ModeSensePassThroughRequest"/>: the big-endian value at offset 8 of page 2Ah,
+    /// which follows the mode parameter header and any block descriptors.
+    /// </summary>
+    // @spec DRIVE-053, DRIVE-054
+    public static BestReadSpeedAnswer PassThroughAnswer(byte[] response)
+    {
+        var missing = new BestReadSpeedAnswer(null, "no capabilities page in the answer");
+        if (response.Length < PassThroughBytes)
+        {
+            return missing;
+        }
+
+        var status = response[2];
+        if (status != 0)
+        {
+            var sense = response.Length >= PassThroughBytes + 14
+                ? $", sense {response[PassThroughBytes + 2] & 0x0F:X}/{response[PassThroughBytes + 12]:X2}/{response[PassThroughBytes + 13]:X2}"
+                : "";
+            return new BestReadSpeedAnswer(null, $"the drive answered SCSI status 0x{status:X2}{sense}");
+        }
+
+        var transferred = (int)Math.Min(
+            BinaryPrimitives.ReadUInt32LittleEndian(response.AsSpan(12)),
+            (uint)Math.Max(0, response.Length - PassThroughDataAt));
+        if (transferred < ModeHeaderBytes)
+        {
+            return missing;
+        }
+
+        var data = response.AsSpan(PassThroughDataAt, transferred);
+
+        // The stated mode data length leaves out its own 2 bytes.
+        var end = Math.Min(data.Length, BinaryPrimitives.ReadUInt16BigEndian(data) + 2);
+        var page = ModeHeaderBytes + BinaryPrimitives.ReadUInt16BigEndian(data[6..]);
+        if (page + MaxReadSpeedAt + 2 > end
+            || (data[page] & 0x3F) != CapabilitiesPage
+            || data[page + 1] < MaxReadSpeedAt)
+        {
+            return missing;
+        }
+
+        var speed = BinaryPrimitives.ReadUInt16BigEndian(data[(page + MaxReadSpeedAt)..]);
+        return speed == 0
+            ? new BestReadSpeedAnswer(null, "the drive states a speed of zero")
+            : new BestReadSpeedAnswer(speed, null);
     }
 
     /// <summary>STORAGE_PROPERTY_QUERY for StorageDeviceProperty, standard query.</summary>

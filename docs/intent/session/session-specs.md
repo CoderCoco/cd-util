@@ -124,6 +124,12 @@ Design: `session-design.md`
 - [x] **SES-100**: Session shall provide a Now view of the disc being read with each track's or file's state and progress and the current waiting reason, if any.
 - [x] **SES-140**: While an audio track is being read, Session shall provide in the Now view the read speed, maximum and reason last reported by the rip pipeline for that disc.
 - [x] **SES-141**: While reading is paused for a waiting reason, or no audio track is being read, Session shall provide no read speed in the Now view.
+- [x] **SES-155**: Session shall provide an activity list holding the three most recent activity entries, newest first, each with the time it happened.
+- [x] **SES-156**: When the rip pipeline reports an activity, Session shall add it to the activity list.
+- [x] **SES-157**: When an audio track is queued for encoding, Session shall add to the activity list an entry that the track was read and is being converted, with the disc's output formats.
+- [x] **SES-158**: When an audio track is placed, Session shall add to the activity list an entry that the track was saved.
+- [x] **SES-159**: When reading pauses because the drive is disconnected or not responding, Session shall add to the activity list an entry that the drive stopped responding, and when that reading resumes, an entry that the drive is back.
+- [x] **SES-160**: When the app starts, Session shall provide an empty activity list.
 - [x] **SES-101**: Session shall provide a Finishing list of discs whose reading is complete and which are not yet complete, each with its number of items remaining.
 - [x] **SES-102**: Session shall provide a Needs a name list of disc parts waiting for the person, each with its track or file count, total length, time inserted, and any partial on-disc text.
 - [x] **SES-103**: Session shall provide an Unfinished list of discs in state `reading` that are not in the drive and have not been set aside, each with a Forget this disc action.

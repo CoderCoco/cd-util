@@ -122,6 +122,9 @@ internal sealed class FakeDrive : IOpticalDrive
         throw new NotSupportedException("Disc handlers does not set the read speed.");
     }
 
+    public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
+        => Task.FromResult(new DriveResult<int?>(null, null));
+
     public Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken)
     {
         Log("Eject");

@@ -53,6 +53,22 @@ public sealed class ScriptedDrive : IOpticalDrive
             : new DriveResult<int?>(MaxSpeedKbPerSec, null));
     }
 
+    /// <summary>The drive's best read speed in kB/s, or null when not known.</summary>
+    public int? BestSpeedKbPerSec { get; set; }
+
+    /// <summary>Makes the best speed question fail with this classification.</summary>
+    public DriveFailureKind? BestSpeedFailure { get; set; }
+
+    public int BestSpeedRequests { get; private set; }
+
+    public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate) BestSpeedRequests++;
+        return Task.FromResult(BestSpeedFailure is { } kind
+            ? new DriveResult<int?>(null, new DriveFailure(kind, 1117, DriveProbeResult.HealthCheckSucceeded))
+            : new DriveResult<int?>(BestSpeedKbPerSec, null));
+    }
+
     /// <summary>How far the clock moves for every audio read.</summary>
     public TimeSpan ReadDuration { get; set; }
 

@@ -15,6 +15,8 @@ public sealed partial class DiscSession
     private readonly HashSet<DiscIdentity> _tryingAgain = new();
     private readonly Dictionary<DiscIdentity, string> _suffixed = new();
     private readonly HashSet<ItemRef> _encoding = new();
+    private const int ActivitiesKept = 3;
+    private readonly List<TimedActivity> _activities = new();
     private bool _startingOver;
     private ReadingRun? _reading;
 
@@ -39,6 +41,9 @@ public sealed partial class DiscSession
         public (ItemRef Item, ReadPass Pass, double Percent)? Progress { get; set; }
 
         public ReadSpeed? Speed { get; set; }
+
+        /// <summary>The drive dropped away and is not yet listed as back.</summary>
+        public bool DriveDropped { get; set; }
     }
 
     // @spec SES-020, SES-021
@@ -559,12 +564,36 @@ public sealed partial class DiscSession
         }
     });
 
-    // @spec SES-115
+    // @spec SES-156
+    public void ActivityReported(DiscIdentity disc, Activity activity) => Run(() =>
+    {
+        AddActivity(activity);
+        Changed();
+    });
+
+    /// <summary>Puts an entry at the head of the activity list, letting the oldest fall off.</summary>
+    // @spec SES-155
+    private void AddActivity(Activity activity)
+    {
+        _activities.Insert(0, new TimedActivity(_clock.Now, activity));
+        if (_activities.Count > ActivitiesKept)
+        {
+            _activities.RemoveAt(ActivitiesKept);
+        }
+    }
+
+    // @spec SES-115, SES-159
     public void ReadingPaused(DiscIdentity disc, WaitingReason reason) => Run(() =>
     {
         if (_reading is { } run && run.Identity == disc && reason != WaitingReason.NotEnoughSpaceOnSaveDrive)
         {
             run.Pause = reason;
+            if (reason is WaitingReason.DriveDisconnected or WaitingReason.DriveNotResponding && !run.DriveDropped)
+            {
+                run.DriveDropped = true;
+                AddActivity(new Activity(ActivityKind.DriveStoppedResponding));
+            }
+
             Log(disc, $"Reading paused: {reason}");
             Changed();
         }
@@ -575,6 +604,12 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == disc)
         {
             run.Pause = null;
+            if (run.DriveDropped)
+            {
+                run.DriveDropped = false;
+                AddActivity(new Activity(ActivityKind.DriveBack));
+            }
+
             _driveAttached = true;
             _mediaPresent = true;
             _current ??= new InDrive(disc);
@@ -583,9 +618,16 @@ public sealed partial class DiscSession
         }
     });
 
+    // @spec SES-157
     public void ItemEncoding(ItemRef item) => Run(() =>
     {
-        _encoding.Add(item);
+        // A track held for the save drive is reported again when it is taken up; it was listed already.
+        if (_encoding.Add(item) && item is { Part: PartKind.AudioTracks, TrackNumber: { } track }
+            && _records.Get(item.Disc) is { } entry)
+        {
+            AddActivity(new Activity(ActivityKind.TrackRead, track, Formats: entry.OutputFormats));
+        }
+
         Changed();
     });
 
@@ -593,6 +635,7 @@ public sealed partial class DiscSession
 
     public void ItemFailed(ItemRef item, string detail) => Run(() =>
     {
+        _encoding.Remove(item);
         Log(item.Disc, $"Item failed: {detail}");
         Changed();
     });
@@ -601,9 +644,15 @@ public sealed partial class DiscSession
 
     public void PartComplete(DiscIdentity disc, PartKind part) => Run(() => OnPossiblyComplete(disc));
 
+    // @spec SES-158
     public void ItemPlaced(DiscIdentity disc, ItemRef item) => Run(() =>
     {
         _encoding.Remove(item);
+        if (item is { Part: PartKind.AudioTracks, TrackNumber: { } track })
+        {
+            AddActivity(new Activity(ActivityKind.TrackSaved, track));
+        }
+
         Changed();
     });
 }

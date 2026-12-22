@@ -32,6 +32,9 @@ Design: `drive-access-design.md`
 - [x] **DRIVE-024**: When asked to set the read speed, Drive access shall report whether the drive accepted the requested speed.
 - [x] **DRIVE-051**: When asked for the maximum read speed, Drive access shall report the fastest read speed the drive states for the loaded disc, in kilobytes per second.
 - [x] **DRIVE-052**: If the drive does not answer the maximum read speed question or states a speed of zero, then Drive access shall report that the maximum is not known, without reporting a failure.
+- [x] **DRIVE-053**: When asked for a drive's best read speed, Drive access shall report the maximum read speed stated in the drive's capabilities record (MMC mode page 2Ah), in kilobytes per second, whether or not a disc is loaded.
+- [x] **DRIVE-054**: If the capabilities question is refused by Windows or by the drive, is not answered, or states a speed of zero, then Drive access shall report that the drive's best read speed is not known, without reporting a failure, and shall log why.
+- [x] **DRIVE-055**: Drive access shall use SCSI pass-through for the capabilities question only, and shall send no other command by that route.
 - [x] **DRIVE-025**: When asked to eject, Drive access shall request that the drive open its tray and report success or failure.
 - [x] **DRIVE-026**: When asked for volume information, Drive access shall return the file system name, label, serial number and total size as Windows reports them, or an explicit "no volume" when Windows mounts none.
 - [x] **DRIVE-027**: When asked to list files, Drive access shall return the relative path, written with backslashes, and the size of every file and folder on the mounted volume, a folder's size being 0.

@@ -20,7 +20,9 @@ public sealed class DriveRig
     public FakeDevice AttachDrive(char letter = 'E', string? serial = "SN-0001", string vendor = Vendor, string product = Product, string firmware = Firmware)
         => Layer.Attach(NewDrive(letter, serial, vendor, product, firmware));
 
-    public OpticalDrives CreateDrives() => new(Layer, Clock);
+    public RecordingDiagnostics Diagnostics { get; } = new();
+
+    public OpticalDrives CreateDrives() => new(Layer, Clock, Diagnostics);
 
     /// <summary>Drive access with one attached drive holding a disc, and that drive opened by key.</summary>
     public (FakeDevice Device, IOpticalDrive Drive) OpenSingleDrive()

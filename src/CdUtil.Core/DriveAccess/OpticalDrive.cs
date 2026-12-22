@@ -13,18 +13,20 @@ public sealed class OpticalDrive : IOpticalDrive
     private const int ErrorDeviceNotConnected = 1167;
 
     private readonly DeviceAccess _access;
+    private readonly IDiagnostics _diagnostics;
     private readonly char? _lastKnownLetter;
     private readonly object _gate = new();
     private (string DevicePath, IOpticalDeviceHandle Handle)? _open;
 
-    public OpticalDrive(IOpticalDeviceLayer deviceLayer, IClock clock, DriveKey driveKey, char? lastKnownLetter)
-        : this(new DeviceAccess(deviceLayer, clock), driveKey, lastKnownLetter)
+    public OpticalDrive(IOpticalDeviceLayer deviceLayer, IClock clock, IDiagnostics diagnostics, DriveKey driveKey, char? lastKnownLetter)
+        : this(new DeviceAccess(deviceLayer, clock), diagnostics, driveKey, lastKnownLetter)
     {
     }
 
-    internal OpticalDrive(DeviceAccess access, DriveKey driveKey, char? lastKnownLetter)
+    internal OpticalDrive(DeviceAccess access, IDiagnostics diagnostics, DriveKey driveKey, char? lastKnownLetter)
     {
         _access = access;
+        _diagnostics = diagnostics;
         DriveKey = driveKey;
         _lastKnownLetter = lastKnownLetter;
     }
@@ -133,6 +135,32 @@ public sealed class OpticalDrive : IOpticalDrive
         }
 
         return result.Value is <= 0 ? new DriveResult<int?>(null, null) : result;
+    }
+
+    // @spec DRIVE-053, DRIVE-054
+    public async Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
+    {
+        var result = await RunAsync(
+            path => SendAsync(path, (handle, token) => handle.GetBestReadSpeedAsync(token), DeviceAccess.OtherTimeout, cancellationToken),
+            isRead: false,
+            cancellationToken).ConfigureAwait(false);
+
+        // The question does not depend on the disc, so only a missing drive is a failure.
+        if (result.Failure is { Kind: DriveFailureKind.DriveGone } gone)
+        {
+            return new DriveResult<int?>(null, gone);
+        }
+
+        if (result.Value?.KbPerSec is > 0 and var speed)
+        {
+            return new DriveResult<int?>(speed, null);
+        }
+
+        var why = result.Failure is { } failure ? $"Windows error {failure.WindowsErrorCode}"
+            : result.Value?.KbPerSec is not null ? "the drive states a speed of zero"
+            : result.Value?.WhyUnknown ?? "the drive did not say";
+        _diagnostics.Log(LogLevel.Info, "DriveAccess", null, $"Drive best read speed not known: {why}");
+        return new DriveResult<int?>(null, null);
     }
 
     // @spec DRIVE-026
