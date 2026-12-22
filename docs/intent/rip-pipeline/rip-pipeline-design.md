@@ -304,7 +304,7 @@ A spot where the two passes differed and re-reading then produced two identical 
 
 ## Spots of the read under way
 
-A track is marked flagged when its read ends, which on a badly scratched disc can be hours after the first chunk was settled by vote. So that a vote is never taken for agreement meanwhile, the pipeline records on the track in the disc record each disagreement, unchecked and unreadable region as soon as it is made, apart from the track's flagged regions. These follow the checkpoint: a read resumed after an interruption puts them back to what the checkpoint holds, and they are cleared when the track's read ends and its flagged regions take over, or when the track is read afresh. They do not flag the track.
+A track is marked flagged when its read ends, which on a badly scratched disc can be hours after the first chunk was settled by vote. So that a vote is never taken for agreement meanwhile, the pipeline records on the track in the disc record each disagreement, unchecked and unreadable region as soon as it is made, apart from the track's flagged regions. These follow the checkpoint: a read resumed after an interruption puts them back to what the checkpoint holds, and they are cleared when they become the track's flagged regions, or when the read's result is not kept. A track read from its first sector starts with none. They do not flag the track.
 
 ## Output formats
 

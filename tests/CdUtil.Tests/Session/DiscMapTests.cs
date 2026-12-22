@@ -236,4 +236,32 @@ public class DiscMapTests
         Assert.Equal(3 * T, Map(SessionHarness.Reading(both)).EndSector);
         Assert.Null(SessionHarness.Reading(TestDisc.FileDisc("disc-F")).View.Now!.Map);
     }
+
+    // @spec SES-215
+    [Fact]
+    public void A_vote_on_the_track_being_read_shows_as_voted_and_not_as_agreed()
+    {
+        var h = With(Disc, ItemState.Reading, ItemState.Pending, ItemState.Pending);
+        Set(h, 1, i => i with { RegionsSoFar = new[] { new FlaggedRegion(FlaggedRegionKind.Disagreement, 100, 10, false, 10) } });
+        Progress(h, 1, ReadPass.Second, 50);
+
+        Assert.Equal(
+            new[] { (0, DiscMapStatus.Agreed), (100, DiscMapStatus.Voted), (110, DiscMapStatus.Agreed) },
+            Runs(h).Take(3));
+    }
+
+    // @spec SES-215
+    [Fact]
+    public void While_a_track_is_read_again_the_earlier_reads_flagged_regions_are_not_drawn()
+    {
+        var h = With(Disc, ItemState.Placed, ItemState.Placed, ItemState.Placed);
+        Set(h, 1, i => i with
+        {
+            FlaggedRegions = new[] { new FlaggedRegion(FlaggedRegionKind.Disagreement, 100, 10, false, 10) },
+            RegionsSoFar = Array.Empty<FlaggedRegion>(),
+        });
+
+        Assert.DoesNotContain(Map(h).Runs, r => r.Status == DiscMapStatus.Voted);
+    }
 }
+
