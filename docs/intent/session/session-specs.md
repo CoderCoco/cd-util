@@ -139,7 +139,7 @@ Design: `session-design.md`
 - [x] **SES-164**: Session shall provide with the disc ring the disc's overall progress as the weighted mean of the segments' filled shares, as a whole percentage rounded down.
 - [x] **SES-165**: Session shall provide with the disc ring how many of the disc's items are placed and how many items it has.
 - [x] **SES-166**: While a disc is shown in the Now view, Session shall provide disc figures holding the time spent reading the disc since its reading last started in this run of the app, not counting time when reading is stopped: waiting for the drive, for the disc, for room on the local disk, or for encoding to catch up.
-- [x] **SES-167**: While the disc is being read, at least 15 seconds have passed since reading last started, and its overall progress has risen by at least 2 percentage points since reading last started and is under 100%, Session shall provide in the disc figures an estimate of the time left, being the time spent times the progress still to make divided by the progress made since reading last started, and shall provide none when that estimate exceeds 3 hours.
+- [ ] **SES-167**: While the disc is being read, Session shall provide in the disc figures the time left for the current stage from the average time its reads have taken so far, marked as at most in the rounds, however long it is, and shall provide none until 15 seconds of the stage have been measured.
 - [x] **SES-168**: Session shall provide in the disc figures the number of the disc's recovered regions and the number of its flagged regions, from the disc record.
 - [x] **SES-169**: Session shall provide in the disc figures the number of extra reads the rip pipeline has reported for spots of the disc that settled in this run of the app, and the time spent between each report that two passes differed and the report that ended it.
 - [x] **SES-170**: Session shall provide in the disc figures, for each output format, the total size in bytes of the disc's audio track files of that format placed in the library, and the numbers of the disc's audio tracks that are placed, being encoded, and read but waiting to be encoded.
@@ -213,3 +213,12 @@ Design: `session-design.md`
 - [x] **SES-201**: While the app runs, Session shall hand the window a view at least once a second, whether or not anything has changed.
 - [x] **SES-202**: When Windows is ending the person's session, the app shall wait up to 2 seconds for Session to record the app stop.
 - [x] **SES-203**: If a request made from a naming question reaches Session after that question has been closed or replaced, then Session shall leave the question now open, and what is typed in it, as they are.
+
+## Stages and repair
+
+- [ ] **SES-216**: Session shall remember the repair setting between runs, on by default, and shall store the setting in effect when it starts a disc as that disc's.
+- [ ] **SES-217**: While a disc is being read, Session shall provide its stage and what is left of it: tracks read of the total in the first read, tracks left in the second read, unsettled spots and the round of 8 in the rounds, and repairing or saving in the finish.
+- [ ] **SES-218**: Session shall provide the outcome of the last repair try for the disc: not needed, rebuilt, not yet possible, or not available.
+- [ ] **SES-219**: While a disc's first read has ended and its reading has not, Session shall offer Stop here and keep what I have.
+- [ ] **SES-220**: When the reading of a disc is ended early, Session shall treat it as reading completing under SES-060 and SES-061.
+- [ ] **SES-221**: Session shall treat a rebuilt track as not needing checking.

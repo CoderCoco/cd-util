@@ -198,3 +198,14 @@ Design: `window-design.md`
 - [ ] **UI-085**: When the person clicks a notification after the app has closed, the app shall start.
 - [x] **UI-086**: When the app closes, the window shall leave notifications already raised in the notification centre.
 - [x] **UI-072**: The window shall play a done, needs-a-name or problem sound once each time Session asks for it, and none of its own accord, whether or not the window is visible.
+
+## Stages and rebuilt audio
+
+- [ ] **UI-227**: The window shall show under the disc's name the stage line worded as `Reading every track — N of M`, `Second read — N of M tracks left`, `Re-reading N spots — round R of up to 8`, `Repairing` or `Saving`, with the repair outcome beside it.
+- [ ] **UI-228**: The window shall show the time left as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes.
+- [ ] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it as a button and ask `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
+- [ ] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
+- [ ] **UI-231**: The window shall show a rebuilt track's row as `rebuilt` with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
+- [ ] **UI-232**: For each rebuilt place the window shall offer two clips, `As read` and `Rebuilt`.
+- [ ] **UI-233**: The window shall draw rebuilt places purple on the disc ring and the disc map.
+- [ ] **UI-234**: The settings shall offer `Repair from the CUETools Database`, saying while a disc is being read that a change takes effect from the next disc.

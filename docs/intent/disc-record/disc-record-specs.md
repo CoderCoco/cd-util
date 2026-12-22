@@ -63,3 +63,8 @@ Design: `disc-record-design.md`
 - [x] **REC-032**: If a record file has a schema version newer than the app understands, then the disc record shall leave the file and that disc's working files unchanged.
 - [x] **REC-033**: If a disc is inserted whose record file has a schema version newer than the app understands, then the disc record shall report that the disc was handled by a newer version of the app so that it is not processed.
 - [x] **REC-034**: If one record file is unparseable or has a newer schema, then the disc record shall still load every other disc's entry.
+
+## Stages and repair
+
+- [ ] **REC-054**: The disc record shall keep, for each disc, its stage and round, and whether repair was on when it was started, reading as on for an entry stored without it.
+- [ ] **REC-055**: The disc record shall keep, for each item, whether it is still being checked, and for a rebuilt item the number of rips matched, the number of samples changed, the positions changed and the share of the track left as read, and shall return them unchanged after the app restarts.

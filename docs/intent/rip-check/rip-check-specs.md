@@ -19,3 +19,7 @@ CHECK-002 and CHECK-003 are verified by inspection as well as by test.
 - [x] **CHECK-013**: Rip check shall give a track the verdict cannot be compared where the disc is not in the database, the lookup got no answer, or no entry's offset is known and none is found.
 - [x] **CHECK-014**: Where a comparison needs samples of a neighbouring track that are not available, Rip check shall give no verdict and say which sectors it lacks.
 - [x] **CHECK-015**: Rip check shall find the shift of CHECK-009 for a track of 80 minutes in under 30 seconds on one processor core.
+
+## Repair details
+
+- [ ] **CHECK-016**: When the reply is read, Rip check shall pass on with each usable entry its `npar`, `syndrome` and `hasparity` where the entry has them.
