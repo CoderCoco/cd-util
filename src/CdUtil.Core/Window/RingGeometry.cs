@@ -101,12 +101,16 @@ public static class RingGeometry
         _ => "both reads agreed",
     };
 
+    /// <summary>Whether the disc of this map was read with Verify off.</summary>
+    internal static bool Unverified(DiscMap? map) =>
+        map?.Runs.Any(r => r.Status == DiscMapStatus.ReadNotVerified) == true;
+
     /// <summary>
     /// Names each colour on a ring that has at least one spot; empty otherwise. A track that could
     /// not be read is drawn in the colour of silence.
     /// </summary>
-    // @spec UI-153, UI-175
-    public static IReadOnlyList<LegendEntry> Legend(IReadOnlyList<RingArc> arcs)
+    // @spec UI-153, UI-175, UI-189
+    public static IReadOnlyList<LegendEntry> Legend(IReadOnlyList<RingArc> arcs, bool unverified = false)
     {
         var present = arcs.Select(a => a.Kind == RingArcKind.Unreadable ? RingArcKind.Silence : a.Kind).ToHashSet();
         var spots = new[]
@@ -115,7 +119,9 @@ public static class RingGeometry
             RingArcKind.NotChecked, RingArcKind.Silence,
         };
         return spots.Any(present.Contains)
-            ? spots.Prepend(RingArcKind.Fill).Where(present.Contains).Select(k => new LegendEntry(k, Name(k))).ToArray()
+            ? spots.Prepend(RingArcKind.Fill).Where(present.Contains)
+                .Select(k => new LegendEntry(k, unverified && k == RingArcKind.Fill ? "read, not verified" : Name(k)))
+                .ToArray()
             : Array.Empty<LegendEntry>();
     }
 }

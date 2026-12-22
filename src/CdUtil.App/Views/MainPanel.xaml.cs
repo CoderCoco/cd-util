@@ -159,6 +159,16 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnCompareWithOtherRips(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetCompareWithOtherRipsAsync(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
     private async void OnEjectWhenRead(object sender, RoutedEventArgs e)
     {
         var box = (CheckBox)sender;

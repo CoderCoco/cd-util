@@ -356,4 +356,18 @@ public class ReadSpeedTests
 
         Assert.Equal(expected, SpeedAtChunk(rig, 6).Reason);
     }
+
+    // @spec RIP-144
+    [Fact]
+    public async Task The_lowered_speed_is_the_reason_where_the_discs_maximum_is_not_known()
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.MaxSpeedKbPerSec = null;
+        rig.Drive.BestSpeedKbPerSec = 8467;
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(SlowReadReason.SlowedAfterReadProblem, SpeedAtChunk(rig, 6).Reason);
+    }
 }

@@ -31,10 +31,16 @@ public sealed class OnlineGate
         this.transport = transport;
         this.clock = clock;
         this.diagnostics = diagnostics;
-        // Name, version and the project's public page as the contact the lookup services ask for;
-        // nothing about the person, the machine or the disc.
-        userAgent = $"{systemInfo.AppName}/{systemInfo.AppVersion} ( {ProjectPage} )";
+        userAgent = UserAgentFor(systemInfo);
     }
+
+    /// <summary>
+    /// Name, version and the project's public page as the contact the lookup services ask for;
+    /// nothing about the person, the machine or the disc.
+    /// </summary>
+    // @spec NAME-081, CHECK-002
+    internal static string UserAgentFor(ISystemInfo systemInfo)
+        => $"{systemInfo.AppName}/{systemInfo.AppVersion} ( {ProjectPage} )";
 
     /// <summary>
     /// One GET, sent again while the server says it is busy; not answered when the request

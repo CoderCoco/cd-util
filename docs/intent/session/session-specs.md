@@ -162,8 +162,9 @@ Design: `session-design.md`
 - [x] **SES-190**: Session shall provide, for the disc being processed and for each disc listed as finished, a disc map: the start sector of each track, and an ordered list of runs covering the disc's audio from its first sector to its last, each run a start sector and a status, no two adjacent runs having the same status, the statuses being not read, read once, both reads agreed, and the five spot kinds of SES-188.
 - [x] **SES-191**: While the check has not yet passed over a hard-to-read region, Session shall mark it in the disc ring and the disc map as hard to read and awaiting its check, a kind earlier in the order of SES-188 than every other, and not as confirmed by three reads.
 - [x] **SES-192**: Where a disc's Verify mode is off, Session shall give audio that has been read the disc map status read and not verified, in place of read once and both reads agreed.
-- [ ] **SES-193**: Session shall keep in settings whether comparing with other rips is on, on by default, and shall apply a change to discs inserted after it.
-- [ ] **SES-194**: Session shall provide, for the disc being processed and each finished disc, the outcome of its rip-database lookup and each track's verdict.
+- [x] **SES-193**: Session shall keep in settings whether comparing with other rips is on, on by default, and shall apply a change to discs inserted after it.
+- [x] **SES-194**: Session shall provide, for the disc being processed and each finished disc, the outcome of its rip-database lookup and each track's verdict.
+- [x] **SES-195**: Session shall provide, for each track it shows, the track's length in sectors, its files in the library, and the save folder they are under, giving no folder while that folder's volume is not attached, and shall not examine the files themselves to do so.
 - [x] **SES-101**: Session shall provide a Finishing list of discs whose reading is complete and which are not yet complete, each with its number of items remaining.
 - [x] **SES-102**: Session shall provide a Needs a name list of disc parts waiting for the person, each with its track or file count, total length, time inserted, and any partial on-disc text.
 - [x] **SES-103**: Session shall provide an Unfinished list of discs in state `reading` that are not in the drive and have not been set aside, each with a Forget this disc action.
@@ -196,7 +197,7 @@ Design: `session-design.md`
 
 ## Threading
 
-- [x] **SES-195**: Session shall do its work, and start the work of every component it calls, on a thread other than the window's.
+- [x] **SES-204**: Session shall do its work, and start the work of every component it calls, on a thread other than the window's.
 - [x] **SES-196**: Session shall begin the requests the person makes in the order made, without the window's thread waiting for them to be carried out.
 - [x] **SES-197**: When what the window shows changes, Session shall hand the window a view including the change within 100 ms.
 - [x] **SES-198**: Session shall not hand the window a view sooner than 100 ms after the one before it, except as SES-199 and SES-200 state.

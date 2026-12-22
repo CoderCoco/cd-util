@@ -25,7 +25,8 @@ public sealed partial class DiscSession
         DiscBeingRead,
         _settings.OutputFormats,
         _activities.ToArray(),
-        RunTotalsNow());
+        RunTotalsNow(),
+        _settings.CompareWithOtherRips);
 
     private SetupView? SetupView() => _setup is { } setup
         ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)
@@ -187,7 +188,7 @@ public sealed partial class DiscSession
         return new NowView(
             identity,
             entry is null ? "Disc" : NameOf(entry),
-            entry is null ? Array.Empty<ItemView>() : Items(entry, offers: true),
+            entry is null ? Array.Empty<ItemView>() : Items(entry, AttachedPath(entry.SaveFolder, _files.ListVolumes()), offers: true),
             messages,
             Actions(),
             Speed(entry),
@@ -195,7 +196,8 @@ public sealed partial class DiscSession
             entry is null ? null : Figures(entry, ring),
             entry is null ? null : Speeds(entry.Identity),
             Step(entry),
-            entry is null ? null : MapOf(entry));
+            entry is null ? null : MapOf(entry),
+            entry?.RipLookup);
     }
 
     // @spec SES-140, SES-141, SES-174
@@ -280,9 +282,36 @@ public sealed partial class DiscSession
     }
 
     /// <param name="offers">Whether these are the Now view's items, which actions may be offered on.</param>
-    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry, bool offers = false) =>
+    /// <param name="folder">Where the disc's save folder is now; null while its volume is not attached.</param>
+    private IReadOnlyList<ItemView> Items(DiscRecordEntry entry, string? folder, bool offers = false) =>
         entry.Parts.SelectMany(part => part.Items.Select(item => ItemViewOf(entry, part, item)
-            with { CanReadAgain = offers && part.Kind == PartKind.AudioTracks && CanReadAgain(entry.Identity, item) })).ToList();
+            with
+            {
+                CanReadAgain = offers && part.Kind == PartKind.AudioTracks && CanReadAgain(entry.Identity, item),
+                Audio = AudioOf(entry, part, item, folder),
+            })).ToList();
+
+    private static string? AttachedPath(SaveFolder folder, IReadOnlyList<AttachedVolume> volumes) =>
+        volumes.Any(v => v.SerialNumber == folder.VolumeSerialNumber) ? CurrentPath(folder, volumes) : null;
+
+    /// <summary>
+    /// What can be played of a track. Files left from an earlier read, while the track is read
+    /// again or its disc was started over, do not hold the audio its spots are about.
+    /// </summary>
+    // @spec UI-179, UI-181
+    private static TrackAudio? AudioOf(DiscRecordEntry entry, DiscPart part, DiscItem item, string? folder)
+    {
+        var length = part.Kind == PartKind.AudioTracks
+            ? entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0
+            : 0;
+        if (length <= 0)
+        {
+            return null;
+        }
+
+        var current = !item.LibraryFilesOutdated && item.ReadingAgain is null;
+        return new TrackAudio(length, current ? item.LibraryFiles : Array.Empty<LibraryFile>(), folder);
+    }
 
     private ItemView ItemViewOf(DiscRecordEntry entry, DiscPart part, DiscItem item)
     {
@@ -309,7 +338,7 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item));
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict);
     }
 
     /// <summary>How far the reading of this item has got, when it is the one being read.</summary>
@@ -502,13 +531,14 @@ public sealed partial class DiscSession
                     e.Identity,
                     ListName(e),
                     e.FirstInserted,
-                    Items(e),
+                    Items(e, AttachedPath(e.SaveFolder, volumes)),
                     Ring(e, live: false),
                     FiguresOf(e.RipFigures),
                     e.OutputFormats,
                     SizeOf(folder, files, LibraryTree.Mp3),
                     SizeOf(folder, files, LibraryTree.Flac),
-                    MapOf(e, live: false));
+                    MapOf(e, live: false),
+                    e.RipLookup);
             })
             .ToList();
     }

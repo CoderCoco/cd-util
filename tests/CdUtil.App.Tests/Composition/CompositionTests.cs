@@ -115,7 +115,7 @@ public class CompositionTests
         await first.DisposeAsync();
     });
 
-    // @spec SES-195
+    // @spec SES-204
     [Fact]
     public Task Session_asks_about_the_drives_off_the_window_thread() => OnUiThread(async dispatcher =>
     {

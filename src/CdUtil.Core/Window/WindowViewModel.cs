@@ -14,18 +14,20 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     private readonly ISession _session;
     private readonly ISpeechToText _speech;
     private readonly IWindowShell _shell;
+    private readonly ClipPlayback _playback;
 
     private SetupViewModel? _setup;
     private NamingQuestionViewModel? _namingQuestion;
     private ProblemDetailsViewModel? _problemDetails;
     private readonly Dictionary<DiscIdentity, DiscMapViewModel> _discMaps = new();
 
-    public WindowViewModel(ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell)
+    public WindowViewModel(ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell, IAudioPlayer player)
     {
         _session = session;
         _speech = speech;
         _shell = shell;
-        Main = new MainViewModel(session, diagnostics, shell);
+        _playback = new ClipPlayback(player);
+        Main = new MainViewModel(session, diagnostics, shell, _playback);
         Main.DiscMapAsked += OpenDiscMap;
     }
 
@@ -66,7 +68,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     {
         if (!_discMaps.TryGetValue(disc, out var map))
         {
-            map = new DiscMapViewModel(disc);
+            map = new DiscMapViewModel(disc, _playback);
             map.Update(_session.View);
             if (map.Map is null)
             {

@@ -8,7 +8,7 @@ namespace CdUtil.Core.Session;
 /// with the view held on the window's side and everything Session asks of the window delivered
 /// through <c>window</c>. Its members are used on the window's thread only.
 /// </summary>
-// @spec SES-195
+// @spec SES-204
 public sealed class SessionHost : ISession, IDisposable
 {
     private static readonly TimeSpan BetweenViews = TimeSpan.FromMilliseconds(100);
@@ -109,6 +109,9 @@ public sealed class SessionHost : ISession, IDisposable
 
     public Task SetOutputFormatsAsync(OutputFormats formats, CancellationToken cancellationToken) =>
         Ask(() => _session.SetOutputFormatsAsync(formats, cancellationToken));
+
+    public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken) =>
+        Ask(() => _session.SetCompareWithOtherRipsAsync(compare, cancellationToken));
 
     public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) =>
         Ask(() => _session.SetEjectWhenReadAsync(ejectWhenRead, cancellationToken));

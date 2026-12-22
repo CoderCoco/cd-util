@@ -208,6 +208,49 @@ public static class DiscMapGeometry
         _ => (DiscMapStatus)rank,
     };
 
+    /// <summary>
+    /// A sector of the spot painted at a point of the view; null where none is. A spot is found
+    /// within a few pixels of its line, as it is painted wider than a turn where turns are fine.
+    /// </summary>
+    // @spec UI-182
+    public static int? SpotAt(DiscMap map, DiscMapView view, MapPoint pointer)
+    {
+        const double Reach = 4;
+
+        var first = map.Runs[0].StartSector;
+        double total = map.EndSector - first;
+        var under = ShareAt(view.ToDisc(pointer));
+        var nearest = Math.Max(Reach, TurnSpacing * view.Scale / 2);
+        int? found = null;
+        foreach (var stroke in Strokes(map, LineLength * view.Scale).Where(s => s.Status >= DiscMapStatus.HardToReadPending))
+        {
+            foreach (var line in Path(view, stroke.From, stroke.To))
+            {
+                for (var i = 1; i < line.Count; i++)
+                {
+                    var away = Distance(pointer, line[i - 1], line[i]);
+                    if (away <= nearest)
+                    {
+                        nearest = away;
+                        var share = under is { } on ? Math.Clamp(on, stroke.From, stroke.To) : (stroke.From + stroke.To) / 2;
+                        found = first + (int)(share * total);
+                    }
+                }
+            }
+        }
+
+        return found;
+
+        static double Distance(MapPoint point, MapPoint from, MapPoint to)
+        {
+            var (x, y) = (to.X - from.X, to.Y - from.Y);
+            var length = x * x + y * y;
+            var along = length > 0 ? Math.Clamp(((point.X - from.X) * x + (point.Y - from.Y) * y) / length, 0, 1) : 0;
+            var (dx, dy) = (point.X - from.X - along * x, point.Y - from.Y - along * y);
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+    }
+
     /// <summary>The sector of the disc at a share of the line.</summary>
     public static int SectorAt(DiscMap map, double share)
     {

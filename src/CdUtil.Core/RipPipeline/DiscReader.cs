@@ -101,7 +101,14 @@ internal sealed class DiscReader
     /// <summary>The next chunk read starts or resumes a pass.</summary>
     private bool _announcePass;
 
+    /// <summary>
+    /// Asked when a first pass that stored no silence has ended and a second is due. True takes the
+    /// track as checked without it.
+    /// </summary>
+    public Func<Task<bool>>? AfterFirstPass { get; set; }
+
     // The track being read.
+    private string? _ahead;
     private TocTrack _track = null!;
     private string _pcm = "";
     private string _state = "";
@@ -176,8 +183,10 @@ internal sealed class DiscReader
     /// <paramref name="statePath"/> when <paramref name="resume"/>.
     /// </summary>
     // @spec RIP-011, RIP-064, RIP-065, RIP-066, RIP-067, RIP-095
-    public async Task<TrackReading> ReadTrackAsync(TocTrack track, string pcmPath, string statePath, bool verify, bool resume)
+    public async Task<TrackReading> ReadTrackAsync(
+        TocTrack track, string pcmPath, string statePath, bool verify, bool resume, string? aheadPath = null)
     {
+        _ahead = aheadPath;
         _track = track;
         _pcm = pcmPath;
         _state = statePath;
@@ -216,6 +225,7 @@ internal sealed class DiscReader
         }
 
         var loaded = resume ? Load(_state) : null;
+        byte[]? ahead = null;
         var length = _fs.GetFileSize(_pcm);
         var needed = loaded is null ? 0L
             : (long)(loaded.Pass == ReadPass.First ? loaded.NextSector : _track.LengthSectors) * SectorBytes;
@@ -229,6 +239,16 @@ internal sealed class DiscReader
                 CleanSectors = _checkpoint.CleanSectors,
             };
             needed = 0;
+            // What was read ahead to compare the track before is this track's start.
+            // @spec RIP-185
+            if (_ahead is not null && _fs.FileExists(_ahead))
+            {
+                var sectors = (int)Math.Min(_fs.GetFileSize(_ahead) / SectorBytes, _track.LengthSectors);
+                ahead = new byte[sectors * SectorBytes];
+                using (var stream = _fs.OpenRead(_ahead)) stream.ReadExactly(ahead);
+                loaded.NextSector = sectors;
+                loaded.AnyRead = sectors > 0;
+            }
         }
         else
         {
@@ -237,14 +257,14 @@ internal sealed class DiscReader
                 $"Track {_track.Number}: resuming {loaded.Pass} pass at sector {loaded.NextSector}");
         }
         _checkpoint = loaded;
-        _passStarting = _checkpoint.NextSector == 0;
+        _passStarting = _checkpoint.NextSector == 0 || ahead is not null;
         _holding = false;
         _cleanSinceChange = 0;
         _levelAccepted = false;
 
         // A track read from its first sector starts with no recovered or hard-to-read spots.
         // @spec RIP-162, RIP-171
-        if (_checkpoint is { Pass: ReadPass.First, NextSector: 0 })
+        if (ahead is not null || _checkpoint is { Pass: ReadPass.First, NextSector: 0 })
             await _changeSpots(_track.Number, item => item.RecoveredRegions.Count == 0 && item.HardToReadRegions.Count == 0
                 ? item
                 : item with { RecoveredRegions = Array.Empty<RecoveredRegion>(), HardToReadRegions = Array.Empty<HardToReadRegion>() });
@@ -258,12 +278,45 @@ internal sealed class DiscReader
             stream.SetLength(needed);
         }
 
+        if (ahead is not null) WriteAudio(0, ahead);
+
         var readSoFar = _checkpoint.Pass == ReadPass.First ? _checkpoint.NextSector : _track.LengthSectors;
         for (var i = 0; i < readSoFar; i++)
             if (!_checkpoint.IsSilent(i)) _good[_track.StartSector + i] = true;
 
         await SaveCheckpointAsync();
+        if (ahead is not null) _fs.DeleteFile(_ahead!);
         _announcePass = true;
+    }
+
+    /// <summary>
+    /// Reads a few sectors outside the track being read into a file of their own, for a comparison.
+    /// A read that fails is left at that: the comparison does without, and reading the sectors in
+    /// their own turn deals with what is wrong.
+    /// </summary>
+    // @spec RIP-185
+    public async Task<bool> ReadAsideAsync(int start, int count, string path)
+    {
+        await GateAsync();
+        _cancellation.ThrowIfCancellationRequested();
+        _meter.Pause();
+        try
+        {
+            var result = await _context.Drive.ReadAudioAsync(start, count, _cancellation);
+            if (result.Failure is not null)
+            {
+                _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+                    $"Read of {count} sectors at disc sector {start} for comparing failed: {result.Failure.Kind}");
+                return false;
+            }
+            using var stream = _fs.OpenWrite(path, WriteMode.Create);
+            stream.Write(result.Value!, 0, result.Value!.Length);
+            return true;
+        }
+        finally
+        {
+            _meter.Resume();
+        }
     }
 
     // @spec RIP-020, RIP-030, RIP-072, RIP-152
@@ -306,6 +359,10 @@ internal sealed class DiscReader
             }
 
             if (_checkpoint.Pass == ReadPass.Second || !_verify) break;
+            // @spec RIP-185, RIP-186
+            if (AfterFirstPass is not null
+                && !_checkpoint.Regions.Any(r => r.Kind == FlaggedRegionKind.Unreadable)
+                && await AfterFirstPass()) break;
             _checkpoint.Pass = ReadPass.Second;
             _checkpoint.NextSector = 0;
             // The last chunk of one pass and the first of the next are not consecutive.
@@ -377,9 +434,9 @@ internal sealed class DiscReader
     {
         if ((_best ?? _maximum) is not { } reference || speed >= NearFull * reference) return null;
         if (_rereading) return SlowReadReason.RereadingDamagedSpot;
-        // A level no slower than the disc's maximum explains nothing.
+        // A level known to be no slower than the disc's maximum explains nothing.
         if (_checkpoint.SpeedLevel != ReadSpeedLevel.DriveOwn && _levelAccepted
-            && _maximum is { } most && KbPerSecOf(_checkpoint.SpeedLevel) / PlaybackKbPerSec < most)
+            && (_maximum is not { } most || KbPerSecOf(_checkpoint.SpeedLevel) / PlaybackKbPerSec < most))
             return SlowReadReason.SlowedAfterReadProblem;
         var limitedForDisc = _maximum is { } maximum && _best is { } best
             && maximum < NearFull * best && speed >= NearFull * maximum;

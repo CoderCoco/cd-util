@@ -12,7 +12,7 @@ namespace CdUtil.Tests.Session;
 /// </summary>
 public class SessionHostTests
 {
-    // @spec SES-195
+    // @spec SES-204
     [Fact]
     public void Everything_Session_does_stays_on_one_thread_that_is_not_the_windows()
     {
@@ -26,7 +26,7 @@ public class SessionHostTests
         Assert.DoesNotContain(Environment.CurrentManagedThreadId, h.Inner.Threads);
     }
 
-    // @spec SES-195
+    // @spec SES-204
     [Fact]
     public void The_window_reads_its_view_without_asking_Session()
     {
@@ -716,6 +716,8 @@ public class SessionHostTests
 
         public Task SetOutputFormatsAsync(OutputFormats formats, CancellationToken cancellationToken) =>
             Done("SetOutputFormats");
+
+        public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken) => Done("SetCompare");
 
         public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) => Done("SetEject");
 

@@ -50,6 +50,7 @@ public sealed partial class AudioRipPipeline
             }
             _held.RemoveAll(j => j.Disc == disc);
             _discs.Remove(disc);
+            StopComparing(disc);
         }
     }
 
@@ -248,6 +249,7 @@ public sealed partial class AudioRipPipeline
                 State = ItemState.Placed,
                 Checked = job.Checked,
                 FlaggedRegions = job.Regions,
+                Verdict = job.Verdict,
                 // A file of a format not made this time stays the disc's own.
                 LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
                 LibraryFilesOutdated = false,
@@ -264,10 +266,15 @@ public sealed partial class AudioRipPipeline
         _events.ItemPlaced(job.Disc, Ref(job.Disc, job.Track));
         if (job.Candidate && job.Regions.Count > 0) _events.ItemFlagged(Ref(job.Disc, job.Track));
 
-        DeleteTrackFiles(job.Disc, job.Pcm);
+        // Audio a comparison still needs stays until that comparison is made.
+        // @spec RIP-189
+        if (!job.Candidate && AudioNeeded(job.Disc, job.Track)) DeleteMadeFrom(job.Disc, job.Pcm);
+        else DeleteTrackFiles(job.Disc, job.Pcm);
         // Audio kept from an earlier failure is superseded by what has now been placed.
         if (job.Candidate) DeleteTrackFiles(job.Disc, PcmPath(job.Disc, job.Track));
         Remove(job);
+        // The last comparison may have been made while the files were being dealt with.
+        ReleaseAudio(job.Disc);
         CheckComplete(job.Disc);
     }
 
@@ -295,6 +302,7 @@ public sealed partial class AudioRipPipeline
                     State = ItemState.Failed,
                     Checked = job.Checked,
                     FlaggedRegions = job.Regions,
+                    Verdict = job.Verdict,
                     LibraryFiles = job.Placed.Values.ToList(),
                     ReadingAgain = null,
                 }
@@ -350,6 +358,7 @@ public sealed partial class AudioRipPipeline
         public int Generation { get; init; }
         public IReadOnlyList<FlaggedRegion> Regions { get; init; } = Array.Empty<FlaggedRegion>();
         public bool Checked { get; init; }
+        public TrackVerdict? Verdict { get; init; }
 
         public readonly HashSet<AudioFormat> Encoded = new();
         public readonly Dictionary<AudioFormat, LibraryFile> Placed = new();

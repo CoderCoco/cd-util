@@ -30,6 +30,11 @@ public sealed class RipRig
     public OutputFormats Formats { get; set; } = OutputFormats.Both;
     public FakeSystemInfo System { get; } = new();
 
+    /// <summary>Whether the records this rig writes compare with other rips.</summary>
+    public bool Compare { get; set; }
+
+    public FakeRipCheck RipCheck { get; } = new();
+
     private WorkingFiles? _working;
     private AudioRipPipeline? _pipeline;
 
@@ -50,7 +55,7 @@ public sealed class RipRig
     public WorkingFiles Working => _working ??= new WorkingFiles(Fs, System, () => Record, Events, Clock, new SilentDiagnostics());
 
     public AudioRipPipeline Pipeline => _pipeline ??= new AudioRipPipeline(
-        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics());
+        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck);
 
     /// <summary>What a restarted app would find: the same files and disc record, a fresh everything else.</summary>
     public RipRig Restart()
@@ -100,7 +105,7 @@ public sealed class RipRig
     {
         var part = new DiscPart(PartKind.AudioTracks, items, new PartNaming(NamingStatus.LookingUp, null, Array.Empty<NamingCandidate>(), false), null);
         Record.Put(new DiscRecordEntry(disc, Clock.Now, FakeContext.Describe(Drive), DiscState.Reading, verify, false,
-            new[] { part }, Save, Array.Empty<string>(), null, OutputFormats: Formats));
+            new[] { part }, Save, Array.Empty<string>(), null, OutputFormats: Formats, CompareOn: Compare));
     }
 
     public DiscItem ItemOf(int track) => Record.Get(Disc)!.Parts[0].Items.Single(i => i.TrackNumber == track);

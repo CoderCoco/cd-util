@@ -26,6 +26,29 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- How a track compares with other rips: the warning colour where it differs. -->
+    <!-- @spec UI-185 -->
+    <Style x:Key="RipBadge" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding RipDiffers}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- A track row's words about its spots: not a warning once the track is verified. -->
+    <!-- @spec UI-186 -->
+    <Style x:Key="SpotOnRow" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DataContext.VerifiedText, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                         Value="verified against other rips">
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- The colours of a disc ring named. -->
     <Style x:Key="Legend" TargetType="ItemsControl">
         <Setter Property="Focusable" Value="False" />

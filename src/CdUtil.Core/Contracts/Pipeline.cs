@@ -50,6 +50,9 @@ public enum ActivityKind
 
     /// <summary>The second pass is trying sectors the first stored as silence. Serves RIP-169, SES-178.</summary>
     TryingSilenceAgain,
+
+    /// <summary>A track matched other rips, so its second read is not needed. Serves RIP-186, UI-188.</summary>
+    MatchedOtherRips,
 }
 
 /// <summary>
@@ -73,7 +76,8 @@ public sealed record Activity(
     bool FurtherRetry = false,
     int? VotedReads = null,
     ReadSpeedLevel? SpeedLevel = null,
-    bool SteppedUp = false);
+    bool SteppedUp = false,
+    int? Rips = null);
 
 /// <summary>An activity and when it happened. Serves SES-155, UI-099.</summary>
 public sealed record TimedActivity(DateTimeOffset Time, Activity Activity);
@@ -168,6 +172,9 @@ public interface IPipelineEvents
     /// running. Serves RIP-125, COPY-057.
     /// </summary>
     void PartComplete(DiscIdentity disc, PartKind part);
+
+    /// <summary>The disc record's lookup outcome or a verdict of the disc changed. Serves SES-194.</summary>
+    void RipCheckChanged(DiscIdentity disc);
 
     /// <summary>An item has been placed in the library. Serves SES-101.</summary>
     void ItemPlaced(DiscIdentity disc, ItemRef item);
