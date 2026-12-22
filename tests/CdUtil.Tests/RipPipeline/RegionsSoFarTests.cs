@@ -81,8 +81,9 @@ public class RegionsSoFarTests
                 .Select(p => p with { Items = p.Items.Select(i => i with { RegionsSoFar = new[] { Old } }).ToList() })
                 .ToList(),
         });
-        next.Drive.VarySector(Bad);
-        var hold = HoldPastTheSpot(next);
+        // The first pass is done, so the next read of this sector is the one the second pass makes.
+        var hold = new TaskCompletionSource();
+        next.Drive.Gate = (start, _) => start == 1560 ? hold.Task : null;
         var reading = next.Read();
         await next.Until(() => next.Drive.Reads.Count > 0, "the resumed read");
         await next.Settle();
@@ -143,4 +144,39 @@ public class RegionsSoFarTests
 
         Assert.Null(SoFar(rig));
     }
+
+    // @spec RIP-195
+    [Fact]
+    public async Task A_new_read_that_is_cancelled_leaves_none()
+    {
+        var rig = new RipRig().Tracks(Long);
+        rig.PutRecord(true, Item(1, ItemState.Placed, Old));
+        var hold = HoldPastTheSpot(rig);
+        using var cancel = new CancellationTokenSource();
+        var reading = rig.Read(rig.Context(ReadMode.RipAgain), cancel.Token);
+        await rig.Until(() => rig.Drive.SectorReadCount(1560) > 0, "the second pass");
+
+        cancel.Cancel();
+        hold.SetResult();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => rig.Finish(reading));
+
+        Assert.Null(SoFar(rig));
+        Assert.Equal(new[] { Old }, rig.Regions(1));
+    }
+
+    // @spec RIP-195
+    [Fact]
+    public async Task What_a_read_lost_with_the_app_had_recorded_is_forgotten_at_the_next_start()
+    {
+        var rig = new RipRig().Tracks(Long, Long);
+        rig.PutRecord(true,
+            Item(1, ItemState.Placed, Old) with { RegionsSoFar = new[] { Voted } },
+            Item(2, ItemState.Reading) with { RegionsSoFar = new[] { Voted } });
+
+        await rig.Finish(rig.Pipeline.QueueUnplacedAsync(CancellationToken.None));
+
+        Assert.Null(SoFar(rig));
+        Assert.Equal(new[] { Voted }, rig.ItemOf(2).RegionsSoFar);
+    }
 }
+

@@ -186,6 +186,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 State = ItemState.Pending,
                 Checked = false,
                 FlaggedRegions = Array.Empty<FlaggedRegion>(),
+                RegionsSoFar = null,
                 RecoveredRegions = Array.Empty<RecoveredRegion>(),
                 HardToReadRegions = Array.Empty<HardToReadRegion>(),
                 LibraryFilesOutdated = i.LibraryFiles.Count > 0,
@@ -215,7 +216,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         if (!reading.AnyRead)
         {
             await UpdateItemAsync(disc, track.Number,
-                i => i with { State = ItemState.Unreadable, Checked = false, FlaggedRegions = reading.Regions },
+                i => i with { State = ItemState.Unreadable, Checked = false, FlaggedRegions = reading.Regions, RegionsSoFar = null },
                 cancellationToken);
             DeleteTrackFiles(disc, pcm);
             return;
@@ -227,6 +228,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 State = ItemState.Read,
                 Checked = verify && reading.Regions.Count == 0,
                 FlaggedRegions = reading.Regions,
+                RegionsSoFar = null,
                 Verdict = check.Matched,
             },
             cancellationToken);
@@ -235,7 +237,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         Queue(new Job(disc, track.Number, pcm) { Fresh = true }, replace: true);
     }
 
-    // @spec RIP-120, RIP-121, RIP-122, RIP-123
+    // @spec RIP-120, RIP-121, RIP-122, RIP-123, RIP-195
     private async Task ReadAgainAsync(
         DiscReader reader, Comparing? comparing, DiscIdentity disc, ReadMode mode, bool discVerify, TocTrack track, DiscItem item,
         int generation, CancellationToken cancellationToken)
@@ -258,7 +260,11 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         finally
         {
             // @spec RIP-124
-            if (!completed) DeleteTrackFiles(disc, candidate, state);
+            if (!completed)
+            {
+                DeleteTrackFiles(disc, candidate, state);
+                await ForgetRegionsSoFarAsync(disc, track.Number, CancellationToken.None);
+            }
         }
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -272,6 +278,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         {
             _diagnostics.Log(LogLevel.Info, "RipPipeline", disc, $"Track {track.Number}: read again, the existing files are kept");
             DeleteTrackFiles(disc, candidate, state);
+            await ForgetRegionsSoFarAsync(disc, track.Number, cancellationToken);
             return;
         }
 
@@ -359,14 +366,14 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     // @spec RIP-176
     private Task RestoreAsync(DiscIdentity disc, int track, CancellationToken cancellationToken)
         => UpdateItemAsync(disc, track, i => i.ReadingAgain is { } marker
-            ? i with { RecoveredRegions = marker.RecoveredRegions, HardToReadRegions = marker.HardToReadRegions, ReadingAgain = null }
+            ? i with { RecoveredRegions = marker.RecoveredRegions, HardToReadRegions = marker.HardToReadRegions, ReadingAgain = null, RegionsSoFar = null }
             : i, cancellationToken);
 
     /// <summary>The whole disc is being read again, which takes the place of reading one track of it again.</summary>
     private async Task ForgetReadingAgainAsync(DiscIdentity disc, int track, CancellationToken cancellationToken)
     {
         DropCandidates(j => j.Disc == disc && j.Track == track);
-        await UpdateItemAsync(disc, track, i => i with { ReadingAgain = null }, cancellationToken);
+        await UpdateItemAsync(disc, track, i => i with { ReadingAgain = null, RegionsSoFar = null }, cancellationToken);
         DeleteTrackFiles(disc, TrackPath(disc, track, AgainPcm));
     }
 
@@ -389,6 +396,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     {
         DeleteLeftovers();
         await QueueReadAgainUnplacedAsync(cancellationToken);
+        await ForgetLostReadsAsync(cancellationToken);
         var held = _record.GetFinished().Concat(_record.GetReading()).Concat(_record.GetWithItemsRead()).ToList();
         foreach (var entry in _record.GetWithItemsRead())
         {
@@ -401,6 +409,18 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
 
         CompareUnfinished(held);
+    }
+
+    /// <summary>A whole-disc re-read the app closed on is not carried on, so what it recorded goes.</summary>
+    // @spec RIP-195
+    private async Task ForgetLostReadsAsync(CancellationToken cancellationToken)
+    {
+        var discs = _record.GetFinished().Concat(_record.GetReading()).Concat(_record.GetWithItemsRead())
+            .Select(e => e.Identity).Distinct().ToList();
+        foreach (var disc in discs)
+            foreach (var item in AudioItems(disc).Where(i => i.ReadingAgain is null
+                && i.State is not (ItemState.Reading or ItemState.Pending)).ToList())
+                await ForgetRegionsSoFarAsync(disc, item.TrackNumber!.Value, cancellationToken);
     }
 
     /// <summary>Tracks that had been read again but not yet placed when the app closed.</summary>
@@ -470,6 +490,10 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         if (current is null || ReferenceEquals(change(current), current)) return Task.CompletedTask;
         return UpdateItemAsync(disc, track, change, cancellationToken);
     }
+
+    // @spec RIP-195
+    private Task ForgetRegionsSoFarAsync(DiscIdentity disc, int track, CancellationToken cancellationToken)
+        => ChangeSpotsAsync(disc, track, i => i.RegionsSoFar is null ? i : i with { RegionsSoFar = null }, cancellationToken);
 
     // ---- part complete ----
 

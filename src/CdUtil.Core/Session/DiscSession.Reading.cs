@@ -552,6 +552,7 @@ public sealed partial class DiscSession
         State = ItemState.Pending,
         Checked = false,
         FlaggedRegions = Array.Empty<FlaggedRegion>(),
+        RegionsSoFar = null,
         RecoveredRegions = Array.Empty<RecoveredRegion>(),
         HardToReadRegions = Array.Empty<HardToReadRegion>(),
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,
@@ -726,7 +727,10 @@ public sealed partial class DiscSession
             item = item with { RecoveredRegions = marker.RecoveredRegions, HardToReadRegions = marker.HardToReadRegions, ReadingAgain = null };
         }
 
-        return item.State is ItemState.Read or ItemState.Reading ? item with { State = ItemState.Pending } : item;
+        // @spec RIP-195
+        return item.State is ItemState.Read or ItemState.Reading
+            ? item with { State = ItemState.Pending, RegionsSoFar = null }
+            : item with { RegionsSoFar = null };
     }
 
     /// <summary>

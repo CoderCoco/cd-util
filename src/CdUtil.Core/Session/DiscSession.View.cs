@@ -407,20 +407,21 @@ public sealed partial class DiscSession
     /// only once the check has passed over all of it.
     /// </summary>
     /// <param name="live">Whether how far a reading under way has got is to show in it.</param>
-    // @spec SES-188, SES-191
+    // @spec SES-188, SES-191, SES-215
     private IReadOnlyList<TrackSpot> SpotsOf(DiscRecordEntry entry, DiscItem item, bool live = true)
     {
         var passed = CheckPassed(entry, item, live);
+        var regions = RegionsShown(item);
         var matched = item.RecoveredRegions
             .Where(r => !item.HardToReadRegions.Any(h => Overlap(r.StartSector, r.LengthSectors, h.StartSector, h.LengthSectors)))
             .Select(r => new TrackSpot(RingMarkKind.MatchedOnReread, r.StartSector, r.LengthSectors));
         var threeReads = item.HardToReadRegions
-            .Where(h => !item.FlaggedRegions.Any(f => Overlap(f.StartSector, f.LengthSectors, h.StartSector, h.LengthSectors)))
+            .Where(h => !regions.Any(f => Overlap(f.StartSector, f.LengthSectors, h.StartSector, h.LengthSectors)))
             .Select(h => new TrackSpot(
                 h.StartSector + h.LengthSectors <= passed ? RingMarkKind.ThreeReads : RingMarkKind.HardToReadPending,
                 h.StartSector,
                 h.LengthSectors));
-        var flagged = item.FlaggedRegions.Select(f => new TrackSpot(
+        var flagged = regions.Select(f => new TrackSpot(
             f.Kind switch
             {
                 FlaggedRegionKind.Disagreement => RingMarkKind.Voted,
@@ -434,6 +435,9 @@ public sealed partial class DiscSession
         static bool Overlap(int start, int length, int otherStart, int otherLength) =>
             start < otherStart + otherLength && otherStart < start + length;
     }
+
+    /// <summary>What a read not yet taken into the flagged regions has recorded, else the flagged regions.</summary>
+    private static IReadOnlyList<FlaggedRegion> RegionsShown(DiscItem item) => item.RegionsSoFar ?? item.FlaggedRegions;
 
     /// <summary>
     /// How many sectors, from the start of the track, the check of its present read has passed over:
