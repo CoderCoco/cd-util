@@ -48,9 +48,7 @@ public interface IPipelineEvents
     void ItemProgress(ItemRef item, ReadPass pass, double percent);
 
     /// <summary>How fast the disc's audio is arriving, sent with each progress report once measured. Serves RIP-139..146, SES-140.</summary>
-    void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed)
-    {
-    }
+    void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed);
 
     /// <summary>Reading of the disc is paused for this reason. Serves RIP-070, RIP-100, RIP-102, COPY-022.</summary>
     void ReadingPaused(DiscIdentity disc, WaitingReason reason);

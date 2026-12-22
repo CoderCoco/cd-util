@@ -443,6 +443,8 @@ public sealed class FakePipelineEvents : IPipelineEvents
     public List<(ItemRef Item, ReadPass Pass, double Percent)> Progress { get; } = new();
     public List<(DiscIdentity Disc, WaitingReason Reason)> Paused { get; } = new();
     public List<DiscIdentity> Resumed { get; } = new();
+    public List<(DiscIdentity Disc, ReadSpeed Speed)> Speeds { get; } = new();
+    public void ReadSpeedMeasured(DiscIdentity disc, ReadSpeed speed) => Speeds.Add((disc, speed));
     public List<ItemRef> Encoding { get; } = new();
     public List<ItemRef> Flagged { get; } = new();
     public List<(ItemRef Item, string Detail)> Failed { get; } = new();
