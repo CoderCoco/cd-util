@@ -146,7 +146,10 @@ public sealed class DiscRecordStore : IDiscRecordStore
                 Array.Empty<string>(),
                 Problem: null,
                 OutputFormats: newDisc.OutputFormats,
-                CompareOn: newDisc.CompareOn);
+                CompareOn: newDisc.CompareOn)
+            {
+                RepairOn = newDisc.RepairOn,
+            };
 
             return await StoreAsync(entry, cancellationToken).ConfigureAwait(false);
         }
@@ -156,7 +159,7 @@ public sealed class DiscRecordStore : IDiscRecordStore
         }
     }
 
-    // @spec REC-016, REC-017, REC-039
+    // @spec REC-016, REC-017, REC-039, REC-054, REC-055
     public async Task<DiscRecordEntry> UpdateAsync(DiscIdentity identity, Func<DiscRecordEntry, DiscRecordEntry> change, CancellationToken cancellationToken)
     {
         await _writing.WaitAsync(cancellationToken).ConfigureAwait(false);

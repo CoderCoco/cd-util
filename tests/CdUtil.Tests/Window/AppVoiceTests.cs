@@ -14,6 +14,9 @@ public class AppVoiceTests
     private static readonly Regex XamlComment = new("<!--.*?-->", RegexOptions.Singleline);
     private static readonly Regex XamlText = new("\"[^\"]*\"|>[^<>]*<", RegexOptions.CultureInvariant);
 
+    // A button that speaks for the person pressing it, not for the app.
+    private const string PersonsWords = "Stop here and keep what I have";
+
     private static string Root()
     {
         for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
@@ -56,7 +59,7 @@ public class AppVoiceTests
             foreach (Match text in XamlText.Matches(XamlComment.Replace(File.ReadAllText(path), "")))
             {
                 read++;
-                if (FirstPerson.IsMatch(text.Value))
+                if (FirstPerson.IsMatch(text.Value.Replace(PersonsWords, "")))
                 {
                     found.Add($"{Path.GetFileName(path)}: {text.Value.Trim()}");
                 }

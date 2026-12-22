@@ -66,5 +66,5 @@ Design: `disc-record-design.md`
 
 ## Stages and repair
 
-- [ ] **REC-054**: The disc record shall keep, for each disc, its stage and round, and whether repair was on when it was started, reading as on for an entry stored without it.
-- [ ] **REC-055**: The disc record shall keep, for each item, whether it is still being checked, and for a rebuilt item the number of rips matched, the number of samples changed, the positions changed and the share of the track left as read, and shall return them unchanged after the app restarts.
+- [x] **REC-054**: The disc record shall keep, for each disc, its stage and round, and whether repair was on when it was started, reading as on for an entry stored without it.
+- [x] **REC-055**: The disc record shall keep, for each item, whether it is still being checked, and for a rebuilt item the number of rips matched, the number of samples changed, the positions changed and the share of the track left as read, and shall return them unchanged after the app restarts.

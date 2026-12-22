@@ -91,10 +91,10 @@ wrong audio, so long unread stretches must be read first.
 
 ## Open Questions & Future Decisions
 
-- The data format, the address form and the covered range come from reading the
-  CUETools source, not from a published description. They are settled by the
-  first real repair, and until then a wrong assumption shows as a repair that
-  never succeeds, since the checksums refuse anything else.
+- The data layout matches replies from the CUETools Database. No damaged disc
+  has been repaired from real audio yet; a wrong assumption in the arithmetic
+  shows as a repair that never succeeds, since the checksums refuse anything
+  else.
 
 ## References
 

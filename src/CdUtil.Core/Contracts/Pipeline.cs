@@ -236,6 +236,9 @@ public interface IRipPipeline
 
     /// <summary>Flags whatever of an unfinished disc was never settled.</summary>
     Task FlagUnsettledAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>The kept audio, as read, of each place a repair changed in a track, in their order; empty where it is gone.</summary>
+    IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt);
 }
 
 /// <summary>

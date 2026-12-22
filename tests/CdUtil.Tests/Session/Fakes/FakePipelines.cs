@@ -66,6 +66,8 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
 
     public List<DiscIdentity> FlaggedUnsettled { get; } = new();
 
+    public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt) => Array.Empty<string>();
+
     public Task EndReadingEarlyAsync(DiscIdentity disc)
     {
         EndedEarly.Add(disc);

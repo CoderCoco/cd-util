@@ -66,6 +66,14 @@ public sealed partial class DiscSession
 
         public ReadSpeed? Speed { get; set; }
 
+        /// <summary>Where the stages stand, once the reading has said.</summary>
+        public StageProgress? Stage { get; set; }
+
+        public DateTimeOffset StageStarted { get; set; }
+
+        /// <summary>The reads the stage has made since it was first reported.</summary>
+        public int StageReads { get; set; }
+
         /// <summary>The drive dropped away and is not yet listed as back.</summary>
         public bool DriveDropped { get; set; }
 
@@ -450,6 +458,7 @@ public sealed partial class DiscSession
         var formats = _settings.OutputFormats;
         var verify = _settings.Verify;
         var compare = _settings.CompareWithOtherRips;
+        var repair = _settings.Repair;
         var parts = entry.Parts.Select(p => p.Kind).ToList();
         var room = await _library.CheckRoomToStartOverAsync(identity, entry.SaveFolder, entry.Description, parts, formats, _closing.Token);
         var fits = room.HasRoom || !await _library.IsReachableAsync(entry.SaveFolder, _closing.Token);
@@ -504,6 +513,9 @@ public sealed partial class DiscSession
                 {
                     VerifyOn = verify,
                     CompareOn = compare,
+                    RepairOn = repair,
+                    Stage = null,
+                    Round = 0,
                     RipLookup = null,
                     OutputFormats = formats,
                     SetAside = false,
@@ -558,6 +570,8 @@ public sealed partial class DiscSession
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,
         ReadingAgain = null,
         Verdict = null,
+        Rebuilt = null,
+        StillChecking = false,
         SoundsFine = false,
     };
 
@@ -700,6 +714,9 @@ public sealed partial class DiscSession
             return;
         }
 
+        // What was never settled is flagged while the working files are there to say what it was.
+        // @spec RIP-204
+        await _rip.FlagUnsettledAsync(disc, cancellationToken);
         await _working.DeleteDiscAsync(disc, cancellationToken);
         ReleaseReservation(disc);
         await _records.UpdateAsync(

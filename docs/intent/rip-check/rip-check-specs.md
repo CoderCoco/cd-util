@@ -22,4 +22,4 @@ CHECK-002 and CHECK-003 are verified by inspection as well as by test.
 
 ## Repair details
 
-- [ ] **CHECK-016**: When the reply is read, Rip check shall pass on with each usable entry its `npar`, `syndrome` and `hasparity` where the entry has them.
+- [x] **CHECK-016**: When the reply is read, Rip check shall pass on with each usable entry its `npar`, `syndrome` and `hasparity` where the entry has them.

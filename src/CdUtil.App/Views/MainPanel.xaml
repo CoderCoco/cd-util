@@ -112,8 +112,20 @@
                 </StackPanel>
 
                 <!-- Under the name and the actions, so it has their whole width. -->
-                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine}"
-                           Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
+                    <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine}"
+                               Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
+                    <!-- @spec UI-227, UI-229 -->
+                    <WrapPanel>
+                        <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay}"
+                                   Visibility="{Binding StageLine, Converter={StaticResource PresentToVisibility}}" />
+                        <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
+                                   Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
+                    </WrapPanel>
+                    <Button Content="Stop here and keep what I have" Style="{StaticResource ActionButton}" HorizontalAlignment="Left"
+                            Margin="0,6,0,0" Click="OnStopHere"
+                            Visibility="{Binding CanStopHere, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
 
                 <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend}"
                               Margin="0,6,0,0" />
@@ -142,6 +154,17 @@
                     <WrapPanel Margin="0,8,0,0">
                         <Button Content="Start over" Style="{StaticResource ActionButton}" Click="OnConfirmStartOver" />
                         <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancelStartOver" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Margin="0,8,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource AttentionTintBrush}"
+                    Visibility="{Binding StopHereQuestion, Converter={StaticResource PresentToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding StopHereQuestion}" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="Stop" Style="{StaticResource ActionButton}" Click="OnConfirmStopHere" />
+                        <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancelStopHere" />
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -180,6 +203,12 @@
                 </CheckBox>
                 <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap"
                            Text="Sends the disc's track layout. No audio is sent or received." />
+                <!-- @spec UI-234 -->
+                <CheckBox Margin="0,8,0,0" IsChecked="{Binding Repair, Mode=OneWay}" Click="OnRepair">
+                    <AccessText Text="_Repair from the CUETools Database" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap" Text="{Binding RepairNote}"
+                           Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
                 <WrapPanel Margin="0,12,0,0">
                     <Button Content="Open reports folder" Style="{StaticResource ActionButton}" Click="OnOpenReports" />
                     <Button Content="Open log folder" Style="{StaticResource ActionButton}" Click="OnOpenLogs" />
@@ -270,6 +299,8 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
+                                                       Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
                                             <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
@@ -720,6 +751,8 @@
                                                                    Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
                                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding CountsText}"
                                                                    Visibility="{Binding CountsText, Converter={StaticResource PresentToVisibility}}" />
+                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
+                                                                   Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
                                                         <ItemsControl ItemsSource="{Binding SpotsUnder}" Focusable="False">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
@@ -738,6 +771,9 @@
                                                                                     </DataTrigger>
                                                                                     <DataTrigger Binding="{Binding Kind}" Value="NotChecked">
                                                                                         <Setter Property="Foreground" Value="{DynamicResource SpotNotCheckedBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Kind}" Value="Rebuilt">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotRebuiltBrush}" />
                                                                                     </DataTrigger>
                                                                                     <DataTrigger Binding="{Binding Kind}" Value="Silence">
                                                                                         <Setter Property="Foreground" Value="{DynamicResource SpotSilenceBrush}" />

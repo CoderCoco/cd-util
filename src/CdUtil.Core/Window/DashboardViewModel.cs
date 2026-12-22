@@ -291,13 +291,21 @@ public sealed class DashboardViewModel : ViewModelBase
     /// <summary>A time taken, as hours, minutes and seconds.</summary>
     internal static string Clock(TimeSpan spent) => Text($"{(long)spent.TotalHours}:{spent.Minutes:00}:{spent.Seconds:00}");
 
-    // @spec UI-121
+    // @spec UI-121, UI-228
     private static DashboardTile Time(DiscFigures figures)
     {
         return new DashboardTile(
             "Time on disc",
             Clock(figures.TimeSpent),
-            figures.TimeLeft is { } left ? Text($"about {Math.Ceiling(left.TotalMinutes):0} min left") : null);
+            figures.TimeLeft is { } left ? Left(left, figures.TimeLeftIsAtMost) : null);
+    }
+
+    // @spec UI-228
+    private static string Left(TimeSpan left, bool atMost)
+    {
+        var minutes = (long)Math.Ceiling(left.TotalMinutes);
+        var length = minutes < 60 ? Text($"{minutes} min") : Text($"{minutes / 60} h {minutes % 60} min");
+        return $"{(atMost ? "at most" : "about")} {length} left";
     }
 
     // @spec UI-122, SES-188

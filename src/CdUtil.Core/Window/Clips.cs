@@ -73,8 +73,13 @@ public sealed class ClipViewModel : ViewModelBase
     private double _progress;
     private string? _error;
 
-    internal ClipViewModel(ClipPlayback playback, Clip clip, TrackAudio audio)
+    /// <summary>The file played in place of the track's saved one.</summary>
+    private readonly string? _ownFile;
+
+    internal ClipViewModel(ClipPlayback playback, Clip clip, TrackAudio audio, string? label = null, string? ownFile = null)
     {
+        Label = label;
+        _ownFile = ownFile;
         _playback = playback;
         _clip = clip;
         _audio = audio;
@@ -86,8 +91,9 @@ public sealed class ClipViewModel : ViewModelBase
 
     public IReadOnlyList<ClipSpot> Spots => _clip.Spots;
 
-    /// <summary>"As read" or "Rebuilt" on a rebuilt place. Not written yet.</summary>
-    public string? Label => null;
+    /// <summary>"As read" or "Rebuilt" on a rebuilt place; null on any other clip.</summary>
+    // @spec UI-232
+    public string? Label { get; }
 
     /// <summary>Where in the track the clip starts and ends.</summary>
     public TimeSpan From => Clip.Time(_clip.FromSector);
@@ -109,7 +115,10 @@ public sealed class ClipViewModel : ViewModelBase
     /// <summary>Why there is nothing to play; null when there is.</summary>
     // @spec UI-181
     public string? DisabledReason =>
-        File is null ? "not saved yet" : _audio.SaveFolderPath is null ? "the save drive is not connected" : null;
+        _ownFile is not null ? null
+        : File is null ? "not saved yet"
+        : _audio.SaveFolderPath is null ? "the save drive is not connected"
+        : null;
 
     /// <summary>A playing clip can always be stopped.</summary>
     public bool IsEnabled => _playing || DisabledReason is null;
@@ -141,9 +150,9 @@ public sealed class ClipViewModel : ViewModelBase
 
     /// <summary>The full path of the file to play, the lossless one where there is one; null while the save folder is away.</summary>
     // @spec UI-179
-    internal string? Path => _audio.SaveFolderPath is { } folder && File is { } file
+    internal string? Path => _ownFile ?? (_audio.SaveFolderPath is { } folder && File is { } file
         ? folder.TrimEnd('\\') + "\\" + file.RelativePath
-        : null;
+        : null);
 
     private LibraryFile? File =>
         _audio.Files.FirstOrDefault(f => f.Tree == LibraryTree.Flac)
@@ -199,7 +208,7 @@ public sealed class ClipViewModel : ViewModelBase
 internal sealed class ClipPlayback
 {
     private readonly IAudioPlayer _player;
-    private readonly Dictionary<(DiscIdentity, int, int, int, string), ClipViewModel> _clips = new();
+    private readonly Dictionary<(DiscIdentity, int, int, int, string, string), ClipViewModel> _clips = new();
     private ClipViewModel? _current;
 
     public ClipPlayback(IAudioPlayer player)
@@ -219,19 +228,44 @@ internal sealed class ClipPlayback
             return Array.Empty<ClipViewModel>();
         }
 
-        return Clip.Group(spots, audio.LengthSectors)
-            .Select(clip =>
-            {
-                var key = (disc, track, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots));
-                if (_clips.TryGetValue(key, out var known))
-                {
-                    known.Offer(audio);
-                    return known;
-                }
-
-                return _clips[key] = new ClipViewModel(this, clip, audio);
-            })
+        var places = (item.Rebuilt?.Places ?? Array.Empty<RecoveredRegion>())
+            .Select(p => new ClipSpot(p.StartSector, p.LengthSectors))
             .ToArray();
+        var clips = Clip.Group(spots.Where(s => !places.Contains(s)), audio.LengthSectors)
+            .Select(clip => Kept(clip, null, null))
+            .ToList();
+
+        // Each rebuilt place is heard on its own, as it was read and as it is now.
+        // @spec UI-232
+        for (var i = 0; i < places.Length; i++)
+        {
+            var rebuilt = Clip.Group(new[] { places[i] }, audio.LengthSectors)[0];
+            if (i < item.AsReadFiles.Count && item.AsReadFiles[i] is { Length: > 0 } file)
+            {
+                // The kept audio starts where the rebuilt clip does.
+                var asRead = new Clip(
+                    0,
+                    rebuilt.ToSector - rebuilt.FromSector,
+                    new[] { places[i] with { StartSector = places[i].StartSector - rebuilt.FromSector } });
+                clips.Add(Kept(asRead, "As read", file));
+            }
+
+            clips.Add(Kept(rebuilt, "Rebuilt", null));
+        }
+
+        return clips;
+
+        ClipViewModel Kept(Clip clip, string? label, string? file)
+        {
+            var key = (disc, track, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots), $"{label} {file}");
+            if (_clips.TryGetValue(key, out var known))
+            {
+                known.Offer(audio);
+                return known;
+            }
+
+            return _clips[key] = new ClipViewModel(this, clip, audio, label, file);
+        }
     }
 
     /// <summary>Plays a clip from its start, stopping whatever plays; does nothing where there is nothing to play.</summary>

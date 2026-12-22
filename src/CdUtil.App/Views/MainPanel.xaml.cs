@@ -232,6 +232,28 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private void OnStopHere(object sender, RoutedEventArgs e) => Model?.AskStopHere();
+
+    private void OnCancelStopHere(object sender, RoutedEventArgs e) => Model?.CancelStopHere();
+
+    private async void OnConfirmStopHere(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.ConfirmStopHereAsync();
+        }
+    }
+
+    private async void OnRepair(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetRepairAsync(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
     private void OnStartOver(object sender, RoutedEventArgs e) => Model?.AskStartOver();
 
     private void OnCancelStartOver(object sender, RoutedEventArgs e) => Model?.CancelStartOver();

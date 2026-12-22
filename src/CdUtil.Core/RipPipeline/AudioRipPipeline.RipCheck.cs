@@ -75,6 +75,14 @@ public sealed partial class AudioRipPipeline
         await comparing.Turn.WaitAsync();
         try
         {
+            // The offset is not kept across a restart: a track that matched shows it again.
+            if (found && lookup.Offsets.Count == 0
+                && AudioItems(comparing.Disc).FirstOrDefault(i => i.Verdict?.Kind == TrackVerdictKind.Matches
+                    && _fs.FileExists(PcmPath(comparing.Disc, i.TrackNumber!.Value))) is { } matched)
+            {
+                await CompareAsync(comparing, lookup, matched.TrackNumber!.Value, PcmPath(comparing.Disc, matched.TrackNumber!.Value));
+            }
+
             var offsets = -1;
             // A track that matched nothing is compared again once another has shown an offset, when
             // it can be said to differ.

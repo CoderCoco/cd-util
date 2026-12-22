@@ -25,6 +25,10 @@ public sealed partial class AudioRipPipeline
         public readonly TaskCompletionSource Ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    // @spec RIP-199, RIP-209
+    public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt)
+        => rebuilt.Places.Select(p => AsReadClips.PathFor(_system, disc, track, p)).Select(path => _fs.FileExists(path) ? path : "").ToList();
+
     // @spec RIP-203
     public Task EndReadingEarlyAsync(DiscIdentity disc)
     {

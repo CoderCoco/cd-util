@@ -399,7 +399,7 @@ public sealed partial class DiscSession
         }
 
         await _records.CreateAsync(
-            new NewDiscRecord(identity, _clock.Now, arrived.Description, _settings.Verify, folder, parts, _settings.OutputFormats, _settings.CompareWithOtherRips), _closing.Token);
+            new NewDiscRecord(identity, _clock.Now, arrived.Description, _settings.Verify, folder, parts, _settings.OutputFormats, _settings.CompareWithOtherRips) { RepairOn = _settings.Repair }, _closing.Token);
         _library.Reserve(identity, folder, room.NeededBytes);
         Log(identity, "Starting the disc");
         StartReading(identity, arrived.Description, ReadMode.Normal);

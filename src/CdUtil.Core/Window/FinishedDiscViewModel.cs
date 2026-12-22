@@ -40,9 +40,6 @@ internal static class SpotText
 /// <summary>One track or file of a finished disc.</summary>
 public sealed class FinishedTrackViewModel : ViewModelBase
 {
-    /// <summary>What repair changed. Not written yet.</summary>
-    public string? RebuiltText => null;
-
     private ItemView _item;
     private IReadOnlyList<SpotLine> _spots;
     private bool _selected;
@@ -64,7 +61,11 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     public bool ShowSoundsFine => _selected && RipWords.IsRepaired(_item);
 
     // @spec UI-185
-    public string? RipText => RipWords.Row(_item.Verdict);
+    public string? RipText => RipWords.Row(_item);
+
+    /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
+    // @spec UI-231
+    public string? RebuiltText => _selected ? RipWords.RebuiltText(_item) : null;
     public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
 
     /// <summary>What the row says of the track's spots; null when it has none.</summary>
@@ -97,6 +98,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         {
             _selected = selected;
             Raise(nameof(SpotsUnder));
+            Raise(nameof(RebuiltText));
             Raise(nameof(ShowSoundsFine));
             Raise(nameof(ClipsUnder));
         }
@@ -117,6 +119,13 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(RipText));
             Raise(nameof(RipDiffers));
             Raise(nameof(CountsText));
+        }
+
+        if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking)
+        {
+            Raise(nameof(StateText));
+            Raise(nameof(RipText));
+            Raise(nameof(RebuiltText));
         }
 
         if (!old.Spots.SequenceEqual(item.Spots))

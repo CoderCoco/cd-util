@@ -78,7 +78,7 @@ Design: `window-design.md`
 - [x] **UI-161**: When a text search ends, the naming question window shall show its outcome: `N matches`; `N matches with album and artist the other way round`; `No matches for ALBUM by ARTIST`; or the cause it got no answer, worded as in UI-159 without the second sentence.
 - [x] **UI-162**: When a match found with album and artist exchanged is chosen, the naming question window shall fill the album and artist fields from the match.
 - [x] **UI-163**: While speech is being recorded for a field, the naming question window shall mark that field's microphone button as recording and show `Listening…`; while the recording is being turned into text it shall show `Working out what was said…`; when no text results it shall show `Didn't catch that — try again`; and when no microphone is available it shall show `No microphone found`.
-- [x] **UI-164**: The window, its dialogs and its notifications shall not refer to the app in the first person, and the naming question window shall label its album and artist fields `Or type it:`.
+- [x] **UI-164**: The window, its dialogs and its notifications shall not refer to the app in the first person (the button `Stop here and keep what I have` speaks for the person pressing it), and the naming question window shall label its album and artist fields `Or type it:`.
 - [x] **UI-173**: The naming question window shall word why a name is asked for as `No sure match was found for this disc. Pick one below or type the name.` while possible matches are listed, as `This disc's name could not be read from its files. Type the name, or leave it for later.` for a part that is never looked up online, and as `The lookup got no answer. Type the name, or leave it and the lookup is tried again later.` where no cause was recorded.
 - [x] **UI-174**: The naming question window shall word one match as `1 match`, shall show `Type an album name to search` and send nothing when Search is pressed with the album field empty, and shall show `Getting ready…` from the press of a microphone button until recording starts.
 - [x] **UI-175**: The window shall draw a spot that is hard to read and awaiting its check in pale blue (#85B7EB), name it `hard to read, check pending` in legends and on the disc map, or `hard to read, not verified` where the disc's Verify mode is off, and leave it out of the counts of UI-156.
@@ -210,11 +210,11 @@ Design: `window-design.md`
 
 ## Stages and rebuilt audio
 
-- [ ] **UI-227**: The window shall show under the disc's name the stage line worded as `Reading every track — N of M`, `Second read — N of M tracks left`, `Re-reading N spots — round R of up to 8`, `Repairing` or `Saving`, with the repair outcome beside it.
-- [ ] **UI-228**: The window shall show the time left as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes.
-- [ ] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it as a button and ask `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
-- [ ] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
-- [ ] **UI-231**: The window shall show a rebuilt track's row as `rebuilt` with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
-- [ ] **UI-232**: For each rebuilt place the window shall offer two clips, `As read` and `Rebuilt`.
-- [ ] **UI-233**: The window shall draw rebuilt places purple on the disc ring and the disc map.
-- [ ] **UI-234**: The settings shall offer `Repair from the CUETools Database`, saying while a disc is being read that a change takes effect from the next disc.
+- [x] **UI-227**: The window shall show under the disc's name the stage line worded as `Reading every track — N of M`, `Second read — N of M tracks left`, `Re-reading N spots — round R of up to 8`, `Repairing` or `Saving`, with the repair outcome beside it.
+- [x] **UI-228**: The window shall show the time left as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes.
+- [x] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it as a button and ask `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
+- [x] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
+- [x] **UI-231**: The window shall show a rebuilt track's row as `rebuilt` with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
+- [x] **UI-232**: For each rebuilt place the window shall offer two clips, `As read` and `Rebuilt`.
+- [x] **UI-233**: The window shall draw rebuilt places purple on the disc ring and the disc map.
+- [x] **UI-234**: The settings shall offer `Repair from the CUETools Database`, saying while a disc is being read that a change takes effect from the next disc.

@@ -26,7 +26,10 @@ public sealed partial class DiscSession
         _settings.OutputFormats,
         _activities.ToArray(),
         RunTotalsNow(),
-        _settings.CompareWithOtherRips);
+        _settings.CompareWithOtherRips)
+    {
+        Repair = _settings.Repair,
+    };
 
     private SetupView? SetupView() => _setup is { } setup
         ? new SetupView(_driveList, setup.Drive, setup.Path, setup.DriveReason, setup.FolderReason, setup.Space, setup.CanStart, setup.CanCancel)
@@ -197,7 +200,11 @@ public sealed partial class DiscSession
             entry is null ? null : Speeds(entry.Identity),
             Step(entry),
             entry is null ? null : MapOf(entry),
-            entry?.RipLookup);
+            entry?.RipLookup)
+        {
+            Stage = _reading?.Stage,
+            CanStopHere = _reading is { } run && CanStopHere(run),
+        };
     }
 
     // @spec SES-140, SES-141, SES-174
@@ -331,7 +338,7 @@ public sealed partial class DiscSession
             ItemState.Unreadable => ItemDisplayState.Unreadable,
             ItemState.Failed => ItemDisplayState.Failed,
             _ when item.FlaggedRegions.Count > 0 => ItemDisplayState.Flagged,
-            ItemState.Placed => item.Checked ? ItemDisplayState.PlacedChecked : ItemDisplayState.PlacedNotChecked,
+            ItemState.Placed => item.Checked || item.Rebuilt is not null ? ItemDisplayState.PlacedChecked : ItemDisplayState.PlacedNotChecked,
             ItemState.Read => _encoding.Contains(reference) ? ItemDisplayState.Encoding : ItemDisplayState.Read,
             ItemState.Reading => ItemDisplayState.Reading,
             _ => ItemDisplayState.NotStarted,
@@ -344,7 +351,13 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine);
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine)
+        {
+            // @spec SES-221
+            StillChecking = item.StillChecking,
+            Rebuilt = item.Rebuilt,
+            AsReadFiles = item is { Rebuilt: { } rebuilt, TrackNumber: { } track } ? _rip.AsReadFiles(disc, track, rebuilt) : Array.Empty<string>(),
+        };
     }
 
     /// <summary>How far the reading of this item has got, when it is the one being read.</summary>
@@ -407,7 +420,7 @@ public sealed partial class DiscSession
     /// only once the check has passed over all of it.
     /// </summary>
     /// <param name="live">Whether how far a reading under way has got is to show in it.</param>
-    // @spec SES-188, SES-191, SES-215
+    // @spec SES-188, SES-191, SES-215, UI-233
     private IReadOnlyList<TrackSpot> SpotsOf(DiscRecordEntry entry, DiscItem item, bool live = true)
     {
         var passed = CheckPassed(entry, item, live);
@@ -430,7 +443,9 @@ public sealed partial class DiscSession
             },
             f.StartSector,
             f.LengthSectors));
-        return matched.Concat(threeReads).Concat(flagged).OrderBy(s => s.StartSector).ThenBy(s => s.Kind).ToArray();
+        var rebuilt = (item.Rebuilt?.Places ?? Array.Empty<RecoveredRegion>())
+            .Select(r => new TrackSpot(RingMarkKind.Rebuilt, r.StartSector, r.LengthSectors));
+        return matched.Concat(threeReads).Concat(flagged).Concat(rebuilt).OrderBy(s => s.StartSector).ThenBy(s => s.Kind).ToArray();
 
         static bool Overlap(int start, int length, int otherStart, int otherLength) =>
             start < otherStart + otherLength && otherStart < start + length;

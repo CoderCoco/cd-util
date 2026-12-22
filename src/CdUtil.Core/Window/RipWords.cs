@@ -30,6 +30,32 @@ internal static class RipWords
         _ => null,
     };
 
+    /// <summary>A rebuilt track is shown to be right by the rips its database entry counts.</summary>
+    // @spec UI-231
+    public static string? Row(ItemView item) => item.Rebuilt is { } rebuilt
+        ? Row(new TrackVerdict(TrackVerdictKind.Matches, rebuilt.Rips))
+        : Row(item.Verdict);
+
+    public static bool IsPlaced(ItemDisplayState state) =>
+        state is ItemDisplayState.PlacedChecked or ItemDisplayState.PlacedNotChecked;
+
+    /// <summary>What was changed in a rebuilt track; null for any other.</summary>
+    // @spec UI-231
+    public static string? RebuiltText(ItemView item)
+    {
+        if (item.Rebuilt is not { } rebuilt)
+        {
+            return null;
+        }
+
+        var places = rebuilt.Places.Count;
+        // Rounded down, so that a track with anything changed never reads as all left as read.
+        var share = Math.Floor(rebuilt.ShareAsRead * 1000) / 10;
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{rebuilt.SamplesChanged:#,0} samples changed in {places} {(places == 1 ? "place" : "places")} · {share:0.#}% left as read");
+    }
+
     /// <summary>The disc's one line about its lookup; null while there is no outcome.</summary>
     // @spec UI-187
     public static string? Disc(RipLookupResult? lookup, IReadOnlyList<ItemView> items)

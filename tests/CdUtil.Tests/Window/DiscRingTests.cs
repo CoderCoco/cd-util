@@ -158,7 +158,7 @@ public class DiscRingTests
             new[]
             {
                 RingArcKind.Track, RingArcKind.HardToReadPending, RingArcKind.MatchedOnReread, RingArcKind.ThreeReads,
-                RingArcKind.Voted, RingArcKind.NotChecked, RingArcKind.Silence,
+                RingArcKind.Voted, RingArcKind.NotChecked, RingArcKind.Silence, RingArcKind.Rebuilt,
             },
             Arcs(Segment(1, 0, false,
                 Enum.GetValues<RingMarkKind>().Reverse().Select(k => new RingMark(0.1, 0.1, k)).ToArray())).Select(a => a.Kind));

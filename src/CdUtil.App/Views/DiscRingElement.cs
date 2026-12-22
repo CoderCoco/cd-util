@@ -18,9 +18,10 @@ public sealed class DiscRingElement : FrameworkElement
     private static readonly Brush Voted = Frozen(0xF5, 0xD2, 0x1F);
     private static readonly Brush NotChecked = Frozen(0xEC, 0x7A, 0x1C);
     private static readonly Brush Silence = Frozen(0xD6, 0x33, 0x3A);
+    private static readonly Brush Rebuilt = Frozen(0x8E, 0x5B, 0xD9);
 
     /// <summary>The colour of a kind of arc, also used to name it in a legend.</summary>
-    // @spec UI-152
+    // @spec UI-152, UI-233
     public static Brush BrushFor(RingArcKind kind) => kind switch
     {
         RingArcKind.Fill => Fill,
@@ -30,6 +31,7 @@ public sealed class DiscRingElement : FrameworkElement
         RingArcKind.Voted => Voted,
         RingArcKind.NotChecked => NotChecked,
         RingArcKind.Silence or RingArcKind.Unreadable => Silence,
+        RingArcKind.Rebuilt => Rebuilt,
         _ => Track,
     };
 

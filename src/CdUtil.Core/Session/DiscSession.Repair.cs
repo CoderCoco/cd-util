@@ -2,12 +2,66 @@ using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Session;
 
-/// <summary>Stages and repair. Not written yet.</summary>
+/// <summary>Stages and repair: the setting, stopping early, and how far the reading has got.</summary>
 public sealed partial class DiscSession
 {
-    public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) => throw new NotImplementedException();
+    private static readonly TimeSpan StageEstimateAfter = TimeSpan.FromSeconds(15);
 
-    public Task StopHereAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+    // @spec SES-216
+    public async Task SetRepairAsync(bool repair, CancellationToken cancellationToken)
+    {
+        _settings = _settings with { Repair = repair };
+        await _settingsStore.SaveAsync(_settings, cancellationToken);
+        Changed();
+    }
 
-    public void StageChanged(DiscIdentity disc, StageProgress progress) => throw new NotImplementedException();
+    // @spec SES-219, SES-220
+    public Task StopHereAsync(CancellationToken cancellationToken)
+    {
+        if (_reading is { } run && CanStopHere(run))
+        {
+            Log(run.Identity, "Stopping here");
+            Fire(_rip.EndReadingEarlyAsync(run.Identity));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // @spec SES-217, SES-218
+    public void StageChanged(DiscIdentity disc, StageProgress progress) => Run(() =>
+    {
+        if (_reading is not { } run || run.Identity != disc)
+        {
+            return;
+        }
+
+        if (run.Stage?.Stage != progress.Stage)
+        {
+            run.StageStarted = _clock.Now;
+            run.StageReads = 0;
+        }
+        else
+        {
+            // Each round counts its reads from none.
+            run.StageReads += progress.ReadsDone >= run.Stage.ReadsDone
+                ? progress.ReadsDone - run.Stage.ReadsDone
+                : progress.ReadsDone;
+        }
+
+        run.Stage = progress;
+        Changed();
+    });
+
+    private bool CanStopHere(ReadingRun run) =>
+        !run.Abandoned && run.Stage is { Stage: not ReadStage.FirstRead };
+
+    /// <summary>The time left in the stage, from the average time its reads have taken.</summary>
+    // @spec SES-167
+    private TimeSpan? StageTimeLeft(ReadingRun run)
+    {
+        var elapsed = _clock.Now - run.StageStarted;
+        return run.Stage is { ReadsLeft: > 0 } stage && run.StageReads > 0 && elapsed >= StageEstimateAfter
+            ? elapsed * ((double)stage.ReadsLeft / run.StageReads)
+            : null;
+    }
 }

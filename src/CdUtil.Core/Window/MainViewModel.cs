@@ -51,9 +51,6 @@ public sealed class FlaggedRegionViewModel
 // @spec UI-022, UI-023, UI-024, UI-025, UI-031
 public sealed class ItemViewModel : ViewModelBase
 {
-    /// <summary>What repair changed. Not written yet.</summary>
-    public string? RebuiltText => null;
-
     private ItemView _item;
     private IReadOnlyList<FlaggedRegionViewModel> _regions;
     private bool _selected;
@@ -75,7 +72,12 @@ public sealed class ItemViewModel : ViewModelBase
         : _item.State;
 
     /// <summary>The state in words.</summary>
-    public string StateText => RipWords.IsVerified(_item) ? "verified" : State switch
+    // @spec UI-230, UI-231
+    public string StateText =>
+        _item.StillChecking && State is not (ItemDisplayState.Reading or ItemDisplayState.Checking) ? "saved, still checking"
+        : _item.Rebuilt is not null && RipWords.IsPlaced(State) ? "rebuilt"
+        : RipWords.IsVerified(_item) ? "verified"
+        : State switch
     {
         ItemDisplayState.NotStarted => "not started",
         ItemDisplayState.Reading => "reading",
@@ -133,7 +135,7 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>The play buttons under the row, shown where its spots are: on the row, or listed under it.</summary>
     // @spec UI-177, UI-178
-    public IReadOnlyList<ClipViewModel> ClipsUnder => !ManySpots || _selected ? _clips : Array.Empty<ClipViewModel>();
+    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected || (!ManySpots && _item.Rebuilt is null) ? _clips : Array.Empty<ClipViewModel>();
 
     /// <summary>Gives the row the clips of the spots it lists.</summary>
     internal void Hear(DiscIdentity disc, ClipPlayback playback)
@@ -157,7 +159,11 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
-    public string? RipText => RipWords.Row(_item.Verdict);
+    public string? RipText => RipWords.Row(_item);
+
+    /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
+    // @spec UI-231
+    public string? RebuiltText => _selected ? RipWords.RebuiltText(_item) : null;
 
     /// <summary>Whether <see cref="RipText"/> is to be shown in the warning colour.</summary>
     public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
@@ -172,6 +178,7 @@ public sealed class ItemViewModel : ViewModelBase
         {
             _selected = selected;
             Raise(nameof(RegionsUnder));
+            Raise(nameof(RebuiltText));
             Raise(nameof(ShowReadAgain));
             Raise(nameof(ShowSoundsFine));
             Raise(nameof(ClipsUnder));
@@ -210,6 +217,13 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(SpotsText));
         }
 
+        if (old.StillChecking != item.StillChecking || old.Rebuilt != item.Rebuilt)
+        {
+            Raise(nameof(StateText));
+            Raise(nameof(RipText));
+            Raise(nameof(RebuiltText));
+        }
+
         if (oldPercent != Percent)
         {
             Raise(nameof(Percent));
@@ -234,21 +248,17 @@ public sealed class ItemViewModel : ViewModelBase
 // @spec UI-001, UI-002
 public sealed class MainViewModel : ViewModelBase
 {
-    // Stages and repair. Not written yet.
-    public string? StageLine => null;
-    public string? RepairLine => null;
-    public bool CanStopHere => false;
-    public string? StopHereQuestion => null;
-    public void AskStopHere() { }
-    public void CancelStopHere() { }
-    public Task ConfirmStopHereAsync() => Task.CompletedTask;
-    public bool Repair => false;
-    public string? RepairNote => null;
-    public Task SetRepairAsync(bool repair) => Task.CompletedTask;
-
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
     private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
     private const string NextDiscNote = "A change takes effect from the next disc.";
+    private const string RepairNextDiscNote = "Takes effect from the next disc";
+    private const string StopHereText = "Stop reading this disc? Spots not yet settled will be saved as they are and flagged.";
+
+    private string? _stageLine;
+    private string? _repairLine;
+    private bool _canStopHere;
+    private string? _stopHereQuestion;
+    private bool _repair = true;
 
     private readonly ISession _session;
     private readonly IDiagnostics _diagnostics;
@@ -562,6 +572,80 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-184
     public bool CompareWithOtherRips => _compare;
 
+    /// <summary>The stage of the disc being read and what is left of it; null when there is none.</summary>
+    // @spec UI-227
+    public string? StageLine => _stageLine;
+
+    /// <summary>How the last repair try came out, shown beside the stage.</summary>
+    // @spec UI-227
+    public string? RepairLine => _repairLine;
+
+    // @spec UI-229
+    public bool CanStopHere => _canStopHere;
+
+    public string? StopHereQuestion => _stopHereQuestion;
+
+    public void AskStopHere()
+    {
+        if (_canStopHere)
+        {
+            Set(ref _stopHereQuestion, StopHereText, nameof(StopHereQuestion));
+        }
+    }
+
+    public void CancelStopHere() => Set(ref _stopHereQuestion, null, nameof(StopHereQuestion));
+
+    public Task ConfirmStopHereAsync()
+    {
+        if (_stopHereQuestion is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        CancelStopHere();
+        return _session.StopHereAsync(CancellationToken.None);
+    }
+
+    // @spec UI-234
+    public bool Repair => _repair;
+
+    public string? RepairNote => _discBeingRead ? RepairNextDiscNote : null;
+
+    public Task SetRepairAsync(bool repair) => _session.SetRepairAsync(repair, CancellationToken.None);
+
+    private void UpdateStage(NowView? now)
+    {
+        var stage = now?.Stage;
+        Set(ref _stageLine, stage is null ? null : StageText(stage), nameof(StageLine));
+        Set(ref _repairLine, stage is null ? null : $"Repair: {RepairWords(stage.Repair)}", nameof(RepairLine));
+        Set(ref _canStopHere, now?.CanStopHere ?? false, nameof(CanStopHere));
+        if (!_canStopHere)
+        {
+            CancelStopHere();
+        }
+    }
+
+    private static string StageText(StageProgress stage) => stage switch
+    {
+        { Repairing: true } => "Repairing",
+        { Stage: ReadStage.FirstRead } => string.Create(
+            CultureInfo.InvariantCulture, $"Reading every track — {stage.TracksRead} of {stage.TracksTotal}"),
+        { Stage: ReadStage.SecondRead } => string.Create(
+            CultureInfo.InvariantCulture, $"Second read — {stage.TracksLeft} of {stage.TracksTotal} tracks left"),
+        { Stage: ReadStage.Rounds } => string.Create(
+            CultureInfo.InvariantCulture,
+            $"Re-reading {stage.UnsettledSpots} {(stage.UnsettledSpots == 1 ? "spot" : "spots")} — round {stage.Round} of up to 8"),
+        _ => "Saving",
+    };
+
+    private static string RepairWords(RepairStatus status) => status switch
+    {
+        RepairStatus.Rebuilt => "rebuilt",
+        RepairStatus.NotYetPossible => "not yet possible",
+        RepairStatus.NotAvailable => "not available for this disc",
+        _ => "not needed",
+    };
+
     /// <summary>The line about the disc's lookup; null while there is no outcome.</summary>
     // @spec UI-187
     public string? RipLine => _ripLine;
@@ -633,6 +717,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _estimatedDiscsRemaining, space?.EstimatedDiscsRemaining, nameof(EstimatedDiscsRemaining));
 
         UpdateNow(view.Now);
+        UpdateStage(view.Now);
         UpdateCurrentStep(view.Now?.Step);
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
         Dashboard.Update(view.Now, view.Run, view.DiscBeingRead);
@@ -642,6 +727,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _verify, view.Verify, nameof(Verify));
         Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
         Set(ref _compare, view.CompareWithOtherRips, nameof(CompareWithOtherRips));
+        Set(ref _repair, view.Repair, nameof(Repair));
         if (Set(ref _outputFormats, view.OutputFormats, nameof(Mp3Chosen)))
         {
             Raise(nameof(FlacChosen));
@@ -651,6 +737,7 @@ public sealed class MainViewModel : ViewModelBase
 
         if (Set(ref _discBeingRead, view.DiscBeingRead, nameof(VerifyNote)))
         {
+            Raise(nameof(RepairNote));
             Raise(nameof(OutputFormatsNote));
             Raise(nameof(CanChangeDriveAndSaveFolder));
             Raise(nameof(ChangeDriveAndSaveFolderDisabledReason));

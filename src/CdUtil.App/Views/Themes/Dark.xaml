@@ -22,5 +22,6 @@
     <SolidColorBrush x:Key="SpotThreeReadsBrush" Color="#8FB0FF" />
     <SolidColorBrush x:Key="SpotVotedBrush" Color="#F2D64B" />
     <SolidColorBrush x:Key="SpotNotCheckedBrush" Color="#F59A52" />
+    <SolidColorBrush x:Key="SpotRebuiltBrush" Color="#C4A1F5" />
     <SolidColorBrush x:Key="SpotSilenceBrush" Color="#F47B80" />
 </ResourceDictionary>

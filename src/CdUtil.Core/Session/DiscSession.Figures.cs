@@ -242,9 +242,11 @@ public sealed partial class DiscSession
 
         var (audioRead, audioTotal) = AudioBytes(entry);
 
+        var stage = _reading is { Stage: not null } run && run.Identity == entry.Identity ? run : null;
+
         return new DiscFigures(
             spent,
-            TimeLeft(entry, ring, tally, spent),
+            stage is null ? TimeLeft(entry, ring, tally, spent) : StageTimeLeft(stage),
             items.Sum(i => i.RecoveredRegions.Count),
             items.Sum(i => RegionsShown(i).Count),
             tally.ExtraReads,
@@ -259,7 +261,10 @@ public sealed partial class DiscSession
             items.Sum(i => i.HardToReadRegions.Count),
             SpotCounts.Of(items.SelectMany(item => SpotsOf(entry, item))),
             audioRead,
-            audioTotal);
+            audioTotal)
+        {
+            TimeLeftIsAtMost = stage?.Stage!.Stage == ReadStage.Rounds,
+        };
     }
 
     /// <summary>

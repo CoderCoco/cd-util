@@ -13,6 +13,9 @@
 
     <StackPanel Margin="0,4,0,0">
         <WrapPanel>
+            <!-- @spec UI-232 -->
+            <TextBlock Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" MinWidth="52" Margin="0,0,8,0"
+                       Text="{Binding Label, Mode=OneWay}" Visibility="{Binding Label, Converter={StaticResource PresentToVisibility}}" />
             <Button Content="{Binding ButtonText, Mode=OneWay}" Style="{StaticResource ActionButton}" FontSize="13"
                     IsEnabled="{Binding IsEnabled, Mode=OneWay}" Click="OnPress" />
             <views:ClipProgressElement Width="160" Height="14" VerticalAlignment="Center" Margin="0,0,8,0"

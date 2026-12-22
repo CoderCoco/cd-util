@@ -163,7 +163,7 @@ public static class DiscMapGeometry
 
         edges.Sort((a, b) => a.At.CompareTo(b.At));
 
-        var covering = new int[(int)DiscMapStatus.Silence + 1];
+        var covering = new int[(int)DiscMapStatus.Rebuilt + 1];
         var strokes = new List<DiscMapStroke>();
         for (var i = 0; i < edges.Count;)
         {

@@ -13,6 +13,7 @@ public enum RingArcKind
     Voted,
     NotChecked,
     Silence,
+    Rebuilt,
     Unreadable,
 }
 
@@ -86,6 +87,7 @@ public static class RingGeometry
         RingMarkKind.ThreeReads => RingArcKind.ThreeReads,
         RingMarkKind.Voted => RingArcKind.Voted,
         RingMarkKind.NotChecked => RingArcKind.NotChecked,
+        RingMarkKind.Rebuilt => RingArcKind.Rebuilt,
         _ => RingArcKind.Silence,
     };
 
@@ -97,6 +99,7 @@ public static class RingGeometry
         RingArcKind.ThreeReads => "three reads matched",
         RingArcKind.Voted => "pieced together by vote",
         RingArcKind.NotChecked => "not checked",
+        RingArcKind.Rebuilt => "rebuilt",
         RingArcKind.Silence or RingArcKind.Unreadable => "silence",
         _ => "both reads agreed",
     };
@@ -125,7 +128,7 @@ public static class RingGeometry
         var spots = new[]
         {
             RingArcKind.HardToReadPending, RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted,
-            RingArcKind.NotChecked, RingArcKind.Silence,
+            RingArcKind.NotChecked, RingArcKind.Silence, RingArcKind.Rebuilt,
         };
         return spots.Any(present.Contains)
             ? spots.Prepend(RingArcKind.Fill).Where(present.Contains)
