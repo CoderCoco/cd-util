@@ -194,6 +194,44 @@ public static class DiscMapGeometry
         return strokes;
     }
 
+    /// <summary>The bands of the small disc map: few enough that each shows at its size.</summary>
+    public const int OverviewBands = 40;
+
+    /// <summary>The radius of an edge between bands, edge 0 being the inmost.</summary>
+    public static double BandRadius(int edge, int count) => InnerRadius + edge * (1 - InnerRadius) / count;
+
+    /// <summary>
+    /// The disc as so many concentric bands, inmost first, each in the status latest in the order
+    /// of precedence among the sectors the spiral puts at its radius.
+    /// </summary>
+    // @spec UI-203, UI-204
+    public static IReadOnlyList<DiscMapStatus> Bands(DiscMap map, int count)
+    {
+        var first = map.Runs[0].StartSector;
+        double total = map.EndSector - first;
+        var ranks = new int[count];
+        if (total > 0)
+        {
+            for (var i = 0; i < map.Runs.Count; i++)
+            {
+                var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
+                var from = BandAt((map.Runs[i].StartSector - first) / total);
+                var to = BandAt((end - first) / total);
+                var rank = Precedence(map.Runs[i].Status);
+                for (var band = Math.Clamp((int)Math.Floor(from + 1e-6), 0, count - 1);
+                     band < Math.Min(count, Math.Max(to - 1e-6, from + 1e-6));
+                     band++)
+                {
+                    ranks[band] = Math.Max(ranks[band], rank);
+                }
+            }
+        }
+
+        return ranks.Select(OfPrecedence).ToArray();
+
+        double BandAt(double share) => (RadiusAt(share) - InnerRadius) / (1 - InnerRadius) * count;
+    }
+
     // Both reads agreed ranks below the statuses of audio no check has passed, against their order.
     private static int Precedence(DiscMapStatus status) => status switch
     {

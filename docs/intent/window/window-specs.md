@@ -35,7 +35,7 @@ Design: `window-design.md`
 - [x] **UI-116**: The main view shall show beside the disc ring `K of N tracks`, or `K of N files` for a disc with no audio tracks, K being the items placed.
 - [x] **UI-117**: While Session provides no disc ring, the main view shall show no ring and no count.
 - [x] **UI-118**: While the main view is at least 1,100 pixels wide and Session provides disc figures, the main view shall show everything it shows at narrower widths in a left column of 40% of the width and a dashboard in the remaining width; otherwise it shall show no dashboard and the track list at full width.
-- [x] **UI-119**: The dashboard shall show the disc ring again as a disc map at least 160 pixels across, with the overall percentage and the count inside it.
+- [x] **UI-119**: The dashboard shall show the disc ring again at least 160 pixels across, with the overall percentage and the count inside it.
 - [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot, and shall state the latest speed as `now Nx`.
 - [x] **UI-121**: The dashboard shall show the time spent on the disc as `h:mm:ss` and, where Session provides an estimate, `about N min left`, N rounded up to a whole minute.
 - [x] **UI-122**: The dashboard shall show the number of trouble spots, being the disc's spots of all kinds, with their counts by kind in the form of UI-156 without its first part.
@@ -113,6 +113,13 @@ Design: `window-design.md`
 - [x] **UI-170**: The disc map shall zoom about the pointer when the mouse wheel is turned, from the whole disc up to 40 times, shall move when dragged, and shall return to the whole disc when double-clicked.
 - [x] **UI-171**: While the disc shown is being processed, the disc map shall redraw from Session's disc map at least once a second.
 - [x] **UI-172**: The disc map shall show a legend naming each colour it uses.
+- [x] **UI-200**: While a disc ring's disc map can be opened, the window shall show with that ring a link reading `Open disc map` that opens the disc map as a click on the ring does.
+- [x] **UI-201**: While the dashboard is shown and Session provides a disc map, the dashboard shall show a small disc map, at least 160 pixels across, under the heading `Disc map`.
+- [x] **UI-202**: While Session provides no disc map, the dashboard shall show no small disc map and no heading for it.
+- [x] **UI-203**: The small disc map shall draw the disc's audio as concentric bands from the centre outward, each sector's radius being that of its place on the spiral of UI-166, in the colours of UI-166.
+- [x] **UI-204**: Where one band of the small disc map covers sectors of several statuses, the small disc map shall draw the band in the status latest in the order of UI-167.
+- [x] **UI-205**: When the small disc map is clicked, the window shall open the disc map as a click on the disc ring does.
+- [x] **UI-206**: The small disc map shall redraw no more than once a second, and only when the colour of at least one of its bands has changed.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.
