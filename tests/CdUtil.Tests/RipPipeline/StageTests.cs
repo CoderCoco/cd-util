@@ -254,6 +254,37 @@ public class StageTests
         Assert.All(rig.Pipeline.AsReadFiles(RipRig.Disc, 1, rebuilt), path => Assert.True(rig.Fs.FileExists(path)));
     }
 
+    // @spec RIP-187
+    [Fact]
+    public async Task After_a_restart_a_differing_track_is_still_told_from_one_that_cannot_be_compared()
+    {
+        var rig = Rig(compare: true);
+        var hold = new TaskCompletionSource();
+        var reached = false;
+        rig.Drive.Gate = (start, _) =>
+        {
+            if (start < 2 * Length) return null;
+            reached = true;
+            return hold.Task;
+        };
+        using var cancel = new CancellationTokenSource();
+        var reading = rig.Read(cancellationToken: cancel.Token);
+        await rig.Until(() => reached && rig.ItemOf(1).Verdict is not null, "track 1 to match");
+        cancel.Cancel();
+        hold.SetResult();
+        await rig.Until(() => reading.IsCompleted, "reading to stop");
+        Assert.Null(rig.ItemOf(2).Verdict);
+
+        // The offset the match showed is gone with the app.
+        var next = rig.Restart();
+        next.Compare = true;
+        foreach (var t in new[] { 2, 3 }) next.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
+        await next.ReadToEnd();
+
+        Assert.Equal(TrackVerdictKind.Differs, next.ItemOf(2).Verdict!.Kind);
+        Assert.Equal(TrackVerdictKind.Differs, next.ItemOf(3).Verdict!.Kind);
+    }
+
     // @spec RIP-203
     [Fact]
     public async Task Stopping_early_votes_what_is_unsettled()
