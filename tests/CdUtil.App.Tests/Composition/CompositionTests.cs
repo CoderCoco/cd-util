@@ -115,6 +115,60 @@ public class CompositionTests
         await first.DisposeAsync();
     });
 
+    // @spec SES-195
+    [Fact]
+    public Task Session_asks_about_the_drives_off_the_window_thread() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var devices = new NoDrives();
+        var root = new CompositionRoot(Options(temp, devices, new NoNetwork()), new FakeShell(), dispatcher);
+
+        Assert.True(await root.StartAsync(CancellationToken.None));
+        await root.CloseAsync(CancellationToken.None);
+        await root.DisposeAsync();
+
+        Assert.NotEmpty(devices.Threads);
+        Assert.DoesNotContain(dispatcher.Thread.ManagedThreadId, devices.Threads);
+    });
+
+    // @spec DIAG-012, DIAG-031, DIAG-032
+    [Fact]
+    public Task An_error_on_Sessions_thread_is_logged_and_the_person_is_told() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var devices = new NoDrives();
+        CompositionRoot? root = null;
+        var told = new TaskCompletionSource<NotificationRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errors = new UnhandledErrors(
+            error => root!.ReportUnhandledErrorAsync(error), _ => { }, new SystemClock(), request => told.TrySetResult(request));
+        root = new CompositionRoot(
+            Options(temp, devices, new NoNetwork()), new FakeShell(), dispatcher, errors.OnBackgroundError);
+        Assert.True(await root.StartAsync(CancellationToken.None));
+
+        devices.Context!.Post(_ => throw new InvalidOperationException("boom"), null);
+
+        Assert.Equal(NotificationKind.Problem, (await told.Task.WaitAsync(TimeSpan.FromSeconds(10))).Kind);
+        await root.CloseAsync(CancellationToken.None);
+        await root.DisposeAsync();
+        var log = string.Concat(Directory.GetFiles(temp.File("logs")).Select(File.ReadAllText));
+        Assert.Contains("boom", log);
+    });
+
+    // @spec SES-202
+    [Fact]
+    public Task The_app_stop_is_recorded_before_the_end_of_the_Windows_session_is_let_through() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var root = new CompositionRoot(Options(temp, new NoDrives(), new NoNetwork()), new FakeShell(), dispatcher);
+        Assert.True(await root.StartAsync(CancellationToken.None));
+
+        root.CloseForSessionEnd();
+
+        var log = string.Concat(Directory.GetFiles(temp.File("logs")).Select(File.ReadAllText));
+        Assert.Contains("App stop", log);
+        await root.DisposeAsync();
+    });
+
     private static CompositionOptions Options(TempFolder temp, IOpticalDeviceLayer devices, IHttpTransport transport) => new()
     {
         DataFolder = temp.Path,
@@ -164,6 +218,11 @@ public class CompositionTests
     {
         public int Enumerations;
 
+        public System.Collections.Concurrent.ConcurrentBag<int> Threads { get; } = new();
+
+        /// <summary>Where the drives were last asked for: Session's thread.</summary>
+        public SynchronizationContext? Context { get; private set; }
+
         public event EventHandler? DeviceChangeNotified
         {
             add { }
@@ -173,6 +232,8 @@ public class CompositionTests
         public Task<IReadOnlyList<AttachedOpticalDevice>> EnumerateAsync(CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Enumerations);
+            Threads.Add(Environment.CurrentManagedThreadId);
+            Context = SynchronizationContext.Current ?? Context;
             return Task.FromResult<IReadOnlyList<AttachedOpticalDevice>>(Array.Empty<AttachedOpticalDevice>());
         }
 

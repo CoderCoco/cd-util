@@ -160,6 +160,10 @@ Design: `session-design.md`
 - [x] **SES-188**: Session shall mark each spot of a track in the disc ring as one of five kinds: matched on re-reading (a recovered region outside every hard-to-read region), confirmed by three reads (a hard-to-read region holding no flagged region), voted (a flagged disagreement region), not checked (a flagged region kept unchecked), and silence (a flagged region of silence), a spot of a later kind covering an earlier one where they overlap.
 - [x] **SES-189**: Session shall provide, for each disc listed as finished, its disc ring built from the disc record, its rip figures where the record has them with the average read speed as the sum of the per-second speeds divided by their count, its saved sizes per format, and for each track the count of spots of each kind and the count of all spots that needed extra checking.
 - [x] **SES-190**: Session shall provide, for the disc being processed and for each disc listed as finished, a disc map: the start sector of each track, and an ordered list of runs covering the disc's audio from its first sector to its last, each run a start sector and a status, no two adjacent runs having the same status, the statuses being not read, read once, both reads agreed, and the five spot kinds of SES-188.
+- [x] **SES-191**: While the check has not yet passed over a hard-to-read region, Session shall mark it in the disc ring and the disc map as hard to read and awaiting its check, a kind earlier in the order of SES-188 than every other, and not as confirmed by three reads.
+- [x] **SES-192**: Where a disc's Verify mode is off, Session shall give audio that has been read the disc map status read and not verified, in place of read once and both reads agreed.
+- [ ] **SES-193**: Session shall keep in settings whether comparing with other rips is on, on by default, and shall apply a change to discs inserted after it.
+- [ ] **SES-194**: Session shall provide, for the disc being processed and each finished disc, the outcome of its rip-database lookup and each track's verdict.
 - [x] **SES-101**: Session shall provide a Finishing list of discs whose reading is complete and which are not yet complete, each with its number of items remaining.
 - [x] **SES-102**: Session shall provide a Needs a name list of disc parts waiting for the person, each with its track or file count, total length, time inserted, and any partial on-disc text.
 - [x] **SES-103**: Session shall provide an Unfinished list of discs in state `reading` that are not in the drive and have not been set aside, each with a Forget this disc action.
@@ -189,3 +193,15 @@ Design: `session-design.md`
 - [x] **SES-124**: When the app starts, Session shall, before accepting any disc, have stale temporary files removed, pending renames and retags completed for every disc whose own save folder is reachable, unplaced items queued, and lookups due for retry scheduled.
 - [x] **SES-125**: When the app starts, Session shall leave the pending renames and retags of a disc whose own save folder is not reachable to be completed when that folder becomes reachable, and shall not delay accepting discs for them.
 - [x] **SES-127**: Session shall have app start, with the settings in effect, and app stop logged.
+
+## Threading
+
+- [x] **SES-195**: Session shall do its work, and start the work of every component it calls, on a thread other than the window's.
+- [x] **SES-196**: Session shall begin the requests the person makes in the order made, without the window's thread waiting for them to be carried out.
+- [x] **SES-197**: When what the window shows changes, Session shall hand the window a view including the change within 100 ms.
+- [x] **SES-198**: Session shall not hand the window a view sooner than 100 ms after the one before it, except as SES-199 and SES-200 state.
+- [x] **SES-199**: When a request the person made has been carried out, Session shall hand the window a view showing its effect before reporting the request done, without waiting out the 100 ms of SES-198.
+- [x] **SES-200**: Before asking the window to raise a notification, play a sound, open or close the naming question or come forward, Session shall hand the window a view including every change made before the asking.
+- [x] **SES-201**: While the app runs, Session shall hand the window a view at least once a second, whether or not anything has changed.
+- [x] **SES-202**: When Windows is ending the person's session, the app shall wait up to 2 seconds for Session to record the app stop.
+- [x] **SES-203**: If a request made from a naming question reaches Session after that question has been closed or replaced, then Session shall leave the question now open, and what is typed in it, as they are.

@@ -31,13 +31,13 @@ public sealed class DiscMapElement : FrameworkElement
     }
 
     /// <summary>The colour of a status, also used to name it in the legend.</summary>
-    // @spec UI-152, UI-166, UI-172
+    // @spec UI-152, UI-166, UI-172, UI-175, UI-176
     public static Brush BrushFor(DiscMapStatus status) => status switch
     {
         DiscMapStatus.NotRead => AppTheme.Brush("NotReadBrush"),
-        DiscMapStatus.ReadOnce => AppTheme.Brush("ReadOnceBrush"),
+        DiscMapStatus.ReadOnce or DiscMapStatus.ReadNotVerified => AppTheme.Brush("ReadOnceBrush"),
         DiscMapStatus.Agreed => DiscRingElement.BrushFor(RingArcKind.Fill),
-        _ => DiscRingElement.BrushFor(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.MatchedOnReread))),
+        _ => DiscRingElement.BrushFor(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 
     private void Follow(DiscMapViewModel? model)
@@ -101,7 +101,7 @@ public sealed class DiscMapElement : FrameworkElement
             geometry.Freeze();
 
             // A spot is wider than a turn where turns are fine, so it can be seen on the whole disc.
-            var thickness = status.Key >= DiscMapStatus.MatchedOnReread ? Math.Max(NarrowestSpot, width) : width;
+            var thickness = status.Key >= DiscMapStatus.HardToReadPending ? Math.Max(NarrowestSpot, width) : width;
             var pen = new Pen(BrushFor(status.Key), thickness) { LineJoin = PenLineJoin.Round };
             drawingContext.DrawGeometry(null, pen, geometry);
         }

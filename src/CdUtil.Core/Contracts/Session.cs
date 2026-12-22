@@ -200,6 +200,8 @@ public sealed record RunTotals(int DiscsRead, TimeSpan Elapsed);
 /// </summary>
 public enum RingMarkKind
 {
+    /// <summary>A hard-to-read spot the check has not yet passed over. Serves SES-191.</summary>
+    HardToReadPending,
     MatchedOnReread,
     ThreeReads,
     Voted,
@@ -243,7 +245,7 @@ public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingM
 public sealed record DiscRing(IReadOnlyList<RingSegment> Segments, int Percent, int Placed, int Total);
 
 /// <summary>
-/// What a stretch of a disc's audio is known to be. From <see cref="MatchedOnReread"/> on these are
+/// What a stretch of a disc's audio is known to be. From <see cref="HardToReadPending"/> on these are
 /// the spot kinds of <see cref="RingMarkKind"/>, in its order. Serves SES-190.
 /// </summary>
 public enum DiscMapStatus
@@ -253,8 +255,12 @@ public enum DiscMapStatus
     /// <summary>Delivered by one read that no check has passed.</summary>
     ReadOnce,
 
+    /// <summary>Read on a disc whose Verify mode is off. Serves SES-192.</summary>
+    ReadNotVerified,
+
     /// <summary>Both reads agreed.</summary>
     Agreed,
+    HardToReadPending,
     MatchedOnReread,
     ThreeReads,
     Voted,

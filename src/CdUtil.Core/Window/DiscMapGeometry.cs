@@ -148,7 +148,7 @@ public static class DiscMapGeometry
             var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
             var from = Math.Clamp((int)Math.Floor((run.StartSector - first) / perPixel + 1e-6), 0, pixels - 1);
             var to = Math.Clamp((int)Math.Ceiling((end - first) / perPixel - 1e-6), from + 1, pixels);
-            if (run.Status >= DiscMapStatus.MatchedOnReread && to - from < ShortestSpot)
+            if (run.Status >= DiscMapStatus.HardToReadPending && to - from < ShortestSpot)
             {
                 to = Math.Min(pixels, from + ShortestSpot);
                 from = Math.Max(0, to - ShortestSpot);
@@ -191,11 +191,12 @@ public static class DiscMapGeometry
         return strokes;
     }
 
-    // Both reads agreed ranks below read once, against the order of the statuses.
+    // Both reads agreed ranks below the statuses of audio no check has passed, against their order.
     private static int Precedence(DiscMapStatus status) => status switch
     {
         DiscMapStatus.Agreed => 1,
         DiscMapStatus.ReadOnce => 2,
+        DiscMapStatus.ReadNotVerified => 3,
         _ => (int)status,
     };
 
@@ -203,6 +204,7 @@ public static class DiscMapGeometry
     {
         1 => DiscMapStatus.Agreed,
         2 => DiscMapStatus.ReadOnce,
+        3 => DiscMapStatus.ReadNotVerified,
         _ => (DiscMapStatus)rank,
     };
 

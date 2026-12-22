@@ -62,6 +62,10 @@ Each audio track is read twice and compared; disagreements are re-read until two
 reads agree. Tracks that never settle are still saved but flagged. Verification
 is on by default and can be switched off for clean discs.
 
+Where the disc is known to the CUETools Database, each track is also compared
+with the checksums other people's rips of it produced. A track that matches
+them is proven and needs no second read; one that differs is shown as such.
+
 ### Names: local first, then online, then ask
 
 Names come from the cheapest trustworthy source: information already on the disc
@@ -147,6 +151,8 @@ flowchart LR
     LIB --> SAVE
     NAME[Naming] --> LIB
     NAME --> MB[(MusicBrainz /<br/>Cover Art Archive)]
+    RIP --> CHECK[Rip check]
+    CHECK --> CTDB[(CUETools<br/>Database)]
     SPEECH[Speech to text] --> NAME
     REC[(Disc record)] <--> SESSION
     SESSION[Session] --> DISC
@@ -162,6 +168,7 @@ flowchart LR
 | **Rip pipeline** | For audio CDs: read tracks in sequence, verify, checkpoint, resume; encode completed tracks to MP3 and FLAC on background workers that run alongside reading and may outlast the disc's time in the drive. Owns the working files on local disk and limits how many may queue up. |
 | **File-disc copy** | For audio-file discs: finds audio files, reads the information inside them, copies them byte-for-byte with the same resumability. |
 | **Naming** | Decides what a disc is called. Reads on-disc text, queries MusicBrainz, judges confidence, searches by typed text, fetches cover art, writes tags, fills in missing tags on copied files. |
+| **Rip check** | Looks a disc up in the CUETools Database by its track layout and says, track by track, whether this rip's audio matches other people's rips. Sends and receives no audio. |
 | **Library** | Decides where files live on the save drive: folder layout, safe file names, collisions, free-space checks, placing finished files atomically, renaming when a name arrives late. The only component that writes to the save drive. |
 | **Disc record** | Durable record of every disc started: identity, state, progress, output location, naming status. The basis for resume, "already ripped", and late naming. |
 | **Session** | The state machine that ties a disc's life together: setup, inserted, working, done, needs a name, problem. Decides what the person is told and when the disc is ejected. |
@@ -173,8 +180,8 @@ Boundaries that matter:
 
 - Everything above Drive access is testable with a fake drive, including one
   that misbehaves on purpose.
-- Everything that needs the network sits inside Naming. A machine with no
-  internet still rips; it just names later.
+- Everything that needs the network sits inside Naming and Rip check. A machine
+  with no internet still rips; it names later and checks by reading twice.
 - Working files never live on the optical drive or the save drive, so losing
   either does not lose progress.
 
@@ -223,6 +230,17 @@ notifications, Windows notifications and direct device calls without bridging,
 and publishes as one self-contained folder. Cross-platform toolkits were not
 considered further because Windows is the only target and the device layer is
 Windows-specific regardless.
+
+**The window's thread only draws and takes input.** Session, and everything it
+calls, runs on a thread of its own. The window is given finished views to draw,
+a few times a second at most, and passes the person's requests back without
+waiting on the work. A disc being read produces about fifty pieces of audio a
+second, each changing something on screen; doing that work, and redrawing for
+each change, on the window's thread leaves no time to paint or answer a click.
+Alternatives: keep one thread and only limit how often the window is redrawn,
+which is a smaller change but leaves file writes and drive queries able to stall
+the window; and move only the drive reading away, which leaves the bookkeeping
+and the gathering of each view, the larger costs, where they were.
 
 **Store, then encode.** Audio is first captured to a working file on local disk
 and only encoded once the track is complete and verified. Streaming straight

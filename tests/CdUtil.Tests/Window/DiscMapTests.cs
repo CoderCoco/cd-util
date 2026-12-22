@@ -98,6 +98,7 @@ public class DiscMapTests
 
     // @spec UI-167
     [Theory]
+    [InlineData(DiscMapStatus.HardToReadPending)]
     [InlineData(DiscMapStatus.MatchedOnReread)]
     [InlineData(DiscMapStatus.ThreeReads)]
     [InlineData(DiscMapStatus.Voted)]
@@ -127,7 +128,10 @@ public class DiscMapTests
     [Theory]
     [InlineData(DiscMapStatus.NotRead, DiscMapStatus.Agreed)]
     [InlineData(DiscMapStatus.Agreed, DiscMapStatus.ReadOnce)]
-    [InlineData(DiscMapStatus.ReadOnce, DiscMapStatus.MatchedOnReread)]
+    [InlineData(DiscMapStatus.ReadOnce, DiscMapStatus.HardToReadPending)]
+    [InlineData(DiscMapStatus.Agreed, DiscMapStatus.ReadNotVerified)]
+    [InlineData(DiscMapStatus.ReadNotVerified, DiscMapStatus.HardToReadPending)]
+    [InlineData(DiscMapStatus.HardToReadPending, DiscMapStatus.MatchedOnReread)]
     [InlineData(DiscMapStatus.MatchedOnReread, DiscMapStatus.ThreeReads)]
     [InlineData(DiscMapStatus.ThreeReads, DiscMapStatus.Voted)]
     [InlineData(DiscMapStatus.Voted, DiscMapStatus.NotChecked)]
@@ -282,6 +286,20 @@ public class DiscMapTests
         model.Hover(Over(model, sector));
 
         Assert.Equal(expected, model.HoverText);
+    }
+
+    // @spec UI-169, UI-172, UI-175, UI-176
+    [Theory]
+    [InlineData(DiscMapStatus.HardToReadPending, "hard to read, check pending")]
+    [InlineData(DiscMapStatus.ReadNotVerified, "read, not verified")]
+    public void A_status_awaiting_or_without_a_check_is_named_in_the_legend_and_under_the_pointer(DiscMapStatus status, string name)
+    {
+        var (_, model) = Opened(Map((0, status), (100_000, DiscMapStatus.NotRead)));
+
+        model.Hover(Over(model, 75 * 2));
+
+        Assert.Equal("Track 1 · 0:02.0 · sector 150 · " + name, model.HoverText);
+        Assert.Contains(new DiscMapLegendEntry(status, name), model.Legend);
     }
 
     // @spec UI-169

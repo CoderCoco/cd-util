@@ -35,7 +35,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     public bool BeingProcessed => _beingProcessed;
 
     /// <summary>The colours the map uses, named.</summary>
-    // @spec UI-172
+    // @spec UI-172, UI-175, UI-176
     public IReadOnlyList<DiscMapLegendEntry> Legend => _legend;
 
     public DiscMapView View => _view;
@@ -134,7 +134,8 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         DiscMapStatus.NotRead => "not read",
         DiscMapStatus.ReadOnce => "read once",
+        DiscMapStatus.ReadNotVerified => "read, not verified",
         DiscMapStatus.Agreed => RingGeometry.Name(RingArcKind.Fill),
-        _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.MatchedOnReread))),
+        _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 }

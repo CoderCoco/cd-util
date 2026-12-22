@@ -24,21 +24,22 @@ public partial class App : Application
         base.OnStartup(e);
 
         // Hooked first: a failure to compose or start is an unhandled error too.
-        new UnhandledErrors(
+        var errors = new UnhandledErrors(
             error => _root?.ReportUnhandledErrorAsync(error)
                 ?? throw new InvalidOperationException("The app was not composed."),
             Environment.Exit,
             new SystemClock(),
             // Background errors arrive off the window's thread.
             request => Dispatcher.BeginInvoke(() => _shell?.ShowNotification(request)),
-            () => _windowShown).Hook(this);
+            () => _windowShown);
+        errors.Hook(this);
 
         var window = new MainWindow();
         MainWindow = window;
         var options = CompositionOptions.FromEnvironment();
         var notifier = options.Notifier ?? new WindowsAppNotifier();
         _shell = new WindowShell(() => window, notifier);
-        _root = new CompositionRoot(options with { Notifier = notifier }, _shell, Dispatcher);
+        _root = new CompositionRoot(options with { Notifier = notifier }, _shell, Dispatcher, errors.OnBackgroundError);
         _shell.KnownNotificationTexts = () => _root.ProblemReasons;
         window.Attach(_root.ViewModel);
         window.Closing += OnWindowClosing;
@@ -67,14 +68,15 @@ public partial class App : Application
         }
     }
 
+    // @spec SES-202
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         base.OnSessionEnding(e);
 
-        // Windows is ending: there is no time to wait, but the stop is still recorded.
+        // Windows is ending: there is no time for a full close, but the stop is still recorded.
         if (!e.Cancel)
         {
-            _ = _root?.CloseAsync(CancellationToken.None);
+            _root?.CloseForSessionEnd();
         }
     }
 

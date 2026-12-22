@@ -267,15 +267,32 @@ public class RipFiguresTests
         Assert.Equal(new TrackSpot(RingMarkKind.Silence, 1376, 26), spot);
     }
 
-    // @spec SES-188
+    // @spec SES-191
+    [Theory]
+    [InlineData(true, RingMarkKind.ThreeReads, 1)]
+    [InlineData(false, RingMarkKind.HardToReadPending, 0)]
+    public void A_hard_region_is_confirmed_only_where_the_check_passed_over_it(bool isChecked, RingMarkKind kind, int counted)
+    {
+        var h = Finished(
+            null,
+            i => i with { Checked = isChecked, HardToReadRegions = new[] { new HardToReadRegion(1000, 26) } });
+
+        var entry = Assert.Single(h.View.Finished);
+
+        Assert.Equal(new TrackSpot(kind, 1000, 26), Assert.Single(entry.Items[0].Spots));
+        Assert.Equal(kind, Assert.Single(entry.Ring!.Segments[0].Marks).Kind);
+        Assert.Equal(new SpotCounts(0, counted, 0, 0, 0), entry.Items[0].Counts);
+    }
+
+    // @spec SES-188, SES-191
     [Fact]
     public void Marks_are_ordered_so_a_later_kind_is_drawn_over_an_earlier_one()
     {
         Assert.Equal(
             new[]
             {
-                RingMarkKind.MatchedOnReread, RingMarkKind.ThreeReads, RingMarkKind.Voted, RingMarkKind.NotChecked,
-                RingMarkKind.Silence,
+                RingMarkKind.HardToReadPending, RingMarkKind.MatchedOnReread, RingMarkKind.ThreeReads,
+                RingMarkKind.Voted, RingMarkKind.NotChecked, RingMarkKind.Silence,
             },
             Enum.GetValues<RingMarkKind>());
     }

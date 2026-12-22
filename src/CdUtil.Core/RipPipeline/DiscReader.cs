@@ -377,7 +377,10 @@ internal sealed class DiscReader
     {
         if ((_best ?? _maximum) is not { } reference || speed >= NearFull * reference) return null;
         if (_rereading) return SlowReadReason.RereadingDamagedSpot;
-        if (_checkpoint.SpeedLevel != ReadSpeedLevel.DriveOwn && _levelAccepted) return SlowReadReason.SlowedAfterReadProblem;
+        // A level no slower than the disc's maximum explains nothing.
+        if (_checkpoint.SpeedLevel != ReadSpeedLevel.DriveOwn && _levelAccepted
+            && _maximum is { } most && KbPerSecOf(_checkpoint.SpeedLevel) / PlaybackKbPerSec < most)
+            return SlowReadReason.SlowedAfterReadProblem;
         var limitedForDisc = _maximum is { } maximum && _best is { } best
             && maximum < NearFull * best && speed >= NearFull * maximum;
         return limitedForDisc ? SlowReadReason.DriveLimitedForDisc : SlowReadReason.DriveChoosing;
@@ -416,7 +419,7 @@ internal sealed class DiscReader
     private ChunkWork Work(int position)
         => _work is { } work && work.Position == position ? work : _work = new ChunkWork(position);
 
-    // @spec RIP-040, RIP-041, RIP-042, RIP-126, RIP-127, RIP-133, RIP-134, RIP-170
+    // @spec RIP-040, RIP-041, RIP-042, RIP-126, RIP-127, RIP-133, RIP-134, RIP-170, RIP-183
     private async Task FirstPassChunkAsync()
     {
         var position = _checkpoint.NextSector;
@@ -509,6 +512,8 @@ internal sealed class DiscReader
                 ReportReadAfterFailures(work, position);
                 _checkpoint.AddHardRegion(position, count);
             }
+            // With some of the chunk lost, what was delivered around it is suspect too.
+            if (work.Silent.Count > 0) AddHardRuns(work.Silent, position, count);
             foreach (var sector in work.Silent)
             {
                 _checkpoint.AddRegion(FlaggedRegionKind.Unreadable, position + sector, 1, skipped: false);
@@ -521,6 +526,18 @@ internal sealed class DiscReader
 
         FinishChunk(work, position, count);
         await SettleSpeedAsync(work, count);
+    }
+
+    /// <summary>Records each run of a chunk's sectors that were delivered as hard to read.</summary>
+    private void AddHardRuns(IReadOnlyCollection<int> silent, int position, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            if (silent.Contains(i)) continue;
+            var first = i;
+            while (i + 1 < count && !silent.Contains(i + 1)) i++;
+            _checkpoint.AddHardRegion(position + first, i + 1 - first);
+        }
     }
 
     // @spec RIP-128
@@ -923,16 +940,18 @@ internal sealed class DiscReader
     /// Asks the drive for a speed, unless that is what it was last asked for. True when the drive
     /// accepted it.
     /// </summary>
+    private static int KbPerSecOf(ReadSpeedLevel level) => level switch
+    {
+        ReadSpeedLevel.Eight => EightSpeedKbPerSec,
+        ReadSpeedLevel.Four => FourSpeedKbPerSec,
+        _ => DriveBestSpeedKbPerSec,
+    };
+
     // @spec RIP-051
     private async Task<bool> RequestSpeedAsync(ReadSpeedLevel level, bool evenIfAsked = false)
     {
         if (!evenIfAsked && _requested == level) return _requestAccepted;
-        var kbPerSec = level switch
-        {
-            ReadSpeedLevel.Eight => EightSpeedKbPerSec,
-            ReadSpeedLevel.Four => FourSpeedKbPerSec,
-            _ => DriveBestSpeedKbPerSec,
-        };
+        var kbPerSec = KbPerSecOf(level);
         var result = await _context.Drive.SetSpeedAsync(kbPerSec, _cancellation);
         if (result.Failure is not null)
         {

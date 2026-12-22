@@ -70,7 +70,8 @@ public class ViewRenderTests
             100, i < 6 ? 1 : i == 6 ? 0.6 : 0,
             i == 3 ? new[] { new RingMark(0.4, 0.1, RingMarkKind.Voted) }
                 : i == 1 ? new[] { new RingMark(0.5, 0.1, RingMarkKind.MatchedOnReread) }
-                : i == 2 ? new[] { new RingMark(0.2, 0.4, RingMarkKind.ThreeReads) } : Array.Empty<RingMark>(),
+                : i == 2 ? new[] { new RingMark(0.2, 0.4, RingMarkKind.ThreeReads) }
+                : i == 0 ? new[] { new RingMark(0.3, 0.2, RingMarkKind.HardToReadPending) } : Array.Empty<RingMark>(),
             i == 4)).ToArray();
         var now = new NowView(
             Disc, "Pink Floyd – The Dark Side of the Moon", items,
@@ -105,7 +106,8 @@ public class ViewRenderTests
     private static SessionView DamagedFinished()
     {
         var view = MidRead();
-        var kinds = Enum.GetValues<RingMarkKind>();
+        // The settled kinds: a spot awaiting its check is in no count.
+        var kinds = Enum.GetValues<RingMarkKind>().Where(k => k != RingMarkKind.HardToReadPending).ToArray();
         var spots = Enumerable.Range(0, 30)
             .Select(i => new TrackSpot(kinds[i % kinds.Length], 75 * (151 + 7 * i), 75)).ToArray();
         var items = view.Now!.Items.Take(5)
@@ -411,6 +413,7 @@ public class ViewRenderTests
         Spot(4, 11_000, 75, DiscMapStatus.Voted);
         Spot(5, 0, Track - 1, DiscMapStatus.Silence);
         Spot(6, 7_000, 3, DiscMapStatus.Voted);
+        Spot(6, 12_000, 600, DiscMapStatus.HardToReadPending);
         Spot(7, 300, 900, DiscMapStatus.NotChecked);
         if (finished)
         {

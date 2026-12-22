@@ -328,7 +328,7 @@ public class ReadSpeedTests
 
     // @spec RIP-143, RIP-144, RIP-160
     [Fact]
-    public async Task Re_reading_and_the_lowered_speed_come_before_the_drives_limit_for_the_disc()
+    public async Task A_level_no_slower_than_the_discs_maximum_leaves_the_drives_limit_as_the_reason()
     {
         var rig = Rig(verify: false, 1300);
         rig.Drive.MaxSpeedKbPerSec = 64;
@@ -339,6 +339,21 @@ public class ReadSpeedTests
 
         Assert.Equal(SlowReadReason.DriveLimitedForDisc, SpeedAtChunk(rig, 4).Reason);
         Assert.Equal(SlowReadReason.RereadingDamagedSpot, SpeedAtChunk(rig, 5).Reason);
-        Assert.Equal(SlowReadReason.SlowedAfterReadProblem, SpeedAtChunk(rig, 6).Reason);
+        Assert.Equal(SlowReadReason.DriveLimitedForDisc, SpeedAtChunk(rig, 6).Reason);
+    }
+
+    // @spec RIP-144
+    [Theory]
+    [InlineData(706, SlowReadReason.DriveChoosing)] // neither 8x nor 4x is below it
+    [InlineData(1412, SlowReadReason.SlowedAfterReadProblem)] // just above 8x
+    public async Task The_lowered_speed_is_the_reason_only_below_the_discs_maximum(int maxKb, SlowReadReason expected)
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.MaxSpeedKbPerSec = maxKb;
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(expected, SpeedAtChunk(rig, 6).Reason);
     }
 }

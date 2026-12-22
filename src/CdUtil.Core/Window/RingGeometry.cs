@@ -7,6 +7,7 @@ public enum RingArcKind
 {
     Track,
     Fill,
+    HardToReadPending,
     MatchedOnReread,
     ThreeReads,
     Voted,
@@ -80,6 +81,7 @@ public static class RingGeometry
 
     public static RingArcKind ArcKind(RingMarkKind kind) => kind switch
     {
+        RingMarkKind.HardToReadPending => RingArcKind.HardToReadPending,
         RingMarkKind.MatchedOnReread => RingArcKind.MatchedOnReread,
         RingMarkKind.ThreeReads => RingArcKind.ThreeReads,
         RingMarkKind.Voted => RingArcKind.Voted,
@@ -90,6 +92,7 @@ public static class RingGeometry
     /// <summary>What a colour of the ring stands for, in words.</summary>
     public static string Name(RingArcKind kind) => kind switch
     {
+        RingArcKind.HardToReadPending => "hard to read, check pending",
         RingArcKind.MatchedOnReread => "matched on re-read",
         RingArcKind.ThreeReads => "three reads matched",
         RingArcKind.Voted => "pieced together by vote",
@@ -102,13 +105,14 @@ public static class RingGeometry
     /// Names each colour on a ring that has at least one spot; empty otherwise. A track that could
     /// not be read is drawn in the colour of silence.
     /// </summary>
-    // @spec UI-153
+    // @spec UI-153, UI-175
     public static IReadOnlyList<LegendEntry> Legend(IReadOnlyList<RingArc> arcs)
     {
         var present = arcs.Select(a => a.Kind == RingArcKind.Unreadable ? RingArcKind.Silence : a.Kind).ToHashSet();
         var spots = new[]
         {
-            RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted, RingArcKind.NotChecked, RingArcKind.Silence,
+            RingArcKind.HardToReadPending, RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted,
+            RingArcKind.NotChecked, RingArcKind.Silence,
         };
         return spots.Any(present.Contains)
             ? spots.Prepend(RingArcKind.Fill).Where(present.Contains).Select(k => new LegendEntry(k, Name(k))).ToArray()

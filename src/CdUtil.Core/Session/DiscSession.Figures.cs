@@ -255,7 +255,7 @@ public sealed partial class DiscSession
             tracks.Count(t => t.Item.State == ItemState.Read && !_encoding.Contains(t.Ref)),
             Position(entry),
             items.Sum(i => i.HardToReadRegions.Count),
-            SpotCounts.Of(items.SelectMany(SpotsOf)));
+            SpotCounts.Of(items.SelectMany(item => SpotsOf(entry, item))));
     }
 
     // @spec SES-167

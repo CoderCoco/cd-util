@@ -87,6 +87,13 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-180**: When 30 seconds of a track's audio (2,250 sectors) have been read with no drop, disagreement or `Unreadable` chunk since the read speed level last changed, and the level is below the drive's own speed, the rip pipeline shall step the level up by one and request it from the drive.
 - [x] **RIP-181**: Before re-reading a chunk whose passes differed or retrying a chunk reported `Unreadable`, the rip pipeline shall request 4x from the drive where the level is above it, and when that chunk is settled or given up shall request the level in force again.
 - [x] **RIP-182**: When the read speed level changes other than at the start of a pass, the rip pipeline shall report as an activity the new level and whether it was a step down or a step up.
+- [x] **RIP-183**: When a chunk is read sector by sector in the first pass and at least one of its sectors is given up as silence, the rip pipeline shall record each run of its sectors that were delivered as a hard-to-read region.
+- [ ] **RIP-184**: Where comparing with other rips is on, when reading of an audio disc starts, the rip pipeline shall have Rip check look the disc up without delaying reading.
+- [ ] **RIP-185**: Where comparing with other rips and the disc's Verify mode are on, when a track's first pass ends with no silence in it and the lookup has given entries, the rip pipeline shall read the first 10 sectors of the next track where there is one, and have Rip check compare the track.
+- [ ] **RIP-186**: When the comparison of RIP-185 gives matches with 2 or more rips, the rip pipeline shall take the track as checked without a second pass and report as an activity the track number and the number of rips matched.
+- [ ] **RIP-187**: When a track's second pass ends, the rip pipeline shall have Rip check compare the track's audio as it then stands, once the sectors of its neighbours that the comparison needs have been read, and shall record the verdict for the track.
+- [ ] **RIP-188**: While the lookup has given no outcome, the rip pipeline shall read and check tracks as it does where comparing with other rips is off, and shall compare the tracks already read when the outcome arrives.
+- [ ] **RIP-189**: The rip pipeline shall keep each track's working audio until every comparison that needs it has been made or the disc's lookup has ended without entries.
 
 ## Checkpoints and resume
 
@@ -156,7 +163,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-141**: The rip pipeline shall leave time during which reading is paused out of the read speed measurement.
 - [x] **RIP-142**: When reading of an audio disc starts, the rip pipeline shall ask the drive once for its maximum read speed for the loaded disc and once for the drive's best read speed, and shall report each with every read speed as a multiple of 176.4 kilobytes per second, or as not known.
 - [x] **RIP-143**: While the measured read speed is under 90% of the reference speed and the rip pipeline is re-reading a damaged spot, the rip pipeline shall report re-reading a damaged spot as the reason.
-- [x] **RIP-144**: While the measured read speed is under 90% of the reference speed, the rip pipeline is not re-reading a damaged spot, and the read speed level is below the drive's own speed and was accepted by the drive, the rip pipeline shall report the lowered speed as the reason.
+- [ ] **RIP-144**: While the measured read speed is under 90% of the reference speed, the rip pipeline is not re-reading a damaged spot, and the read speed level was accepted by the drive and its speed is below the maximum read speed for the loaded disc or that maximum is not known, the rip pipeline shall report the lowered speed as the reason.
 - [x] **RIP-145**: While the measured read speed is under 90% of the reference speed and none of RIP-143, RIP-144 and RIP-160 applies, the rip pipeline shall report that the drive is choosing the speed as the reason.
 - [x] **RIP-146**: While the measured read speed is at least 90% of the reference speed, or no reference speed is known, the rip pipeline shall report no reason.
 - [x] **RIP-159**: The rip pipeline shall take as the reference speed the drive's best read speed where known, and otherwise the maximum read speed for the loaded disc where known.

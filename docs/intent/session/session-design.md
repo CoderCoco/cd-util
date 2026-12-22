@@ -257,6 +257,28 @@ drive is back.
   renames and retags are completed, unplaced items are queued, and lookups due
   for retry are scheduled.
 
+## Threading
+
+Session runs on a thread of its own, which takes one piece of work at a time from a queue. All of Session's state is touched on that thread and nowhere else: events raised elsewhere are posted to it, no await leaves it, and the components Session calls start there. Nothing on it needs a lock against the window.
+
+The window never calls Session directly. It is given a stand-in that offers the same requests:
+
+- **The view** is the last one Session handed over, held on the window's side. Reading it costs nothing and waits for nothing. A view is not changed once handed over.
+- **A request** is queued for Session's thread, and requests are begun in the order the person made them; a long one, such as a search, does not hold up those after it. Its completion reaches the window only after a view showing its effect has, so a control that shows what Session gives does not flick back to its old value. A failure reaches whoever made the request.
+- **What Session asks of the window** (a notification, a sound, the naming question, coming forward) is delivered on the window's thread, in the order asked, after any view that was due before it.
+- **Progress of a search** reaches the window on its own thread.
+- **A request from a naming question** carries which question it was made from. The window can act on a question in the instant before it hears that the question has been replaced, and such a request must not land on the new one. It is dropped: the last thing typed in that instant is lost, what was typed before it is kept, and a pick is not reported as failed.
+
+### How often the window is told
+
+A disc being read changes something on screen about a hundred times a second, more than anyone can see and more than the screen can show. Session hands over a new view no sooner than 100 ms after the last, gathering what changed in between into one, and never holds a change longer than that. A view answering the person's own request is not held. Once a second a view is handed over even with nothing changed, because times shown move on by themselves and a read stuck on one spot reports nothing.
+
+A view is gathered only when it is about to be handed over, so changes that are combined cost nothing. If gathering one fails, the error is reported once and gathering is tried again a second later, until it works.
+
+### Starting and ending
+
+Whether another instance is already running is settled before the window is shown, so the window waits for that one answer. Closing is a request like any other. When Windows is ending the session there is no time for a full close, but the window waits up to two seconds for the stop to be recorded.
+
 ## Details that fix the outcome
 
 **Settings are checked at two moments only:** when the app starts and when
@@ -329,6 +351,8 @@ The time a disc took, how much of it went to re-reading, and how fast it read ar
 | Replacing files on a re-read | Only when the new version is placed, and for flagged retries only if it is better | Delete the old files first | A failed second attempt must not cost the result of the first. |
 | Not enough space | Leave the disc in, do not start | Start and stop when full | Partial albums on a full stick are worse than a clear refusal. |
 | Save drive away | Keep reading; hold the files | Stop reading | The disc and the save drive are independent; the local working files absorb the gap up to the disk-space floor. |
+| Where Session runs | A thread of its own, with a stand-in for the window | Locks inside Session; only the drive reading moved off the window's thread | Session keeps its one-thread rule and needs no locks; the window cannot be held up by any of its work. |
+| Telling the window of changes | At most every 100 ms, on Session's side | Every change at once; the window discarding what it cannot keep up with | Views that would never be seen are not gathered at all. |
 | Problem at placement | Reported when the disc completes | Reported per file as it happens | One report per disc is easier to act on than a burst of alerts. |
 
 ## Open Questions & Future Decisions

@@ -55,16 +55,34 @@ public class HardToReadRegionTests
         Assert.Equal(Hard, Assert.Single(HardOf(rig)));
     }
 
-    // @spec RIP-170
+    // @spec RIP-170, RIP-183
     [Fact]
-    public async Task A_chunk_never_read_whole_is_not_recorded_as_hard_to_read()
+    public async Task A_chunk_never_read_whole_is_hard_to_read_only_where_its_sectors_were_delivered()
     {
         var rig = new RipRig().Insert(verify: false, Long);
         rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
 
         await rig.ReadToEnd();
 
-        Assert.Empty(HardOf(rig));
+        Assert.Equal(
+            new[] { new HardToReadRegion(BadChunk, Bad - BadChunk), new HardToReadRegion(Bad + 1, BadChunk + Chunk - Bad - 1) },
+            HardOf(rig));
+        var silent = Assert.Single(rig.Regions(1));
+        Assert.Equal((FlaggedRegionKind.Unreadable, Bad, 1), (silent.Kind, silent.StartSector, silent.LengthSectors));
+    }
+
+    // @spec RIP-183, RIP-172
+    [Fact]
+    public async Task The_delivered_sectors_around_a_silent_one_are_checked_three_times()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unreadable);
+
+        await rig.ReadToEnd();
+
+        // Each run is read by the second pass and once more, to make three with the stored copy.
+        Assert.Equal(2, rig.Drive.Reads.Count(r => r.Start == BadChunk && r.Count == Bad - BadChunk));
+        Assert.Equal(2, rig.Drive.Reads.Count(r => r.Start == Bad + 1 && r.Count == BadChunk + Chunk - Bad - 1));
     }
 
     // @spec RIP-170

@@ -15,6 +15,10 @@ It holds no decisions. Everything it shows comes from Session; everything it can
 do is a request to Session. View models are plain objects that tests can drive
 without a screen.
 
+## Staying responsive
+
+The window's thread does two things: draw, and answer the person. It holds no work of Session's (see `docs/intent/session/session-design.md`, Threading). What it is given by Session it takes up behind painting and input, so that however fast a disc is being read, a click, a change of focus and the next frame of the chart come first.
+
 ## Views
 
 ### Setup
@@ -140,6 +144,10 @@ The ring shows tracks; the disc map shows the disc. It draws the audio as a spir
 
 The window speaks as an app, never as "I". A person asked for a name needs to know whether the disc is unknown or the lookup site failed, because the first means typing and the second may only mean waiting; and every press of Search or the microphone shows at once that it was taken and what is happening.
 
+### Hearing a spot
+
+Whether a spot matters is decided by ear, so each can be played from the saved file — what a player will actually get — with five seconds either side for context. Spots close together are heard as one clip, since a cluster is one audible event and playing ten overlapping clips would tell nothing more. Playback uses the operating system's own player, which reads both saved formats.
+
 ### Read speed chart
 
 A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. The chart draws itself against the present moment many times a second, so the line glides instead of stepping.
@@ -220,6 +228,7 @@ and no pop-up replaces them.
 | Toolkit | WPF | WinUI 3; Avalonia | Mature on .NET 8, no packaging requirements, and Windows is the only target. |
 | Logic in the window | None; view models over Session | Code-behind driving components directly | Keeps all behaviour testable without a screen. |
 | Lists | Collapsed counts in the main window | Separate windows or tabs | The counts are the at-a-glance signal; details are one click away. |
+| Taking up what Session gives | Behind painting and input | In the order it arrives, ahead of painting | Work that arrives steadily ahead of painting can keep the window from ever painting. |
 | The naming question | A separate window that comes forward without stealing focus | A panel inside the main window; a modal dialog | It must be noticed when a disc ejects, must not swallow keystrokes meant for another program, and must not block the next disc. |
 
 ## Open Questions & Future Decisions
