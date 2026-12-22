@@ -5,7 +5,7 @@ namespace CdUtil.Tests.Window;
 /// <summary>Read speeds and amounts of audio, in bytes.</summary>
 public class ByteTextTests
 {
-    // @spec UI-200
+    // @spec UI-210
     [Theory]
     [InlineData(0, "0 KB/s")]
     [InlineData(1, "172 KB/s")]
@@ -15,7 +15,7 @@ public class ByteTextTests
     public void A_speed_is_written_in_bytes_a_second(double multiple, string expected) =>
         Assert.Equal(expected, ByteText.Speed(multiple));
 
-    // @spec UI-201
+    // @spec UI-211
     [Theory]
     [InlineData(0, "0 KB")]
     [InlineData(655_360, "640 KB")]
@@ -25,7 +25,7 @@ public class ByteTextTests
     public void An_amount_read_is_rounded_down(long bytes, string expected) =>
         Assert.Equal(expected, ByteText.AmountRead(bytes));
 
-    // @spec UI-201
+    // @spec UI-211
     [Theory]
     [InlineData(655_871, "640 KB")]
     [InlineData(736_000_000, "702 MB")]

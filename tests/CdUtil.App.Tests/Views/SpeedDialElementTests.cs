@@ -57,7 +57,7 @@ public class SpeedDialElementTests
         };
     }
 
-    // @spec UI-202
+    // @spec UI-212
     [Theory]
     [InlineData(0, 0)]
     [InlineData(25, 0.5)]
@@ -70,7 +70,7 @@ public class SpeedDialElementTests
         Assert.False(painted(share == 0.5 ? 0 : 0.5, 0.5));
     });
 
-    // @spec UI-202
+    // @spec UI-212
     [Fact]
     public void A_tick_marks_the_discs_maximum_only_where_it_is_known() => OnUiThread(() =>
     {
@@ -78,7 +78,7 @@ public class SpeedDialElementTests
         Assert.False(Painted(new SpeedDialElement { Top = 50, TickBrush = Brushes.Red })(0.8, 1));
     });
 
-    // @spec UI-206
+    // @spec UI-216
     [Fact]
     public void The_needle_glides_to_a_new_speed_while_shown_and_jumps_while_not() => OnUiThread(() =>
     {

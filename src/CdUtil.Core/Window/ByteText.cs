@@ -10,7 +10,7 @@ public static class ByteText
     private const double Megabyte = 1024 * 1024;
 
     /// <summary>A read speed given as a multiple of playback.</summary>
-    // @spec UI-200
+    // @spec UI-210
     public static string Speed(double multiple)
     {
         var bytes = multiple * BytesPerSecondAtPlayback;
@@ -19,10 +19,10 @@ public static class ByteText
             : string.Create(CultureInfo.InvariantCulture, $"{Math.Round(bytes / Kilobyte, MidpointRounding.AwayFromZero):0} KB/s");
     }
 
-    // @spec UI-201
+    // @spec UI-211
     public static string AmountRead(long bytes) => Amount(bytes, Math.Floor);
 
-    // @spec UI-201
+    // @spec UI-211
     public static string AmountTotal(long bytes) => Amount(bytes, v => Math.Round(v, MidpointRounding.AwayFromZero));
 
     private static string Amount(long bytes, Func<double, double> round) =>

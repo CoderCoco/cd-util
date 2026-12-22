@@ -19,15 +19,17 @@ using CdUtil.Core.Window;
 namespace CdUtil.App.Composition;
 
 /// <summary>
-/// Builds the app's one object graph and drives its start and end. Use on the UI thread.
+/// Builds the app's one object graph and drives its start and end. Use on the UI thread; Session
+/// and what it calls run on a thread of their own from its start.
 /// Session itself owns the start-up work (loading the record, starting Library, finishing
 /// renames, queueing unplaced items, retrying lookups); none of it is repeated here.
 /// </summary>
 public sealed class CompositionRoot : IAsyncDisposable
 {
+    private static readonly TimeSpan SessionEndWait = TimeSpan.FromSeconds(2);
+
     private readonly ForwardingDiagnostics _diagnostics = new();
-    private readonly Dispatcher _dispatcher;
-    private readonly DiscSession _session;
+    private readonly SessionHost _session;
     private readonly List<IDisposable> _adapters = new();
     private readonly IDisposable? _speechModel;
     private readonly IAppNotifier? _notifier;
@@ -35,10 +37,10 @@ public sealed class CompositionRoot : IAsyncDisposable
     private Task<bool>? _start;
     private DiscIdentity? _discInDrive;
 
-    public CompositionRoot(CompositionOptions options, IWindowShell shell, Dispatcher dispatcher)
+    /// <param name="onSessionError">Told, on Session's thread, of an error nothing there handled; reported when left out.</param>
+    public CompositionRoot(
+        CompositionOptions options, IWindowShell shell, Dispatcher dispatcher, Action<Exception>? onSessionError = null)
     {
-        _dispatcher = dispatcher;
-
         // Adapters.
         ISystemInfo systemInfo = new WindowsSystemInfo();
         if (options.DataFolder is { } dataFolder)
@@ -69,7 +71,10 @@ public sealed class CompositionRoot : IAsyncDisposable
         AlsoDispose(deviceLayer, transport, microphone, player);
 
         // Components, each after what it is given.
-        var drives = new OpticalDrives(deviceLayer, clock, _diagnostics);
+
+        // Asks what is attached as it is made, which is not for the window's thread to do.
+        // @spec SES-204
+        var drives = Task.Run(() => new OpticalDrives(deviceLayer, clock, _diagnostics)).GetAwaiter().GetResult();
         var pipelineEvents = new ForwardingPipelineEvents();
         DiscRecordStore? records = null;
         var working = new WorkingFiles(fileSystem, systemInfo, () => records!, pipelineEvents, clock, _diagnostics);
@@ -88,10 +93,12 @@ public sealed class CompositionRoot : IAsyncDisposable
         var handlers = new DiscHandlerService(
             drives, clock, records, library, _diagnostics, ShippedHandlers.Create(ripPipeline, fileDiscCopy));
         _diagnostics.Attach(new DiagnosticsService(fileSystem, clock, systemInfo, records, handlers));
-        _session = new DiscSession(
+        var session = new DiscSession(
             drives, handlers, records, library, naming, ripPipeline, fileDiscCopy, working, _diagnostics,
             settings, clock, fileSystem, sleepBlocker, singleInstance);
-        pipelineEvents.Attach(_session);
+        pipelineEvents.Attach(session);
+        _session = new SessionHost(
+            session, new WindowContext(dispatcher), clock, onSessionError ?? (error => _ = ReportUnhandledErrorAsync(error)));
 
         var speech = new DispatcherSpeechToText(new SpeechToText(microphone, speechModel, clock), dispatcher);
         ViewModel = new WindowViewModel(_session, speech, _diagnostics, shell, player);
@@ -100,14 +107,16 @@ public sealed class CompositionRoot : IAsyncDisposable
     public WindowViewModel ViewModel { get; }
 
     /// <summary>The reasons of the listed problems, which problem notifications carry as their text.</summary>
-    public IEnumerable<string> ProblemReasons => _session.View.Problems.Select(p => p.Reason).ToList();
+    public IEnumerable<string> ProblemReasons =>
+        _session.HasView ? _session.View.Problems.Select(p => p.Reason).ToList() : Enumerable.Empty<string>();
 
     /// <summary>
     /// Starts Session. Already completed with false on return when another instance is running,
     /// so the caller can leave before showing a window.
     /// </summary>
     // @spec SES-120, SES-124
-    public Task<bool> StartAsync(CancellationToken cancellationToken) => _start = RunStartAsync(cancellationToken);
+    public Task<bool> StartAsync(CancellationToken cancellationToken) => _start = _session.StartAsync(
+        new ObservedSessionEvents(ViewModel, () => _discInDrive = _session.View.Now?.Disc), cancellationToken);
 
     /// <summary>Ends Session, after any start still under way.</summary>
     // @spec SES-122, SES-123
@@ -120,6 +129,13 @@ public sealed class CompositionRoot : IAsyncDisposable
 
         await _session.CloseAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Ends Session when Windows is ending the person's session, which does not wait for the
+    /// app: returns once the stop is recorded, or without it when that takes too long.
+    /// </summary>
+    // @spec SES-202
+    public void CloseForSessionEnd() => _session.CloseWithin(SessionEndWait);
 
     // @spec DIAG-012
     public Task ReportUnhandledErrorAsync(Exception error) =>
@@ -140,6 +156,8 @@ public sealed class CompositionRoot : IAsyncDisposable
             notifier.Logged -= LogNotifications;
         }
 
+        // Before what it uses.
+        _session.Dispose();
         foreach (var adapter in _adapters)
         {
             adapter.Dispose();
@@ -153,26 +171,6 @@ public sealed class CompositionRoot : IAsyncDisposable
         {
             await Task.WhenAny(Task.Run(model.Dispose), Task.Delay(TimeSpan.FromSeconds(5)));
         }
-    }
-
-    private Task<bool> RunStartAsync(CancellationToken cancellationToken)
-    {
-        var events = new ObservedSessionEvents(ViewModel, () => _discInDrive = _session.View.Now?.Disc);
-        var session = _session.StartAsync(new DispatcherSessionEvents(events, _dispatcher), cancellationToken);
-        return session.IsCompleted && !session.IsFaulted && !session.IsCanceled && !session.Result
-            ? session
-            : ShowFirstViewAsync(session);
-    }
-
-    private async Task<bool> ShowFirstViewAsync(Task<bool> session)
-    {
-        var started = await session;
-        if (started)
-        {
-            ViewModel.ViewChanged();
-        }
-
-        return started;
     }
 
     private void RegisterForNotifications() => _registered = _notifier!.TryRegister() || _registered;

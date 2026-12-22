@@ -231,6 +231,17 @@ and publishes as one self-contained folder. Cross-platform toolkits were not
 considered further because Windows is the only target and the device layer is
 Windows-specific regardless.
 
+**The window's thread only draws and takes input.** Session, and everything it
+calls, runs on a thread of its own. The window is given finished views to draw,
+a few times a second at most, and passes the person's requests back without
+waiting on the work. A disc being read produces about fifty pieces of audio a
+second, each changing something on screen; doing that work, and redrawing for
+each change, on the window's thread leaves no time to paint or answer a click.
+Alternatives: keep one thread and only limit how often the window is redrawn,
+which is a smaller change but leaves file writes and drive queries able to stall
+the window; and move only the drive reading away, which leaves the bookkeeping
+and the gathering of each view, the larger costs, where they were.
+
 **Store, then encode.** Audio is first captured to a working file on local disk
 and only encoded once the track is complete and verified. Streaming straight
 into the encoder would be simpler and use less disk, but an interruption would

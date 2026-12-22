@@ -15,6 +15,10 @@ It holds no decisions. Everything it shows comes from Session; everything it can
 do is a request to Session. View models are plain objects that tests can drive
 without a screen.
 
+## Staying responsive
+
+The window's thread does two things: draw, and answer the person. It holds no work of Session's (see `docs/intent/session/session-design.md`, Threading). What it is given by Session it takes up behind painting and input, so that however fast a disc is being read, a click, a change of focus and the next frame of the chart come first.
+
 ## Views
 
 ### Setup
@@ -232,6 +236,7 @@ and no pop-up replaces them.
 | Toolkit | WPF | WinUI 3; Avalonia | Mature on .NET 8, no packaging requirements, and Windows is the only target. |
 | Logic in the window | None; view models over Session | Code-behind driving components directly | Keeps all behaviour testable without a screen. |
 | Lists | Collapsed counts in the main window | Separate windows or tabs | The counts are the at-a-glance signal; details are one click away. |
+| Taking up what Session gives | Behind painting and input | In the order it arrives, ahead of painting | Work that arrives steadily ahead of painting can keep the window from ever painting. |
 | The naming question | A separate window that comes forward without stealing focus | A panel inside the main window; a modal dialog | It must be noticed when a disc ejects, must not swallow keystrokes meant for another program, and must not block the next disc. |
 | Showing the current speed | A speedometer above the speed chart | A second line on the chart for audio read; a bigger number only | A dial is read at a glance from across a room. A line of audio read only climbs, and needs a second scale on a chart that already has one. |
 | What "read" counts | The disc's audio got so far, out of its total | Every byte pulled from the drive, check pass and extra reads included | A figure with a known end tells the person how far along the disc is. Extra reads are already counted on their own tile. |

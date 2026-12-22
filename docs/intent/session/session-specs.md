@@ -197,3 +197,15 @@ Design: `session-design.md`
 - [x] **SES-124**: When the app starts, Session shall, before accepting any disc, have stale temporary files removed, pending renames and retags completed for every disc whose own save folder is reachable, unplaced items queued, and lookups due for retry scheduled.
 - [x] **SES-125**: When the app starts, Session shall leave the pending renames and retags of a disc whose own save folder is not reachable to be completed when that folder becomes reachable, and shall not delay accepting discs for them.
 - [x] **SES-127**: Session shall have app start, with the settings in effect, and app stop logged.
+
+## Threading
+
+- [x] **SES-204**: Session shall do its work, and start the work of every component it calls, on a thread other than the window's.
+- [x] **SES-196**: Session shall begin the requests the person makes in the order made, without the window's thread waiting for them to be carried out.
+- [x] **SES-197**: When what the window shows changes, Session shall hand the window a view including the change within 100 ms.
+- [x] **SES-198**: Session shall not hand the window a view sooner than 100 ms after the one before it, except as SES-199 and SES-200 state.
+- [x] **SES-199**: When a request the person made has been carried out, Session shall hand the window a view showing its effect before reporting the request done, without waiting out the 100 ms of SES-198.
+- [x] **SES-200**: Before asking the window to raise a notification, play a sound, open or close the naming question or come forward, Session shall hand the window a view including every change made before the asking.
+- [x] **SES-201**: While the app runs, Session shall hand the window a view at least once a second, whether or not anything has changed.
+- [x] **SES-202**: When Windows is ending the person's session, the app shall wait up to 2 seconds for Session to record the app stop.
+- [x] **SES-203**: If a request made from a naming question reaches Session after that question has been closed or replaced, then Session shall leave the question now open, and what is typed in it, as they are.

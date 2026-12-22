@@ -8,7 +8,7 @@ namespace CdUtil.App.Views;
 /// Draws the read speed as a speedometer: a half circle from zero to the top, filled as far as the
 /// needle, with a tick at the maximum for the loaded disc.
 /// </summary>
-// @spec UI-202, UI-206
+// @spec UI-212, UI-216
 public sealed class SpeedDialElement : FrameworkElement
 {
     private const double ArcWidth = 10;
