@@ -51,6 +51,9 @@ public sealed class DiscMapViewModel : ViewModelBase
 
     public DiscMapView View => _view;
 
+    /// <summary>Where on screen the drive is reading or checking; null while it is not on this disc's audio.</summary>
+    public MapPoint? Mark => null;
+
     /// <summary>The sector under the pointer in words; null while it is not over the spiral.</summary>
     // @spec UI-169
     public string? HoverText => _hoverText;

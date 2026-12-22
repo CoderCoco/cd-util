@@ -23,6 +23,9 @@ public sealed class DiscMapElement : FrameworkElement
     private Point? _dragged;
     private Point? _pressed;
 
+    /// <summary>How many times the disc itself has been painted.</summary>
+    public int DiscPaints { get; private set; }
+
     public DiscMapElement()
     {
         Cursor = Cursors.Hand;
@@ -71,6 +74,8 @@ public sealed class DiscMapElement : FrameworkElement
 
     protected override void OnRender(DrawingContext drawingContext)
     {
+        DiscPaints++;
+
         // Painted over its whole area so the wheel and a drag work between the turns too.
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         if (_model is not { Map: { } map } model)
