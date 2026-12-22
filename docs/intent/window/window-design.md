@@ -140,6 +140,10 @@ A finished disc is where a person judges how damaged it was, so it keeps the pic
 
 The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so the spiral is drawn with 150 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Place along the spiral is true; angle is not, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
 
+The map is painted as one picture: each pixel of the screen is asked which sector it shows and takes that sector's colour, or none. The cost of a redraw then follows the size of the window, not the length of line in view or the number of runs, so wheeling and dragging stay smooth at every zoom. Track marks and their numbers are drawn over the picture.
+
+While the disc is being read the map marks the sector the drive is on: the spot being tried again where the current step is one, else the position of the pass. The mark is a ringed dot of fixed size, so it is found on the whole disc as easily as close up, and it is a layer of its own, so its movement never repaints the disc. The view does not follow it; a person who has zoomed in to look at a spot stays there.
+
 ### Asking for a name
 
 The window speaks as an app, never as "I". A person asked for a name needs to know whether the disc is unknown or the lookup site failed, because the first means typing and the second may only mean waiting; and every press of Search or the microphone shows at once that it was taken and what is happening.
@@ -249,6 +253,8 @@ and no pop-up replaces them.
 | The naming question | A separate window that comes forward without stealing focus | A panel inside the main window; a modal dialog | It must be noticed when a disc ejects, must not swallow keystrokes meant for another program, and must not block the next disc. |
 | Showing the current speed | A speedometer above the speed chart | A second line on the chart for audio read; a bigger number only | A dial is read at a glance from across a room. A line of audio read only climbs, and needs a second scale on a chart that already has one. |
 | What "read" counts | The disc's audio got so far, out of its total | Every byte pulled from the drive, check pass and extra reads included | A figure with a known end tells the person how far along the disc is. Extra reads are already counted on their own tile. |
+| Painting the disc map | A picture computed pixel by pixel | Stroking the spiral as lines; keeping a stroked picture and scaling it while dragging | Stroking tens of thousands of line segments takes 60 to 140 ms a redraw, whatever the joins. A scaled picture only hides that while dragging, and still stalls on every update of a rip. |
+| Where the drive is, on the disc map | A fixed-size ringed dot on its own layer | Colouring the sector in the picture; moving the view to follow | One sector is far smaller than a pixel, a colour would compete with the status colours, and a view that moves by itself takes the disc away from the person looking at it. |
 
 ## Open Questions & Future Decisions
 
