@@ -13,8 +13,9 @@ public class SpeedChartElementTests
 {
     private const int Width = 300;
     private const int Height = 102;
+    private static readonly DateTimeOffset TakenAt = new(2026, 12, 22, 14, 0, 0, TimeSpan.Zero);
 
-    private static SpeedChart Chart(bool live, params SpeedEntry[] entries) => new(entries, 8, null, null, live);
+    private static SpeedChart Chart(bool live, params SpeedEntry[] entries) => new(entries, TakenAt, 8, null, null, live);
 
     private static void OnUiThread(Action body)
     {
@@ -47,6 +48,7 @@ public class SpeedChartElementTests
             Width = Width,
             Height = Height,
             LineBrush = Brushes.Red,
+            Now = () => TakenAt,
             Chart = Chart(false, new SpeedEntry(150, 4, false)),
         };
         element.Measure(new Size(Width, Height));
@@ -60,6 +62,30 @@ public class SpeedChartElementTests
         // Half of the five minutes ago and half of the way up: the middle of the chart.
         Assert.True(Red(149, 51));
         Assert.False(Red(200, 51));
+    });
+
+    // @spec UI-149
+    [Fact]
+    public void Showing_the_same_history_again_later_does_not_move_the_line_back() => OnUiThread(() =>
+    {
+        var now = TakenAt;
+        var element = new SpeedChartElement { Width = Width, Height = Height, LineBrush = Brushes.Red, Now = () => now };
+        element.Measure(new Size(Width, Height));
+        element.Arrange(new Rect(0, 0, Width, Height));
+        element.Chart = Chart(true, new SpeedEntry(50, 4, false));
+
+        now = TakenAt.AddSeconds(100);
+        element.Chart = Chart(true, new SpeedEntry(50, 4, false));
+        element.UpdateLayout();
+        var bitmap = new RenderTargetBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var pixels = new byte[Width * Height * 4];
+        bitmap.CopyPixels(pixels, Width * 4, 0);
+        bool Red(int x, int y) => pixels[(y * Width + x) * 4 + 2] > 200;
+
+        // The entry is 150 seconds old by now, whenever the chart was given.
+        Assert.True(Red(149, 51));
+        Assert.False(Red(249, 51));
     });
 
     // @spec UI-149

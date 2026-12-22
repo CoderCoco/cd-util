@@ -173,8 +173,10 @@ public class ViewRenderTests
             .Select(i => new FlaggedRegion(FlaggedRegionKind.Disagreement, 75 * 31 * i, 75, false)).ToArray();
         var items = view.Now!.Items.ToArray();
         items[3] = items[3] with { FlaggedRegions = regions, CanReadAgain = true };
+        // The chart is drawn against the present moment.
+        var present = DateTimeOffset.Now;
         var samples = Enumerable.Range(0, 280).Where(i => i is < 180 or > 200).Select(i => new SpeedSample(
-            Now.AddSeconds(-280 + i),
+            present.AddSeconds(-280 + i),
             i > 256 ? 0 : i is > 90 and < 130 or > 230 and < 245 ? 3 + i % 4 : 17 + 5 * Math.Sin(i / 17.0) + i % 3 * 0.6,
             i is > 90 and < 130 or > 230 and < 245)).ToArray();
         return view with
@@ -186,7 +188,7 @@ public class ViewRenderTests
                 Figures = new DiscFigures(
                     TimeSpan.FromSeconds(754), TimeSpan.FromSeconds(530), 3, 7, 24, TimeSpan.FromSeconds(190),
                     OutputFormats.Both, 58L << 20, 214L << 20, 4, 1, 1, 150_000, 2, new SpotCounts(3, 2, 1, 1, 0)),
-                Speeds = new SpeedHistory(samples, 24, Now),
+                Speeds = new SpeedHistory(samples, 24, present),
             },
             Run = new RunTotals(3, TimeSpan.FromMinutes(83)),
         };
