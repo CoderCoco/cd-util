@@ -186,7 +186,9 @@ whole disc at once. It is at most about 850 MB, and audio kept only for repair
 does not count towards the backlog limit.
 
 Before a repair's corrections are applied, each place to be changed is saved as
-read, with five seconds either side, so the person can hear both.
+read, with five seconds either side, so the person can hear both. These clips are
+kept until the disc is ripped again. Forgetting a disc whose reading has not
+ended keeps the files already saved and flags those not yet settled.
 
 ## Checkpoints
 

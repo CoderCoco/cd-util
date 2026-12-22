@@ -199,3 +199,4 @@ Design: `rip-pipeline-design.md`
 - [ ] **RIP-206**: When a disc continued under RIP-205 has a placed track that is not proven and has no working audio, the rip pipeline shall decode its FLAC into working audio, and where it has no FLAC shall read it once into a candidate that replaces its files only if proven.
 - [ ] **RIP-207**: When a disc continued under RIP-205 has a flagged placed track, the rip pipeline shall count its flagged regions as spots already voted, which repair may correct and no round reads again.
 - [ ] **RIP-208**: When asked to read again tracks of a disc that already has library files, and Disc repair has data for the disc and a re-read track is not proven, the rip pipeline shall read the disc's other tracks once into working audio and try repair.
+- [ ] **RIP-209**: The rip pipeline shall keep the as-read clips of a disc until the disc is ripped again or started over, and shall then delete them.
