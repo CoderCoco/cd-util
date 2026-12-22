@@ -25,6 +25,17 @@ public static class ByteText
     // @spec UI-211
     public static string AmountTotal(long bytes) => Amount(bytes, v => Math.Round(v, MidpointRounding.AwayFromZero));
 
+    /// <summary>The amount read out of the total, naming the unit once where both share it.</summary>
+    // @spec UI-217
+    public static string Progress(long read, long total)
+    {
+        var whole = AmountTotal(total);
+        // Rounded down and to the nearest, a disc read in full could otherwise fall one short.
+        var part = read >= total ? whole : AmountRead(read);
+        var unit = whole[whole.IndexOf(' ')..];
+        return (part.EndsWith(unit, StringComparison.Ordinal) ? part[..^unit.Length] : part) + " of " + whole;
+    }
+
     private static string Amount(long bytes, Func<double, double> round) =>
         bytes >= Megabyte
             ? string.Create(CultureInfo.InvariantCulture, $"{round(bytes / Megabyte):0} MB")

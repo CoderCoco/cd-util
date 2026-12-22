@@ -61,6 +61,40 @@
                                        FontSize="14" FontWeight="SemiBold" />
                             <TextBlock Style="{StaticResource Muted}" Text="Read speed" />
                         </DockPanel>
+
+                        <!-- The speedometer, and beside it how much of the disc has been read -->
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <StackPanel Width="150" Margin="0,0,24,0">
+                                <views:SpeedDialElement Height="80"
+                                                        Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
+                                                        Top="{Binding Dashboard.DialTop, Mode=OneWay}"
+                                                        Limit="{Binding Dashboard.DialLimit, Mode=OneWay}"
+                                                        TrackBrush="{DynamicResource RingTrackBrush}"
+                                                        FillBrush="{DynamicResource GoodBrush}"
+                                                        NeedleBrush="{DynamicResource TextBrush}"
+                                                        TickBrush="{DynamicResource MutedBrush}"
+                                                        AutomationProperties.Name="Read speed dial" />
+                                <TextBlock Text="{Binding Dashboard.DialValue, Mode=OneWay}" FontSize="20"
+                                           FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding Dashboard.DialDetail, Mode=OneWay}" HorizontalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Dashboard.DialNeedsAttention}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center"
+                                        Visibility="{Binding Dashboard.AudioRead, Converter={StaticResource PresentToVisibility}}">
+                                <TextBlock Style="{StaticResource Muted}" Text="Read from this disc" />
+                                <TextBlock Text="{Binding Dashboard.AudioRead, Mode=OneWay}" FontSize="24"
+                                           FontWeight="SemiBold" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </WrapPanel>
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
                                    Text="Last 5 minutes · dashed: this disc's limit · shaded: re-reading a damaged spot" />
                         <views:SpeedChartElement MinHeight="120" Chart="{Binding Dashboard.Chart, Mode=OneWay}"

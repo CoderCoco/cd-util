@@ -173,8 +173,8 @@ Design: `session-design.md`
 - [x] **SES-106**: When Forget this disc is chosen, Session shall have that disc's working files deleted, its queued encoding and placing cancelled, and its space reservation released; shall mark its record as set aside with every item in `read` or `reading` returned to `pending` and every `unreadable` or `failed` item left as it is; and shall leave its record, its folder ownership and its files already in the library in place.
 - [x] **SES-107**: When Wrong album? is chosen for a named disc, Session shall open the naming question for it without requiring the disc.
 
-- [ ] **SES-210**: While a disc with audio tracks is shown in the Now view, Session shall provide in the disc figures the audio total in bytes, being the sum of the lengths in sectors of the disc's audio tracks times 2,352.
-- [ ] **SES-211**: While a disc with audio tracks is shown in the Now view, Session shall provide in the disc figures the audio read in bytes, being the sum over the disc's audio tracks of each track's length in sectors times 2,352 times its share read: for a track being read, the share of the first pass completed, or 1 during the second pass, whatever its recorded state; otherwise 1 for a track that is read, placed or failed, and 0 for any other.
+- [x] **SES-210**: While a disc with audio tracks is shown in the Now view, Session shall provide in the disc figures the audio total in bytes, being the sum of the lengths in sectors of the disc's audio tracks times 2,352.
+- [x] **SES-211**: While a disc with audio tracks is shown in the Now view, Session shall provide in the disc figures the audio read in bytes, being the sum over the disc's audio tracks of each track's length in sectors times 2,352 times its share read: for a track being read, the share of the first pass completed, or 1 during the second pass, whatever its recorded state; otherwise 1 for a track that is read, placed or failed, and 0 for any other.
 
 ## Waiting states
 

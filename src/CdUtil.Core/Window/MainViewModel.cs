@@ -615,7 +615,7 @@ public sealed class MainViewModel : ViewModelBase
         var sameDisc = now?.Disc == _disc;
         _disc = now?.Disc;
         Set(ref _discName, now?.Name, nameof(DiscName));
-        Set(ref _readSpeedLine, ReadSpeedText(now?.Speed), nameof(ReadSpeedLine));
+        Set(ref _readSpeedLine, ReadSpeedText(now?.Speed, now?.Figures), nameof(ReadSpeedLine));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
         Set(ref _ripLine, RipWords.Disc(now?.RipLookup, items), nameof(RipLine));
@@ -710,15 +710,21 @@ public sealed class MainViewModel : ViewModelBase
         Sync(_activityLines, (_readSpeedLine is { } speed ? entries.Prepend(speed) : entries).ToArray());
     }
 
-    // @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-109
-    private static string? ReadSpeedText(ReadSpeed? speed)
+    // @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-109, UI-218, UI-219
+    private static string? ReadSpeedText(ReadSpeed? speed, DiscFigures? figures)
     {
         if (speed is null)
         {
             return null;
         }
 
-        var line = new StringBuilder("Reading at ").Append(SpeedText(speed.Current));
+        var line = new StringBuilder("Reading at ").Append(SpeedText(speed.Current))
+            .Append(" (").Append(ByteText.Speed(speed.Current)).Append(')');
+        if (figures is { AudioBytesTotal: > 0 })
+        {
+            line.Append(" · ").Append(ByteText.Progress(figures.AudioBytesRead, figures.AudioBytesTotal)).Append(" read");
+        }
+
         if (speed.Maximum is { } maximum)
         {
             line.Append(" · this disc up to ").Append(Multiple(maximum));

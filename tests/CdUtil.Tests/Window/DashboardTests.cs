@@ -348,4 +348,52 @@ public class DashboardTests
         main.SelectedItem = null;
         Assert.Empty(main.Items[1].RegionsUnder);
     }
+
+    // @spec UI-212, UI-213
+    [Fact]
+    public void The_speedometer_shows_the_speed_on_the_charts_scale()
+    {
+        var dashboard = Show(Figures(), new SpeedHistory(new[] { Sample(0, 38) }, 40, Now), new ReadSpeed(38, 40, null));
+
+        Assert.Equal(38, dashboard.DialSpeed);
+        Assert.Equal(dashboard.Chart.Top, dashboard.DialTop);
+        Assert.Equal(40, dashboard.DialLimit);
+        Assert.Equal("6.4 MB/s", dashboard.DialValue);
+        Assert.Equal("38x", dashboard.DialDetail);
+        Assert.False(dashboard.DialNeedsAttention);
+    }
+
+    // @spec UI-214
+    [Fact]
+    public void A_stalled_read_rests_the_needle_and_asks_for_attention()
+    {
+        var dashboard = Show(Figures(), speed: new ReadSpeed(0, 40, SlowReadReason.RereadingDamagedSpot));
+
+        Assert.Equal(0, dashboard.DialSpeed);
+        Assert.Equal("0 KB/s", dashboard.DialValue);
+        Assert.Equal("stalled on a spot", dashboard.DialDetail);
+        Assert.True(dashboard.DialNeedsAttention);
+    }
+
+    // @spec UI-215
+    [Fact]
+    public void With_no_speed_the_speedometer_says_it_is_not_reading()
+    {
+        var dashboard = Show(Figures());
+
+        Assert.Equal(0, dashboard.DialSpeed);
+        Assert.Equal("—", dashboard.DialValue);
+        Assert.Equal("not reading", dashboard.DialDetail);
+        Assert.False(dashboard.DialNeedsAttention);
+    }
+
+    // @spec UI-217
+    [Fact]
+    public void The_audio_read_stands_beside_the_speedometer_while_it_is_known()
+    {
+        Assert.Equal(
+            "412 of 702 MB",
+            Show(Figures() with { AudioBytesRead = 432_013_312, AudioBytesTotal = 736_100_000 }).AudioRead);
+        Assert.Null(Show(Figures()).AudioRead);
+    }
 }

@@ -240,6 +240,8 @@ public sealed partial class DiscSession
         var folder = CurrentPath(entry.SaveFolder);
         var files = items.SelectMany(i => i.LibraryFiles).ToList();
 
+        var (audioRead, audioTotal) = AudioBytes(entry);
+
         return new DiscFigures(
             spent,
             TimeLeft(entry, ring, tally, spent),
@@ -255,7 +257,35 @@ public sealed partial class DiscSession
             tracks.Count(t => t.Item.State == ItemState.Read && !_encoding.Contains(t.Ref)),
             Position(entry),
             items.Sum(i => i.HardToReadRegions.Count),
-            SpotCounts.Of(items.SelectMany(item => SpotsOf(entry, item))));
+            SpotCounts.Of(items.SelectMany(item => SpotsOf(entry, item))),
+            audioRead,
+            audioTotal);
+    }
+
+    /// <summary>
+    /// How much of the disc's audio has come off the disc, and how much there is. A track counts in
+    /// proportion while its first pass runs and in full after it.
+    /// </summary>
+    // @spec SES-210, SES-211
+    private (long Read, long Total) AudioBytes(DiscRecordEntry entry)
+    {
+        long read = 0, total = 0;
+        var tracks = entry.Description.TableOfContents.Value?.Tracks;
+        foreach (var part in entry.Parts.Where(p => p.Kind == PartKind.AudioTracks))
+        {
+            foreach (var item in part.Items)
+            {
+                var bytes = (tracks?.FirstOrDefault(t => t.Number == item.TrackNumber)?.LengthSectors ?? 0) * 2352L;
+                var reference = new ItemRef(entry.Identity, part.Kind, item.TrackNumber, item.DiscPath);
+                var share = LiveProgress(reference, item) is { } live
+                    ? live.Pass == ReadPass.First ? Math.Clamp(live.Percent / 100, 0, 1) : 1
+                    : item.State is ItemState.Read or ItemState.Placed or ItemState.Failed ? 1 : 0;
+                read += (long)(bytes * share);
+                total += bytes;
+            }
+        }
+
+        return (read, total);
     }
 
     // @spec SES-167

@@ -185,7 +185,7 @@ public class ViewRenderTests
                 Items = items,
                 Figures = new DiscFigures(
                     TimeSpan.FromSeconds(754), TimeSpan.FromSeconds(530), 3, 7, 24, TimeSpan.FromSeconds(190),
-                    OutputFormats.Both, 58L << 20, 214L << 20, 4, 1, 1, 150_000, 2, new SpotCounts(3, 2, 1, 1, 0)),
+                    OutputFormats.Both, 58L << 20, 214L << 20, 4, 1, 1, 150_000, 2, new SpotCounts(3, 2, 1, 1, 0), 412L << 20, 702L << 20),
                 Speeds = new SpeedHistory(samples, 24, Now),
             },
             Run = new RunTotals(3, TimeSpan.FromMinutes(83)),

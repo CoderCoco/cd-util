@@ -33,4 +33,12 @@ public class ByteTextTests
     [InlineData(736_700_000, "703 MB")]
     public void A_total_is_rounded_to_the_nearest(long bytes, string expected) =>
         Assert.Equal(expected, ByteText.AmountTotal(bytes));
+
+    // @spec UI-217
+    [Theory]
+    [InlineData(432_013_312, 736_100_000, "412 of 702 MB")]
+    [InlineData(655_360, 736_100_000, "640 KB of 702 MB")]
+    [InlineData(736_700_000, 736_700_000, "703 of 703 MB")]
+    public void Audio_read_is_written_out_of_the_total(long read, long total, string expected) =>
+        Assert.Equal(expected, ByteText.Progress(read, total));
 }

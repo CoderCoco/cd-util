@@ -377,4 +377,46 @@ public class DiscFiguresTests
 
         Assert.Equal((3, 0, 0), (Figures(h).HardToRead, Figures(h).Recovered, Figures(h).Flagged));
     }
+
+    private static long Track(TestDisc disc, int number) =>
+        disc.Description.TableOfContents.Value!.Tracks.Single(t => t.Number == number).LengthSectors * 2352L;
+
+    // @spec SES-210
+    [Fact]
+    public void The_audio_total_is_the_length_of_every_audio_track()
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        Assert.Equal(Disc.Description.TableOfContents.Value!.Tracks.Sum(t => t.LengthSectors * 2352L), Figures(h).AudioBytesTotal);
+        Assert.Equal(0, Figures(h).AudioBytesRead);
+    }
+
+    // @spec SES-211
+    [Fact]
+    public void Audio_read_grows_through_the_first_pass_and_not_through_the_check()
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        Progress(h, Disc, 1, 50);
+        Assert.Equal(Track(Disc, 1) / 2, Figures(h).AudioBytesRead);
+
+        Progress(h, Disc, 1, 10, ReadPass.Second);
+        Assert.Equal(Track(Disc, 1), Figures(h).AudioBytesRead);
+    }
+
+    // @spec SES-211
+    [Theory]
+    [InlineData(ItemState.Read, true)]
+    [InlineData(ItemState.Placed, true)]
+    [InlineData(ItemState.Failed, true)]
+    [InlineData(ItemState.Unreadable, false)]
+    [InlineData(ItemState.Pending, false)]
+    public void A_track_not_being_read_counts_in_full_or_not_at_all(ItemState state, bool counts)
+    {
+        var h = SessionHarness.Reading(Disc);
+
+        Set(h, Disc, 2, i => i with { State = state });
+
+        Assert.Equal(counts ? Track(Disc, 2) : 0, Figures(h).AudioBytesRead);
+    }
 }

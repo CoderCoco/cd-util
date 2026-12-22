@@ -50,11 +50,11 @@ public class ActivityStripTests
         });
 
         ShowSpeed(new ReadSpeed(38, 40, null), entry);
-        Assert.Equal(new[] { "Reading at 38x · this disc up to 40x", "00:14:29  Track 4: saved" }, h.Window.Main.ActivityLines);
-        Assert.Equal("Reading at 38x · this disc up to 40x", h.Window.Main.ReadSpeedLine);
+        Assert.Equal(new[] { "Reading at 38x (6.4 MB/s) · this disc up to 40x", "00:14:29  Track 4: saved" }, h.Window.Main.ActivityLines);
+        Assert.Equal("Reading at 38x (6.4 MB/s) · this disc up to 40x", h.Window.Main.ReadSpeedLine);
 
         ShowSpeed(new ReadSpeed(12, null, null));
-        Assert.Equal(new[] { "Reading at 12x" }, h.Window.Main.ActivityLines);
+        Assert.Equal(new[] { "Reading at 12x (2.0 MB/s)" }, h.Window.Main.ActivityLines);
 
         ShowSpeed(null, entry);
         Assert.Equal(new[] { "00:14:29  Track 4: saved" }, h.Window.Main.ActivityLines);

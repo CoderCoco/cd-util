@@ -172,7 +172,8 @@ public sealed record CurrentStep(
 /// How the disc in the Now view is going in numbers. Time, extra reads and re-reading time
 /// describe this run of the app; the region counts come from the disc record. Bytes are the
 /// sizes of the disc's files in the MP3 and FLAC trees; <see cref="PositionSectors"/> counts from
-/// the start of the disc and is null while no audio track is being read.
+/// the start of the disc and is null while no audio track is being read. The audio bytes are those of
+/// the disc's audio got off it so far, and of all of it; both are zero for a disc with no audio tracks.
 /// Serves SES-166..170, SES-172, UI-121..126.
 /// </summary>
 public sealed record DiscFigures(
@@ -190,7 +191,9 @@ public sealed record DiscFigures(
     int TracksWaiting,
     int? PositionSectors,
     int HardToRead = 0,
-    SpotCounts? Spots = null);
+    SpotCounts? Spots = null,
+    long AudioBytesRead = 0,
+    long AudioBytesTotal = 0);
 
 /// <summary>One whole second of the clock and the mean of the read speeds reported in it. Serves SES-171.</summary>
 public sealed record SpeedSample(DateTimeOffset Time, double Speed, bool Rereading);

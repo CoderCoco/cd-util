@@ -180,6 +180,12 @@ public sealed class DashboardViewModel : ViewModelBase
     private DashboardTile _spinTile = Spin(null, null);
     private string? _tracksLine;
     private string? _runLine;
+    private double _dialSpeed;
+    private double? _dialLimit;
+    private string _dialValue = "—";
+    private string _dialDetail = "not reading";
+    private bool _dialNeedsAttention;
+    private string? _audioRead;
 
     public bool HasFigures => _hasFigures;
 
@@ -200,11 +206,32 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public string? RunLine => _runLine;
 
+    /// <summary>Where the speedometer's needle stands, as a multiple of playback.</summary>
+    public double DialSpeed => _dialSpeed;
+
+    /// <summary>The speedometer's scale, which is the chart's.</summary>
+    public double DialTop => _chart.Top;
+
+    public double? DialLimit => _dialLimit;
+
+    public string DialValue => _dialValue;
+
+    public string DialDetail => _dialDetail;
+
+    public bool DialNeedsAttention => _dialNeedsAttention;
+
+    public string? AudioRead => _audioRead;
+
     internal void Update(NowView? now, RunTotals? run, bool beingRead)
     {
         var figures = now?.Figures;
         Set(ref _hasFigures, figures is not null, nameof(HasFigures));
-        Set(ref _chart, ScaledChart(now, beingRead), nameof(Chart));
+        if (Set(ref _chart, ScaledChart(now, beingRead), nameof(Chart)))
+        {
+            Raise(nameof(DialTop));
+        }
+
+        UpdateDial(now);
         Set(ref _timeTile, figures is null ? null : Time(figures), nameof(TimeTile));
         Set(ref _troubleTile, figures is null ? null : Trouble(figures), nameof(TroubleTile));
         Set(ref _extraReadsTile, figures is null ? null : ExtraReads(figures), nameof(ExtraReadsTile));
@@ -231,6 +258,30 @@ public sealed class DashboardViewModel : ViewModelBase
         }
 
         return chart;
+    }
+
+    // @spec UI-212, UI-213, UI-214, UI-215, UI-217
+    private void UpdateDial(NowView? now)
+    {
+        var speed = now?.Speed;
+        var (value, detail) = speed switch
+        {
+            null => ("—", "not reading"),
+            { Current: 0 } => (ByteText.Speed(0), "stalled on a spot"),
+            _ => (ByteText.Speed(speed.Current), MainViewModel.SpeedText(speed.Current)),
+        };
+
+        Set(ref _dialSpeed, speed?.Current ?? 0, nameof(DialSpeed));
+        Set(ref _dialLimit, speed?.Maximum ?? _chart.Maximum, nameof(DialLimit));
+        Set(ref _dialValue, value, nameof(DialValue));
+        Set(ref _dialDetail, detail, nameof(DialDetail));
+        Set(ref _dialNeedsAttention, speed is { Current: 0 }, nameof(DialNeedsAttention));
+        Set(
+            ref _audioRead,
+            now?.Figures is { AudioBytesTotal: > 0 } figures
+                ? ByteText.Progress(figures.AudioBytesRead, figures.AudioBytesTotal)
+                : null,
+            nameof(AudioRead));
     }
 
     private static string Text(FormattableString text) => FormattableString.Invariant(text);
