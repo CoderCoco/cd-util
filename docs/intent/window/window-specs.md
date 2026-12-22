@@ -42,6 +42,8 @@ Design: `window-design.md`
 - [x] **UI-094**: The main view shall offer the output formats as two checkboxes labelled `MP3` and `FLAC`.
 - [x] **UI-095**: While only one output format is chosen, the main view shall not let that format's checkbox be cleared.
 - [x] **UI-096**: While a disc is being read, the main view shall show beside the output format checkboxes that a change takes effect from the next disc.
+- [x] **UI-097**: While Session offers Start over for the disc in the drive, the main view shall show a `Start over` button for it.
+- [x] **UI-098**: When `Start over` is clicked, the main view shall ask `Start this disc over? Everything read so far will be read again.` with the choices `Start over` and `Cancel`, and shall tell Session to start the disc over only when `Start over` is chosen.
 
 ## Naming question
 

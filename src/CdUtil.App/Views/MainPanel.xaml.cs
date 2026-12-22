@@ -13,7 +13,7 @@ namespace CdUtil.App.Views;
 /// </summary>
 // @spec UI-001, UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026, UI-027, UI-028, UI-029
 // @spec UI-030, UI-031, UI-032, UI-076, UI-077, UI-078, UI-079
-// @spec UI-089, UI-090, UI-091, UI-092, UI-093
+// @spec UI-089, UI-090, UI-091, UI-092, UI-093, UI-097, UI-098
 public partial class MainPanel : UserControl
 {
     public MainPanel()
@@ -107,6 +107,18 @@ public partial class MainPanel : UserControl
         if (Model is { } model)
         {
             await model.RipAgainAsync();
+        }
+    }
+
+    private void OnStartOver(object sender, RoutedEventArgs e) => Model?.AskStartOver();
+
+    private void OnCancelStartOver(object sender, RoutedEventArgs e) => Model?.CancelStartOver();
+
+    private async void OnConfirmStartOver(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.ConfirmStartOverAsync();
         }
     }
 

@@ -228,9 +228,13 @@ public sealed partial class MusicLibrary : ILibrary
 
     // @spec LIB-060, LIB-061, LIB-063, LIB-067, LIB-068, LIB-079
     public Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken) =>
-        Task.Run(() => CheckRoom(saveFolder, description, claimedParts, formats), cancellationToken);
+        Task.Run(() => CheckRoom(saveFolder, description, claimedParts, formats, null), cancellationToken);
 
-    private RoomCheck CheckRoom(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats)
+    // @spec LIB-063, SES-150
+    public Task<RoomCheck> CheckRoomToStartOverAsync(DiscIdentity disc, SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken) =>
+        Task.Run(() => CheckRoom(saveFolder, description, claimedParts, formats, disc), cancellationToken);
+
+    private RoomCheck CheckRoom(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, DiscIdentity? replacing)
     {
         var events = new List<Action>();
         var needed = Estimate(description, claimedParts, formats);
@@ -240,7 +244,7 @@ public sealed partial class MusicLibrary : ILibrary
             long reserved;
             lock (_reservationSync)
             {
-                reserved = _reservations.Values.Where(r => r.Serial == saveFolder.VolumeSerialNumber).Sum(r => r.Bytes);
+                reserved = _reservations.Where(r => r.Key != replacing && r.Value.Serial == saveFolder.VolumeSerialNumber).Sum(r => r.Value.Bytes);
             }
 
             var free = Math.Max(0, found.Volume.FreeBytes - reserved);
@@ -624,6 +628,7 @@ public sealed partial class MusicLibrary : ILibrary
     /// <summary>A disc's library files, leaving out ripped files of a format it is not made in.</summary>
     private static IEnumerable<LibraryFile> FilesToBeMade(DiscRecordEntry disc) =>
         disc.Parts.SelectMany(part => part.Items
+            .Where(i => !i.LibraryFilesOutdated)
             .SelectMany(i => i.LibraryFiles)
             .Where(f => part.Kind != PartKind.AudioTracks
                 || disc.OutputFormats.Includes(f.Tree == LibraryTree.Mp3 ? AudioFormat.Mp3 : AudioFormat.Flac)));

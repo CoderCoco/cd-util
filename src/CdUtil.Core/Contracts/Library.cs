@@ -133,6 +133,13 @@ public interface ILibrary : ISaveRoom
     /// </summary>
     Task<RoomCheck> CheckRoomAsync(SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// As <see cref="CheckRoomAsync"/> for a started disc about to be started over: its own
+    /// reservation, which the new one replaces, is not counted against it. Serves SES-150.
+    /// </summary>
+    Task<RoomCheck> CheckRoomToStartOverAsync(DiscIdentity disc, SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken) =>
+        CheckRoomAsync(saveFolder, description, claimedParts, formats, cancellationToken);
+
     /// <summary>Holds a started disc's estimate as a reservation. Serves LIB-062.</summary>
     void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes);
 

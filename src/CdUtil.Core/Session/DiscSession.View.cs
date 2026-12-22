@@ -106,9 +106,16 @@ public sealed partial class DiscSession
             : new SaveDriveMessage(SaveDriveCondition.Full, "Save drive is full — files will be written when there is room");
     }
 
-    // @spec SES-033, SES-034, SES-043, SES-050
+    // @spec SES-033, SES-034, SES-043, SES-050, SES-149
     private IReadOnlyList<DiscAction> Actions()
     {
+        if (!_startingOver && _mediaPresent && _current is { Identity: { } unfinished }
+            && (_reading is null || _reading.Identity == unfinished)
+            && _records.Get(unfinished) is { State: DiscState.Reading })
+        {
+            return new[] { DiscAction.StartOver };
+        }
+
         if (_reading is not null || !_mediaPresent
             || _current is not { Showing: Showing.AlreadyRipped, Identity: { } identity }
             || _records.Get(identity) is not { State: DiscState.Finished } entry)
@@ -142,7 +149,7 @@ public sealed partial class DiscSession
 
         var entry = identity is { } id ? _records.Get(id) : null;
         var messages = new List<string>();
-        if (_reading is { Mode: ReadMode.Normal } && entry is not null && entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName))
+        if (_reading is { } first && !ReadingAgain(first.Mode) && entry is not null && entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName))
         {
             messages.Add("This disc will need a name when it finishes");
         }
@@ -194,7 +201,7 @@ public sealed partial class DiscSession
         // Reading again leaves items as they were, so only a first read can tell from them that the tracks are done.
         var audio = entry?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks);
         var reading = audio is not null
-            && (run.Mode != ReadMode.Normal || audio.Items.Any(i => i.State is ItemState.Pending or ItemState.Reading));
+            && (ReadingAgain(run.Mode) || audio.Items.Any(i => i.State is ItemState.Pending or ItemState.Reading));
         return reading ? speed : null;
     }
 
@@ -284,7 +291,7 @@ public sealed partial class DiscSession
 
         double? percent = null;
         if (_reading is { Progress: { } progress } run && progress.Item == reference
-            && (run.Mode != ReadMode.Normal || item.State is ItemState.Pending or ItemState.Reading))
+            && (ReadingAgain(run.Mode) || item.State is ItemState.Pending or ItemState.Reading))
         {
             state = progress.Pass == ReadPass.First ? ItemDisplayState.Reading : ItemDisplayState.Checking;
             percent = progress.Percent;
@@ -304,7 +311,7 @@ public sealed partial class DiscSession
         _records.GetNeedingNameOrAwaitingAnswer()
             .Concat(_unanswered.Select(u => _records.Get(u.Disc)).OfType<DiscRecordEntry>())
             .DistinctBy(e => e.Identity)
-            .Where(e => _reading is not { Mode: ReadMode.Normal } run || run.Identity != e.Identity)
+            .Where(e => _reading is not { } run || ReadingAgain(run.Mode) || run.Identity != e.Identity)
             .OrderBy(e => e.FirstInserted)
             .SelectMany(e => e.Parts.Where(p => Unnamed(e.Identity, p)).OrderBy(p => p.Kind).Select(p => new NeedsNameEntry(
                 e.Identity, p.Kind, p.Items.Count, LengthOf(e, p), e.FirstInserted, _naming.GetSuggestedText(e.Identity, p.Kind))))

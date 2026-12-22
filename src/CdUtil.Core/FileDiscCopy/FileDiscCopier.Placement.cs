@@ -100,6 +100,48 @@ public sealed partial class FileDiscCopier
     private void Queue(Placement placement)
         => _workingFiles.QueueBackgroundWork(placement.Disc, token => PlaceAsync(placement, token));
 
+    /// <summary>
+    /// Everything held for the disc that is not in the library: placing queued or held, working
+    /// copies and candidates, and its record of having been copied.
+    /// </summary>
+    private async Task DiscardAsync(DiscIdentity disc)
+    {
+        List<Placement> held;
+        lock (_gate)
+        {
+            held = _held.Where(p => p.Disc == disc).ToList();
+            _held.RemoveAll(p => p.Disc == disc);
+            // A placing still queued finds itself forgotten by the state of its item.
+            _placements.RemoveWhere(p => p.Disc == disc);
+            var run = RunOf(disc);
+            run.Candidates.Clear();
+            run.NeedsFillIn = false;
+        }
+
+        foreach (var placement in held)
+        {
+            _workingFiles.SetHeld(RefOf(disc, placement.Path), false);
+        }
+
+        foreach (var root in CopyTarget.AllRoots(_workingFiles.GetDiscFolder(disc)))
+        {
+            if (_files.DirectoryExists(root))
+            {
+                _files.DeleteFolder(root, recursive: true);
+            }
+        }
+
+        foreach (var item in ItemsOf(disc).Where(i => i.State != ItemState.Pending))
+        {
+            await UpdateItemAsync(disc, item.DiscPath!, i => i with
+            {
+                State = ItemState.Pending,
+                Checked = false,
+                LibraryFilesOutdated = i.LibraryFiles.Count > 0,
+            });
+        }
+    }
+
     // @spec COPY-056
     private void DiscardCandidates(DiscIdentity disc)
     {
@@ -306,6 +348,7 @@ public sealed partial class FileDiscCopier
             State = ItemState.Placed,
             Checked = true,
             LibraryFiles = new[] { placed },
+            LibraryFilesOutdated = false,
         });
         _diagnostics.Log(LogLevel.Info, Component, disc, $"{path} is Placed and checked");
 

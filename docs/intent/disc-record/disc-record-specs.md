@@ -50,6 +50,7 @@ Design: `disc-record-design.md`
 - [x] **REC-042**: The disc record shall keep, for each audio-file item, whether the file lacked names when it was read, and shall return it unchanged after the app restarts.
 - [x] **REC-043**: The disc record shall keep, for each disc, the album folder actually used when a numeric suffix was added to it, and shall return it unchanged after the app restarts.
 - [x] **REC-044**: When an entry read from storage holds no output formats, the disc record shall return it with both MP3 and FLAC as its output formats.
+- [x] **REC-045**: The disc record shall keep, for each item, whether its library files come from a read that was started over and have not yet been replaced, and shall return it unchanged after the app restarts.
 - [x] **REC-031**: If a record file cannot be parsed, then the disc record shall have the working files stored under that disc's identity deleted.
 - [x] **REC-032**: If a record file has a schema version newer than the app understands, then the disc record shall leave the file and that disc's working files unchanged.
 - [x] **REC-033**: If a disc is inserted whose record file has a schema version newer than the app understands, then the disc record shall report that the disc was handled by a newer version of the app so that it is not processed.

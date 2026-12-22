@@ -79,6 +79,8 @@ public sealed record GivenName(int? TrackNumber, string Title);
 /// written because of its format. <see cref="Given"/> is what a naming result gave an audio-file
 /// item, null when none has. <see cref="LackedNames"/> says whether an audio file lacked names when
 /// it was read, null when that has not been noted.
+/// <see cref="LibraryFilesOutdated"/> says the library files are from a read that was started over,
+/// so every file of the item is still to be made from the new read and replace them.
 /// Serves REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
 /// </summary>
 public sealed record DiscItem(
@@ -90,7 +92,8 @@ public sealed record DiscItem(
     IReadOnlyList<LibraryFile> LibraryFiles,
     bool TagsNotWritable,
     GivenName? Given = null,
-    bool? LackedNames = null);
+    bool? LackedNames = null,
+    bool LibraryFilesOutdated = false);
 
 /// <summary>
 /// Naming of one part: its status, the applied naming result, the candidates found, and

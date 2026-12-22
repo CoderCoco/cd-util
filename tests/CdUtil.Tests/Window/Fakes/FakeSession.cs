@@ -84,6 +84,14 @@ internal sealed class FakeSession : ISession
         return Other();
     }
 
+    public int StartOverCalls { get; private set; }
+
+    public Task StartOverAsync(CancellationToken cancellationToken)
+    {
+        StartOverCalls++;
+        return Other();
+    }
+
     public Task TryThoseAgainAsync(CancellationToken cancellationToken)
     {
         TryThoseAgainCalls++;

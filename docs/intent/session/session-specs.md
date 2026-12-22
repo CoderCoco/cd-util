@@ -63,6 +63,12 @@ Design: `session-design.md`
 - [x] **SES-055**: When Rip again or Try those again is chosen, Session shall keep the disc's existing names and folders and shall not have the disc looked up again.
 - [x] **SES-056**: While a disc is being read again, Session shall keep its record in state `finished` and count it as the one disc being read.
 - [x] **SES-057**: When reading again completes for a disc, Session shall play the sound, show the notification and treat the tray as it does when a named disc's reading completes for the first time.
+- [x] **SES-149**: While a disc whose record is in state `reading` is in the selected drive, Session shall offer Start over for it.
+- [x] **SES-150**: When Start over is chosen, Session shall check that there is room for the disc with the output formats in effect, and if there is not, shall refuse and leave the disc and its reading as they were.
+- [x] **SES-151**: When Start over is chosen and there is room, Session shall have the disc's reading stopped, its working files deleted and its queued encoding and placing cancelled, return every item of it to `pending`, and have every track or file of it read afresh.
+- [x] **SES-152**: When Start over is chosen and there is room, Session shall store the Verify setting and the output formats in effect at that moment as the disc's.
+- [x] **SES-153**: When Start over is chosen, Session shall keep each existing library file of the disc in place until the newly read version of that same track or file has been placed.
+- [x] **SES-154**: When Start over is chosen, Session shall leave the disc's naming as it stands, with its names, folders, any lookup under way and any answer already given, and shall not have the disc looked up again.
 
 ## When reading completes
 

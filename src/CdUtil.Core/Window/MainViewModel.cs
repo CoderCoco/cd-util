@@ -137,6 +137,7 @@ public sealed class ItemViewModel : ViewModelBase
 public sealed class MainViewModel : ViewModelBase
 {
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
+    private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
     private const string NextDiscNote = "A change takes effect from the next disc.";
 
     private readonly ISession _session;
@@ -174,6 +175,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _ejectWhenRead;
     private OutputFormats _outputFormats = OutputFormats.Both;
     private bool _discBeingRead;
+    private string? _startOverQuestion;
 
     public MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell)
     {
@@ -250,6 +252,37 @@ public sealed class MainViewModel : ViewModelBase
 
     public Task RipAgainAsync() =>
         CanRipAgain ? _session.RipAgainAsync(CancellationToken.None) : Task.CompletedTask;
+
+    // @spec UI-097
+    public bool CanStartOver => _actions.Contains(DiscAction.StartOver);
+
+    /// <summary>What is asked before a disc is started over; null while nothing is being asked.</summary>
+    public string? StartOverQuestion => _startOverQuestion;
+
+    /// <summary>Start over was clicked.</summary>
+    // @spec UI-098
+    public void AskStartOver()
+    {
+        if (CanStartOver)
+        {
+            Set(ref _startOverQuestion, StartOverText, nameof(StartOverQuestion));
+        }
+    }
+
+    /// <summary>Cancel was chosen.</summary>
+    public void CancelStartOver() => Set(ref _startOverQuestion, null, nameof(StartOverQuestion));
+
+    /// <summary>Start over was chosen in answer to the question.</summary>
+    public Task ConfirmStartOverAsync()
+    {
+        if (_startOverQuestion is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        CancelStartOver();
+        return CanStartOver ? _session.StartOverAsync(CancellationToken.None) : Task.CompletedTask;
+    }
 
     public Task TryThoseAgainAsync() =>
         CanTryThoseAgain ? _session.TryThoseAgainAsync(CancellationToken.None) : Task.CompletedTask;
@@ -431,6 +464,13 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(CanRipAgain));
             Raise(nameof(CanTryThoseAgain));
             Raise(nameof(CanTryAgain));
+            Raise(nameof(CanStartOver));
+        }
+
+        // A question about a disc that can no longer be started over is withdrawn.
+        if (!sameDisc || !CanStartOver)
+        {
+            CancelStartOver();
         }
     }
 

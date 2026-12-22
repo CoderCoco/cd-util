@@ -190,6 +190,10 @@ second copy of the album.
 **Wrong album?** opens the naming question for a named disc. It does not need
 the disc.
 
+## Start over
+
+Resuming is the default for an unfinished disc, and almost always right. Start over is the person's way to say otherwise: for an unfinished disc in the drive it throws away what was read but not yet placed and reads the whole disc again, with the Verify setting and output formats in effect at that moment. It behaves like Rip again in what it keeps: files already in the library stay until their freshly read versions replace them, and the disc's naming is untouched. A finished disc has Rip again instead.
+
 ## Output formats
 
 Settings hold which of MP3 and FLAC are made from audio CDs: both by default, never neither. Like Verify, the choice in effect when a disc is started is stored on the disc and governs it from then on, so a change reaches only discs started afterwards. Ripping a disc again in full takes the choice in effect at that moment; files of a format no longer chosen stay in the library as they are. Discs whose files are copied are unaffected.

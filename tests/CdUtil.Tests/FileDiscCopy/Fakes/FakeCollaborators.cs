@@ -547,6 +547,9 @@ public sealed class FakeWorkingFiles : IWorkingFiles
         _queued.Enqueue(job);
     }
 
+    /// <summary>Queued jobs are discarded unrun, as when a disc's working files are deleted.</summary>
+    public void DropQueued() => _queued.Clear();
+
     /// <summary>Starts every queued job without waiting for any of them.</summary>
     public void StartQueued()
     {

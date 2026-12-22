@@ -23,6 +23,26 @@ public class SuffixedFolderTests
         Assert.Null(restarted.Get(Sample.DiscB)!.SuffixedAlbumFolder);
     }
 
+    // @spec REC-045
+    [Fact]
+    public async Task An_items_outdated_library_files_mark_is_returned_unchanged_after_a_restart()
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscA), None);
+        Assert.All(store.Get(Sample.DiscA)!.Parts.SelectMany(p => p.Items), i => Assert.False(i.LibraryFilesOutdated));
+
+        await store.UpdateAsync(
+            Sample.DiscA,
+            e => e with { Parts = e.Parts.Select(p => p with { Items = p.Items.Select(i => i with { LibraryFilesOutdated = true }).ToList() }).ToList() },
+            None);
+        var restarted = await world.StartAppAsync();
+
+        var items = restarted.Get(Sample.DiscA)!.Parts.SelectMany(p => p.Items).ToList();
+        Assert.NotEmpty(items);
+        Assert.All(items, i => Assert.True(i.LibraryFilesOutdated));
+    }
+
     // @spec REC-043
     [Fact]
     public async Task A_record_written_without_the_folder_loads_with_none()

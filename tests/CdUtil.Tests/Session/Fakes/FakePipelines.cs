@@ -74,10 +74,18 @@ internal sealed class FakeWorkingFiles : IWorkingFiles
 {
     public List<DiscIdentity> Deleted { get; } = new();
 
+    /// <summary>When set, deleting a disc's working files fails with it.</summary>
+    public Exception? DeleteFailure { get; set; }
+
     public string GetDiscFolder(DiscIdentity disc) => @"C:\LocalData\work\" + disc.Value;
 
     public Task DeleteDiscAsync(DiscIdentity disc, CancellationToken cancellationToken)
     {
+        if (DeleteFailure is not null)
+        {
+            return Task.FromException(DeleteFailure);
+        }
+
         Deleted.Add(disc);
         return Task.CompletedTask;
     }

@@ -59,15 +59,19 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         if (workingFiles is WorkingFiles working) working.DiscDeleted += Forget;
     }
 
+    // @spec RIP-149, RIP-150, RIP-151
     // @spec RIP-010, RIP-012, RIP-014, RIP-015, RIP-080, RIP-082, RIP-090, RIP-095, RIP-120, RIP-121, RIP-124
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;
         var entry = _record.Get(disc) ?? throw new InvalidOperationException("The disc has no record entry.");
-        var rereading = context.Mode != ReadMode.Normal;
+        var rereading = context.Mode is ReadMode.RipAgain or ReadMode.TryThoseAgain;
+        var startingOver = context.Mode == ReadMode.StartOver;
         var toc = context.Description.TableOfContents.Value ?? entry.Description.TableOfContents.Value
             ?? throw new InvalidOperationException("The disc has no table of contents.");
         var audio = toc.Tracks.Where(t => t.Type == TrackType.Audio).OrderBy(t => t.Number).ToList();
+
+        if (startingOver) await DiscardAsync(disc, cancellationToken);
 
         lock (_gate)
         {
@@ -80,6 +84,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
 
         var reader = new DiscReader(context, audio, _working, _fs, _clock, _events, _diagnostics, _folderGate, cancellationToken);
         context.PresenceGuard.Dropped += reader.OnDropped;
+        if (startingOver) reader.RestoreSpeed();
         var completed = false;
         try
         {
@@ -88,7 +93,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 if (items.TryGetValue(track.Number, out var item) && item.State is ItemState.Read or ItemState.Placed or ItemState.Failed)
                     reader.AddGoodAudio(track, item.FlaggedRegions);
 
-            if (!rereading)
+            if (context.Mode == ReadMode.Normal)
             {
                 reader.Resume(audio.Where(t => items.ContainsKey(t.Number)).Select(t => StatePath(disc, t.Number)));
                 foreach (var item in items.Values.Where(i => i.State == ItemState.Read))
@@ -128,6 +133,25 @@ public sealed partial class AudioRipPipeline : IRipPipeline
             context.PresenceGuard.Dropped -= reader.OnDropped;
             if (rereading) EndReread(disc, generation, completed);
             if (completed) CheckComplete(disc);
+        }
+    }
+
+    /// <summary>Everything held for the disc that is not in the library, and its record of having been read.</summary>
+    private async Task DiscardAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        // Cancels the queued work, waits for what is running, and deletes the folder. The rip
+        // pipeline runs before File-disc copy, so nothing newly copied is there to lose.
+        await _working.DeleteDiscAsync(disc, cancellationToken);
+
+        foreach (var item in AudioItems(disc).Where(i => i.State != ItemState.Pending).ToList())
+        {
+            await UpdateItemAsync(disc, item.TrackNumber!.Value, i => i with
+            {
+                State = ItemState.Pending,
+                Checked = false,
+                FlaggedRegions = Array.Empty<FlaggedRegion>(),
+                LibraryFilesOutdated = i.LibraryFiles.Count > 0,
+            }, cancellationToken);
         }
     }
 

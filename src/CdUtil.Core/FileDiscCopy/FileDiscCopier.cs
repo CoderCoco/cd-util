@@ -63,6 +63,7 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
         _library.FreeSpaceIncreased += (_, folder) => RetryHeld(folder);
     }
 
+    // @spec COPY-070
     // @spec COPY-001, COPY-010, COPY-021, COPY-023, COPY-050, COPY-054, COPY-055, COPY-056, COPY-059
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
@@ -81,6 +82,10 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
         {
             DiscardCandidates(disc);
         }
+        else if (context.Mode == ReadMode.StartOver)
+        {
+            await DiscardAsync(disc);
+        }
 
         context.PresenceGuard.Dropped += reading.OnDropped;
         var end = PartReadEnd.PartRead;
@@ -93,7 +98,7 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            await FinishPartAsync(disc);
+            await FinishPartAsync(disc, context.Mode);
         }
         catch (ReadStopped stopped)
         {
@@ -458,7 +463,7 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
     };
 
     // @spec COPY-052, COPY-061
-    private async Task FinishPartAsync(DiscIdentity disc)
+    private async Task FinishPartAsync(DiscIdentity disc, ReadMode mode)
     {
         var folder = _workingFiles.GetDiscFolder(disc);
         var copied = 0;
@@ -483,8 +488,9 @@ public sealed partial class FileDiscCopier : IFileDiscCopy
             disc,
             entry => ChangePart(entry, part =>
             {
-                // A name already applied to the part stands.
-                if (part.Naming.Status is NamingStatus.Confident or NamingStatus.ByPerson)
+                // A name already applied to the part stands, as does an answer still waiting on a disc started over.
+                if (part.Naming.Status is NamingStatus.Confident or NamingStatus.ByPerson
+                    || (mode == ReadMode.StartOver && part.Naming.Status == NamingStatus.AwaitingAnswer))
                 {
                     return part;
                 }

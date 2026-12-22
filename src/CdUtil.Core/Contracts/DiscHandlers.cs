@@ -23,6 +23,12 @@ public enum ReadMode
 
     /// <summary>Try those again: re-read only flagged tracks and unreadable items.</summary>
     TryThoseAgain,
+
+    /// <summary>
+    /// Start over: discard what was read of an unfinished disc and read it all again, as for a
+    /// first read. Serves RIP-149..151, COPY-070.
+    /// </summary>
+    StartOver,
 }
 
 /// <summary>How a handler's reading of its part ended. Serves DISC-032, DISC-033, DISC-034.</summary>

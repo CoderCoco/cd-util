@@ -88,7 +88,7 @@ public sealed partial class AudioRipPipeline
             var chosen = _record.Get(job.Disc)!.OutputFormats;
             var formats = new[] { AudioFormat.Flac, AudioFormat.Mp3 }
                 .Where(f => chosen.Includes(f) && !job.Placed.ContainsKey(f)
-                    && (job.Candidate || job.Fresh || item.LibraryFiles.All(l => l.Tree != TreeOf(f))))
+                    && (job.Candidate || job.Fresh || item.LibraryFilesOutdated || item.LibraryFiles.All(l => l.Tree != TreeOf(f))))
                 .ToList();
 
             foreach (var format in formats.Where(f => !job.Encoded.Contains(f)))
@@ -250,8 +250,14 @@ public sealed partial class AudioRipPipeline
                 FlaggedRegions = job.Regions,
                 // A file of a format not made this time stays the disc's own.
                 LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
+                LibraryFilesOutdated = false,
             }
-            : i with { State = ItemState.Placed, LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values) }, cancellationToken);
+            : i with
+            {
+                State = ItemState.Placed,
+                LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
+                LibraryFilesOutdated = false,
+            }, cancellationToken);
 
         _events.ItemPlaced(job.Disc, Ref(job.Disc, job.Track));
         if (job.Candidate && job.Regions.Count > 0) _events.ItemFlagged(Ref(job.Disc, job.Track));

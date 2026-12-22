@@ -142,6 +142,11 @@ version of the app: inserted, it is reported as a problem disc with the reason
   disc.
 - **Output formats.** The entry holds which of MP3 and FLAC the disc is made
   in. An entry stored without them reads as both.
+- **Library files from a read that was started over.** When a disc is started
+  over, each item that already has library files is marked as holding outdated
+  ones until its freshly read version replaces them. The mark survives a
+  restart, so an interrupted second read still replaces the old files rather
+  than taking them for the new ones.
 
 ## Decisions & Alternatives
 

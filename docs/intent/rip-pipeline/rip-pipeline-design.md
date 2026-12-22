@@ -268,6 +268,10 @@ Part complete is reported through the pipeline events whenever it happens,
 whether or not a read of the disc is running, so that work finished after a
 restart or a retry is still seen.
 
+## Starting a disc over
+
+Starting over discards everything the pipeline holds for an unfinished disc that is not yet in the library: working audio, checkpoints, queued encoding and placing, and the fact that speed was reduced. Reading then begins at track 1 at the drive's own speed. Files already placed are replaced one by one as their new versions are placed, as when a disc is read again.
+
 ## Output formats
 
 A disc's record says which of MP3 and FLAC to make for it. Encoding produces only those, the FLAC round-trip check runs only when a FLAC is made, and a track is placed once every file called for is ready. A track with only an MP3 has no lossless copy once its working audio is deleted; that is the person's choice, made in settings. When a disc is ripped again with fewer formats than before, files of the dropped format are neither replaced nor removed.

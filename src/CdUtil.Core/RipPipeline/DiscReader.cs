@@ -38,6 +38,7 @@ internal sealed class DiscReader
     private const int MaxSlowSkipSectors = 30 * 75;
     private static readonly TimeSpan SlowFailureAfter = TimeSpan.FromSeconds(10);
     private const int ReducedSpeedKbPerSec = 706; // 4x
+    private const int DriveBestSpeedKbPerSec = 0xFFFF;
     private const double PlaybackKbPerSec = 176.4;
     private const double NearMaximum = 0.9;
     private static readonly TimeSpan CheckpointDue = TimeSpan.FromSeconds(4);
@@ -60,6 +61,7 @@ internal sealed class DiscReader
     private bool _speedWanted;
     private bool _speedSet;
     private bool _speedAccepted;
+    private bool _restoreSpeed;
     private bool _confirmNeeded;
     private volatile bool _dropped;
     private CancellationTokenSource? _pause;
@@ -114,6 +116,10 @@ internal sealed class DiscReader
         foreach (var region in regions.Where(r => r.Kind == FlaggedRegionKind.Unreadable))
             Array.Fill(_good, false, track.StartSector + region.StartSector, region.LengthSectors);
     }
+
+    /// <summary>Has the drive asked, before the next read, to return to its own speed.</summary>
+    // @spec RIP-151
+    public void RestoreSpeed() => _restoreSpeed = true;
 
     /// <summary>Takes what the checkpoints on disk say about the disc as a whole.</summary>
     public void Resume(IEnumerable<string> statePaths)
@@ -861,6 +867,14 @@ internal sealed class DiscReader
         _confirmNeeded = false;
 
         await AskMaximumSpeedAsync();
+
+        if (_restoreSpeed)
+        {
+            _restoreSpeed = false;
+            var restored = await _context.Drive.SetSpeedAsync(DriveBestSpeedKbPerSec, _cancellation);
+            _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+                restored is { Failure: null, Value: true } ? "Read speed returned to the drive's own" : "The drive did not return to its own speed");
+        }
 
         // A speed reduction carried over from a checkpoint is asked for again.
         if (_speedWanted && !_speedSet) await SlowDownAsync();

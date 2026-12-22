@@ -15,6 +15,7 @@ public sealed partial class DiscSession
     private readonly HashSet<DiscIdentity> _tryingAgain = new();
     private readonly Dictionary<DiscIdentity, string> _suffixed = new();
     private readonly HashSet<ItemRef> _encoding = new();
+    private bool _startingOver;
     private ReadingRun? _reading;
 
     private sealed class ReadingRun
@@ -23,7 +24,15 @@ public sealed partial class DiscSession
 
         public required ReadMode Mode { get; init; }
 
+        public required DiscDescription Description { get; init; }
+
         public CancellationTokenSource Cancellation { get; } = new();
+
+        /// <summary>Completes once the reading has stopped and its end has been dealt with.</summary>
+        public Task Ended { get; set; } = Task.CompletedTask;
+
+        /// <summary>Being started over: whatever this reading ends with is of no account.</summary>
+        public bool Abandoned { get; set; }
 
         public WaitingReason? Pause { get; set; }
 
@@ -35,7 +44,7 @@ public sealed partial class DiscSession
     // @spec SES-020, SES-021
     private void StartReading(DiscIdentity disc, DiscDescription description, ReadMode mode)
     {
-        var run = new ReadingRun { Identity = disc, Mode = mode };
+        var run = new ReadingRun { Identity = disc, Mode = mode, Description = description };
         _reading = run;
         _completed.Remove(disc);
         if (_current is { } current && current.Identity == disc)
@@ -46,8 +55,12 @@ public sealed partial class DiscSession
         }
 
         Changed();
-        Fire(ReadAsync(run, description));
+        run.Ended = ReadAsync(run, description);
+        Fire(run.Ended);
     }
+
+    /// <summary>A disc read again stays finished; any other reading, started over or not, is as a first one.</summary>
+    private static bool ReadingAgain(ReadMode mode) => mode is ReadMode.RipAgain or ReadMode.TryThoseAgain;
 
     // @spec SES-064, SES-091, SES-092
     private async Task ReadAsync(ReadingRun run, DiscDescription description)
@@ -64,14 +77,14 @@ public sealed partial class DiscSession
             result = new DiscReadResult(DiscReadEnd.Problem, error.Message);
         }
 
-        if (Closed || !ReferenceEquals(_reading, run))
+        if (Closed || !ReferenceEquals(_reading, run) || run.Abandoned)
         {
             return;
         }
 
         _reading = null;
         Log(disc, $"Reading ended: {result.End}");
-        if (run.Mode != ReadMode.Normal)
+        if (ReadingAgain(run.Mode))
         {
             ReleaseReservation(disc);
         }
@@ -158,21 +171,21 @@ public sealed partial class DiscSession
     {
         var entry = _records.Get(disc)!;
         var items = entry.Parts.SelectMany(p => p.Items).ToList();
-        if (mode == ReadMode.Normal && items.Count > 0 && items.All(i => i.State == ItemState.Unreadable))
+        if (!ReadingAgain(mode) && items.Count > 0 && items.All(i => i.State == ItemState.Unreadable))
         {
             await ListProblemAsync(new Problem(NothingReadReason, disc, true, null, Holding(disc)));
             return;
         }
 
         var drive = Holding(disc);
-        if (mode == ReadMode.Normal)
+        if (!ReadingAgain(mode))
         {
             await AwaitLookupsAsync(disc);
             entry = _records.Get(disc)!;
         }
 
         // A disc read again keeps its names, so it is signalled as a named one.
-        var unnamed = mode == ReadMode.Normal ? UnnamedParts(entry) : new List<PartKind>();
+        var unnamed = !ReadingAgain(mode) ? UnnamedParts(entry) : new List<PartKind>();
         var needsName = entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName);
         var named = unnamed.Count == 0;
 
@@ -244,6 +257,120 @@ public sealed partial class DiscSession
 
     // @spec SES-050, SES-053, SES-055, SES-056
     public Task TryThoseAgainAsync(CancellationToken cancellationToken) => ReadAgainAsync(ReadMode.TryThoseAgain);
+
+    // @spec SES-150, SES-151, SES-152, SES-153, SES-154
+    public async Task StartOverAsync(CancellationToken cancellationToken)
+    {
+        if (_current is not { Identity: { } identity } disc || !Actions().Contains(DiscAction.StartOver))
+        {
+            return;
+        }
+
+        _startingOver = true;
+        try
+        {
+            await StartOverAsync(identity, disc);
+        }
+        finally
+        {
+            _startingOver = false;
+            Changed();
+        }
+    }
+
+    private async Task StartOverAsync(DiscIdentity identity, InDrive disc)
+    {
+        var entry = _records.Get(identity)!;
+        var formats = _settings.OutputFormats;
+        var verify = _settings.Verify;
+        var parts = entry.Parts.Select(p => p.Kind).ToList();
+        var room = await _library.CheckRoomToStartOverAsync(identity, entry.SaveFolder, entry.Description, parts, formats, _closing.Token);
+        var fits = room.HasRoom || !await _library.IsReachableAsync(entry.SaveFolder, _closing.Token);
+
+        // The disc may have been read to the end, or have left the drive, in the meantime.
+        if (!ReferenceEquals(_current, disc) || (_reading is { } other && other.Identity != identity)
+            || _records.Get(identity) is not { State: DiscState.Reading })
+        {
+            return;
+        }
+
+        if (!fits)
+        {
+            disc.Messages.Clear();
+            disc.Messages.Add(NoRoomText(entry.SaveFolder, room));
+            _events!.PlaySound(SoundKind.Problem);
+            return;
+        }
+
+        Log(identity, "Starting the disc over");
+
+        // Holds the disc as the one being read, so that nothing else starts while it is being discarded.
+        var run = _reading ??= new ReadingRun { Identity = identity, Mode = ReadMode.StartOver, Description = entry.Description };
+        run.Abandoned = true;
+        run.Cancellation.Cancel();
+        try
+        {
+            await run.Ended;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        try
+        {
+            _closing.Token.ThrowIfCancellationRequested();
+            await _working.DeleteDiscAsync(identity, _closing.Token);
+            await _records.UpdateAsync(
+                identity,
+                e => e with
+                {
+                    VerifyOn = verify,
+                    OutputFormats = formats,
+                    SetAside = false,
+                    Problem = null,
+                    Parts = e.Parts.Select(p => p with { Items = p.Items.Select(Unread).ToList() }).ToList(),
+                },
+                _closing.Token);
+        }
+        catch
+        {
+            // Nothing is being read after all; the disc can be started over again or put back in.
+            _reading = null;
+            throw;
+        }
+
+        _encoding.RemoveWhere(i => i.Disc == identity);
+        _completionPending.Remove(identity);
+        _tryingAgain.Remove(identity);
+        ForgetSaveWait(identity);
+        _library.Reserve(identity, entry.SaveFolder, room.NeededBytes);
+        _gaveUp = null;
+
+        if (_waitingArrival is not null || (_current is { } now && now.Identity != identity))
+        {
+            // Another disc has taken its place: this one is read when it is next put in.
+            _reading = null;
+            var waiting = _waitingArrival;
+            _waitingArrival = null;
+            if (waiting is not null)
+            {
+                await ProcessArrivedAsync(waiting);
+            }
+
+            return;
+        }
+
+        StartReading(identity, run.Description, ReadMode.StartOver);
+    }
+
+    /// <summary>An item as never read. Its library files stay until the new read replaces them.</summary>
+    private static DiscItem Unread(DiscItem item) => item with
+    {
+        State = ItemState.Pending,
+        Checked = false,
+        FlaggedRegions = Array.Empty<FlaggedRegion>(),
+        LibraryFilesOutdated = item.LibraryFiles.Count > 0,
+    };
 
     private async Task ReadAgainAsync(ReadMode mode)
     {

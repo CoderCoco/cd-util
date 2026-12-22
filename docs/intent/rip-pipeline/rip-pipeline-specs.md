@@ -18,6 +18,9 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-014**: The rip pipeline shall use the Verify mode stored in the disc record for every track of that disc, regardless of later changes to the setting.
 - [x] **RIP-147**: The rip pipeline shall use the output formats stored in the disc record for every track of that disc, regardless of later changes to the setting.
 - [x] **RIP-148**: When a disc is ripped again with output formats that leave out a format it has files of in the library, the rip pipeline shall leave those files in the library unchanged.
+- [x] **RIP-149**: When asked to start a disc over, the rip pipeline shall cancel the encoding and placing queued for that disc's tracks and delete the disc's working files and checkpoints.
+- [x] **RIP-150**: When asked to start a disc over, the rip pipeline shall read every audio track of the disc from its first sector, as for a track never read.
+- [x] **RIP-151**: When asked to start a disc over, the rip pipeline shall forget that speed was reduced for the disc and ask the drive to return to its own speed.
 - [x] **RIP-015**: When processing starts for an audio CD whose record already exists, the rip pipeline shall not read tracks already recorded as read, placed or unreadable, and shall continue a track recorded as being read from its checkpoint.
 
 ## Reading with Verify on

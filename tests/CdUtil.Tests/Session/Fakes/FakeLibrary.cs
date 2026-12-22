@@ -59,6 +59,19 @@ internal sealed class FakeLibrary : ILibrary, ISaveRoom
         return Task.FromResult(Room);
     }
 
+    /// <summary>The discs whose room was checked for starting over.</summary>
+    public List<DiscIdentity> StartOverChecks { get; } = new();
+
+    /// <summary>When set, the next room check for starting over waits for it.</summary>
+    public TaskCompletionSource<RoomCheck>? HeldStartOverCheck { get; set; }
+
+    public Task<RoomCheck> CheckRoomToStartOverAsync(DiscIdentity disc, SaveFolder saveFolder, DiscDescription description, IReadOnlyList<PartKind> claimedParts, OutputFormats formats, CancellationToken cancellationToken)
+    {
+        StartOverChecks.Add(disc);
+        var room = CheckRoomAsync(saveFolder, description, claimedParts, formats, cancellationToken);
+        return HeldStartOverCheck?.Task ?? room;
+    }
+
     public void Reserve(DiscIdentity disc, SaveFolder saveFolder, long estimateBytes) => Reserved.Add(disc);
 
     public void ReleaseReservation(DiscIdentity disc) => Released.Add(disc);

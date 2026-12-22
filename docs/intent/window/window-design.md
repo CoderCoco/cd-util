@@ -112,6 +112,10 @@ Shows the reason, the time, and **Open report** and **Copy report**. Copy places
 the full report text, obtained from Session, on the clipboard. Both are disabled
 when the problem has no report path.
 
+### Start over
+
+An unfinished disc in the drive has a `Start over` button beside it. Because one click would throw away reading that may have taken a long time, the main view asks first: `Start this disc over? Everything read so far will be read again.` with `Start over` and `Cancel`.
+
 ### Output format checkboxes
 
 Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be cleared. While a disc is being read they carry the same note as Verify: a change takes effect from the next disc.

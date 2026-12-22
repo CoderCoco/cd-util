@@ -94,6 +94,9 @@ public enum DiscAction
     RipAgain,
     TryThoseAgain,
     TryAgain,
+
+    /// <summary>Read an unfinished disc again from the beginning. Serves SES-149..154.</summary>
+    StartOver,
 }
 
 /// <summary>
@@ -264,6 +267,12 @@ public interface ISession
 
     /// <summary>Serves SES-050, SES-053, SES-055..057.</summary>
     Task TryThoseAgainAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it
+    /// all again. Serves SES-149..154.
+    /// </summary>
+    Task StartOverAsync(CancellationToken cancellationToken);
 
     /// <summary>Try again for a disc with failed items. Serves SES-082, SES-084.</summary>
     Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
