@@ -243,6 +243,9 @@ public class CompositionTests
 
     private sealed class NoNetwork : IHttpTransport
     {
+        public Task<HttpGetResponse> GetRangeAsync(Uri address, string userAgent, long from, long to, CancellationToken cancellationToken) =>
+            throw new System.Net.Http.HttpRequestException("No network in tests.");
+
         public int Requests;
 
         public Task<HttpGetResponse> GetAsync(Uri address, string userAgent, CancellationToken cancellationToken)

@@ -61,6 +61,22 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
     public FakeRipPipeline(List<string> log) : base(log, "Rip")
     {
     }
+
+    public List<DiscIdentity> EndedEarly { get; } = new();
+
+    public List<DiscIdentity> FlaggedUnsettled { get; } = new();
+
+    public Task EndReadingEarlyAsync(DiscIdentity disc)
+    {
+        EndedEarly.Add(disc);
+        return Task.CompletedTask;
+    }
+
+    public Task FlagUnsettledAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        FlaggedUnsettled.Add(disc);
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeFileDiscCopy : FakeReaderBase, IFileDiscCopy

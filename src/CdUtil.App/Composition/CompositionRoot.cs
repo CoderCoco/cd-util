@@ -87,7 +87,8 @@ public sealed class CompositionRoot : IAsyncDisposable
         var ripPipeline = new AudioRipPipeline(
             working, records, library, naming, new LameMp3Encoder(), new CueToolsFlacEncoder(),
             fileSystem, clock, systemInfo, pipelineEvents, _diagnostics,
-            new CueToolsRipCheck(transport, clock, systemInfo, _diagnostics));
+            new CueToolsRipCheck(transport, clock, systemInfo, _diagnostics),
+            new CdUtil.Core.DiscRepair.CueToolsDiscRepair(transport, fileSystem, clock, systemInfo, _diagnostics));
         var fileDiscCopy = new FileDiscCopier(
             working, tagReader, naming, fileSystem, clock, pipelineEvents, _diagnostics, records, library);
         var handlers = new DiscHandlerService(

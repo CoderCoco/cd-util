@@ -41,7 +41,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         ISystemInfo systemInfo,
         IPipelineEvents events,
         IDiagnostics diagnostics,
-        IRipCheck ripCheck)
+        IRipCheck ripCheck,
+        IDiscRepair discRepair)
     {
         _ripCheck = ripCheck;
         _working = workingFiles;

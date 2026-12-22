@@ -51,6 +51,9 @@ public sealed class FlaggedRegionViewModel
 // @spec UI-022, UI-023, UI-024, UI-025, UI-031
 public sealed class ItemViewModel : ViewModelBase
 {
+    /// <summary>What repair changed. Not written yet.</summary>
+    public string? RebuiltText => null;
+
     private ItemView _item;
     private IReadOnlyList<FlaggedRegionViewModel> _regions;
     private bool _selected;
@@ -231,6 +234,18 @@ public sealed class ItemViewModel : ViewModelBase
 // @spec UI-001, UI-002
 public sealed class MainViewModel : ViewModelBase
 {
+    // Stages and repair. Not written yet.
+    public string? StageLine => null;
+    public string? RepairLine => null;
+    public bool CanStopHere => false;
+    public string? StopHereQuestion => null;
+    public void AskStopHere() { }
+    public void CancelStopHere() { }
+    public Task ConfirmStopHereAsync() => Task.CompletedTask;
+    public bool Repair => false;
+    public string? RepairNote => null;
+    public Task SetRepairAsync(bool repair) => Task.CompletedTask;
+
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
     private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
     private const string NextDiscNote = "A change takes effect from the next disc.";

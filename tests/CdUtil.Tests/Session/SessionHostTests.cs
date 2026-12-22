@@ -718,6 +718,8 @@ public class SessionHostTests
             Done("SetOutputFormats");
 
         public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken) => Done("SetCompare");
+        public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) => Done("SetRepair");
+        public Task StopHereAsync(CancellationToken cancellationToken) => Done("StopHere");
 
         public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) => Done("SetEject");
 

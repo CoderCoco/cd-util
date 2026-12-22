@@ -137,6 +137,8 @@ public sealed record DiscItem(
     bool SoundsFine = false,
     IReadOnlyList<FlaggedRegion>? RegionsSoFar = null)
 {
+    public bool StillChecking { get; init; }
+    public RebuiltInfo? Rebuilt { get; init; }
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();
 }
@@ -231,7 +233,15 @@ public sealed record DiscRecordEntry(
     OutputFormats OutputFormats = OutputFormats.Both,
     RipFigures? RipFigures = null,
     bool CompareOn = true,
-    RipLookupResult? RipLookup = null);
+    RipLookupResult? RipLookup = null)
+{
+    public bool RepairOn { get; init; } = true;
+    public ReadStage? Stage { get; init; }
+    public int Round { get; init; }
+}
+
+/// <summary>What repair changed in a track.</summary>
+public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead);
 
 /// <summary>
 /// A problem entry for a disc that has no record of its own (no identity, no claiming handler,
@@ -257,7 +267,10 @@ public sealed record NewDiscRecord(
     SaveFolder SaveFolder,
     IReadOnlyList<NewDiscPart> Parts,
     OutputFormats OutputFormats = OutputFormats.Both,
-    bool CompareOn = true);
+    bool CompareOn = true)
+{
+    public bool RepairOn { get; init; } = true;
+}
 
 /// <summary>
 /// The disc record: a durable store with no behaviour beyond keeping itself consistent.

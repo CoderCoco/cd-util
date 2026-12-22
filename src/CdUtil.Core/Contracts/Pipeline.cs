@@ -178,7 +178,39 @@ public interface IPipelineEvents
 
     /// <summary>An item has been placed in the library. Serves SES-101.</summary>
     void ItemPlaced(DiscIdentity disc, ItemRef item);
+
+    /// <summary>The stage the disc's reading is in, or what is left of it, changed.</summary>
+    void StageChanged(DiscIdentity disc, StageProgress progress);
 }
+
+public enum ReadStage
+{
+    FirstRead,
+    SecondRead,
+    Rounds,
+    Finish,
+}
+
+/// <summary>What the last repair try for a disc came to.</summary>
+public enum RepairStatus
+{
+    NotNeeded,
+    Rebuilt,
+    NotYetPossible,
+    NotAvailable,
+}
+
+public sealed record StageProgress(
+    ReadStage Stage,
+    int Round,
+    int TracksRead,
+    int TracksTotal,
+    int TracksLeft,
+    int UnsettledSpots,
+    RepairStatus Repair,
+    int ReadsDone,
+    int ReadsLeft,
+    bool Repairing);
 
 /// <summary>
 /// The rip pipeline as the Audio CD handler and Session use it.
@@ -198,6 +230,12 @@ public interface IRipPipeline
 
     /// <summary>Tries a disc's failed tracks again from the kept working audio. Serves RIP-094, SES-082.</summary>
     Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>Ends the disc's reading after its first read, keeping what there is.</summary>
+    Task EndReadingEarlyAsync(DiscIdentity disc);
+
+    /// <summary>Flags whatever of an unfinished disc was never settled.</summary>
+    Task FlagUnsettledAsync(DiscIdentity disc, CancellationToken cancellationToken);
 }
 
 /// <summary>

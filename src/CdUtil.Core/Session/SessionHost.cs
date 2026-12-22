@@ -113,6 +113,12 @@ public sealed class SessionHost : ISession, IDisposable
     public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken) =>
         Ask(() => _session.SetCompareWithOtherRipsAsync(compare, cancellationToken));
 
+    public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) =>
+        Ask(() => _session.SetRepairAsync(repair, cancellationToken));
+
+    public Task StopHereAsync(CancellationToken cancellationToken) =>
+        Ask(() => _session.StopHereAsync(cancellationToken));
+
     public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) =>
         Ask(() => _session.SetEjectWhenReadAsync(ejectWhenRead, cancellationToken));
 

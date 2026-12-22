@@ -243,6 +243,9 @@ public interface IHttpTransport
 {
     /// <summary>Throws or is cancelled when the request fails or times out.</summary>
     Task<HttpGetResponse> GetAsync(Uri address, string userAgent, CancellationToken cancellationToken);
+
+    /// <summary>The bytes from <paramref name="from"/> to <paramref name="to"/>, both included.</summary>
+    Task<HttpGetResponse> GetRangeAsync(Uri address, string userAgent, long from, long to, CancellationToken cancellationToken);
 }
 
 /// <summary>

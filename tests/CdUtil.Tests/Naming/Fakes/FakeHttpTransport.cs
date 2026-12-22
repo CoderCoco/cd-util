@@ -11,7 +11,7 @@ internal sealed class FakeHttpTransport : IHttpTransport
 
     public FakeHttpTransport(FakeClock clock) => this.clock = clock;
 
-    public sealed record Request(Uri Address, string UserAgent, DateTimeOffset At);
+    public sealed record Request(Uri Address, string UserAgent, DateTimeOffset At, (long From, long To)? Range = null);
 
     public List<Request> Requests { get; } = new();
 
@@ -78,6 +78,15 @@ internal sealed class FakeHttpTransport : IHttpTransport
         }
 
         return Task.FromResult(new HttpGetResponse(404, Encoding.UTF8.GetBytes("{\"error\":\"Not Found\",\"help\":\"\"}")));
+    }
+
+    /// <summary>Answers with the asked-for part of the matching route.</summary>
+    public async Task<HttpGetResponse> GetRangeAsync(Uri address, string userAgent, long from, long to, CancellationToken cancellationToken)
+    {
+        var whole = await GetAsync(address, userAgent, cancellationToken);
+        lock (Requests) Requests[^1] = Requests[^1] with { Range = (from, to) };
+        if (whole.StatusCode != 206) return whole;
+        return new HttpGetResponse(206, whole.Body[(int)from..(int)Math.Min(to + 1, whole.Body.Length)]);
     }
 
     private async Task<HttpGetResponse> ScriptedAsync(Answer answer, CancellationToken cancellationToken)

@@ -4,6 +4,10 @@ namespace CdUtil.Tests.DiscHandlers.Fakes;
 
 internal sealed class FakeRipPipeline : IRipPipeline
 {
+    public Task EndReadingEarlyAsync(DiscIdentity disc) => Task.CompletedTask;
+
+    public Task FlagUnsettledAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
+
     private readonly List<string>? _log;
 
     public FakeRipPipeline(List<string>? log = null) => _log = log;

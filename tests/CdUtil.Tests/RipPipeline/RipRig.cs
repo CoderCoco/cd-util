@@ -35,6 +35,10 @@ public sealed class RipRig
 
     public FakeRipCheck RipCheck { get; } = new();
 
+    private FakeDiscRepair? _repair;
+
+    public FakeDiscRepair Repair => _repair ??= new FakeDiscRepair(() => Drive.Reads.Count);
+
     private WorkingFiles? _working;
     private AudioRipPipeline? _pipeline;
 
@@ -55,7 +59,7 @@ public sealed class RipRig
     public WorkingFiles Working => _working ??= new WorkingFiles(Fs, System, () => Record, Events, Clock, new SilentDiagnostics());
 
     public AudioRipPipeline Pipeline => _pipeline ??= new AudioRipPipeline(
-        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck);
+        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck, Repair);
 
     /// <summary>What a restarted app would find: the same files and disc record, a fresh everything else.</summary>
     public RipRig Restart()

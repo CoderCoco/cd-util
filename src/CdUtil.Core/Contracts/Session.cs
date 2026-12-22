@@ -5,7 +5,10 @@ namespace CdUtil.Core.Contracts;
 /// known), the save folder, Verify and eject-when-read (both default on).
 /// Serves SES-012, DRIVE-003, LIB-070.
 /// </summary>
-public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true);
+public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true)
+{
+    public bool Repair { get; init; } = true;
+}
 
 /// <summary>
 /// Where settings are kept. A null load means the app has never been set up (first run).
@@ -98,6 +101,12 @@ public sealed record ItemView(
 {
     public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
 
+    public bool StillChecking { get; init; }
+    public RebuiltInfo? Rebuilt { get; init; }
+
+    /// <summary>The kept as-read clips, one for each rebuilt place; empty once they are gone.</summary>
+    public IReadOnlyList<string> AsReadFiles { get; init; } = Array.Empty<string>();
+
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
@@ -138,7 +147,11 @@ public sealed record NowView(
     SpeedHistory? Speeds = null,
     CurrentStep? Step = null,
     DiscMap? Map = null,
-    RipLookupResult? RipLookup = null);
+    RipLookupResult? RipLookup = null)
+{
+    public StageProgress? Stage { get; init; }
+    public bool CanStopHere { get; init; }
+}
 
 /// <summary>What the app is doing with the disc this moment. Serves SES-176, UI-131.</summary>
 public enum StepKind
@@ -197,7 +210,10 @@ public sealed record DiscFigures(
     int HardToRead = 0,
     SpotCounts? Spots = null,
     long AudioBytesRead = 0,
-    long AudioBytesTotal = 0);
+    long AudioBytesTotal = 0)
+{
+    public bool TimeLeftIsAtMost { get; init; }
+}
 
 /// <summary>One whole second of the clock and the mean of the read speeds reported in it. Serves SES-171.</summary>
 public sealed record SpeedSample(DateTimeOffset Time, double Speed, bool Rereading);
@@ -224,6 +240,7 @@ public enum RingMarkKind
     Voted,
     NotChecked,
     Silence,
+    Rebuilt,
 }
 
 /// <summary>One spot of a track: its kind, and its start and length in sectors within the track. Serves SES-188, SES-189.</summary>
@@ -283,6 +300,8 @@ public enum DiscMapStatus
     Voted,
     NotChecked,
     Silence,
+
+    Rebuilt,
 }
 
 /// <summary>Where one audio track starts, in sectors from the start of the disc. Serves SES-190.</summary>
@@ -404,7 +423,10 @@ public sealed record SessionView(
     OutputFormats OutputFormats = OutputFormats.Both,
     IReadOnlyList<TimedActivity>? Activities = null,
     RunTotals? Run = null,
-    bool CompareWithOtherRips = true);
+    bool CompareWithOtherRips = true)
+{
+    public bool Repair { get; init; } = true;
+}
 
 /// <summary>
 /// What Session asks of the Window. The Window raises a notification or plays a sound only
@@ -470,6 +492,11 @@ public interface ISession
 
     /// <summary>Serves SES-193.</summary>
     Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken);
+
+    Task SetRepairAsync(bool repair, CancellationToken cancellationToken);
+
+    /// <summary>Stop here and keep what I have.</summary>
+    Task StopHereAsync(CancellationToken cancellationToken);
 
     /// <summary>Serves SES-012.</summary>
     Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken);

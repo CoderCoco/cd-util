@@ -40,6 +40,9 @@ internal static class SpotText
 /// <summary>One track or file of a finished disc.</summary>
 public sealed class FinishedTrackViewModel : ViewModelBase
 {
+    /// <summary>What repair changed. Not written yet.</summary>
+    public string? RebuiltText => null;
+
     private ItemView _item;
     private IReadOnlyList<SpotLine> _spots;
     private bool _selected;

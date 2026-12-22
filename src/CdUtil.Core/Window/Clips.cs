@@ -86,6 +86,9 @@ public sealed class ClipViewModel : ViewModelBase
 
     public IReadOnlyList<ClipSpot> Spots => _clip.Spots;
 
+    /// <summary>"As read" or "Rebuilt" on a rebuilt place. Not written yet.</summary>
+    public string? Label => null;
+
     /// <summary>Where in the track the clip starts and ends.</summary>
     public TimeSpan From => Clip.Time(_clip.FromSector);
     public TimeSpan To => Clip.Time(_clip.ToSector);

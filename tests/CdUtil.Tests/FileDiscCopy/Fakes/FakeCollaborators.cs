@@ -440,6 +440,10 @@ public sealed class FakeNaming : INaming
 /// <summary>Records every milestone reported.</summary>
 public sealed class FakePipelineEvents : IPipelineEvents
 {
+    public void StageChanged(DiscIdentity disc, StageProgress progress)
+    {
+    }
+
     public List<(ItemRef Item, ReadPass Pass, double Percent)> Progress { get; } = new();
     public List<(DiscIdentity Disc, WaitingReason Reason)> Paused { get; } = new();
     public List<DiscIdentity> Resumed { get; } = new();

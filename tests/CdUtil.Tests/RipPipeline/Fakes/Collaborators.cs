@@ -229,6 +229,16 @@ public sealed class FakeMp3Encoder : IMp3Encoder
 
 public sealed class RecordingEvents : IPipelineEvents
 {
+    public List<StageProgress> Stages { get; } = new();
+
+    public void StageChanged(DiscIdentity disc, StageProgress progress)
+    {
+        lock (Stages)
+        {
+            Stages.Add(progress);
+        }
+    }
+
     private readonly Timeline _timeline;
 
     public RecordingEvents(Timeline timeline) => _timeline = timeline;

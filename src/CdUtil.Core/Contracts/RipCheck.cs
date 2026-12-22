@@ -15,7 +15,12 @@ public enum RipLookupOutcome
 public sealed record RipLookupResult(RipLookupOutcome Outcome, LookupFailure? Failure = null);
 
 /// <summary>One usable entry of the database: the rips it stands for and its checksums. Serves CHECK-004.</summary>
-public sealed record RipEntry(int Confidence, uint Crc32, int Stride, IReadOnlyList<uint> TrackCrcs);
+public sealed record RipEntry(int Confidence, uint Crc32, int Stride, IReadOnlyList<uint> TrackCrcs)
+{
+    public int Npar { get; init; }
+    public string? Syndrome { get; init; }
+    public string? ParityAddress { get; init; }
+}
 
 /// <summary>
 /// What a lookup gave for one disc: the outcome, the disc's layout, the usable entries and the

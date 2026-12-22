@@ -49,6 +49,10 @@ public sealed class HttpClientTransport : IHttpTransport, IDisposable
         }
     }
 
+    public Task<HttpGetResponse> GetRangeAsync(
+        Uri address, string userAgent, long from, long to, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
     public void Dispose() => _client.Dispose();
 
     private static bool IsRedirect(HttpStatusCode status)
