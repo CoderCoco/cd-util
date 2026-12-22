@@ -216,6 +216,22 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ItemViewModel row)
+        {
+            await model.SoundsFineAsync(row);
+        }
+    }
+
+    private async void OnFinishedSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && sender is FrameworkElement { DataContext: FinishedTrackViewModel row, Tag: FinishedDiscViewModel disc })
+        {
+            await model.SoundsFineAsync(disc, row);
+        }
+    }
+
     private void OnStartOver(object sender, RoutedEventArgs e) => Model?.AskStartOver();
 
     private void OnCancelStartOver(object sender, RoutedEventArgs e) => Model?.CancelStartOver();

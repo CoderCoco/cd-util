@@ -229,7 +229,7 @@ public class RipCheckTests
         await rig.Until(() => !Pcms(rig, 1, 2, 3).Contains(true), "the working audio to go");
     }
 
-    // @spec RIP-184, RIP-188, RIP-189
+    // @spec RIP-184, RIP-188, RIP-189, RIP-190
     [Fact]
     public async Task After_a_restart_the_tracks_left_uncompared_are_compared()
     {

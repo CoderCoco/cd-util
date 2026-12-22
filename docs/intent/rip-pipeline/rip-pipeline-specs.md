@@ -94,6 +94,8 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-187**: When a track's second pass ends, the rip pipeline shall have Rip check compare the track's audio as it then stands, once the sectors of its neighbours that the comparison needs have been read, and shall record the verdict for the track.
 - [x] **RIP-188**: While the lookup has given no outcome, the rip pipeline shall read and check tracks as it does where comparing with other rips is off, and shall compare the tracks already read when the outcome arrives.
 - [x] **RIP-189**: The rip pipeline shall keep each track's working audio until every comparison that needs it has been made or the disc's lookup has ended without entries.
+- [x] **RIP-190**: When the app starts, the rip pipeline shall have Rip check look up each disc for which comparing with other rips was on, whose every audio track has been read, and which has a track without a verdict whose working audio is still kept, whether or not the disc is in the drive.
+- [x] **RIP-191**: When the rip pipeline replaces a track's recorded regions and verdict with those of a fresh read, it shall clear whether the person said the track sounds fine.
 
 ## Checkpoints and resume
 
@@ -142,7 +144,7 @@ Design: `rip-pipeline-design.md`
 ## Reading a disc again
 
 - [x] **RIP-120**: When asked to read again tracks of a disc that already has library files, the rip pipeline shall read each into a separate candidate working file, leaving the track's existing library files and recorded regions unchanged until a replacement is decided.
-- [x] **RIP-121**: When asked to read again only a disc's flagged tracks, the rip pipeline shall read them with two passes as when Verify mode is on, whatever the Verify setting or the disc's Verify mode.
+- [x] **RIP-121**: When asked to read again only a disc's flagged tracks, the rip pipeline shall read those whose verdict is not matches, with two passes as when Verify mode is on, whatever the Verify setting or the disc's Verify mode.
 - [x] **RIP-122**: When a flagged track has been read again on its own, the rip pipeline shall replace the track's library files and recorded regions with the candidate only if the total length of the candidate's flagged regions is less than the total length of the existing ones, and shall otherwise delete the candidate and keep the existing files.
 - [x] **RIP-123**: When a whole disc is ripped again, the rip pipeline shall replace each track's library files and recorded regions with the candidate once the candidate has been encoded and placed.
 - [x] **RIP-124**: If reading a disc again is stopped by the app closing, by another disc taking its place, or by the presence guard giving up or completing with Cancelled, then the rip pipeline shall delete the candidate working files of tracks not yet replaced and leave those tracks' existing library files and recorded regions unchanged.

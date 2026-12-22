@@ -134,7 +134,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 else if (rereading)
                 {
                     var flagged = item.FlaggedRegions.Count > 0 || item.State == ItemState.Unreadable;
-                    if (context.Mode == ReadMode.TryThoseAgain && !flagged) continue;
+                    var repaired = item is { FlaggedRegions.Count: > 0, Verdict.Kind: TrackVerdictKind.Matches };
+                    if (context.Mode == ReadMode.TryThoseAgain && (!flagged || repaired)) continue;
                     if (item.ReadingAgain is not null) await ForgetReadingAgainAsync(disc, track.Number, cancellationToken);
                     await ReadAgainAsync(reader, comparing, disc, context.Mode, entry.VerifyOn, track, item, generation, cancellationToken);
                 }
@@ -190,6 +191,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 LibraryFilesOutdated = i.LibraryFiles.Count > 0,
                 ReadingAgain = null,
                 Verdict = null,
+                SoundsFine = false,
             }, cancellationToken);
         }
     }

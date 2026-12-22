@@ -65,8 +65,11 @@ public sealed class ItemViewModel : ViewModelBase
     public int? TrackNumber => _item.TrackNumber;
     public string Title => _item.Title;
     /// <summary>The state shown: a flagged track that matches other rips is not shown as flagged.</summary>
-    // @spec UI-186
-    public ItemDisplayState State => RipWords.IsVerified(_item) ? ItemDisplayState.PlacedChecked : _item.State;
+    // @spec UI-186, UI-221
+    public ItemDisplayState State =>
+        RipWords.IsRepaired(_item) ? ItemDisplayState.Repaired
+        : RipWords.IsVerified(_item) ? ItemDisplayState.PlacedChecked
+        : _item.State;
 
     /// <summary>The state in words.</summary>
     public string StateText => RipWords.IsVerified(_item) ? "verified" : State switch
@@ -79,6 +82,7 @@ public sealed class ItemViewModel : ViewModelBase
         ItemDisplayState.PlacedChecked => "placed and checked",
         ItemDisplayState.PlacedNotChecked => "placed, not checked",
         ItemDisplayState.Flagged => "flagged",
+        ItemDisplayState.Repaired => "repaired",
         ItemDisplayState.Unreadable => "unreadable",
         _ => "failed",
     };
@@ -96,6 +100,7 @@ public sealed class ItemViewModel : ViewModelBase
         ItemDisplayState.PlacedChecked => "✔",
         ItemDisplayState.PlacedNotChecked => "○",
         ItemDisplayState.Flagged => "⚠",
+        ItemDisplayState.Repaired => "✚",
         ItemDisplayState.Unreadable => "⊘",
         _ => "✖",
     };
@@ -109,7 +114,7 @@ public sealed class ItemViewModel : ViewModelBase
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
     // @spec UI-128
     public string? SpotsText => ManySpots
-        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.IsVerified(_item) ? "" : " to check")}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) ? "" : " to check")}")
         : null;
 
     /// <summary>The regions written on the row itself.</summary>
@@ -143,6 +148,10 @@ public sealed class ItemViewModel : ViewModelBase
     // @spec UI-146, UI-147
     public bool ShowReadAgain => _selected && _item.CanReadAgain;
 
+    /// <summary>Whether the row offers Sounds fine: while selected and still to be listened to.</summary>
+    // @spec UI-220
+    public bool ShowSoundsFine => _selected && RipWords.IsRepaired(_item);
+
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
     public string? RipText => RipWords.Row(_item.Verdict);
@@ -161,6 +170,7 @@ public sealed class ItemViewModel : ViewModelBase
             _selected = selected;
             Raise(nameof(RegionsUnder));
             Raise(nameof(ShowReadAgain));
+            Raise(nameof(ShowSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -180,8 +190,10 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(ShowReadAgain));
         }
 
-        if (old.State != item.State || old.Verdict != item.Verdict)
+        if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
         {
+            Raise(nameof(ShowSoundsFine));
+            Raise(nameof(VerifiedText));
             Raise(nameof(State));
             Raise(nameof(StateText));
             Raise(nameof(Mark));
@@ -456,6 +468,18 @@ public sealed class MainViewModel : ViewModelBase
     public Task ReadTrackAgainAsync(ItemViewModel row) =>
         row is { ShowReadAgain: true, TrackNumber: { } track }
             ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
+            : Task.CompletedTask;
+
+    // @spec UI-220
+    public Task SoundsFineAsync(ItemViewModel row) =>
+        row is { ShowSoundsFine: true, TrackNumber: { } track } && _disc is { } disc
+            ? _session.SoundsFineAsync(disc, track, CancellationToken.None)
+            : Task.CompletedTask;
+
+    /// <summary>Sounds fine, on a track of a disc in the Finished list.</summary>
+    public Task SoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
+        row is { ShowSoundsFine: true, TrackNumber: { } track }
+            ? _session.SoundsFineAsync(disc.Disc, track, CancellationToken.None)
             : Task.CompletedTask;
 
     public Task TryAgainAsync() =>
@@ -942,6 +966,6 @@ public sealed class MainViewModel : ViewModelBase
         a.Disc == b.Disc && a.Name == b.Name && a.Inserted == b.Inserted
         && a.Items.Count == b.Items.Count && a.RipLookup == b.RipLookup
         && a.Items.Zip(b.Items).All(p =>
-            p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict
+            p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict && p.First.SoundsFine == p.Second.SoundsFine
             && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions));
 }

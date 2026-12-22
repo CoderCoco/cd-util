@@ -72,7 +72,7 @@ public class RipCheckTests
 
     // @spec UI-186
     [Fact]
-    public void A_flagged_track_that_matches_shows_as_verified()
+    public void A_flagged_track_that_matches_shows_as_repaired()
     {
         var h = Showing(Found,
             Track(1, Matches(4), ItemDisplayState.Flagged, Region(75)),
@@ -81,17 +81,17 @@ public class RipCheckTests
 
         var rows = h.Window.Main.Items;
 
-        Assert.Equal(new[] { "verified", "verified", "flagged" }, rows.Select(r => r.StateText));
-        Assert.Equal(new[] { "✔", "✔", "⚠" }, rows.Select(r => r.Mark));
+        Assert.Equal(new[] { "repaired", "repaired", "flagged" }, rows.Select(r => r.StateText));
+        Assert.Equal(new[] { "✚", "✚", "⚠" }, rows.Select(r => r.Mark));
         Assert.NotEqual(ItemDisplayState.Flagged, rows[0].State);
         Assert.Equal(ItemDisplayState.Flagged, rows[2].State);
-        Assert.Equal("verified against other rips", rows[0].VerifiedText);
+        Assert.Null(rows[0].VerifiedText);
         Assert.Null(rows[2].VerifiedText);
         Assert.Equal(new[] { null, "2 spots", "2 spots to check" }, rows.Select(r => r.SpotsText));
         Assert.Single(rows[0].RowRegions);
     }
 
-    // @spec UI-186
+    // @spec UI-221
     [Fact]
     public void A_finished_verified_track_says_so_before_its_counts()
     {
@@ -103,8 +103,8 @@ public class RipCheckTests
             {
                 new FinishedEntry(Views.Disc, "Disc", DateTimeOffset.UnixEpoch, new[]
                 {
-                    Track(1, Matches(4), ItemDisplayState.Flagged, Region(75)) with { Spots = new[] { spot } },
-                    Track(2, Matches(4), ItemDisplayState.Flagged, Region(75)),
+                    Track(1, Matches(4), ItemDisplayState.Flagged, Region(75)) with { Spots = new[] { spot }, SoundsFine = true },
+                    Track(2, Matches(4), ItemDisplayState.Flagged, Region(75)) with { SoundsFine = true },
                     Track(3, Differs, ItemDisplayState.Flagged, Region(75)) with { Spots = new[] { spot } },
                 }, RipLookup: Found),
             },

@@ -102,6 +102,14 @@ internal sealed class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<(DiscIdentity, int)> SoundsFineRequests { get; } = new();
+
+    public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        SoundsFineRequests.Add((disc, trackNumber));
+        return Task.CompletedTask;
+    }
+
     public Task StartOverAsync(CancellationToken cancellationToken)
     {
         StartOverCalls++;

@@ -234,9 +234,15 @@ public sealed partial class DiscSession
         return message;
     }
 
-    /// <summary>Flagged tracks and unreadable items.</summary>
+    /// <summary>Flagged tracks, other than repaired ones, and unreadable items.</summary>
+    // @spec SES-212
     private static int ToCheck(DiscRecordEntry entry) =>
-        entry.Parts.SelectMany(p => p.Items).Count(i => i.FlaggedRegions.Count > 0 || i.State == ItemState.Unreadable);
+        entry.Parts.SelectMany(p => p.Items)
+            .Count(i => (i.FlaggedRegions.Count > 0 && !Repaired(i)) || i.State == ItemState.Unreadable);
+
+    /// <summary>A flagged track that other people's rips show to be right.</summary>
+    private static bool Repaired(DiscItem item) =>
+        item is { FlaggedRegions.Count: > 0, Verdict.Kind: TrackVerdictKind.Matches };
 
     /// <summary>What a disc's notification and entry say besides its name.</summary>
     // @spec SES-076, SES-083, SES-134
@@ -338,7 +344,7 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict);
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine);
     }
 
     /// <summary>How far the reading of this item has got, when it is the one being read.</summary>

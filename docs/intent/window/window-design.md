@@ -164,6 +164,14 @@ A chart that is redrawn from scratch each second must not let what it has alread
 
 Selecting a track's row shows a Read this track again button when Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it.
 
+### A repaired track
+
+A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and play buttons, since they are where to listen. Selecting the row shows a **Sounds fine** button; once pressed, the row reads `verified`.
+
+### A spot waiting for its check
+
+A hard-to-read spot waiting for the check is drawn in pale blue and named `hard to read, check pending`. On a disc ripped with Verify off no check is coming, so the same spot is named `hard to read, not verified`.
+
 ### Appearance
 
 The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.

@@ -74,6 +74,9 @@ public enum ItemDisplayState
     Flagged,
     Unreadable,
     Failed,
+
+    /// <summary>Flagged, matching other rips and not yet listened to. Only the window shows this.</summary>
+    Repaired,
 }
 
 /// <summary>
@@ -90,7 +93,8 @@ public sealed record ItemView(
     bool CanReadAgain = false,
     IReadOnlyList<TrackSpot>? Spots = null,
     TrackAudio? Audio = null,
-    TrackVerdict? Verdict = null)
+    TrackVerdict? Verdict = null,
+    bool SoundsFine = false)
 {
     public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
 
@@ -481,6 +485,12 @@ public interface ISession
     /// <see cref="ItemView.CanReadAgain"/> is set. Serves SES-180..182.
     /// </summary>
     Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes a repaired track as sounding fine, whether or not its disc is in the drive. Does
+    /// nothing for a track that is not repaired. Serves SES-213.
+    /// </summary>
+    Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
 
     /// <summary>
     /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it

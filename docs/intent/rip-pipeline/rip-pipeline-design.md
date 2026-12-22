@@ -286,6 +286,10 @@ Starting over discards everything the pipeline holds for an unfinished disc that
 
 Besides progress, the pipeline reports the moments of reading a person watching would want to know about, as structured activities rather than text: a pass of a track starting, the two passes differing at a spot, that spot settling after so many re-reads or being recorded as a disagreement, a spot that cannot be read being retried and then recorded as unreadable or unchecked, and the drive accepting a lower speed. Each carries the track number and, where it concerns a spot, its position in sectors from the start of the track. The log keeps its own fuller wording; activities exist for the window.
 
+## Comparing after a restart
+
+A disc can finish reading before the rip database has answered, or the app can close first. When the app starts, such a disc is looked up where comparing was on for it, every track has been read, and a track without a verdict still has its working audio. The disc need not be in the drive, and the request carries only its track layout.
+
 ## Hard-to-read regions
 
 A chunk the drive first reported unreadable and then delivered was got with difficulty, and audio got with difficulty deserves more suspicion than audio that came at once. The first pass records each such chunk on the track as a hard-to-read region. In the second pass a chunk overlapping one must show three identical reads, not two, before it is accepted, re-reading as for a disagreement; where three never agree it is settled by vote and flagged like any other. The regions are kept in the disc record with the others, so the person can see where the disc was hard going.

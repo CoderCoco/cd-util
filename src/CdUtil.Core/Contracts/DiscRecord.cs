@@ -114,7 +114,8 @@ public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions
 /// <see cref="RecoveredRegions"/> is empty for an item stored without them.
 /// <see cref="HardToReadRegions"/> likewise.
 /// <see cref="ReadingAgain"/> is null unless the track is being read again on its own.
-/// Serves REC-046, REC-047, REC-048, REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
+/// <see cref="SoundsFine"/> says the person has listened to a repaired track and said so.
+/// Serves REC-052, REC-046, REC-047, REC-048, REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
 /// </summary>
 public sealed record DiscItem(
     int? TrackNumber,
@@ -130,7 +131,8 @@ public sealed record DiscItem(
     IReadOnlyList<RecoveredRegion>? RecoveredRegions = null,
     IReadOnlyList<HardToReadRegion>? HardToReadRegions = null,
     TrackReadAgain? ReadingAgain = null,
-    TrackVerdict? Verdict = null)
+    TrackVerdict? Verdict = null,
+    bool SoundsFine = false)
 {
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();

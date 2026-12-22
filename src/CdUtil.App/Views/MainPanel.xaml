@@ -273,6 +273,9 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnSoundsFine"
+                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                    Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                             <Button Content="Read this track again" Style="{StaticResource ActionButton}" Click="OnReadTrackAgain"
                                                     HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                     Visibility="{Binding ShowReadAgain, Converter={StaticResource BoolToVisibility}}" />
@@ -745,6 +748,10 @@
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
+                                                        <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnFinishedSoundsFine"
+                                                                HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </DataTemplate>

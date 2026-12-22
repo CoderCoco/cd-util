@@ -725,6 +725,8 @@ public class SessionHostTests
 
         public Task TryThoseAgainAsync(CancellationToken cancellationToken) => Done("TryThoseAgain");
 
+        public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Done("SoundsFine");
+
         public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken) => Done("ReadTrackAgain");
 
         public Task StartOverAsync(CancellationToken cancellationToken) => Done("StartOver");

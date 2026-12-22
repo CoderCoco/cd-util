@@ -103,6 +103,12 @@ the same conditions. Flagged tracks are always re-read with two passes, whatever
 the Verify setting, and a track's existing files are replaced only if the new
 read has less flagged audio in total.
 
+### Flagged tracks that match other rips
+
+A flagged track whose verdict is matches is **repaired**: the app could not settle it alone, and other people's rips say the audio is right. It does not need checking. It is left out of every "need checking" count, Try those again does not read it, and a disc with no other flagged, unreadable or failed item counts as having none.
+
+It stays marked repaired until the person has listened and says so. **Sounds fine** on the track clears the mark for good and needs neither the disc nor the drive. The app does not try to tell whether a clip was played. Reading the track afresh and keeping the new audio clears what was said, along with the old regions and verdict.
+
 ## When reading completes
 
 This is the moment the person may swap discs.

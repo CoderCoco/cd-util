@@ -890,7 +890,7 @@ public class ViewRenderTests
             .Select(i => i with { Verdict = found ? verdicts.GetValueOrDefault(i.TrackNumber!.Value) : null })
             .ToArray();
         var finished = items.Take(5).ToArray();
-        finished[3] = finished[3] with { Spots = new[] { new TrackSpot(RingMarkKind.Voted, 75 * 151, 75) } };
+        finished[3] = finished[3] with { Spots = new[] { new TrackSpot(RingMarkKind.Voted, 75 * 151, 75) }, SoundsFine = true };
         return view with
         {
             SaveDriveMessage = null,
@@ -899,7 +899,7 @@ public class ViewRenderTests
         };
     }
 
-    // @spec UI-184, UI-185, UI-186, UI-187
+    // @spec UI-184, UI-185, UI-186, UI-187, UI-221
     [Fact]
     public void The_window_shows_how_the_rip_compares_with_others()
     {
@@ -968,7 +968,7 @@ public class ViewRenderTests
         foreach (var text in new[]
                  {
                      "3 of 12 tracks match other rips", "matches 23 other rips", "matches 1 other rip", "differs from other rips",
-                     "verified against other rips",
+                     "repaired",
                  })
         {
             Assert.Contains(text, shown["rips-light"]);

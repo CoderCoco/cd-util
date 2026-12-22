@@ -57,6 +57,9 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     public string Mark => ItemViewModel.MarkFor(State);
     public string StateText => new ItemViewModel(_item).StateText;
 
+    // @spec UI-220
+    public bool ShowSoundsFine => _selected && RipWords.IsRepaired(_item);
+
     // @spec UI-185
     public string? RipText => RipWords.Row(_item.Verdict);
     public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
@@ -91,6 +94,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         {
             _selected = selected;
             Raise(nameof(SpotsUnder));
+            Raise(nameof(ShowSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -101,8 +105,9 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     {
         var old = _item;
         _item = item;
-        if (old.State != item.State || old.Verdict != item.Verdict)
+        if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
         {
+            Raise(nameof(ShowSoundsFine));
             Raise(nameof(State));
             Raise(nameof(Mark));
             Raise(nameof(StateText));

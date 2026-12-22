@@ -146,7 +146,7 @@ public sealed class DiscMapViewModel : ViewModelBase
 
         _map = map;
         var legend = map.Runs.Select(r => r.Status).Distinct().Order()
-            .Select(s => new DiscMapLegendEntry(s, Name(s)))
+            .Select(s => new DiscMapLegendEntry(s, Name(s, RingGeometry.Unverified(map))))
             .ToArray();
         if (!_legend.SequenceEqual(legend))
         {
@@ -183,19 +183,20 @@ public sealed class DiscMapViewModel : ViewModelBase
         {
             DiscMapStatus.NotRead => "not read yet",
             DiscMapStatus.ReadOnce => "read once, not yet checked",
-            _ => Name(status),
+            _ => Name(status, RingGeometry.Unverified(map)),
         };
         return string.Create(
             CultureInfo.InvariantCulture,
             $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector} · {words}");
     }
 
-    private static string Name(DiscMapStatus status) => status switch
+    private static string Name(DiscMapStatus status, bool unverified) => status switch
     {
         DiscMapStatus.NotRead => "not read",
         DiscMapStatus.ReadOnce => "read once",
         DiscMapStatus.ReadNotVerified => "read, not verified",
         DiscMapStatus.Agreed => RingGeometry.Name(RingArcKind.Fill),
+        DiscMapStatus.HardToReadPending when unverified => RingGeometry.UnverifiedName(RingArcKind.HardToReadPending),
         _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 }

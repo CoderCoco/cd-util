@@ -101,6 +101,15 @@ public static class RingGeometry
         _ => "both reads agreed",
     };
 
+    /// <summary>The names for a disc read with Verify off, where no check is to come.</summary>
+    // @spec UI-175, UI-189
+    internal static string UnverifiedName(RingArcKind kind) => kind switch
+    {
+        RingArcKind.Fill => "read, not verified",
+        RingArcKind.HardToReadPending => "hard to read, not verified",
+        _ => Name(kind),
+    };
+
     /// <summary>Whether the disc of this map was read with Verify off.</summary>
     internal static bool Unverified(DiscMap? map) =>
         map?.Runs.Any(r => r.Status == DiscMapStatus.ReadNotVerified) == true;
@@ -120,7 +129,7 @@ public static class RingGeometry
         };
         return spots.Any(present.Contains)
             ? spots.Prepend(RingArcKind.Fill).Where(present.Contains)
-                .Select(k => new LegendEntry(k, unverified && k == RingArcKind.Fill ? "read, not verified" : Name(k)))
+                .Select(k => new LegendEntry(k, unverified ? UnverifiedName(k) : Name(k)))
                 .ToArray()
             : Array.Empty<LegendEntry>();
     }

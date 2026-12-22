@@ -390,6 +390,27 @@ public sealed partial class DiscSession
         StartReading(identity, entry.Description, ReadMode.TrackAgain);
     }
 
+    // @spec SES-213
+    public async Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { } track || !Repaired(track))
+        {
+            return;
+        }
+
+        await _records.UpdateAsync(
+            disc,
+            e => e with
+            {
+                Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
+                {
+                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = true }).ToList(),
+                }).ToList(),
+            },
+            _closing.Token);
+        Changed();
+    }
+
     private static DiscItem? AudioTrack(DiscRecordEntry entry, int number) =>
         entry.Parts.Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items).FirstOrDefault(i => i.TrackNumber == number);
 
@@ -536,6 +557,7 @@ public sealed partial class DiscSession
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,
         ReadingAgain = null,
         Verdict = null,
+        SoundsFine = false,
     };
 
     private async Task ReadAgainAsync(ReadMode mode)

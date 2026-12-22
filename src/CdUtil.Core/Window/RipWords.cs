@@ -8,9 +8,16 @@ internal static class RipWords
 {
     public const string Verified = "verified against other rips";
 
-    /// <summary>Whether a flagged track has been shown to be right after all.</summary>
+    /// <summary>Whether other rips show a flagged track to be right, and it is still to be listened to.</summary>
     // @spec UI-186
-    public static bool IsVerified(ItemView item) =>
+    public static bool IsRepaired(ItemView item) => Matching(item) && !item.SoundsFine;
+
+    /// <summary>Whether a repaired track has been listened to and taken as sounding fine.</summary>
+    // @spec UI-221
+    public static bool IsVerified(ItemView item) => Matching(item) && item.SoundsFine;
+
+    /// <summary>A flagged track that matches other rips, listened to or not.</summary>
+    public static bool Matching(ItemView item) =>
         item is { State: ItemDisplayState.Flagged, Verdict.Kind: TrackVerdictKind.Matches };
 
     /// <summary>What a track's row says of its verdict; null where there is nothing to say.</summary>
