@@ -246,7 +246,7 @@ public sealed partial class DiscSession
             spent,
             TimeLeft(entry, ring, tally, spent),
             items.Sum(i => i.RecoveredRegions.Count),
-            items.Sum(i => i.FlaggedRegions.Count),
+            items.Sum(i => RegionsShown(i).Count),
             tally.ExtraReads,
             tally.ReReading,
             entry.OutputFormats,

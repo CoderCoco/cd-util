@@ -165,7 +165,22 @@ public class DiscFiguresTests
         Assert.Equal((2, 3), (Figures(h).Recovered, Figures(h).Flagged));
     }
 
+    // @spec SES-215
+    [Fact]
+    public void Regions_so_far_are_counted_as_voted_without_flagging_the_track()
+    {
+        var h = SessionHarness.Reading(Disc);
+        var voted = new FlaggedRegion(FlaggedRegionKind.Disagreement, 0, 26, false, 10);
+        Set(h, Disc, 1, i => i with { State = ItemState.Reading, RegionsSoFar = new[] { voted } });
+        Speed(h, 1);
+
+        Assert.Equal((1, 1), (Figures(h).Flagged, Figures(h).Spots!.Voted));
+        Assert.Empty(h.View.Now!.Items[0].FlaggedRegions);
+        Assert.NotEqual(ItemDisplayState.Flagged, h.View.Now!.Items[0].State);
+    }
+
     // @spec SES-169
+
     [Fact]
     public void Extra_reads_are_added_up()
     {

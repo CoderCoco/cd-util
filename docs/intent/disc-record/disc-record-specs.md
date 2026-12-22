@@ -58,6 +58,7 @@ Design: `disc-record-design.md`
 - [x] **REC-050**: When a disc record saved without rip figures is loaded, the disc record shall return it with no rip figures.
 - [x] **REC-051**: The disc record shall keep, for a disc, the outcome of its rip-database lookup with its cause where it got no answer, and for each track its verdict and the number of rips matched, and shall return them unchanged after the app restarts.
 - [x] **REC-052**: The disc record shall keep for each audio track whether the person has said it sounds fine, and shall return it unchanged after the app restarts.
+- [x] **REC-053**: The disc record shall keep, for each item, the regions so far of a read of it, telling none so far apart from no read, and shall return them unchanged after the app restarts, with no read for an item stored without them.
 - [x] **REC-031**: If a record file cannot be parsed, then the disc record shall have the working files stored under that disc's identity deleted.
 - [x] **REC-032**: If a record file has a schema version newer than the app understands, then the disc record shall leave the file and that disc's working files unchanged.
 - [x] **REC-033**: If a disc is inserted whose record file has a schema version newer than the app understands, then the disc record shall report that the disc was handled by a newer version of the app so that it is not processed.

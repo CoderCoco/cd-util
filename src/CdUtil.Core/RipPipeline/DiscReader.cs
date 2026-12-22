@@ -1307,7 +1307,7 @@ internal sealed class DiscReader
     private Task CheckpointIfDueAsync()
         => _clock.Now - _lastCheckpoint >= CheckpointDue ? SaveCheckpointAsync() : Task.CompletedTask;
 
-    // @spec RIP-060, RIP-062, RIP-063
+    // @spec RIP-060, RIP-062, RIP-063, RIP-192, RIP-193, RIP-194
     private async Task SaveCheckpointAsync()
     {
         using (var audio = _fs.OpenWrite(_pcm, WriteMode.OpenOrCreate))
@@ -1322,6 +1322,12 @@ internal sealed class DiscReader
         }
         _fs.MoveFile(temporary, _state, replace: true);
         _lastCheckpoint = _clock.Now;
+
+        // The disc record follows the checkpoint, so that a vote is not taken for agreement meanwhile.
+        await _changeSpots(_track.Number, item =>
+            item.RegionsSoFar is { } soFar && soFar.SequenceEqual(_checkpoint.Regions)
+                ? item
+                : item with { RegionsSoFar = _checkpoint.Regions.ToArray() });
     }
 
     private TrackCheckpoint? Load(string path)

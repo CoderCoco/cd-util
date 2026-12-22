@@ -249,6 +249,9 @@ public sealed partial class AudioRipPipeline
                 State = ItemState.Placed,
                 Checked = job.Checked,
                 FlaggedRegions = job.Regions,
+                // A newer read still under way keeps what it has recorded.
+                // @spec RIP-195
+                RegionsSoFar = i.ReadingAgain is { Result: null } ? i.RegionsSoFar : null,
                 Verdict = job.Verdict,
                 // What was said of the old audio does not hold for the new.
                 // @spec RIP-191
@@ -289,6 +292,7 @@ public sealed partial class AudioRipPipeline
             // Nothing was replaced: the existing files and record stand.
             DeleteTrackFiles(job.Disc, job.Pcm);
             if (job.Again) await RestoreEarlierAsync(job, cancellationToken);
+            else await ForgetRegionsSoFarAsync(job.Disc, job.Track, cancellationToken);
         }
         else
         {
@@ -305,6 +309,7 @@ public sealed partial class AudioRipPipeline
                     State = ItemState.Failed,
                     Checked = job.Checked,
                     FlaggedRegions = job.Regions,
+                    RegionsSoFar = null,
                     Verdict = job.Verdict,
                     SoundsFine = false,
                     LibraryFiles = job.Placed.Values.ToList(),

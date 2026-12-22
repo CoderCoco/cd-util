@@ -302,6 +302,10 @@ A person who hears a fault in one track can have that track alone read again, fr
 
 A spot where the two passes differed and re-reading then produced two identical reads ended well, so it is not flagged; but it is where the disc was hard to read, and the person may want to see that. The pipeline records each such chunk on the track in the disc record as a recovered region, beside the flagged regions, and clears them when the track is read afresh.
 
+## Spots of the read under way
+
+A track is marked flagged when its read ends, which on a badly scratched disc can be hours after the first chunk was settled by vote. So that a vote is never taken for agreement meanwhile, the pipeline records on the track in the disc record each disagreement, unchecked and unreadable region as soon as it is made, apart from the track's flagged regions. These follow the checkpoint: a read resumed after an interruption puts them back to what the checkpoint holds, and they are cleared when they become the track's flagged regions, or when the read's result is not kept. A track read from its first sector starts with none. They do not flag the track.
+
 ## Output formats
 
 A disc's record says which of MP3 and FLAC to make for it. Encoding produces only those, the FLAC round-trip check runs only when a FLAC is made, and a track is placed once every file called for is ready. A track with only an MP3 has no lossless copy once its working audio is deleted; that is the person's choice, made in settings. When a disc is ripped again with fewer formats than before, files of the dropped format are neither replaced nor removed.
