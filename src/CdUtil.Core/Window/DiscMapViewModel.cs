@@ -28,6 +28,9 @@ public sealed class DiscMapViewModel : ViewModelBase
     /// <summary>The spot last clicked: its track and its start within it.</summary>
     private (int Track, int Start)? _spot;
 
+    /// <summary>The sector the drive is at, from the start of the disc.</summary>
+    private int? _marked;
+
     internal DiscMapViewModel(DiscIdentity disc, ClipPlayback playback)
     {
         Disc = disc;
@@ -52,7 +55,21 @@ public sealed class DiscMapViewModel : ViewModelBase
     public DiscMapView View => _view;
 
     /// <summary>Where on screen the drive is reading or checking; null while it is not on this disc's audio.</summary>
-    public MapPoint? Mark => null;
+    // @spec UI-223, UI-224
+    public MapPoint? Mark
+    {
+        get
+        {
+            if (_marked is not { } sector || _map is not { } map)
+            {
+                return null;
+            }
+
+            var first = map.Runs[0].StartSector;
+            var share = (sector - first + 0.5) / (map.EndSector - first);
+            return _view.ToScreen(DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1)));
+        }
+    }
 
     /// <summary>The sector under the pointer in words; null while it is not over the spiral.</summary>
     // @spec UI-169
@@ -141,6 +158,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         Set(ref _title, now?.Name ?? finished!.Name, nameof(Title));
         _items = now?.Items ?? finished!.Items;
         FollowSpot();
+        MarkAt(now, map);
         if (_map is { } old && old.EndSector == map.EndSector
             && old.Runs.SequenceEqual(map.Runs) && old.Tracks.SequenceEqual(map.Tracks))
         {
@@ -158,6 +176,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
 
         Raise(nameof(Map));
+        Raise(nameof(Mark));
         Describe();
     }
 
@@ -165,7 +184,23 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         if (Set(ref _view, view, nameof(View)))
         {
+            Raise(nameof(Mark));
             Describe();
+        }
+    }
+
+    // The spot being tried again where the step gives one, else how far the pass has got.
+    private void MarkAt(NowView? now, DiscMap map)
+    {
+        var spot = now?.Step is { PositionSectors: { } within, TrackNumber: { } number }
+            && map.Tracks.FirstOrDefault(t => t.Number == number) is { } track
+                ? track.StartSector + within
+                : (int?)null;
+        var sector = spot ?? now?.Figures?.PositionSectors;
+        if (sector != _marked)
+        {
+            _marked = sector;
+            Raise(nameof(Mark));
         }
     }
 

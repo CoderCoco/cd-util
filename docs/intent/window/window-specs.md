@@ -90,11 +90,11 @@ Design: `window-design.md`
 - [x] **UI-180**: While a clip is playing, the window shall show its button as a stop button, shall show how far through the clip playback is with a mark at each spot's place, and shall stop playing when that button is pressed or another clip is started.
 - [x] **UI-181**: While a track has no saved file that can be opened, the window shall disable the track's play buttons and give the reason: `not saved yet`, or `the save drive is not connected`.
 - [x] **UI-182**: When a spot on the disc map is clicked, the disc map shall play the clip that holds that spot.
-- [ ] **UI-222**: The disc map shall redraw a view of 800 by 800 pixels in no more than 33 milliseconds at every zoom.
-- [ ] **UI-223**: While Session provides a current step with a position for the disc shown, the disc map shall mark the sector at that position of the step's track.
-- [ ] **UI-224**: While Session provides for the disc shown a position being read and no current step with a position, the disc map shall mark the sector at the position being read.
-- [ ] **UI-225**: The disc map's mark of UI-223 and UI-224 shall be a ringed dot at least 10 pixels across at every zoom.
-- [ ] **UI-226**: When only the marked sector changes, the disc map shall move the mark without repainting the disc.
+- [x] **UI-222**: The disc map shall redraw a view of 800 by 800 pixels in no more than 33 milliseconds at every zoom.
+- [x] **UI-223**: While Session provides a current step with a position for the disc shown, the disc map shall mark the sector at that position of the step's track.
+- [x] **UI-224**: While Session provides for the disc shown a position being read and no current step with a position, the disc map shall mark the sector at the position being read.
+- [x] **UI-225**: The disc map's mark of UI-223 and UI-224 shall be a ringed dot at least 10 pixels across at every zoom.
+- [x] **UI-226**: When only the marked sector changes, the disc map shall move the mark without repainting the disc.
 - [x] **UI-183**: If a clip cannot be played, then the window shall show `Couldn't play this: REASON` beside its button and leave the button usable.
 - [x] **UI-184**: The settings shall offer a checkbox `Compare with other people's rips (CUETools Database)`, with beneath it `Sends the disc's track layout. No audio is sent or received.`
 - [x] **UI-185**: The window shall show on a track's row `matches N other rips` where its verdict is matches, and `differs from other rips` in the warning colour where it is differs.

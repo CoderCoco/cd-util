@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 
@@ -15,9 +16,9 @@ namespace CdUtil.App.Views;
 // @spec UI-166, UI-167, UI-168, UI-169, UI-170, UI-182
 public sealed class DiscMapElement : FrameworkElement
 {
-    // Turns closer than this are painted solid, or the gaps between them make patterns of their own.
-    private const double SeparateTurns = 4;
-    private const double NarrowestSpot = 3;
+    private readonly DrawingVisual _mark = new();
+    private int[] _pixels = Array.Empty<int>();
+    private WriteableBitmap? _picture;
 
     private DiscMapViewModel? _model;
     private Point? _dragged;
@@ -30,6 +31,7 @@ public sealed class DiscMapElement : FrameworkElement
     {
         Cursor = Cursors.Hand;
         ClipToBounds = true;
+        AddVisualChild(_mark);
         DataContextChanged += (_, _) => Follow(DataContext as DiscMapViewModel);
         SizeChanged += (_, _) => _model?.Resize(ActualWidth, ActualHeight);
     }
@@ -62,6 +64,7 @@ public sealed class DiscMapElement : FrameworkElement
         }
 
         InvalidateVisual();
+        DrawMark();
     }
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -70,6 +73,30 @@ public sealed class DiscMapElement : FrameworkElement
         {
             InvalidateVisual();
         }
+        else if (e.PropertyName is nameof(DiscMapViewModel.Mark))
+        {
+            DrawMark();
+        }
+    }
+
+    protected override int VisualChildrenCount => 1;
+
+    protected override Visual GetVisualChild(int index) => _mark;
+
+    // A layer of its own, so that it moves without the disc being painted again.
+    // @spec UI-225, UI-226
+    private void DrawMark()
+    {
+        using var context = _mark.RenderOpen();
+        if (_model?.Mark is not { } mark)
+        {
+            return;
+        }
+
+        var at = new Point(mark.X, mark.Y);
+        var text = AppTheme.Brush("TextBrush");
+        context.DrawEllipse(AppTheme.Brush("SurfaceBrush"), new Pen(text, 2), at, 8, 8);
+        context.DrawEllipse(text, null, at, 4, 4);
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -84,37 +111,37 @@ public sealed class DiscMapElement : FrameworkElement
         }
 
         var view = model.View;
-        var spacing = DiscMapGeometry.TurnSpacing * view.Scale;
-        var width = spacing < SeparateTurns ? spacing + 0.5 : spacing * 0.85;
-        var strokes = DiscMapGeometry.Strokes(map, DiscMapGeometry.LineLength * view.Scale);
+        DrawDisc(drawingContext, map, view);
+        DrawTracks(drawingContext, map, view);
+    }
 
-        // In the order of the statuses, which paints every spot over the audio around it.
-        foreach (var status in strokes.GroupBy(s => s.Status).OrderBy(g => g.Key))
+    // @spec UI-166, UI-222
+    private void DrawDisc(DrawingContext drawingContext, DiscMap map, DiscMapView view)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var width = (int)Math.Ceiling(view.Width * dpi);
+        var height = (int)Math.Ceiling(view.Height * dpi);
+        if (width <= 0 || height <= 0)
         {
-            var geometry = new StreamGeometry();
-            using (var context = geometry.Open())
-            {
-                foreach (var stroke in status)
-                {
-                    foreach (var line in DiscMapGeometry.Path(view, stroke.From, stroke.To))
-                    {
-                        context.BeginFigure(On(line[0]), isFilled: false, isClosed: false);
-                        context.PolyLineTo(line.Skip(1).Select(On).ToList(), isStroked: true, isSmoothJoin: true);
-                    }
-                }
-            }
-
-            geometry.Freeze();
-
-            // A spot is wider than a turn where turns are fine, so it can be seen on the whole disc.
-            var thickness = status.Key >= DiscMapStatus.HardToReadPending ? Math.Max(NarrowestSpot, width) : width;
-            var pen = new Pen(BrushFor(status.Key), thickness) { LineJoin = PenLineJoin.Round };
-            drawingContext.DrawGeometry(null, pen, geometry);
+            return;
         }
 
-        DrawTracks(drawingContext, map, view);
+        if (_picture is null || _picture.PixelWidth != width || _picture.PixelHeight != height)
+        {
+            _picture = new WriteableBitmap(width, height, 96 * dpi, 96 * dpi, PixelFormats.Pbgra32, null);
+            _pixels = new int[width * height];
+        }
 
-        static Point On(MapPoint point) => new(point.X, point.Y);
+        var colours = Enum.GetValues<DiscMapStatus>().Select(Argb).ToArray();
+        DiscMapRaster.Paint(map, view, dpi, width, height, colours, _pixels);
+        _picture.WritePixels(new Int32Rect(0, 0, width, height), _pixels, width * 4, 0);
+        drawingContext.DrawImage(_picture, new Rect(0, 0, width / dpi, height / dpi));
+
+        static int Argb(DiscMapStatus status)
+        {
+            var colour = ((SolidColorBrush)BrushFor(status)).Color;
+            return (colour.A << 24) | (colour.R << 16) | (colour.G << 8) | colour.B;
+        }
     }
 
     // @spec UI-168

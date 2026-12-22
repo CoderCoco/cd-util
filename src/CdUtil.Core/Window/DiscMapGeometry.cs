@@ -93,6 +93,9 @@ public static class DiscMapGeometry
     private static MapPoint Polar(double radius, double angle) =>
         new(radius * Math.Sin(angle), -radius * Math.Cos(angle));
 
+    /// <summary>The share of the line so many turns from its start.</summary>
+    internal static double ShareOfTurn(double turns) => ShareOfRadius(InnerRadius + turns * TurnSpacing);
+
     /// <summary>The point of the disc at a share of the line.</summary>
     // @spec UI-166
     public static MapPoint PointAt(double share)
