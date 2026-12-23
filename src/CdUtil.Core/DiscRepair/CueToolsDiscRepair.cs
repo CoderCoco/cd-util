@@ -546,7 +546,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         Layout disc, IDiscAudio audio, RepairMath math, RipEntry entry, Pass read,
         IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, Kept kept, CancellationToken cancellationToken)
     {
-        if (columns.Count(c => c is null) > Stride / 4)
+        if (columns.Count(c => c is null) > Stride / 2)
         {
             _diagnostics.Log(LogLevel.Info, Component, null,
                 $"too many columns beyond {levels} levels to look for suspect words at offset {offset}");

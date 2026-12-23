@@ -111,7 +111,7 @@ public class SuspectTests
     public async Task An_entry_with_most_columns_beyond_its_levels_is_not_guessed_at()
     {
         var rig = new RepairRig(tuneful: true);
-        rig.Smooth(Beyond(rig, 2, 2940)).Smooth(Beyond(rig, 16, 100));
+        rig.Smooth(Beyond(rig, 0, 2940)).Smooth(Beyond(rig, 2, 2940)).Smooth(Beyond(rig, 1, 100));
 
         var result = await rig.Try();
 

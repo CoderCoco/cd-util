@@ -25,7 +25,7 @@ Design: `disc-repair-design.md`
 ## Suspect words
 
 - [x] **REPAIR-030**: When some column holds more wrong words than half the strongest levels an entry has, Disc repair shall try that entry again with suspect words before going on to the next entry.
-- [x] **REPAIR-037**: If more than a quarter of the columns hold more wrong words than half the strongest levels an entry has, then Disc repair shall go on to the next entry without trying suspect words.
+- [x] **REPAIR-037**: If more than half the columns hold more wrong words than half the strongest levels an entry has, then Disc repair shall go on to the next entry without trying suspect words.
 - [x] **REPAIR-031**: Disc repair shall take as a suspect only a word of a track whose checksum differs from the entry's, that lies within 1 of the value halfway between the words either side of it in its channel, or that repeats the word before it in its channel where the next word in its channel is such a suspect or repeats it too.
 - [x] **REPAIR-032**: When solving a column with suspects, Disc repair shall change only suspects, and shall take an answer only where every word it changes lands within the likely distance of what the 24 words either side of it in its channel call for, and the answer is clearly more likely than the next best.
 - [x] **REPAIR-033**: When solving a column with suspects, Disc repair shall change at most as many words as the levels fetched plus 3.
