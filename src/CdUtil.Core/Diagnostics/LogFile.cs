@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using CdUtil.Core.Assistant;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Diagnostics;
@@ -14,6 +15,7 @@ internal sealed class LogFile
     private const long MaxFileBytes = 10_000_000;
     private const int FilesKept = 5;
     private const string NoDisc = "-";
+    private const int TailBytes = 2_000_000;
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly string[] LineBreaks = { "\r\n", "\n", "\r" };
@@ -87,6 +89,56 @@ internal sealed class LogFile
                     {
                         found.Add(line);
                     }
+                }
+            }
+        }
+
+        found.Reverse();
+        return found;
+    }
+
+    /// <summary>
+    /// The newest lines asked for, oldest first. Only the end of the log is copied while logging
+    /// waits; the lines are picked from the copy.
+    /// </summary>
+    public IReadOnlyList<string> Tail(LogQuery query)
+    {
+        var parts = new List<(byte[] Bytes, bool Cut)>();
+        lock (_gate)
+        {
+            var left = TailBytes;
+            for (var age = 0; age < FilesKept && left > 0; age++)
+            {
+                var path = PathOf(age);
+                if (!_fileSystem.FileExists(path))
+                {
+                    continue;
+                }
+
+                using var stream = _fileSystem.OpenRead(path);
+                var length = (int)Math.Min(left, stream.Length);
+                stream.Seek(-length, SeekOrigin.End);
+                var bytes = new byte[length];
+                stream.ReadExactly(bytes);
+                parts.Add((bytes, length < stream.Length));
+                left -= length;
+            }
+        }
+
+        var disc = query.Disc is { } wanted ? Field(wanted) : null;
+        var found = new List<string>();
+        foreach (var (bytes, cut) in parts)
+        {
+            var lines = Utf8.GetString(bytes).Split('\n');
+            // The first piece of a cut file is the end of a line.
+            for (var i = lines.Length - 1; i >= (cut ? 1 : 0) && found.Count < query.Count; i--)
+            {
+                var line = lines[i].TrimEnd('\r');
+                if (line.Length > 0
+                    && (query.Containing is null || line.Contains(query.Containing, StringComparison.OrdinalIgnoreCase))
+                    && (disc is null || (LinePattern.Match(line) is { Success: true } match && match.Groups["disc"].Value == disc)))
+                {
+                    found.Add(line);
                 }
             }
         }

@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using System.Security.Principal;
 using System.Windows;
 using CdUtil.App.Composition;
 using CdUtil.App.Platform;
 using CdUtil.App.Shell;
 using CdUtil.App.Views;
+using CdUtil.Core.Assistant;
 
 namespace CdUtil.App;
 
@@ -39,7 +41,14 @@ public partial class App : Application
         var options = CompositionOptions.FromEnvironment();
         var notifier = options.Notifier ?? new WindowsAppNotifier();
         _shell = new WindowShell(() => window, notifier);
-        _root = new CompositionRoot(options with { Notifier = notifier }, _shell, Dispatcher, errors.OnBackgroundError);
+        // @spec ASK-030, ASK-031
+        using var account = WindowsIdentity.GetCurrent();
+        options = options with
+        {
+            Notifier = notifier,
+            AssistantPipeName = AssistantNames.Pipe(account.User!.Value, options.DataFolder),
+        };
+        _root = new CompositionRoot(options, _shell, Dispatcher, errors.OnBackgroundError);
         _shell.KnownNotificationTexts = () => _root.ProblemReasons;
         window.Attach(_root.ViewModel);
         window.Closing += OnWindowClosing;

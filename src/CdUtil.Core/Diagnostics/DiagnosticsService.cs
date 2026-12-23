@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CdUtil.Core.Assistant;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Diagnostics;
@@ -43,6 +44,10 @@ public sealed class DiagnosticsService : IDiagnostics
     public string ReportsFolder { get; }
 
     public string LogFolder => _log.Folder;
+
+    /// <summary>The newest log lines asked for. Serves ASK-028.</summary>
+    // @spec ASK-028
+    public IReadOnlyList<string> RecentLines(LogQuery query) => _log.Tail(query);
 
     // @spec DIAG-001
     public void Log(LogLevel level, string component, DiscIdentity? disc, string message) =>

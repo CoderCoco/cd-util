@@ -15,8 +15,10 @@ an assistant such as Claude Code is given new things it can do.
 It is a window onto the app, not a remote control. Three rules come before
 everything else it does:
 
-- **It changes nothing.** No question starts, stops, ejects, renames, rates or
-  saves anything.
+- **It only reads.** The channel understands a fixed set of questions and
+  nothing else. None of them can change the app, its files, its settings or the
+  drive, and the part that answers is given nothing it could change them with.
+  This is what the component is, not a first stage of it.
 - **It never gets in the way of a rip.** No question reaches the drive, and none
   makes the thread that reads discs do any work.
 - **Only the person can ask.** It is reachable from this PC, by the Windows
@@ -45,6 +47,8 @@ the app from being rebuilt.
 The pipe is named `CdUtil.Ask.<the account's security identifier>`. Its access
 list grants the account that runs the app and explicitly denies anyone coming in
 over the network. No network port is opened.
+
+The helper connects only to a pipe that its own account created.
 
 One connection carries one question and one answer, each a single line of JSON.
 The app serves one connection at a time, drops one that sends no question within
@@ -76,9 +80,9 @@ are labelled) are added to the view.
 |---|---|
 | `get_status` | What the app is doing and why it is waiting, the app version, the drive and save folder, and the disc in the drive: each track's state and progress, the current step, read speed, time taken and left, extra reads, and whether it is being cleaned or repaired. |
 | `list_discs` | The finishing, needing-a-name, unfinished, problem and finished discs, one line each with an identity, name, date and counts of tracks in trouble. Can be narrowed to one list and to names containing some text. |
-| `get_disc` | One disc in full: every track's state, damaged spots, re-reads, repair result, match against other rips, the person's ratings, and its problem report's path. The disc in the drive or the last disc also carries its disc map and recent read speeds. |
+| `get_disc` | All the window holds of one disc. For the disc in the drive, the last disc and finished discs: every track's state, damaged spots, re-reads, repair result, match against other rips and the person's ratings, and the disc map. For any listed disc: its list entries, with a problem's reason and report path. The disc in the drive also carries its recent read speeds. |
 | `get_settings` | The settings in effect. |
-| `get_log` | The most recent log lines, 100 unless asked, at most 1000, optionally only those containing some text or about one disc. |
+| `get_log` | The most recent log lines, 100 unless asked, at most 1000, optionally only those containing some text or about one disc. It looks through the last 2 MB of the log. |
 
 Positions within a track are given as minutes and seconds as well as sectors.
 Audio, cover pictures and microphone input are never sent.
@@ -134,8 +138,4 @@ assistant's settings.
 | Source of answers | The view already made for the window | Asking Session on its thread; reading the disc records | Asking costs the reading thread time; records on disk lag behind and miss what is happening now |
 | Log lines | Read by Diagnostics, which owns the files | The helper reading the files itself | A second reader could get in the way of the log rolling over |
 | When the app is closed | Say so | Answer from the saved disc records | What is wanted is the running app; a second reader of the records would have to be kept in step with the app's |
-| Controlling the app | Not offered | Tools to eject, retry, rate or change settings | A wrong call could spoil a rip that took hours |
-
-## Open Questions & Future Decisions
-
-None.
+| Controlling the app | Never: the channel only reads | Questions and commands on one channel, with the commands guarded | A wrong command could spoil a rip that took hours, and a channel with no commands cannot send one |
