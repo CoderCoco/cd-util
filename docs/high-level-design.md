@@ -295,8 +295,10 @@ front cover no larger than 600×600. ID3v2.4 and large covers are more capable
 but are the usual reasons a car stereo shows nothing.
 
 **Automatic naming only on a confident match.** A disc is named without asking
-only when it carries complete text of its own, or when its exact identity is
-known online and every release recorded for it agrees on album and artist. A best-guess policy would need fewer answers from
+only when it carries complete text of its own, when its exact identity is known
+online and every release recorded for it agrees on album and artist, or, with no
+exact identity on record, when only one album among the similar layouts has the
+disc's track lengths almost to the second. A best-guess policy would need fewer answers from
 the person but would silently mislabel some albums, which is harder to notice
 and undo than a placeholder.
 

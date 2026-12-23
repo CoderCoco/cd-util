@@ -23,7 +23,7 @@ public class ReadingCompleteTests
         return h;
     }
 
-    private static SessionHarness ReadWith(TestDisc disc, PartNaming naming, bool eject = true)
+    internal static SessionHarness ReadWith(TestDisc disc, PartNaming naming, bool eject = true)
     {
         var h = ReadingWith(disc, naming, eject);
         h.ReadToEnd(disc);

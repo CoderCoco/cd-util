@@ -273,7 +273,7 @@ public class PersonAndRetryTests
     public async Task A_retried_answer_that_is_not_confident_reports_that_the_disc_needs_a_name()
     {
         PutAwaiting();
-        h.MusicBrainz.LookupReturns(Approximate(Release("r1")));
+        h.MusicBrainz.LookupReturns(Approximate(Release("r1", media: Medium(1, 260, 180, 240))));
 
         await h.Retry(RetryTrigger.AppStart);
 

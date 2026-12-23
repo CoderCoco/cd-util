@@ -31,7 +31,7 @@ public sealed partial class DiscSession
     private List<PartKind> UnnamedParts(DiscRecordEntry entry) =>
         entry.Parts.Where(p => Unnamed(entry.Identity, p)).Select(p => p.Kind).OrderBy(k => k).ToList();
 
-    // @spec SES-078, SES-107
+    // @spec SES-078, SES-107, SES-225
     public void OpenNamingQuestion(DiscIdentity disc, PartKind part)
     {
         if (_records.Get(disc) is not { } entry || entry.Parts.FirstOrDefault(p => p.Kind == part) is not { } asked)
@@ -48,6 +48,10 @@ public sealed partial class DiscSession
         }
 
         ShowQuestion(disc, part, NamingQuestionOrigin.Other, next, onlyUnnamed: !named);
+        if (part == PartKind.AudioTracks && asked.Naming.Status == NamingStatus.AwaitingAnswer)
+        {
+            Fire(_naming.RetryAsync(RetryTrigger.QuestionOpened, disc, _closing.Token));
+        }
     }
 
     // @spec SES-068, SES-069
@@ -218,7 +222,7 @@ public sealed partial class DiscSession
         }
     }
 
-    // @spec SES-066, SES-072
+    // @spec SES-066, SES-072, SES-226
     private void OnNamingChanged(NamingChangedEvent e)
     {
         if (e.Status != NamingStatus.LookingUp)
@@ -242,6 +246,18 @@ public sealed partial class DiscSession
             Log(e.Disc, "Named by a retried lookup; the question is withdrawn");
             CloseQuestion();
             OpenNext(open);
+        }
+
+        // Answered at last, but not surely: the question now has what was found.
+        if (e.Status == NamingStatus.NeedsName
+            && _question is { Question: { CouldNotLookUp: true } waiting } unanswered
+            && waiting.Disc == e.Disc && waiting.Part == e.Part
+            && _records.Get(e.Disc)?.Parts.FirstOrDefault(p => p.Kind == e.Part) is { } part)
+        {
+            _question = unanswered with
+            {
+                Question = waiting with { CouldNotLookUp = false, Failure = null, Candidates = part.Naming.Candidates },
+            };
         }
 
         Changed();

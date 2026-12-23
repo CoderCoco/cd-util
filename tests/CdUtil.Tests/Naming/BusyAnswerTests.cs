@@ -153,7 +153,7 @@ public class BusyAnswerTests
 
         await naming.BeginAsync(Disc, PartKind.AudioTracks, CancellationToken.None);
         await Finish(naming.WhenIdleAsync());
-        await PassTime(TimeSpan.FromSeconds(30));
+        await PassTime(TimeSpan.FromSeconds(20));
 
         Assert.Equal(4, sends.Requests.Count);
         var part = h.NamingOf();
@@ -168,7 +168,7 @@ public class BusyAnswerTests
     [Fact]
     public async Task An_error_other_than_busy_is_not_repeated()
     {
-        transport.Script(IsDiscIdRequest, new Answer(500), Ok());
+        transport.Script(IsDiscIdRequest, new Answer(502), Ok());
 
         var call = Lookup();
         await Finish(call);
@@ -182,7 +182,7 @@ public class BusyAnswerTests
     [Fact]
     public async Task Repeating_stops_at_the_first_answer_that_is_not_busy()
     {
-        transport.Script(IsDiscIdRequest, Busy(), new Answer(500), Ok());
+        transport.Script(IsDiscIdRequest, Busy(), new Answer(502), Ok());
 
         var call = Lookup();
         await Finish(call);

@@ -67,9 +67,17 @@ can fall back to an approximate layout match.
 |---|---|
 | Exact disc ID match; every release listed has the same album title and album artist after normalisation | **Confident.** One release is used. |
 | Exact disc ID match; releases differ in title or artist | Not confident; each distinct album is a candidate |
-| Approximate layout matches only | Not confident; each is a candidate |
+| Approximate layout matches only; one album alone fits by track length | **Confident.** One release of that album is used. |
+| Approximate layout matches only, otherwise | Not confident; each is a candidate |
 | No matches | Not confident; no candidates |
 | Request failed or timed out | **No answer yet** (below) |
+
+**Fitting by track length.** An approximate match says only that the layouts are
+similar. A release **fits** when one of its discs has as many tracks as this one
+and every track length is within 2 seconds of this disc's. When the releases
+that fit all have the same album title and album artist after normalisation,
+that album is the disc's. When two or more albums fit, or none, the person is
+asked. A name reached this way is logged as matched by track length.
 
 **Box sets are set aside first.** A disc reissued inside a multi-disc set is
 listed under the set's title as well as its own, which would turn a certain
@@ -141,7 +149,15 @@ A failed or timed-out request (10-second timeout) means nothing is known, which
 is different from "no match". The disc keeps its placeholder name and is marked
 for retry. Retries happen when the app starts, when the disc is inserted again,
 and after any other online request succeeds. Each such disc is retried at most
-once per app start, except that inserting the disc always retries it. When a retry produces a confident result it is applied;
+once per app start on these occasions, except that inserting the disc always
+retries it.
+
+A disc-ID lookup for names that gets no answer is also retried on its own, 30
+seconds later, then 2 minutes after that, then 10 minutes after that, for as
+long as the disc is still awaiting an answer. Each disc gets one such series per
+run of the app. Opening the disc's naming question retries it too.
+
+When a retry produces a confident result it is applied;
 when it produces "not confident", the disc joins the needs-a-name list.
 
 ## Audio-file discs
@@ -252,10 +268,11 @@ library writes for that format.
 - At most one request per second across the whole app.
 - One request at a time: the next is not sent until the one before it has its
   final answer, including any repeats after a busy answer.
-- A server that answers "busy" (HTTP 503) or "too many requests" (429) is
+- A server that answers "busy" (HTTP 503), "too many requests" (429) or with a
+  server error (500) is
   asked again after 2, then 4, then 8 seconds, with nothing else sent meanwhile.
   These services answer busy for a moment far more often than they are down,
-  and one busy answer should not leave a disc unnamed. A fourth busy answer
+  and one busy answer should not leave a disc unnamed. A fourth such answer
   counts as a failed request.
 - Requests carry a user-agent of the form `Name/Version ( contact )`, where the
   contact is the address of the project's public web page,
@@ -314,10 +331,12 @@ tested without real image work.
 | Cover-only fill-in | Only on exactly one matching release | Best match | Wrong cover art on an otherwise correct album is a silent error. |
 | Rewriting tags | Copy, modify, replace | Modify in place | In-place rewrites shift file contents; an interruption on a USB stick corrupts the file. |
 | Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
-| A "busy" answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
+| A "busy" or server-error answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
 | Tracks of search results | One listing per release group, singly for a lone release | One request per result; one search query naming every identifier | A search for an album mostly returns editions of one release group, so a listing replaces several requests with the same data. A search answer carries no track lengths. |
 | Holding answers | In memory for the run | On disk; not at all | A pick straight after a search asks for a release just received. A fresh start picks up corrections made in the online database. |
 | Narrowing a search by track count | Drop only releases with too few tracks, from the answer already received | Put the count in the query; require an equal count | A query change alters which releases are ranked in the results. An equal count could drop a release whose count includes a data track. |
+| Approximate matches | Apply one when a single album fits every track within 2 seconds | Always ask; accept the 5 seconds the text search allows | Many pressings have no disc ID on record although their album is listed with the same lengths. Here nothing the person typed narrows the choice, so the lengths must agree more closely than for a search. A wrong name is corrected with *Wrong album?*. |
+| Retrying an unanswered disc lookup | 30 seconds, 2 minutes and 10 minutes later, and when the question is opened | Wait for another request to succeed; retry without end | An overloaded service usually recovers within minutes, often while no other request is made. Three spaced retries add little load. |
 | Contact in the user-agent | The project's public web page | No contact; an email address | Without a contact MusicBrainz answers "busy" far more often. A project page satisfies its rule without putting a personal address in every request. |
 | A disc also listed inside a box set | Set the multi-disc release aside when a single-disc release has the same artist and track titles | Ask the person whenever titles differ; always prefer the earliest release | The disc in hand carries its own album's name, not the set's; asking for every reissued album stalls the stack. Requiring the same artist and track titles keeps a different recording from being set aside. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |

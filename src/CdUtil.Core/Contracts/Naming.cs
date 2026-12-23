@@ -92,6 +92,7 @@ public enum RetryTrigger
     AppStart,
     DiscInserted,
     OtherRequestSucceeded,
+    QuestionOpened,
 }
 
 /// <summary>

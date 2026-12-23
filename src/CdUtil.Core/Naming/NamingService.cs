@@ -16,11 +16,19 @@ public sealed partial class NamingService : INaming
     private readonly ITagWriter tagWriter;
     private readonly IImageScaler imageScaler;
     private readonly IDiagnostics diagnostics;
+    private readonly IClock clock;
 
     private readonly object gate = new();
     private readonly Dictionary<(DiscIdentity, PartKind), Task> inFlight = new();
     private readonly HashSet<(DiscIdentity, PartKind)> retried = new();
     private readonly HashSet<Task> background = new();
+
+    // How long after an unanswered disc lookup it is asked again, and after each of those.
+    private static readonly TimeSpan[] RetryWaits =
+        { TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10) };
+
+    // Discs that have had their series of timed retries in this run.
+    private readonly HashSet<DiscIdentity> timed = new();
 
     // The person's answers for a part, numbered in the order given: the latest one given, and
     // the latest one written to the record.
@@ -46,8 +54,7 @@ public sealed partial class NamingService : INaming
         this.tagWriter = tagWriter;
         this.imageScaler = imageScaler;
         this.diagnostics = diagnostics;
-        // Waiting happens in OnlineGate; the service itself has nothing to time.
-        _ = clock;
+        this.clock = clock;
     }
 
     public event EventHandler<NamingChangedEvent>? NamingChanged;

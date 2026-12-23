@@ -99,7 +99,7 @@ public sealed class OnlineGate
         }
     }
 
-    private static bool IsBusy(int status) => status is 503 or 429;
+    private static bool IsBusy(int status) => status is 500 or 503 or 429;
 
     // One send with its own limit for the answer, logged with its outcome.
     private async Task<OnlineReply<HttpGetResponse>> SendOnceAsync(Uri address, DateTimeOffset sent, CancellationToken cancellationToken)
