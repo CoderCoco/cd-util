@@ -4,12 +4,40 @@
              xmlns:views="clr-namespace:CdUtil.App.Views"
              Background="{DynamicResource WindowBrush}"
              Foreground="{DynamicResource TextBrush}"
-             FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+             FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True"
+             views:CoverView.Store="{Binding Covers}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <ItemsPanelTemplate x:Key="Wrapping">
+                <WrapPanel />
+            </ItemsPanelTemplate>
+
+            <!-- A list of cards: no rows or selection of its own. @spec UI-280 -->
+            <Style x:Key="CardList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+                <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+                <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+                <Setter Property="ItemContainerStyle">
+                    <Setter.Value>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <!-- A row of an opened list: the text wraps, the actions stay on the right. -->
             <Style x:Key="RowList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
@@ -354,7 +382,7 @@
                                 <DataTemplate>
                                     <StackPanel Margin="0,10,0,0">
                                         <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
-                                        <ItemsControl ItemsSource="{Binding Clips}" Focusable="False">
+                                        <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <views:ClipControl />
@@ -424,7 +452,7 @@
                                         </Grid.RowDefinitions>
                                         <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2">
                                             <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
-                                            <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
+                                            <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <views:ClipControl />
@@ -637,9 +665,15 @@
             </WrapPanel>
 
             <WrapPanel>
-                <ToggleButton Style="{StaticResource Pill}" Tag="Finishing" Click="OnCount"
-                              Content="{Binding FinishingCount}" ContentStringFormat="Finishing ({0})"
-                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finishing}" />
+                <ToggleButton Style="{StaticResource Pill}" Tag="Finishing" Click="OnCount" AutomationProperties.Name="{Binding FinishingCount, StringFormat=Finishing ({0})}"
+                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finishing}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Finishing" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource CountBadge}">
+                            <TextBlock Text="{Binding FinishingCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </ToggleButton>
                 <ToggleButton Tag="NeedsName" Click="OnCount"
                               IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=NeedsName}">
                     <ToggleButton.Style>
@@ -652,7 +686,12 @@
                             </Style.Triggers>
                         </Style>
                     </ToggleButton.Style>
-                    <TextBlock Text="{Binding NeedsNameCount, StringFormat=Needs a name ({0})}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Needs a name" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource CountBadge}">
+                            <TextBlock Text="{Binding NeedsNameCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
                 </ToggleButton>
                 <ToggleButton Tag="Problems" Click="OnCount"
                               IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Problems}">
@@ -666,15 +705,30 @@
                             </Style.Triggers>
                         </Style>
                     </ToggleButton.Style>
-                    <TextBlock Text="{Binding ProblemsCount, StringFormat=Problems ({0})}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Problems" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource CountBadge}">
+                            <TextBlock Text="{Binding ProblemsCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
                 </ToggleButton>
                 <ToggleButton Style="{StaticResource Pill}" Tag="Unfinished" Click="OnCount"
                               IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Unfinished}">
-                    <TextBlock Text="{Binding UnfinishedCount, StringFormat=Unfinished ({0})}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Unfinished" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource CountBadge}">
+                            <TextBlock Text="{Binding UnfinishedCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
                 </ToggleButton>
                 <ToggleButton Style="{StaticResource Pill}" Tag="Finished" Click="OnCount"
                               IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finished}">
-                    <TextBlock Text="{Binding FinishedCount, StringFormat=Finished ({0})}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Finished" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource CountBadge}">
+                            <TextBlock Text="{Binding FinishedCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
                 </ToggleButton>
             </WrapPanel>
         </StackPanel>
@@ -682,8 +736,7 @@
         <!-- The opened list -->
         <Border Grid.Row="5" Margin="0,6,0,0">
             <Border.Style>
-                <Style TargetType="Border" BasedOn="{StaticResource Card}">
-                    <Setter Property="Padding" Value="12,6" />
+                <Style TargetType="Border">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding OpenedList}" Value="{x:Null}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -695,7 +748,7 @@
             <ListBox x:Name="FinishingList" ItemsSource="{Binding Finishing}"
                      AutomationProperties.Name="Finishing">
                 <ListBox.Style>
-                    <Style TargetType="ListBox" BasedOn="{StaticResource RowList}">
+                    <Style TargetType="ListBox" BasedOn="{StaticResource CardList}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding OpenedList}" Value="Finishing">
@@ -706,17 +759,27 @@
                 </ListBox.Style>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                            <TextBlock Style="{StaticResource Muted}" Text="{Binding ItemsRemaining, StringFormat={}{0} still to finish}" />
-                        </StackPanel>
+                        <!-- @spec UI-282 -->
+                        <Border Style="{StaticResource DiscCard}">
+                            <DockPanel>
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
+                                               Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
+                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding ItemsRemaining, Converter={StaticResource ToFinishTag}}" />
+                                    <ProgressBar Margin="0,8,0,0" Height="6" Maximum="1" Value="{Binding Converter={StaticResource FinishedShare}, Mode=OneWay}"
+                                                 AutomationProperties.Name="{Binding Name}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
 
             <ListBox x:Name="NeedsNameList" ItemsSource="{Binding NeedsName}" AutomationProperties.Name="Needs a name">
                 <ListBox.Style>
-                    <Style TargetType="ListBox" BasedOn="{StaticResource RowList}">
+                    <Style TargetType="ListBox" BasedOn="{StaticResource CardList}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding OpenedList}" Value="NeedsName">
@@ -727,16 +790,22 @@
                 </ListBox.Style>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Name it…" Style="{StaticResource ActionButton}"
-                                    Margin="8,0,0,0" VerticalAlignment="Center" Click="OnAskForName" />
-                            <StackPanel>
-                                <TextBlock TextWrapping="Wrap" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=Disc inserted {0}}" />
-                                <TextBlock Style="{StaticResource Muted}">
-                                    <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run x:Name="PartNoun" Text=" items" /><Run Text=" · " /><Run Text="{Binding TotalLength, Mode=OneWay, Converter={StaticResource Length}}" />
-                                </TextBlock>
-                            </StackPanel>
-                        </DockPanel>
+                        <!-- @spec UI-283 -->
+                        <Border Style="{StaticResource DiscCard}">
+                            <DockPanel>
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" />
+                                <Button DockPanel.Dock="Right" Content="Name it…" Style="{StaticResource PrimaryButton}"
+                                        Margin="12,0,0,0" VerticalAlignment="Top" Click="OnAskForName" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="Unknown disc" />
+                                    <TextBlock Style="{StaticResource Muted}">
+                                        <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run x:Name="PartNoun" Text=" items" /><Run Text=" · " /><Run Text="{Binding TotalLength, Mode=OneWay, Converter={StaticResource Length}}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=Disc inserted {0}}" />
+                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{StaticResource WaitingForName}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding Part}" Value="AudioTracks">
                                 <Setter TargetName="PartNoun" Property="Text" Value=" tracks" />
@@ -797,7 +866,7 @@
                                     <DataTemplate>
                                         <StackPanel Margin="0,8,0,0">
                                             <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
-                                            <ItemsControl ItemsSource="{Binding Clips}" Focusable="False">
+                                            <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <views:ClipControl />
@@ -817,7 +886,7 @@
 
             <ListBox x:Name="UnfinishedList" ItemsSource="{Binding Unfinished}" AutomationProperties.Name="Unfinished">
                 <ListBox.Style>
-                    <Style TargetType="ListBox" BasedOn="{StaticResource RowList}">
+                    <Style TargetType="ListBox" BasedOn="{StaticResource CardList}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding OpenedList}" Value="Unfinished">
@@ -828,14 +897,20 @@
                 </ListBox.Style>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Forget this disc" Style="{StaticResource ActionButton}"
-                                    Margin="8,0,0,0" VerticalAlignment="Center" Click="OnForget" />
-                            <StackPanel>
-                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
-                            </StackPanel>
-                        </DockPanel>
+                        <Border Style="{StaticResource DiscCard}">
+                            <DockPanel>
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                <Button DockPanel.Dock="Right" Content="Forget this disc" Style="{StaticResource QuietButton}"
+                                        Margin="12,0,0,0" VerticalAlignment="Top" Click="OnForget" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
+                                               Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
+                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{StaticResource NotFinished}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
@@ -856,21 +931,39 @@
                     <TextBox x:Name="FilterBox" AutomationProperties.Name="Filter finished discs by artist or album"
                              Text="{Binding FinishedFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
-                <ListBox Style="{StaticResource RowList}" ItemsSource="{Binding FinishedDiscs}" AutomationProperties.Name="Finished">
+                <ListBox Style="{StaticResource CardList}" ItemsSource="{Binding FinishedDiscs}" AutomationProperties.Name="Finished">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
+                            <Border Style="{StaticResource DiscCard}">
                             <StackPanel>
                                 <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                                        <Button Content="Wrong album?" Style="{StaticResource ActionButton}" Click="OnWrongAlbum" />
-                                        <Button Content="Make report" Style="{StaticResource ActionButton}" Margin="0" Click="OnMakeReport" />
-                                    </StackPanel>
+                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                    <Button DockPanel.Dock="Right" VerticalAlignment="Top" Click="OnToggleCard" FontSize="11"
+                                            FontFamily="{StaticResource IconFont}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                                                <Setter Property="Content" Value="&#xE76C;" />
+                                                <Setter Property="AutomationProperties.Name" Value="Show details" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                                        <Setter Property="Content" Value="&#xE70D;" />
+                                                        <Setter Property="AutomationProperties.Name" Value="Hide details" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Title}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Artist}"
+                                                   Visibility="{Binding Artist, Converter={StaticResource PresentToVisibility}}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
+                                        <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Tag}"
+                                                        Visibility="{Binding Tag, Converter={StaticResource PresentToVisibility}}" />
                                     </StackPanel>
                                 </DockPanel>
 
+                                <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
                                 <!-- The summary: what the rip was like and how damaged the disc is. -->
                                 <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
@@ -894,12 +987,14 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Margin="0,0,20,6">
-                                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Label}" />
-                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Value}" />
-                                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Detail}"
-                                                               Visibility="{Binding Detail, Converter={StaticResource PresentToVisibility}}" />
-                                                </StackPanel>
+                                                <Border Margin="0,0,8,8" Padding="10,5,12,6" CornerRadius="8" Background="{DynamicResource HoverBrush}">
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Label}" />
+                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Value}" />
+                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Detail}"
+                                                                   Visibility="{Binding Detail, Converter={StaticResource PresentToVisibility}}" />
+                                                    </StackPanel>
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -950,7 +1045,7 @@
                                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
                                                                    Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
                                                         <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
-                                                        <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
+                                                        <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
                                                                     <views:ClipControl />
@@ -999,7 +1094,13 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                 </Expander>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                    <Button Content="Wrong album?" Style="{StaticResource QuietButton}" Click="OnWrongAlbum" />
+                                    <Button Content="Make report" Style="{StaticResource QuietButton}" Click="OnMakeReport" />
+                                </StackPanel>
+                                </StackPanel>
                             </StackPanel>
+                            </Border>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

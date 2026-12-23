@@ -340,7 +340,7 @@ public sealed record DiscMapRun(int StartSector, DiscMapStatus Status);
 public sealed record DiscMap(IReadOnlyList<DiscMapTrack> Tracks, IReadOnlyList<DiscMapRun> Runs, int EndSector);
 
 /// <summary>A disc read but not yet complete. Serves SES-101.</summary>
-public sealed record FinishingEntry(DiscIdentity Disc, string Name, int ItemsRemaining);
+public sealed record FinishingEntry(DiscIdentity Disc, string Name, int ItemsRemaining, int ItemsTotal = 0, string? ArtFile = null);
 
 /// <summary>A disc part waiting for the person. Serves SES-102.</summary>
 public sealed record NeedsNameEntry(
@@ -352,10 +352,11 @@ public sealed record NeedsNameEntry(
     SuggestedText PartialOnDiscText);
 
 /// <summary>A disc in state reading that is not in the drive and not set aside. Serves SES-103.</summary>
-public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOffset Inserted);
+public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOffset Inserted, string? ArtFile = null);
 
 /// <summary>One problem as listed. Serves SES-081, SES-104, UI-060.</summary>
-public sealed record ProblemView(DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain);
+public sealed record ProblemView(
+    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null);
 
 /// <summary>
 /// What processing a finished disc took, with the average read speed where a speed was measured.

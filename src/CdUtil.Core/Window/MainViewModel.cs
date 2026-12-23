@@ -276,6 +276,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ObservableCollection<UnfinishedEntry> _unfinished = new();
     private readonly ObservableCollection<FinishedEntry> _finished = new();
     private readonly ObservableCollection<FinishedDiscViewModel> _finishedDiscs = new();
+    private readonly Dictionary<DiscIdentity, bool> _openCards = new();
     private IReadOnlyList<LegendEntry> _ringLegend = Array.Empty<LegendEntry>();
     private IReadOnlyList<FinishedEntry> _allFinished = Array.Empty<FinishedEntry>();
 
@@ -319,13 +320,17 @@ public sealed class MainViewModel : ViewModelBase
     private bool _discBeingRead;
     private string? _startOverQuestion;
 
-    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback)
+    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback, ICoverReader? covers)
     {
+        Covers = new CoverStore(covers);
         _playback = playback;
         _session = session;
         _diagnostics = diagnostics;
         _shell = shell;
     }
+
+    /// <summary>The covers of the lists' cards.</summary>
+    public CoverStore Covers { get; }
 
     // @spec UI-020
     public string StatusText => _statusText;
@@ -1129,6 +1134,7 @@ public sealed class MainViewModel : ViewModelBase
         Sync(_problems, view.Problems);
         Sync(_unfinished, view.Unfinished);
         _allFinished = view.Finished;
+        OpenNewest();
         ApplyFinishedFilter();
 
         Set(ref _finishingCount, view.Finishing.Count, nameof(FinishingCount));
@@ -1189,6 +1195,16 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>A disc that has become the newest finished one is opened; no card is closed for it.</summary>
+    // @spec UI-285
+    private void OpenNewest()
+    {
+        if (_allFinished.MaxBy(e => e.Inserted) is { } newest)
+        {
+            _openCards.TryAdd(newest.Disc, true);
+        }
+    }
+
     private void ApplyFinishedFilter()
     {
         var text = _finishedFilterText.Trim();
@@ -1207,7 +1223,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (!known.TryGetValue(shown[i].Disc, out var disc))
             {
-                _finishedDiscs.Insert(i, new FinishedDiscViewModel(shown[i], _playback));
+                _finishedDiscs.Insert(i, new FinishedDiscViewModel(shown[i], _playback, _openCards));
                 continue;
             }
 

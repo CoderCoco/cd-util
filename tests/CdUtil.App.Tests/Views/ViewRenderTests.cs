@@ -659,6 +659,7 @@ public class ViewRenderTests
                 root.Main.OpenList(MainList.Finished);
                 var done = root.Main.FinishedDiscs[0];
                 var away = root.Main.FinishedDiscs[1];
+                away.ToggleOpen();
                 done.SelectedTrack = done.Tracks[3];
                 away.SelectedTrack = away.Tracks[3];
                 var panel = new MainPanel { DataContext = root.Main };
@@ -685,13 +686,15 @@ public class ViewRenderTests
                 map!.Click(map.View.ToScreen(DiscMapGeometry.PointAt((3 * 18_000 + 11_030) / 216_000d)));
                 player.MoveTo(map.Clip!.From.TotalSeconds + 4);
                 Assert.True(Paint($"hearing-map-{look}", window, 744, 801));
-                onMap = Tree(window).OfType<Button>().Where(Shows).Select(b => b.Content as string ?? "").ToList();
+                onMap = Tree(window).OfType<Button>().Where(Shows)
+                    .Select(System.Windows.Automation.AutomationProperties.GetName).ToList();
             }
         });
 
-        Assert.Contains("■ 0:55 – 1:22 · 3 spots", shown);
-        Assert.Contains("▶ 2:25 – 2:36", shown);
-        Assert.Contains("▶ 2:26 – 2:37", shown);
+        // A chip draws its own mark beside the times.
+        Assert.Contains("0:55 – 1:22 · 3 spots", shown);
+        Assert.Contains("2:25 – 2:36", shown);
+        Assert.Contains("2:26 – 2:37", shown);
         Assert.Contains("the save drive is not connected", shown);
         Assert.Contains("not saved yet", shown);
         Assert.Contains("Couldn\u0027t play this: the file is not there", shown);
@@ -885,6 +888,8 @@ public class ViewRenderTests
         root.Main.OpenList(MainList.Finished);
         var disc = root.Main.FinishedDiscs[0];
         disc.SelectedTrack = disc.Tracks[1];
+        // Only the newest disc starts open.
+        root.Main.FinishedDiscs[1].ToggleOpen();
         var panel = new MainPanel { DataContext = root.Main };
         Paint("finished-closed", panel, 760, 2400);
         Tree(panel).OfType<Expander>().First(e => e.DataContext == disc).IsExpanded = true;
@@ -1319,4 +1324,106 @@ public class ViewRenderTests
     [InlineData("0", false)]
     public void Dark_only_when_windows_says_apps_do_not_use_the_light_theme(object? setting, bool dark) =>
         Assert.Equal(dark, AppTheme.IsDark(setting));
+
+    private sealed class Art : ICoverReader
+    {
+        public Task<byte[]?> ReadAsync(string path, CancellationToken cancellationToken)
+        {
+            var pixels = Enumerable.Range(0, 64 * 64)
+                .SelectMany(i => new byte[] { (byte)(120 + i % 64), 60, (byte)(200 - i / 64), 255 }).ToArray();
+            var encoder = new JpegBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(64, 64, 96, 96, PixelFormats.Bgra32, null, pixels, 64 * 4)));
+            using var output = new MemoryStream();
+            encoder.Save(output);
+            return Task.FromResult<byte[]?>(output.ToArray());
+        }
+    }
+
+    /// <summary>Discs in every list, some with a saved file to take a cover from.</summary>
+    private static SessionView Listed()
+    {
+        var view = MidRead();
+        var files = new[] { new LibraryFile(LibraryTree.Flac, "01.flac") };
+        ItemView Track(int number, string title, TrackVerdictKind verdict) =>
+            new(PartKind.AudioTracks, number, title, ItemDisplayState.PlacedChecked, null, Array.Empty<FlaggedRegion>(),
+                Audio: new TrackAudio(75 * 300, files, @"I:\"), Verdict: new TrackVerdict(verdict),
+                Spots: new[] { new TrackSpot(RingMarkKind.Voted, 75 * 60, 75), new TrackSpot(RingMarkKind.Voted, 75 * 200, 75) });
+        FinishedEntry Done(string id, string name, int day) => new(
+            new DiscIdentity(id), name, Now.AddDays(-day),
+            new[] { Track(1, "Low Water", TrackVerdictKind.Matches), Track(2, "Second Tide", TrackVerdictKind.Matches) },
+            new DiscRing(new[] { new RingSegment(100, 1, Array.Empty<RingMark>(), false) }, 100, 2, 2),
+            new FinishedFigures(TimeSpan.FromSeconds(402), TimeSpan.Zero, 38, 0, 14.2),
+            OutputFormats.Both, 64L << 20, 231L << 20);
+        return view with
+        {
+            Now = null,
+            SaveDriveMessage = null,
+            Activities = null,
+            Finishing = new[] { new FinishingEntry(new DiscIdentity("f"), "Ray Fontaine – Red Clay Summer", 3, 12, @"I:\01.flac") },
+            NeedsName = view.NeedsName,
+            Unfinished = new[] { new UnfinishedEntry(new DiscIdentity("u"), "The Sorrel Sisters – Wildflower Static", Now) },
+            Finished = new[] { Done("new", "Cass Bellamy – Low Tide Radio", 0), Done("old", "Orin Avery – Glasshouse", 1) },
+        };
+    }
+
+    // @spec UI-280, UI-282, UI-283, UI-284, UI-285, UI-286, UI-287, UI-288, UI-290, UI-291
+    [Fact]
+    public void Each_list_shows_its_discs_as_cards_with_covers()
+    {
+        var shown = new Dictionary<MainList, List<string>>();
+        var covers = new Dictionary<MainList, int>();
+        var opened = new List<string>();
+        OnSta(() =>
+        {
+            foreach (var dark in new[] { false, true })
+            {
+                AppTheme.Dark = dark;
+                foreach (var list in new[] { MainList.Finishing, MainList.NeedsName, MainList.Unfinished, MainList.Finished })
+                {
+                    var root = new WindowViewModel(
+                        Make<ISession>(("get_View", Listed())), Make<ISpeechToText>(),
+                        Make<IDiagnostics>(), Make<IWindowShell>(), Make<IAudioPlayer>(), new Art());
+                    root.ViewChanged();
+                    root.Main.OpenList(list);
+                    var panel = new MainPanel { DataContext = root.Main };
+                    var name = $"cards-{list}-{(dark ? "dark" : "light")}";
+                    Paint(name, panel, 760, 900);
+                    // The covers are read off the thread; give them time to arrive.
+                    for (var i = 0; i < 100 && Tree(panel).OfType<CoverView>().Any(c => Shows(c) && c.File is not null && !c.HasPicture); i++)
+                    {
+                        Thread.Sleep(10);
+                        panel.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    }
+
+                    Paint(name, panel, 760, 900);
+                    shown[list] = Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
+                    covers[list] = Tree(panel).OfType<CoverView>().Count(c => Shows(c) && c.HasPicture);
+
+                    if (list == MainList.Finished)
+                    {
+                        root.Main.FinishedDiscs[1].ToggleOpen();
+                        Paint(name + "-opened", panel, 760, 1100);
+                        opened = Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
+                    }
+                }
+            }
+        });
+
+        Assert.Contains("Red Clay Summer", shown[MainList.Finishing]);
+        Assert.Contains("Ray Fontaine", shown[MainList.Finishing]);
+        Assert.Contains("3 still to finish", shown[MainList.Finishing]);
+        Assert.Equal(1, covers[MainList.Finishing]);
+        Assert.Contains("Unknown disc", shown[MainList.NeedsName]);
+        Assert.Contains("Waiting for a name", shown[MainList.NeedsName]);
+        Assert.Contains("Name it…", shown[MainList.NeedsName]);
+        Assert.Equal(0, covers[MainList.NeedsName]);
+        Assert.Contains("Wildflower Static", shown[MainList.Unfinished]);
+        Assert.Contains("Not finished", shown[MainList.Unfinished]);
+        Assert.Contains("Low Tide Radio", shown[MainList.Finished]);
+        Assert.Contains("Glasshouse", shown[MainList.Finished]);
+        Assert.Contains("Verified", shown[MainList.Finished]);
+        Assert.Equal(1, shown[MainList.Finished].Count(t => t == "Time on disc"));
+        Assert.Equal(2, covers[MainList.Finished]);
+        Assert.Equal(2, opened.Count(t => t == "Time on disc"));
+    }
 }

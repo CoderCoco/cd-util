@@ -1,0 +1,129 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using CdUtil.Core.Window;
+
+namespace CdUtil.App.Views;
+
+/// <summary>
+/// A card's cover: the picture in the saved file <see cref="File"/>, asked for only once the card
+/// is shown, and a plain disc until it arrives or where there is none.
+/// </summary>
+// @spec UI-289, UI-290, UI-291
+public sealed class CoverView : Border
+{
+    public static readonly DependencyProperty FileProperty = DependencyProperty.Register(
+        nameof(File), typeof(string), typeof(CoverView), new PropertyMetadata(null, (d, _) => ((CoverView)d).Load()));
+
+    /// <summary>Where covers come from; set once on the view and inherited by its cards.</summary>
+    public static readonly DependencyProperty StoreProperty = DependencyProperty.RegisterAttached(
+        "Store", typeof(CoverStore), typeof(CoverView),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits, (d, _) => (d as CoverView)?.Load()));
+
+    private readonly Grid _disc = new();
+
+    /// <summary>The file whose picture is shown or being asked for.</summary>
+    private string? _asked;
+
+    public CoverView()
+    {
+        Width = Height = 56;
+        CornerRadius = new CornerRadius(8);
+        VerticalAlignment = VerticalAlignment.Top;
+        Focusable = false;
+        var ring = new Ellipse { Width = 30, Height = 30, StrokeThickness = 1.5 };
+        var hub = new Ellipse { Width = 7, Height = 7 };
+        ring.SetResourceReference(Shape.StrokeProperty, "MutedBrush");
+        hub.SetResourceReference(Shape.FillProperty, "MutedBrush");
+        _disc.Children.Add(ring);
+        _disc.Children.Add(hub);
+        Child = _disc;
+        SetResourceReference(BackgroundProperty, "HoverBrush");
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true && !HasPicture)
+            {
+                // A file that could not be read is tried again when its card is shown again.
+                _asked = null;
+                Load();
+            }
+        };
+    }
+
+    // A card that is folded away or in a closed list is never measured, so only shown cards ask.
+    protected override Size MeasureOverride(Size constraint)
+    {
+        Load();
+        return base.MeasureOverride(constraint);
+    }
+
+    public string? File
+    {
+        get => (string?)GetValue(FileProperty);
+        set => SetValue(FileProperty, value);
+    }
+
+    public bool HasPicture { get; private set; }
+
+    public static CoverStore? GetStore(DependencyObject element) => (CoverStore?)element.GetValue(StoreProperty);
+
+    public static void SetStore(DependencyObject element, CoverStore? value) => element.SetValue(StoreProperty, value);
+
+    private async void Load()
+    {
+        var file = File;
+        if (file != _asked)
+        {
+            // A recycled card must not keep the picture of the disc it showed before.
+            Show(null);
+            _asked = null;
+        }
+
+        if (file is null || HasPicture || _asked == file || GetStore(this) is not { } store)
+        {
+            return;
+        }
+
+        _asked = file;
+        var picture = await store.GetAsync(file).ConfigureAwait(false);
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            if (_asked == file && picture is not null)
+            {
+                Show(picture);
+            }
+        });
+    }
+
+    private void Show(byte[]? picture)
+    {
+        ImageSource? image = null;
+        if (picture is not null)
+        {
+            try
+            {
+                using var stream = new MemoryStream(picture);
+                image = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                image.Freeze();
+            }
+            catch (Exception error) when (error is NotSupportedException or FileFormatException)
+            {
+                image = null;
+            }
+        }
+
+        HasPicture = image is not null;
+        _disc.Visibility = HasPicture ? Visibility.Hidden : Visibility.Visible;
+        if (image is null)
+        {
+            SetResourceReference(BackgroundProperty, "HoverBrush");
+        }
+        else
+        {
+            Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+        }
+    }
+}

@@ -21,13 +21,15 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     private ProblemDetailsViewModel? _problemDetails;
     private readonly Dictionary<DiscIdentity, DiscMapViewModel> _discMaps = new();
 
-    public WindowViewModel(ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell, IAudioPlayer player)
+    public WindowViewModel(
+        ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell, IAudioPlayer player,
+        ICoverReader? covers = null)
     {
         _session = session;
         _speech = speech;
         _shell = shell;
         _playback = new ClipPlayback(player);
-        Main = new MainViewModel(session, diagnostics, shell, _playback);
+        Main = new MainViewModel(session, diagnostics, shell, _playback, covers);
         Main.DiscMapAsked += OpenDiscMap;
     }
 

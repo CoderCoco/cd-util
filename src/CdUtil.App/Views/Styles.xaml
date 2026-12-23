@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:views="clr-namespace:CdUtil.App.Views">
+                    xmlns:views="clr-namespace:CdUtil.App.Views"
+                    xmlns:window="clr-namespace:CdUtil.Core.Window;assembly=CdUtil.Core">
     <ResourceDictionary.MergedDictionaries>
         <views:ThemeResources />
     </ResourceDictionary.MergedDictionaries>
@@ -16,6 +17,13 @@
     <views:MomentConverter x:Key="Moment" />
     <views:LengthConverter x:Key="Length" />
     <views:ActivityPartConverter x:Key="ActivityPart" />
+    <views:CardTitleConverter x:Key="CardTitleText" />
+    <views:CardArtistConverter x:Key="CardArtistText" />
+    <views:ToFinishTagConverter x:Key="ToFinishTag" />
+    <views:FinishedShareConverter x:Key="FinishedShare" />
+
+    <window:CardTag x:Key="WaitingForName" Text="Waiting for a name" Tone="Attention" />
+    <window:CardTag x:Key="NotFinished" Text="Not finished" Tone="Plain" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -215,6 +223,89 @@
         <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
     </Style>
 
+    <!-- A list's disc: a card of its own. @spec UI-280 -->
+    <Style x:Key="DiscCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="14" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- A button that reads as words until the pointer is on it. -->
+    <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <!-- How a disc stands, in words and colour. @spec UI-284 -->
+    <DataTemplate DataType="{x:Type window:CardTag}">
+        <Border x:Name="Chip" CornerRadius="10" Padding="9,2,9,3" HorizontalAlignment="Left"
+                Background="{DynamicResource HoverBrush}">
+            <TextBlock x:Name="Words" Text="{Binding Text}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="{DynamicResource SecondaryBrush}" />
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tone}" Value="Good">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource GoodTintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Attention">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AttentionTintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ProblemTintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource TextBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- A clip's play button: a rounded chip with a round mark, square while it plays. @spec UI-287 -->
+    <Style x:Key="PlayChip" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Background="{DynamicResource HoverBrush}" BorderBrush="{DynamicResource HairlineBrush}"
+                                BorderThickness="1" CornerRadius="16" />
+                        <Border x:Name="Hover" Background="{DynamicResource HoverBrush}" CornerRadius="16" Visibility="Hidden" />
+                        <StackPanel Orientation="Horizontal" Margin="5,4,12,4">
+                            <Grid Width="22" Height="22" Margin="0,0,8,0">
+                                <Ellipse Fill="{DynamicResource GoodBrush}" />
+                                <Path x:Name="Mark" Data="M 0,0 L 8,5 L 0,10 Z" Fill="White" Margin="2,0,0,0"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                            <Setter TargetName="Mark" Property="Data" Value="M 0,0 L 8,0 L 8,8 L 0,8 Z" />
+                            <Setter TargetName="Mark" Property="Margin" Value="0" />
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Opacity" Value="0.75" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -245,6 +336,16 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- The count on a count button. @spec UI-288 -->
+    <Style x:Key="CountBadge" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="MinWidth" Value="18" />
+        <Setter Property="Padding" Value="5,0,5,1" />
+        <Setter Property="Margin" Value="7,0,-5,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- A count that opens its list: fully rounded, filled while open. -->

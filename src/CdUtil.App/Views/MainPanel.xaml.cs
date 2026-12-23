@@ -99,6 +99,9 @@ public partial class MainPanel : UserControl
 
     private static T? Entry<T>(object sender) where T : class => (sender as FrameworkElement)?.DataContext as T;
 
+    // @spec UI-286
+    private void OnToggleCard(object sender, RoutedEventArgs e) => Entry<FinishedDiscViewModel>(sender)?.ToggleOpen();
+
     private void OnCount(object sender, RoutedEventArgs e)
     {
         var button = (ToggleButton)sender;

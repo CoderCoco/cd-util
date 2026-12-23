@@ -122,3 +122,37 @@ public sealed class ActivityPartConverter : OneWayConverter
             : timed ? line[10..] : line;
     }
 }
+
+// @spec UI-281
+public sealed class CardTitleConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string name ? CardName.Of(name).Title : "";
+}
+
+/// <summary>The artist of a list entry's name, or with a parameter whether there is one to show.</summary>
+// @spec UI-281
+public sealed class CardArtistConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var artist = value is string name ? CardName.Of(name).Artist : null;
+        return parameter is null ? artist ?? "" : artist is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+}
+
+// @spec UI-284
+public sealed class ToFinishTagConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        new CardTag(string.Create(CultureInfo.InvariantCulture, $"{value} still to finish"), CardTone.Good);
+}
+
+// @spec UI-282
+public sealed class FinishedShareConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is FinishingEntry { ItemsTotal: > 0 } entry
+            ? (double)(entry.ItemsTotal - entry.ItemsRemaining) / entry.ItemsTotal
+            : 0d;
+}
