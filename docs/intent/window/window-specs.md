@@ -156,7 +156,7 @@ Design: `window-design.md`
 - [x] **UI-076**: While Session offers Rip again, Try those again or Try again for the disc in the drive, the main view shall offer that action, the last two together as `Try all again` (UI-271).
 - [x] **UI-077**: The main view shall offer Forget this disc on each entry of the Unfinished list.
 - [x] **UI-078**: The main view shall offer Wrong album? and Make report on each entry of the Finished list.
-- [x] **UI-079**: While the person has typed filter text for the Finished list, the main view shall show only the entries whose artist or album matches that text, case-insensitively.
+- [x] **UI-079**: While the person has typed filter text for the Finished list, the main view shall show only the entries whose artist or album matches that text, case-insensitively. Alt+F shall take the person to the filter box.
 - [x] **UI-026**: The main view shall show the Finishing, Needs a name, Problems, Unfinished and Finished lists each as a count that opens the list in place.
 - [x] **UI-027**: While the Needs a name count or the Problems count is greater than zero, the main view shall emphasise that count.
 - [x] **UI-028**: The main view shall offer settings for changing the drive and save folder, Verify, the output formats, eject-when-read, opening the reports folder, and opening the log folder.
@@ -307,7 +307,7 @@ Design: `window-design.md`
 - [x] **UI-462**: When the bar of an open split editor is double-clicked, the window shall add a divider there (UI-321), and when a divider is dragged, it shall move as in UI-322.
 - [x] **UI-463**: The section player of a rebuilt place whose audio as read is kept shall offer `As read` and `Rebuilt`, each played from its start.
 - [x] **UI-464**: While a section cannot be played, the section player shall disable its play buttons and give the reason (UI-181), and after a try that failed it shall show why (UI-183).
-- [x] **UI-465**: Where the section player is too narrow for a row's parts, it shall wrap them onto a further line.
+- [x] **UI-465**: Where the section player is too narrow for a row's parts, it shall wrap them onto a further line. While the row of rating parts fits one line only across the whole player, it shall start under the play button rather than under the bar.
 - [x] **UI-466**: The card `What to listen for` shall show each rating's number and name in the rating's colour, and while folded shall show its title alone.
 - [x] **UI-467**: The section player shall name its bar, its dividers and its play and rating buttons for assistive technology, giving the bar's position as a percentage and telling which rating is chosen.
 - [x] **UI-468**: A listed track's block shall show the track's number and title, what it says of itself (UI-330), in a tag in the problem tone for guessed audio, the attention tone while a section is left to hear, and the colour of the worst rating (UI-459) once all are rated, a section player for each of its sections, and its damage note (UI-331).
@@ -403,12 +403,12 @@ Design: `window-design.md`
 
 ## The disc's area
 
-- [x] **UI-408**: While Session provides a disc in the drive, the heading of the disc's area shall show the disc's cover, or while there is none yet a plain disc; and while the cover is downloading, its percentage and a bar over that place, with the cover's progress in words.
+- [x] **UI-408**: While Session provides a disc in the drive, the heading of the disc's area shall show the disc's cover, or while there is none yet a plain disc; and while the cover is downloading, its percentage and a bar over that place, with the cover's progress in words. A title too long for one line shall take a second before it is cut short.
 - [x] **UI-409**: While no cover was found for the disc in the drive, the heading of the disc's area shall say so beside a `Search for a cover…` button, wherever the search is offered, which opens the panel of UI-410.
 - [x] **UI-410**: While the cover search is open, the disc's area shall show a panel headed `Find a cover` with the search text, `Search`, the pictures found with the selected one marked, how the search stands, `Later`, `Choose a picture file…` and `Use this cover`, which can be pressed only while a picture is selected.
 - [x] **UI-411**: The disc's area shall give each track row an equal height of 24 to 38 units, the most at which the area's contents fit without scrolling, a row growing where its own contents need more.
 - [x] **UI-412**: The Right now card shall be headed `Right now`, show the current step without repeating those words, and where there is no current step show the status line in its place.
-- [x] **UI-413**: While Session provides a last disc, the disc's area shall show `Put the next CD in drive F:`, F being the selected drive, above the last disc's cover, album, artist, when it came out, how it stands, ring and figures.
+- [x] **UI-413**: While Session provides a last disc, the disc's area shall show `Put the next CD in drive F:`, F being the selected drive, above the last disc's cover, album, artist, when it came out, how it stands, ring and figures. A title too long for one line shall take a second there before it is cut short.
 - [x] **UI-414**: While Session provides a last disc, the disc's area shall offer for it `Wrong album?`, `Make report` and the disc map as its card in the Finished list does, and show `Rip again` disabled beside the reason of UI-376.
 - [x] **UI-415**: While Session provides a last disc, the disc's area shall list its tracks, with `Sounds fine` and `Undo sounds fine` on the selected one under the conditions of UI-258 and UI-275.
 - [x] **UI-416**: While Session provides a last disc with a spot to listen to (UI-374), the disc's area shall show `Listen to the hard spots` with the block of UI-468 for each such track, once.

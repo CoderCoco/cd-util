@@ -23,7 +23,8 @@
                 <views:CoverView x:Name="Cover" CornerRadius="8" File="{Binding Disc.ArtFile, Mode=OneWay}" />
                 <StackPanel Grid.Column="1" Margin="16,0,12,0">
                     <TextBlock x:Name="Album" Text="{Binding Disc.Title, Mode=OneWay}" ToolTip="{Binding Disc.Name, Mode=OneWay}"
-                               FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                               FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               LineStackingStrategy="BlockLineHeight" />
                     <TextBlock Style="{StaticResource Muted}" FontSize="15" Text="{Binding Disc.Artist, Mode=OneWay}"
                                Visibility="{Binding Disc.Artist, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" Text="{Binding CameOutLine, Mode=OneWay}" />

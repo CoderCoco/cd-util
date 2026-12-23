@@ -27,6 +27,8 @@ public partial class LastDiscCard : UserControl
         Cover.Width = Cover.Height = roomy ? 104 : 76;
         Ring.Width = Ring.Height = roomy ? 96 : 80;
         Album.FontSize = roomy ? 26 : 20;
+        Album.LineHeight = roomy ? 32 : 25;
+        Album.MaxHeight = 2 * Album.LineHeight;
         Grid.SetRowSpan(Cover, roomy ? 2 : 1);
         Grid.SetColumn(Actions, roomy ? 1 : 0);
         Grid.SetColumnSpan(Actions, roomy ? 1 : 3);

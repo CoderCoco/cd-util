@@ -152,6 +152,8 @@
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
+                    <!-- Unseen, for Alt+F. @spec UI-079 -->
+                    <Label Content="_Filter" Target="{Binding ElementName=FilterBox}" Width="0" Height="0" Padding="0" />
                     <TextBox x:Name="FilterBox" Padding="32,4,8,4" AutomationProperties.Name="Filter finished discs by artist or album"
                              Text="{Binding FinishedFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Margin="13,0,0,0" VerticalAlignment="Center"

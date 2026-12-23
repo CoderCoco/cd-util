@@ -49,7 +49,8 @@
                             <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding Clip.ErrorText}"
                                        Visibility="{Binding Clip.ErrorText, Converter={StaticResource PresentToVisibility}}" />
                         </StackPanel>
-                        <views:RowPanel Grid.Row="1" Grid.Column="1" Gap="6" Margin="0,6,0,0">
+                        <!-- Under the bar, or under the play button where the column is too narrow for that. @spec UI-465 -->
+                        <views:RowPanel Grid.Row="1" Grid.ColumnSpan="2" Indent="54" Gap="6" Margin="0,6,0,0">
                             <views:RowPanel.Style>
                                 <!-- @spec UI-513 -->
                                 <Style TargetType="views:RowPanel">

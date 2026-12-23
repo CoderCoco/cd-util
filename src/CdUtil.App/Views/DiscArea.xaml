@@ -393,9 +393,9 @@
                                                 </TextBlock>
                                                 <StackPanel Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center"
                                                             Visibility="{Binding Percent, Converter={StaticResource PresentToVisibility}}">
-                                                    <ProgressBar Width="72" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}"
+                                                    <ProgressBar Width="56" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}"
                                                                  AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center" />
-                                                    <TextBlock Width="44" FontSize="13" TextAlignment="Right" FontWeight="Medium"
+                                                    <TextBlock Width="36" FontSize="13" TextAlignment="Right" FontWeight="Medium"
                                                                Text="{Binding Percent, StringFormat={}{0:0}%}" />
                                                 </StackPanel>
                                                 <!-- @spec UI-185, UI-186 -->

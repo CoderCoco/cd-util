@@ -13,6 +13,9 @@ public sealed class RowPanel : Panel
     public double Gap { get; set; } = 10;
     public double LineGap { get; set; } = 4;
 
+    /// <summary>Room left free on the left, given up where the row would wrap with it.</summary>
+    public double Indent { get; set; }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         foreach (UIElement child in InternalChildren)
@@ -20,9 +23,10 @@ public sealed class RowPanel : Panel
             child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
         }
 
-        var lines = Lines(availableSize.Width);
+        var indent = IndentIn(availableSize.Width);
+        var lines = Lines(availableSize.Width - indent);
         return new Size(
-            lines.Select(WidthOf).DefaultIfEmpty(0).Max(),
+            indent + lines.Select(WidthOf).DefaultIfEmpty(0).Max(),
             lines.Sum(HeightOf) + LineGap * Math.Max(0, lines.Count - 1));
     }
 
@@ -30,10 +34,11 @@ public sealed class RowPanel : Panel
     {
         var last = Shown().LastOrDefault();
         var top = 0d;
-        foreach (var line in Lines(finalSize.Width))
+        var indent = IndentIn(finalSize.Width);
+        foreach (var line in Lines(finalSize.Width - indent))
         {
             var height = HeightOf(line);
-            var left = 0d;
+            var left = indent;
             foreach (var child in line)
             {
                 var size = child.DesiredSize;
@@ -47,6 +52,8 @@ public sealed class RowPanel : Panel
 
         return finalSize;
     }
+
+    private double IndentIn(double width) => Indent > 0 && Lines(width - Indent).Count <= 1 ? Indent : 0;
 
     private IEnumerable<UIElement> Shown() => InternalChildren.Cast<UIElement>().Where(c => c.Visibility != Visibility.Collapsed);
 
