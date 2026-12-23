@@ -107,8 +107,7 @@ from the entry's are considered: a track that matches holds no wrong word.
   solved, since every drive and every scratch differs.
 - **Solving a column.** Sets of suspects are tried from the likeliest down. For
   a set no larger than the levels fetched, the errors at those places follow
-  exactly from the column's syndromes. For a set up to 2 words larger (3 where
-  the graphics card is used), the extra words are guessed from what the sound
+  exactly from the column's syndromes. For a set up to 3 words larger, the extra words are guessed from what the sound
   calls for, nearest first, and the rest follow. Every word a set would change
   must come out within the likely distance of what the sound calls for: 60
   times the middle distance between that stretch's words and what their own
@@ -152,10 +151,10 @@ carries on, from where it was, on the processor, and says so once in the log.
 The card with the most memory of its own is used, so a separate card is chosen
 over one built into the processor.
 
-A card lets the suspect search guess one more word in each column in the same
-time. So a try with the card may solve columns that one without it leaves open,
-as a faster processor may within the time allowed; for a column both solve, the
-answer is the same.
+On an RTX 5080 the guessing runs about 3.5 times as fast as on all 32 threads of
+a Ryzen 9 9950X. So within the time allowed a try with the card may solve
+columns that one without it leaves open, as a faster processor may; for a column
+both solve, the answer is the same.
 
 ## Speed
 
@@ -171,7 +170,7 @@ Without suspects, up to 80 sectors (about a second) of continuous damage with
 the strongest data, and about 40 with the data most discs have. Damage scattered
 so that several wrong words land in one column uses the allowance much faster.
 With suspects, a column can take up to as many wrong words as the levels
-fetched, and 2 or 3 more where the sound pins them down, so scattered filled-in
+fetched, and 3 more where the sound pins them down, so scattered filled-in
 words that defeat the plain calculation can often be mended. Silence stored for
 unread audio counts as wrong audio, so long unread stretches must be read first.
 
