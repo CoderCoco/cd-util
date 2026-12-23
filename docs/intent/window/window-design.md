@@ -189,6 +189,8 @@ A repaired track's row, in the Now view and in the Finished list, reads `repaire
 
 ### Stages and rebuilt audio
 
+Repair works on the whole disc at once, so while one is tried the light that shows it runs round the whole of each ring and spreads across the whole disc map. A repair that worked is said in the middle of the ring and on the repaired rows; one that did not says that nothing was changed.
+
 During the first read, the stage line and the time left sit under the disc's
 name. Once every track has been read, the files are usually saved while there is
 still reading to do, which a percentage of files saved cannot say. A checking
@@ -204,7 +206,7 @@ many tracks are checked rather than the share saved. A repair outcome is stated
 only once there is one.
 
 A track saved before it is proven reads `saved, still checking`. A rebuilt
-track's row reads `rebuilt` with its count of matching rips; selecting it shows
+track's row reads `repaired:` and its number of places, with its count of matching rips; selecting it shows
 what was changed, and each place has two play buttons, `As read` and
 `Rebuilt`. Rebuilt places have their own colour on the ring and disc map,
 purple.
