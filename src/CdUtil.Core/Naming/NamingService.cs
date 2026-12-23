@@ -280,7 +280,8 @@ public sealed partial class NamingService : INaming
             return;
         }
 
-        var fields = TagPlan.Ripped(result, trackNumber, AudioNumbers(entry).Count, entry.FirstInserted);
+        var item = PartOf(entry, PartKind.AudioTracks)?.Items.FirstOrDefault(i => i.TrackNumber == trackNumber);
+        var fields = Marked(TagPlan.Ripped(result, trackNumber, AudioNumbers(entry).Count, entry.FirstInserted), item);
         var cover = await ScaledAsync(disc, result?.FrontCover, TagPlan.CoverLimit(localFilePath), cancellationToken);
         if (!await tagWriter.WriteAsync(localFilePath, new TagWriteRequest(fields, cover, TagWriteMode.EncodedByApp), cancellationToken))
         {

@@ -39,6 +39,26 @@ public class RepairedTests
         Assert.Equal(new[] { null, "verified against other rips" }, h.Window.Main.Items.Select(r => r.VerifiedText));
     }
 
+    // @spec UI-256
+    [Fact]
+    public void Sounds_fine_is_offered_only_where_there_is_damaged_audio_to_take_off()
+    {
+        var unchecked_ = Track(1, kind: TrackVerdictKind.Differs) with
+        {
+            FlaggedRegions = new[] { new FlaggedRegion(FlaggedRegionKind.Unchecked, 75, 26, false) },
+        };
+        var h = Showing(unchecked_, Track(2, soundsFine: true, TrackVerdictKind.Differs), Track(3, kind: TrackVerdictKind.Differs) with { StillChecking = true });
+        var main = h.Window.Main;
+
+        var offered = main.Items.Select(r =>
+        {
+            main.SelectedItem = r;
+            return r.ShowSoundsFine;
+        });
+
+        Assert.Equal(new[] { false, false, false }, offered);
+    }
+
     // @spec UI-220
     [Fact]
     public async Task A_selected_repaired_row_offers_Sounds_fine()
@@ -52,7 +72,7 @@ public class RepairedTests
             main.SelectedItem = r;
             return r.ShowSoundsFine;
         }).ToList();
-        Assert.Equal(new[] { true, false, false }, offered);
+        Assert.Equal(new[] { true, false, true }, offered);
 
         main.SelectedItem = main.Items[0];
         await main.SoundsFineAsync(main.Items[0]);

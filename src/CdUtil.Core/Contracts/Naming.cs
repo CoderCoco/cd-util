@@ -177,6 +177,12 @@ public interface INaming
     /// </summary>
     Task CompletePendingAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Brings the damage marks of a finished disc's library files up to date; with
+    /// <paramref name="mark"/> false, takes every mark off. Serves NAME-121..128.
+    /// </summary>
+    Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken) => Task.CompletedTask;
+
     event EventHandler<NamingChangedEvent>? NamingChanged;
 }
 
@@ -280,7 +286,8 @@ public sealed record TagFields(
     int? DiscNumber,
     int? DiscTotal,
     int? Year,
-    bool IsCompilation);
+    bool IsCompilation,
+    string? Comment = null);
 
 /// <summary>
 /// What is known about a copied audio file from the information inside it.
@@ -296,13 +303,76 @@ public enum TagWriteMode
 
     /// <summary>A copied file: write only fields that are empty, keeping an existing ID3v2 tag in its version.</summary>
     FillEmptyFieldsOnly,
+
+    /// <summary>
+    /// A library file of a ripped track: only the title's damage marker and the app's own comment
+    /// change. Of the fields, only the comment is used; null takes the comment off.
+    /// </summary>
+    DamageMarkOnly,
 }
 
 /// <summary>
 /// One tag write: the fields, an optional front-cover JPEG already within the size limit for
 /// the file type, and the mode. Serves NAME-070..079.
 /// </summary>
-public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, TagWriteMode Mode);
+public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, TagWriteMode Mode, bool DamagedTitle = false);
+
+/// <summary>
+/// What makes a ripped track damaged and what it is then marked with.
+/// Serves NAME-120..123, LIB-082, LIB-083, UI-256, SES-226.
+/// </summary>
+public static class Damage
+{
+    public const string Suffix = " (SONG DAMAGED)";
+
+    /// <summary>Ten seconds: from here the title and file name say so too.</summary>
+    public const int RenameSectors = 750;
+
+    private const string CommentStart = "Damaged rip:";
+
+    // @spec NAME-120
+    public static int Sectors(IReadOnlyList<FlaggedRegion> regions, TrackVerdict? verdict, bool soundsFine)
+    {
+        if (soundsFine || verdict is { Kind: TrackVerdictKind.Matches })
+            return 0;
+
+        var total = 0;
+        var covered = 0;
+        foreach (var region in regions
+            .Where(r => r.Kind is FlaggedRegionKind.Disagreement or FlaggedRegionKind.Unreadable)
+            .OrderBy(r => r.StartSector))
+        {
+            var end = region.StartSector + region.LengthSectors;
+            total += Math.Max(0, end - Math.Max(covered, region.StartSector));
+            covered = Math.Max(covered, end);
+        }
+
+        return total;
+    }
+
+    public static bool Renames(int sectors) => sectors >= RenameSectors;
+
+    // @spec NAME-121
+    public static string Comment(int sectors)
+    {
+        var seconds = (int)Math.Ceiling(sectors / 75.0);
+        var amount = seconds < 60
+            ? $"about {seconds} s"
+            : $"about {(int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero)} min";
+        return $"{CommentStart} {amount} of this track is guessed or missing, so it may click or skip.";
+    }
+
+    public static bool IsOurComment(string? comment) =>
+        comment?.StartsWith(CommentStart, StringComparison.Ordinal) == true;
+
+    /// <summary>A title or file name without its extension, with the marker or without it.</summary>
+    public static string Marked(string name, bool damaged)
+    {
+        while (name.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase))
+            name = name[..^Suffix.Length];
+        return damaged ? name + Suffix : name;
+    }
+}
 
 /// <summary>
 /// Image scaling supplied to Naming: given image bytes and a maximum width and height, returns

@@ -312,4 +312,50 @@ public sealed class TagTests : IDisposable
 
         Assert.Equal(FileFailureKind.Other, failure.Kind);
     }
+
+    // @spec NAME-126
+    [Theory]
+    [InlineData("mp3")]
+    [InlineData("flac")]
+    public async Task A_damage_mark_goes_on_and_comes_off_leaving_the_other_tags(string extension)
+    {
+        var path = extension == "mp3" ? await MediaTestData.Mp3(_folder) : await MediaTestData.Flac(_folder);
+        await Encoded(path, Full, Jpeg);
+        Task<bool> Mark(bool renamed, string? comment) => _writer.WriteAsync(
+            path, new(None with { Comment = comment }, null, TagWriteMode.DamageMarkOnly, renamed), default);
+
+        await Mark(true, Damage.Comment(900));
+        await Mark(true, Damage.Comment(900));
+
+        using (var marked = TagLib.File.Create(path))
+        {
+            Assert.Equal(Full.Title + Damage.Suffix, marked.Tag.Title);
+            Assert.Equal(Damage.Comment(900), marked.Tag.Comment);
+            Assert.Equal(Full.Album, marked.Tag.Album);
+            Assert.Single(marked.Tag.Pictures);
+        }
+
+        await Mark(false, null);
+
+        using var cleared = TagLib.File.Create(path);
+        Assert.Equal(Full.Title, cleared.Tag.Title);
+        Assert.True(string.IsNullOrEmpty(cleared.Tag.Comment));
+        Assert.Equal(Full.Album, cleared.Tag.Album);
+        Assert.Equal((uint)Full.TrackNumber!.Value, cleared.Tag.Track);
+        Assert.Single(cleared.Tag.Pictures);
+    }
+
+    // @spec NAME-127
+    [Theory]
+    [InlineData("mp3")]
+    [InlineData("flac")]
+    public async Task A_full_write_includes_the_comment(string extension)
+    {
+        var path = extension == "mp3" ? await MediaTestData.Mp3(_folder) : await MediaTestData.Flac(_folder);
+
+        await Encoded(path, Full with { Comment = Damage.Comment(900) });
+
+        using var file = TagLib.File.Create(path);
+        Assert.Equal(Damage.Comment(900), file.Tag.Comment);
+    }
 }

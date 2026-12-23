@@ -5,7 +5,7 @@ namespace CdUtil.Core.Contracts;
 /// known), the save folder, Verify and eject-when-read (both default on).
 /// Serves SES-012, DRIVE-003, LIB-070.
 /// </summary>
-public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true)
+public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true, bool LabelDamagedTracks = true)
 {
     public bool Repair { get; init; } = true;
 }

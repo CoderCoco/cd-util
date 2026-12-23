@@ -241,3 +241,5 @@ Design: `window-design.md`
 - [x] **UI-253**: Where a track row shows both a list of its spots and their play buttons, the window shall put the play buttons above the list.
 - [x] **UI-254**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
 - [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
+
+- [x] **UI-256**: While a flagged track has damaged audio, is not still being checked and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.

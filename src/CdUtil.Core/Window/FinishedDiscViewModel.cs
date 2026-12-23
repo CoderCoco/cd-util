@@ -59,7 +59,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     public string StateText => new ItemViewModel(_item).StateText;
 
     // @spec UI-220
-    public bool ShowSoundsFine => _selected && RipWords.IsRepaired(_item);
+    public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
 
     // @spec UI-185
     public string? RipText => RipWords.Row(_item);

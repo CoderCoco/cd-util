@@ -181,6 +181,58 @@ public sealed partial class MusicLibrary : ILibrary
         }
     }
 
+    // @spec LIB-036, LIB-037, LIB-074, LIB-082
+    public async Task<LibraryError?> MarkTrackAsync(DiscIdentity disc, int trackNumber, bool damaged, CancellationToken cancellationToken)
+    {
+        var events = new List<Action>();
+        var gate = DiscLock(disc);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var entry = _discRecord.Get(disc);
+            if (entry is null)
+            {
+                return new LibraryError(LibraryErrorKind.Other, $"The disc {disc.Value} has no record.");
+            }
+
+            if (_saveFolders.Observe(entry.SaveFolder, events) is not { } found)
+            {
+                return Gone(entry.SaveFolder);
+            }
+
+            try
+            {
+                foreach (var file in Item(entry, trackNumber)?.LibraryFiles ?? Array.Empty<LibraryFile>())
+                {
+                    var path = MarkedPath(found.Root, file.RelativePath, damaged);
+                    if (Same(path, file.RelativePath) || !Owns(entry, OwnedUnit(file.RelativePath)))
+                    {
+                        continue;
+                    }
+
+                    // A destination with the source gone is a move not yet recorded.
+                    if (_fileSystem.FileExists(found.Root + "\\" + path) && _fileSystem.FileExists(found.Root + "\\" + file.RelativePath))
+                    {
+                        return new LibraryError(LibraryErrorKind.Other, $"{path} is already there.");
+                    }
+
+                    await MoveAsync(found.Root, disc, file, file with { RelativePath = path }, cancellationToken).ConfigureAwait(false);
+                }
+
+                return null;
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                return Failure(disc, entry.SaveFolder, error, events);
+            }
+        }
+        finally
+        {
+            gate.Release();
+            SaveFolderMonitor.Raise(events);
+        }
+    }
+
     // @spec LIB-037, LIB-050, LIB-051, LIB-052, LIB-054, LIB-074
     public async Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken)
     {

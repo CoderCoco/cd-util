@@ -225,3 +225,8 @@ Design: `session-design.md`
 - [x] **SES-219**: While a disc's first read has ended and its reading has not, Session shall offer Stop here and keep what I have.
 - [x] **SES-220**: When the reading of a disc is ended early, Session shall treat it as reading completing under SES-060 and SES-061.
 - [x] **SES-221**: Session shall treat a rebuilt track as not needing checking.
+
+## Marking damaged tracks
+
+- [x] **SES-225**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, and every finished disc's tracks at start and when a save folder becomes reachable.
+- [x] **SES-226**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.

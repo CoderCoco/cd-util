@@ -12,6 +12,13 @@ internal static class RipWords
     // @spec UI-186
     public static bool IsRepaired(ItemView item) => Matching(item) && !item.SoundsFine;
 
+    /// <summary>Whether the person can say the track sounds fine: it is repaired, or has damaged audio.</summary>
+    // @spec UI-186, UI-256
+    public static bool OffersSoundsFine(ItemView item) =>
+        IsRepaired(item)
+        || item is { State: ItemDisplayState.Flagged, StillChecking: false }
+            && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
+
     /// <summary>Whether a repaired track has been listened to and taken as sounding fine.</summary>
     // @spec UI-221
     public static bool IsVerified(ItemView item) => Matching(item) && item.SoundsFine;

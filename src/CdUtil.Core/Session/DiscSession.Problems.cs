@@ -263,6 +263,7 @@ public sealed partial class DiscSession
     {
         _saveWaits.Remove((folder, SaveDriveCondition.Disconnected));
         Fire(_naming.CompletePendingAsync(_closing.Token));
+        MarkFinishedDiscs();
         Fire(RefreshAndRecheckAsync());
     }
 }
