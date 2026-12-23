@@ -1,0 +1,71 @@
+<UserControl x:Class="CdUtil.App.Views.RatingGuideCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <Border CornerRadius="12" BorderThickness="1" Padding="16" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource HairlineBrush}">
+        <StackPanel>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Width="32" Height="32" Margin="10,0,0,0" Cursor="Hand" Click="OnFold"
+                        FocusVisualStyle="{StaticResource SectionFocusRing}">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="AutomationProperties.Name" Value="Open What to listen for" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Back" Background="Transparent" CornerRadius="6">
+                                            <Path x:Name="Chevron" Data="M0,0 L4.5,4.5 9,0" Stroke="{DynamicResource SecondaryBrush}" StrokeThickness="1.4"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                <Path.RenderTransform>
+                                                    <RotateTransform Angle="-90" />
+                                                </Path.RenderTransform>
+                                            </Path>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                                <Setter TargetName="Chevron" Property="RenderTransform" Value="{x:Null}" />
+                                            </DataTrigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                    <Setter Property="AutomationProperties.Name" Value="Fold What to listen for" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Text="{Binding Title, Mode=OneTime}" />
+                    <TextBlock FontSize="13" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding Intro, Mode=OneTime}"
+                               Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </DockPanel>
+            <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
+                <Border Height="1" Margin="0,14,0,14" Background="{DynamicResource HairlineBrush}" />
+                <ItemsControl ItemsSource="{Binding Levels, Mode=OneTime}" Focusable="False" Margin="0,0,0,-10">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30" />
+                                    <ColumnDefinition Width="116" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RatingWords}" FontSize="14" FontWeight="Bold" Text="{Binding Number, Mode=OneTime}" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource RatingWords}" FontSize="14" Text="{Binding Name, Mode=OneTime}" />
+                                <TextBlock Grid.Column="2" FontSize="13" Margin="0,1,0,0" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" Text="{Binding Text, Mode=OneTime}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -48,6 +48,12 @@ public abstract class RatedStretch : ViewModelBase
     /// <summary>The name of the rating, or "Not fine"; null while nothing has been said.</summary>
     public string? RatingText => _said is null ? null : _said.Rating is { } rating ? RatingLevel.NameOf(rating) : "Not fine";
 
+    /// <summary>The colour of what was said; plain while nothing has been.</summary>
+    // @spec UI-459
+    public CardTone Tone => _said is null ? CardTone.Plain
+        : _said.Rating is { } rating ? RatingLevel.All[rating - 1].Tone
+        : CardTone.Attention;
+
     /// <summary>Whether there is a rating to take back.</summary>
     public bool CanUndo => _canRate && _said is not null;
 
@@ -76,6 +82,7 @@ public abstract class RatedStretch : ViewModelBase
             Raise(nameof(Rating));
             Raise(nameof(IsNotFine));
             Raise(nameof(RatingText));
+            Raise(nameof(Tone));
             Raise(nameof(Choices));
         }
 
@@ -97,7 +104,7 @@ public abstract class RatedStretch : ViewModelBase
 
 /// <summary>One piece of a split section.</summary>
 // @spec UI-324
-public sealed class PieceViewModel : RatedStretch
+public sealed partial class PieceViewModel : RatedStretch
 {
     private readonly SectionViewModel _section;
     private TrackStretch _stretch;
@@ -141,6 +148,7 @@ public sealed class PieceViewModel : RatedStretch
             Raise(nameof(StartSector));
             Raise(nameof(LengthSectors));
             Raise(nameof(TimesText));
+            Raise(nameof(PlayLabel));
             Raise(nameof(Start));
             Raise(nameof(Length));
         }

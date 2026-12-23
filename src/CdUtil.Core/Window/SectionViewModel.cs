@@ -53,7 +53,7 @@ public sealed record BarTime(double Position, string Text);
 /// into. Wherever the section is listed, it is this one object.
 /// </summary>
 // @spec UI-310, UI-318, UI-319, UI-320, UI-324
-public sealed class SectionViewModel : RatedStretch
+public sealed partial class SectionViewModel : RatedStretch
 {
     /// <summary>The shortest piece, one second.</summary>
     private const int ShortestPiece = SectorsPerSecond;
@@ -236,7 +236,7 @@ public sealed class SectionViewModel : RatedStretch
             _spots = spots;
             _marks = spots.Select(s => new ClipMark(ShareOf(s.StartSector), (double)s.LengthSectors / stretch.LengthSectors)).ToArray();
             _times = TimesUnder();
-            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(Marks), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
+            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(Marks), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
             {
                 Raise(name);
             }
@@ -276,6 +276,7 @@ public sealed class SectionViewModel : RatedStretch
         }
 
         Listen();
+        TakePiecesText();
         if (could != CanSplitAtPlayhead)
         {
             Raise(nameof(CanSplitAtPlayhead));
@@ -370,8 +371,13 @@ public sealed class SectionViewModel : RatedStretch
     // @spec UI-319
     private void OnClipChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ClipViewModel.IsPlaying))
+        {
+            TakePlaying();
+        }
+
         // Stopping puts the clip back to its start; the place it had reached is kept.
-        if (sender is not ClipViewModel { IsPlaying: true } clip
+        if (_scrubbing || sender is not ClipViewModel { IsPlaying: true } clip
             || e.PropertyName is not (nameof(ClipViewModel.Progress) or nameof(ClipViewModel.IsPlaying)))
         {
             return;
@@ -380,9 +386,6 @@ public sealed class SectionViewModel : RatedStretch
         // Audio kept as it was read starts where the rebuilt clip does.
         var heard = (clip == _asRead ? Clip : clip).Heard;
         var sector = heard.StartSector + (int)(clip.Progress * heard.LengthSectors);
-        _playhead = Math.Clamp(sector, _stretch.StartSector, _stretch.EndSector);
-        Raise(nameof(Playhead));
-        Raise(nameof(PositionText));
-        Raise(nameof(CanSplitAtPlayhead));
+        MovePlayhead(sector);
     }
 }

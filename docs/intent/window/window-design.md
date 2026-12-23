@@ -185,6 +185,33 @@ A long section can be bad in one place and fine elsewhere, so it can be split. T
 
 A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two rebuilt places overlaps, each section ends half way between them.
 
+### The section player
+
+A section is one block wherever it is listed: a round play button, the section in words, how far in it is, its bar with the spots marked, and the rating under it. The bar is a scrubber. Pressing or dragging it moves the playhead, and while something of the section is playing it carries on from where the playhead is let go. The play button stops and carries on, so a doubtful second can be heard again without hearing the whole section: it starts from the playhead, or from the start where the playhead is at the end. A piece's button does the same within the piece, and starts at the piece's beginning while the playhead is elsewhere.
+
+The playhead is drawn last, over the marks, the pieces and the dividers, in the strongest colour of the appearance with a rim of the card's colour, since a section with many spots is nearly solid marks. While something of the section is playing, its block is raised and its button shows a pause mark.
+
+A rating's colour is the same on its button, its name, its piece of the bar and in the help card: green for 1 and 2, amber for 3 and 4, red for 5, and grey where nothing is rated.
+
+```
+┌ (▶) 2:37 – 2:50 · 6 spots              0:05 / 0:17 ┐
+│     ━━━━━━━●──▮─▮──▮▮▮─────────────                │
+│     Rate it [1][2][3][4][5]  Bad  Undo      Split… │
+└────────────────────────────────────────────────────┘
+┌ 2:51 – 3:33 · 81 spots  0:37 / 0:42 [Split at playhead] [Done] ┐
+│ ▒▒▒▒┃▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃░░░░░░░░░┃▓▓●▓▓                         │
+│ 2:51     3:00       3:10      3:20      3:30                   │
+│ ▌(▶) 2:51 – 2:55  9 spots  [1][2][3][4][5]      Join with next │
+│ ▌(▶) 2:55 – 3:33  72 spots [1][2][3][4][5]                     │
+└────────────────────────────────────────────────────────────────┘
+```
+
+`Split…` puts the editor in the block's place, and `Done` brings the block back. The block of a split section says how many pieces it is in and how many are rated where the rating would be, and `Split…` opens the pieces again. A row too narrow for its parts wraps them onto a further line.
+
+A rebuilt place adds `Hear it` with `As read` and `Rebuilt`, each played from its start so that the two can be compared.
+
+The bar and the dividers can be reached with the keyboard; the left and right arrows move them by one second.
+
 ### Read speed dial
 
 The speed is what a person checks from across the room, so a wide window shows it as a speedometer above the chart: a needle on an arc, the speed in bytes under it, and the familiar multiple beneath that. The dial and the chart share one scale, so the needle's height and the line's end always agree, and a tick on the arc marks the disc's limit where it is known. The needle glides to each new value in a quarter of a second, so a reading that arrives in steps does not jump. A drive stuck on a spot shows the needle at rest with `stalled on a spot` in the needs-attention tone.
@@ -257,7 +284,7 @@ The read speed chart of a disc at rest stands still, so that how it read can sti
 
 ### Damaged discs under Problems
 
-A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their play buttons, and counts it. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
+A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their play buttons, and counts it. Its card also lists the disc's rebuilt tracks that the person has not yet said sound fine, with their rebuilt places, and a green tag `Track N repaired`, so that everything on the disc worth hearing is in one place. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
 
 ### Disc cards
 
@@ -415,6 +442,11 @@ Rating a section:
 |----------|--------|------------------------|-----------|
 | Pressing the rating a section already has | Does nothing; Undo takes it back | Takes it back | A double click must not lose a rating. |
 | When the Undo line of the Problems list appears | When a 1 settles the track, which then leaves the list | After every rating | Every section still listed has its own Undo. |
+| What the play button of a section does while it plays | Stops, and carries on from the playhead when pressed again | Always starts over | The playhead stays where playing stopped, and a playhead that can be placed is of use only if playing starts from it. |
+| Undoing the rating of a piece | An `Undo` on the piece's row while it is rated | Pressing the chosen number again | The same as for a whole section, and a double click must not lose a rating. |
+| A split section whose editor is closed | Says how many pieces and how many are rated | Lists the pieces; shows five buttons for the whole | The list stays short, and the pieces have no rating in common. |
+| Rebuilt tracks on a damaged disc's card | Listed in track order, among the damaged ones | Listed first; left to the Finished list | Track order is how the other lists go. |
+| A disc whose only listed tracks would be rebuilt ones | Not under Problems | Listed | A repaired disc needs nothing from the person. |
 | What the Undo line brings back | What was said before the 1 | No rating | A slip must not cost the rating it replaced. |
 
 The rest of the window:

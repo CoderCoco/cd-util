@@ -25,6 +25,16 @@ public sealed record ListenTrack(
     // @spec UI-330
     public string? SummaryText { get; init; }
 
+    /// <summary>The same as a tag, where it is one: what is left to hear, what is guessed, or that all is rated.</summary>
+    // @spec UI-468
+    public CardTag? SummaryTag { get; init; }
+
+    /// <summary>Whether the track was rebuilt.</summary>
+    public bool IsRebuilt { get; init; }
+
+    /// <summary>The track's number as the lists write it: "06".</summary>
+    public string NumberText => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{TrackNumber:00}");
+
     /// <summary>That the files carry a damage mark; null where they carry none.</summary>
     // @spec UI-331
     public string? DamageText { get; init; }
@@ -74,7 +84,9 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
             .Where(i => i.FlaggedRegions.Count > 0 && !i.SoundsFine || i.Rebuilt is not null)
             .Select(i => new ListenTrack(
                 $"{i.TrackNumber:00}  {i.Title}",
-                playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors))))
+                playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors))),
+                entry.Disc,
+                i.TrackNumber ?? 0)
                 .WithSections(entry, i, playback))
             .Where(t => t.Clips.Count > 0)
             .ToArray();
