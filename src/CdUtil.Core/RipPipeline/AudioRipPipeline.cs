@@ -201,6 +201,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Checked = false,
                 FlaggedRegions = Array.Empty<FlaggedRegion>(),
                 RegionsSoFar = null,
+                SecondRead = null,
                 RecoveredRegions = Array.Empty<RecoveredRegion>(),
                 HardToReadRegions = Array.Empty<HardToReadRegion>(),
     LibraryFilesOutdated = i.LibraryFiles.Count > 0,

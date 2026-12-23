@@ -116,7 +116,7 @@ Design: `window-design.md`
 - [x] **UI-188**: The main view shall word the activity of RIP-186 as `Track N: matches K other rips — second read not needed`.
 - [x] **UI-165**: When a disc ring is clicked, the window shall open the disc map for that disc in a resizable window of its own, bringing forward the one already open for that disc.
 - [x] **UI-166**: The disc map shall draw the disc's audio as a spiral of 150 turns from the centre outward, each sector's place along the spiral in proportion to its place on the disc by length of line, each run in its status's colour: the six colours of UI-152, a dimmer green for read once, and grey for not read.
-- [x] **UI-167**: The disc map shall draw every run of a spot kind at least 3 pixels long, and where one pixel of the line covers sectors of several statuses shall draw the status latest in this order: not read, both reads agreed, read once, matched on re-reading, confirmed by three reads, voted, not checked, silence.
+- [x] **UI-167**: The disc map shall draw every run of a spot kind, and of audio not agreed yet, at least 3 pixels long, and where one pixel of the line covers sectors of several statuses shall draw the status latest in this order: not read, both reads agreed, read once, not agreed yet, matched on re-reading, confirmed by three reads, voted, not checked, silence.
 - [x] **UI-168**: The disc map shall draw a thin line across the spiral at each track's start with the track's number beside it.
 - [x] **UI-169**: While the pointer is over the spiral, the disc map shall show for the sector under it `Track N · M:SS.T · sector S · STATUS`, the status worded as in the legend of UI-153, or `not read yet` or `read once, not yet checked`.
 - [x] **UI-170**: The disc map shall zoom about the pointer when the mouse wheel is turned, from the whole disc up to 40 times, shall move when dragged, and shall return to the whole disc when double-clicked.
@@ -125,12 +125,13 @@ Design: `window-design.md`
 - [x] **UI-200**: While a disc ring's disc map can be opened, the window shall show with that ring a link reading `Open disc map` that opens the disc map as a click on the ring does.
 - [x] **UI-201**: While the dashboard is shown and Session provides a disc map, the dashboard shall show a small disc map, at least 160 pixels across, under the heading `Disc map`.
 - [x] **UI-202**: While Session provides no disc map, the dashboard shall show no small disc map and no heading for it.
-- [x] **UI-203**: The small disc map shall draw the disc's audio as concentric bands from the centre outward, each sector's radius being that of its place on the spiral of UI-166, in the colours of UI-166.
-- [x] **UI-204**: Where one band of the small disc map covers sectors of several statuses, the small disc map shall draw the band in the status latest in the order of UI-167.
+- [x] **UI-203**: The small disc map shall draw the disc's audio, other than its spots and the audio not agreed yet, as rings in the colours of UI-166, each ring lying between the radii at which the spiral of UI-166 puts its stretch of one status, a spot taking on the status around it.
+- [x] **UI-204**: The small disc map shall draw each spot and each stretch not agreed yet over the rings as an arc at the angles and radius the spiral of UI-166 gives it, at least 3 pixels thick and 4 pixels long, or as a ring where it takes a whole turn or more, a later one in the order of UI-167 lying over an earlier one.
+- [x] **UI-277**: The disc map and the small disc map shall draw audio not agreed yet in pink, distinct from every other colour of the map in both the light and the dark appearance, and the disc map shall name it `read again, not agreed yet` in its legend and pointer text.
 - [x] **UI-205**: When the small disc map is clicked, the window shall open the disc map as a click on the disc ring does.
-- [x] **UI-206**: The small disc map shall redraw no more than once a second, and only when the colour of at least one of its bands has changed.
+- [x] **UI-206**: The small disc map shall redraw no more than once a second, and only when what it draws, placed to the nearest 10 degrees of a turn of the spiral, has changed.
 - [x] **UI-237**: While the small disc map is shown and the drive is at a sector of the disc, as under UI-223 and UI-224, the small disc map shall mark it at its place on the spiral of UI-166 with a ringed dot at least 10 pixels across.
-- [x] **UI-238**: The small disc map's mark shall move as under UI-227 and UI-228, without repainting the bands.
+- [x] **UI-238**: The small disc map's mark shall move as under UI-227 and UI-228, without repainting the rest of the map.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.

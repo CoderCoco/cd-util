@@ -4,7 +4,7 @@ using CdUtil.Tests.Window.Fakes;
 
 namespace CdUtil.Tests.Window;
 
-/// <summary>The small disc map of the dashboard: the disc as concentric bands.</summary>
+/// <summary>The small disc map of the dashboard: rings of audio with the spots as arcs.</summary>
 public class MiniDiscMapTests
 {
     private const int Total = 300_000;
@@ -14,50 +14,40 @@ public class MiniDiscMapTests
         runs.Select(r => new DiscMapRun(r.Start, r.Status)).ToArray(),
         Total);
 
-    // The sector at a radius, as the spiral places it.
-    private static int SectorAtRadius(double radius) =>
-        (int)(Total * DiscMapGeometry.ShareAt(new MapPoint(0, -radius))!.Value);
+    private static double Turns(double sector) => DiscMapGeometry.TurnsAt(sector / Total);
 
     // @spec UI-203
     [Fact]
-    public void A_band_holds_the_sectors_the_spiral_puts_at_its_radius()
+    public void The_audio_is_given_as_rings_that_meet_where_the_spiral_puts_the_change()
     {
-        var half = SectorAtRadius(0.6);
+        var rings = DiscMapGeometry.Overview(Map((0, DiscMapStatus.Agreed), (150_000, DiscMapStatus.NotRead)));
 
-        var bands = DiscMapGeometry.Bands(Map((0, DiscMapStatus.Agreed), (half, DiscMapStatus.NotRead)), 8);
-
-        // Eight bands of 0.1 from 0.2 to 1: the first four lie inside 0.6.
-        Assert.Equal(8, bands.Count);
-        Assert.All(bands.Take(4), b => Assert.Equal(DiscMapStatus.Agreed, b));
-        Assert.All(bands.Skip(5), b => Assert.Equal(DiscMapStatus.NotRead, b));
-    }
-
-    // @spec UI-204
-    [Theory]
-    [InlineData(DiscMapStatus.NotRead, DiscMapStatus.Agreed)]
-    [InlineData(DiscMapStatus.Agreed, DiscMapStatus.ReadOnce)]
-    [InlineData(DiscMapStatus.ReadOnce, DiscMapStatus.MatchedOnReread)]
-    [InlineData(DiscMapStatus.Voted, DiscMapStatus.Silence)]
-    public void A_band_of_several_statuses_takes_the_later_in_order(DiscMapStatus under, DiscMapStatus over)
-    {
-        foreach (var (first, second) in new[] { (under, over), (over, under) })
-        {
-            var bands = DiscMapGeometry.Bands(Map((0, first), (Total / 2, second)), 1);
-
-            Assert.Equal(over, bands.Single());
-        }
+        Assert.Equal(new[] { DiscMapStatus.Agreed, DiscMapStatus.NotRead }, rings.Select(r => r.Status));
+        Assert.Equal(0, rings[0].From, 6);
+        Assert.Equal(rings[0].To, rings[1].From);
+        Assert.InRange(DiscMapGeometry.TurnsAt(rings[0].To), Turns(150_000) - 0.02, Turns(150_000) + 0.02);
+        Assert.Equal(1, rings[1].To, 6);
     }
 
     // @spec UI-204
     [Fact]
-    public void A_single_bad_sector_colours_its_band()
+    public void Each_spot_is_an_arc_of_its_own_where_the_spiral_puts_it()
     {
-        var bands = DiscMapGeometry.Bands(
-            Map((0, DiscMapStatus.Agreed), (100_000, DiscMapStatus.Voted), (100_001, DiscMapStatus.Agreed)), 40);
+        var strokes = DiscMapGeometry.Overview(Map(
+            (0, DiscMapStatus.ReadOnce), (100_000, DiscMapStatus.MatchedOnReread), (100_026, DiscMapStatus.ReadOnce),
+            (110_000, DiscMapStatus.Unsettled), (110_026, DiscMapStatus.ReadOnce)));
 
-        Assert.Single(bands, b => b == DiscMapStatus.Voted);
+        // The ring under them is whole.
+        Assert.Equal(DiscMapStatus.ReadOnce, strokes[0].Status);
+        Assert.Equal(1, strokes[0].To, 6);
+        Assert.Equal(new[] { DiscMapStatus.Unsettled, DiscMapStatus.MatchedOnReread }, strokes.Skip(1).Select(s => s.Status));
+        foreach (var (arc, sector) in strokes.Skip(1).Zip(new[] { 110_000, 100_000 }))
+        {
+            var (from, to) = (DiscMapGeometry.TurnsAt(arc.From), DiscMapGeometry.TurnsAt(arc.To));
+            Assert.InRange(Turns(sector), from - 1e-6, to + 1e-6);
+            Assert.InRange(to - from, 1.0 / 36 - 1e-6, 2.0 / 36 + 1e-6);
+        }
     }
-
     private static SessionView Reading(DiscMap? map) => Views.MainView() with
     {
         DiscBeingRead = true,
@@ -66,29 +56,29 @@ public class MiniDiscMapTests
 
     // @spec UI-201, UI-202
     [Fact]
-    public void The_bands_are_given_only_while_there_is_a_map()
+    public void The_small_map_is_given_only_while_there_is_a_map()
     {
         var h = new WindowHarness();
         h.Show(Reading(null));
-        Assert.Null(h.Window.Main.DiscMapBands);
+        Assert.Null(h.Window.Main.DiscMapOverview);
 
         h.Show(Reading(Map((0, DiscMapStatus.Agreed))));
-        Assert.Equal(DiscMapGeometry.OverviewBands, h.Window.Main.DiscMapBands!.Count);
+        Assert.Single(h.Window.Main.DiscMapOverview!);
 
         h.Show(Views.MainView());
-        Assert.Null(h.Window.Main.DiscMapBands);
+        Assert.Null(h.Window.Main.DiscMapOverview);
     }
 
     // @spec UI-206
     [Fact]
-    public void The_bands_change_only_when_a_band_changes_colour()
+    public void The_small_map_changes_only_when_its_picture_would()
     {
         var h = new WindowHarness();
-        h.Show(Reading(Map((0, DiscMapStatus.ReadOnce), (150_000, DiscMapStatus.NotRead))));
+        h.Show(Reading(Map((0, DiscMapStatus.ReadOnce), (150_100, DiscMapStatus.NotRead))));
         var changed = 0;
-        h.Window.Main.PropertyChanged += (_, e) => changed += e.PropertyName == nameof(MainViewModel.DiscMapBands) ? 1 : 0;
+        h.Window.Main.PropertyChanged += (_, e) => changed += e.PropertyName == nameof(MainViewModel.DiscMapOverview) ? 1 : 0;
 
-        h.Show(Reading(Map((0, DiscMapStatus.ReadOnce), (150_001, DiscMapStatus.NotRead))));
+        h.Show(Reading(Map((0, DiscMapStatus.ReadOnce), (150_101, DiscMapStatus.NotRead))));
         Assert.Equal(0, changed);
 
         h.Show(Reading(Map((0, DiscMapStatus.ReadOnce), (250_000, DiscMapStatus.NotRead))));

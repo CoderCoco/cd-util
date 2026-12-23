@@ -225,6 +225,9 @@ public sealed record StageProgress(
     public RepairProgress? Trying { get; init; }
 
     public bool OnlyStallingSpots { get; init; }
+
+    /// <summary>Each track whose second read has begun, by number. Serves RIP-249.</summary>
+    public IReadOnlyDictionary<int, SecondReadSoFar>? SecondReads { get; init; }
 }
 
 /// <summary>

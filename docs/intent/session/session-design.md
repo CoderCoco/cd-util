@@ -398,7 +398,7 @@ do not hold up accepting discs.
 
 ## Disc map
 
-The disc record keeps only the stretches of a track that had trouble, with everything between them implied good. Session turns that, with each track's progress, into one list of runs for the whole disc — a start sector and a status, a new run only where the status changes — so a clean disc is a single run and a view can draw any disc by reading the list in order.
+The disc record keeps only the stretches of a track that had trouble, with everything between them implied good. Session turns that, with each track's progress, into one list of runs for the whole disc — a start sector and a status, a new run only where the status changes — so a clean disc is a single run and a view can draw any disc by reading the list in order. While a track is being read again, the rip pipeline says how far its second read has got and which stretches there have not agreed yet, so the list shows what has really been read once, what has agreed and what has not.
 
 ## Rip figures
 
