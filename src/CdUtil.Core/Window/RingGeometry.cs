@@ -17,6 +17,10 @@ public enum RingArcKind
     Unreadable,
     AgainWaiting,
     Again,
+    Rated2,
+    Rated3,
+    Rated4,
+    Rated5,
 }
 
 /// <summary>One arc to draw: angles in degrees, 0 at the top, clockwise.</summary>
@@ -102,6 +106,7 @@ public static class RingGeometry
         RingMarkKind.Voted => RingArcKind.Voted,
         RingMarkKind.NotChecked => RingArcKind.NotChecked,
         RingMarkKind.Rebuilt => RingArcKind.Rebuilt,
+        >= RingMarkKind.Rated2 => RingArcKind.Rated2 + (kind - RingMarkKind.Rated2),
         _ => RingArcKind.Silence,
     };
 
@@ -116,6 +121,7 @@ public static class RingGeometry
         RingArcKind.Rebuilt => "repaired",
         RingArcKind.Silence or RingArcKind.Unreadable => "silence",
         RingArcKind.Again or RingArcKind.AgainWaiting => "being read again",
+        >= RingArcKind.Rated2 => RatingLevel.All[kind - RingArcKind.Rated2 + 1].Name,
         _ => "both reads agreed",
     };
 
@@ -148,7 +154,8 @@ public static class RingGeometry
         var spots = new[]
         {
             RingArcKind.HardToReadPending, RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted,
-            RingArcKind.NotChecked, RingArcKind.Silence, RingArcKind.Rebuilt,
+            RingArcKind.NotChecked, RingArcKind.Silence, RingArcKind.Rebuilt, RingArcKind.Rated2, RingArcKind.Rated3,
+            RingArcKind.Rated4, RingArcKind.Rated5,
         };
         return spots.Any(present.Contains)
             ? spots.Prepend(RingArcKind.Again).Prepend(RingArcKind.Fill).Where(present.Contains)

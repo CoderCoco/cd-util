@@ -18,7 +18,7 @@ public sealed record DiscCover(CoverState State, int? Percent, byte[]? Image, st
 
 /// <summary>
 /// The cover standing of a disc in a list: whether its save folder's volume is away, and whether
-/// a found cover is still waiting to be written into its files. Serves SES-327, UI-550..553.
+/// a found cover is still waiting to be written into its files. Serves SES-332, UI-550..553.
 /// </summary>
 public sealed record ListCover(DiscCover Cover, bool FilesAway, bool Waiting);
 

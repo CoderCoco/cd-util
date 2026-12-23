@@ -94,7 +94,7 @@ public class RepairedTests
 
         var row = h.Window.Main.Items[0];
 
-        Assert.Equal("sounds fine", row.StateText);
+        Assert.Equal("verified", row.StateText);
         Assert.Equal(ItemDisplayState.PlacedChecked, row.State);
     }
 

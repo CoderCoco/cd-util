@@ -35,7 +35,7 @@ public class ListCoverTests
         return h;
     }
 
-    // @spec SES-327
+    // @spec SES-332
     [Fact]
     public void A_finished_entry_and_the_last_disc_carry_the_cover_standing()
     {
@@ -48,7 +48,7 @@ public class ListCoverTests
         Assert.Equal(cover, h.View.LastDisc!.Entry.Cover);
     }
 
-    // @spec SES-327
+    // @spec SES-332
     [Fact]
     public void A_found_cover_still_to_be_written_is_said_to_wait_and_the_folder_to_be_away()
     {
@@ -60,7 +60,7 @@ public class ListCoverTests
         Assert.Same(Picture, cover.Cover.Image);
     }
 
-    // @spec SES-327
+    // @spec SES-332
     [Fact]
     public void A_problem_of_a_recorded_disc_carries_the_cover_standing()
     {
@@ -69,7 +69,7 @@ public class ListCoverTests
         Assert.Equal(CoverState.NotFound, Assert.Single(h.View.Problems).Cover!.Cover.State);
     }
 
-    // @spec SES-328
+    // @spec SES-333
     [Fact]
     public void A_finished_discs_folder_is_looked_at_while_a_change_waits_to_be_written()
     {
@@ -82,7 +82,7 @@ public class ListCoverTests
         Assert.Equal(2, h.Library.ReachableChecks.Count(f => f == SessionHarness.Save));
     }
 
-    // @spec SES-328
+    // @spec SES-333
     [Fact]
     public void With_nothing_waiting_the_folder_is_left_alone()
     {
@@ -94,7 +94,7 @@ public class ListCoverTests
         Assert.Empty(h.Library.ReachableChecks);
     }
 
-    // @spec SES-329
+    // @spec SES-334
     [Fact]
     public void The_window_is_told_once_the_waiting_changes_are_written()
     {

@@ -51,29 +51,46 @@ internal static class ListenWords
     }
 
     /// <summary>The summary as a tag; null where it is words of their own colour.</summary>
-    // @spec UI-468
+    // @spec UI-468, UI-547
     private static CardTag? TagOf(ItemView item, IReadOnlyList<SectionViewModel> sections)
     {
+        if (sections.Count > 0 && RipWords.IsSlight(item))
+        {
+            return Standings.Tag(Standing.BarelyThere);
+        }
+
         if (item.Rebuilt is not null || sections.Count == 0 || sections[0].Kind == SectionKind.WholeTrack)
         {
             return null;
         }
 
-        return new CardTag(
-            Summary(item, sections)!,
-            sections.Count == 1 && GuessedOf(item) > 0 ? CardTone.Problem
-            : LeftOf(sections) > 0 ? CardTone.Attention
-            // The colour of the worst rating.
-            : sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating)!.Tone);
+        var summary = Summary(item, sections)!;
+        if (sections.Count == 1 && GuessedOf(item) > 0)
+        {
+            return new CardTag(summary, CardTone.Problem);
+        }
+
+        if (LeftOf(sections) > 0)
+        {
+            return new CardTag(summary, CardTone.Attention);
+        }
+
+        // The colour of the worst rating.
+        var worst = sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating)!;
+        return new CardTag(summary, worst.Tone) { Rating = worst.Rating };
     }
 
     // @spec UI-470
     private static int LeftOf(IReadOnlyList<SectionViewModel> sections) => sections.Count(s => s.Rated.Any(r => r.Rating is null));
 
-    private static int GuessedOf(ItemView item) => Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
+    private static int GuessedOf(ItemView item) => Damage.Sectors(
+        SectionRatings.Unsettled(item.FlaggedRegions, item.Heard, item.Splits), item.Verdict, item.SoundsFine);
 
     // @spec UI-331
     public static string? DamageNote(DamageMark? mark) => Damage.NoteOf(mark) is null ? null
+        // @spec UI-545
+        : mark is { Slight: true }
+            ? "A note of slight defects, nothing major, is on this song's files, and its name is unchanged. Rating every section 1 takes it off."
         : Damage.SuffixOf(mark) is { Length: > 0 } suffix
             ? $"A damage note and \"{suffix.Trim()}\" are on this song's files. Rating every section 1 takes them off."
             : "A damage note is on this song's files. Rating every section 1 takes it off.";

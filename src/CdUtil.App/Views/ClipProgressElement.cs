@@ -72,7 +72,14 @@ public sealed class ClipProgressElement : FrameworkElement
         {
             var wide = Math.Max(NarrowestMark, mark.Length * width);
             var left = Math.Clamp(mark.Start * width, 0, Math.Max(0, width - wide));
-            drawingContext.DrawRectangle(MarkBrush, null, new Rect(left, 0, wide, ActualHeight));
+            // @spec UI-533
+            var colour = mark.Rating switch
+            {
+                null => MarkBrush,
+                1 => FillBrush,
+                { } rating => DiscRingElement.BrushFor(RingArcKind.Rated2 + (rating - 2)),
+            };
+            drawingContext.DrawRectangle(colour, null, new Rect(left, 0, wide, ActualHeight));
         }
 
         // Drawn last: a stretch with many spots is nearly solid marks, which would hide the fill's end.

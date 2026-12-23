@@ -258,7 +258,11 @@ public sealed partial class DiscSession
     private static int ToCheck(DiscRecordEntry entry) =>
         entry.Parts.SelectMany(p => p.Items)
             .Count(i => i.State != ItemState.Failed
-                && ((i.FlaggedRegions.Count > 0 && !i.SoundsFine && !Repaired(i)) || i.State == ItemState.Unreadable));
+                && ((i.FlaggedRegions.Count > 0 && !i.SoundsFine && !Repaired(i) && !NothingMajor(i)) || i.State == ItemState.Unreadable));
+
+    // @spec SES-292
+    private static bool NothingMajor(DiscItem item) =>
+        SectionRatings.NothingMajor(SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt), item.Heard, item.Splits);
 
     /// <summary>A flagged track that other people's rips show to be right.</summary>
     private static bool Repaired(DiscItem item) =>
@@ -421,13 +425,14 @@ public sealed partial class DiscSession
             ? sectors * 2352L
             : entry.Description.FileListing.Value?.Entries.FirstOrDefault(e => e.RelativePath == item.DiscPath)?.SizeBytes ?? 0;
 
+        // A part rated 1 is shown as verified, so it has no mark. @spec SES-268, SES-327, SES-328
         var marks = sectors <= 0
             ? Array.Empty<RingMark>()
-            : SpotsOf(entry, item, live)
-                // A track said to sound fine has nothing left to show as wrong. @spec SES-268
-                .Where(s => !item.SoundsFine
-                    || s.Kind is not (RingMarkKind.Voted or RingMarkKind.NotChecked or RingMarkKind.Silence))
-                .Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
+            : ShownSpots(entry, item, sectors, live)
+                .Where(s => s.Rating != 1)
+                .Select(s => Mark(s.StartSector, s.LengthSectors,
+                    s.Rating is { } rating ? RingMarkKind.Rated2 + (rating - 2) : s.Kind))
+                .OrderBy(m => m.Kind).ToArray();
 
         var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);
         var again = live && part == PartKind.AudioTracks ? Again(entry, item) : null;
@@ -471,10 +476,46 @@ public sealed partial class DiscSession
             f.LengthSectors));
         var rebuilt = (item.Rebuilt?.Places ?? Array.Empty<RecoveredRegion>())
             .Select(r => new TrackSpot(RingMarkKind.Rebuilt, r.StartSector, r.LengthSectors));
-        return matched.Concat(threeReads).Concat(flagged).Concat(rebuilt).OrderBy(s => s.StartSector).ThenBy(s => s.Kind).ToArray();
+        // What was said belongs to the recorded regions, not to those of a read still under way.
+        // @spec SES-329, SES-331
+        var said = item.RegionsSoFar is null;
+        return matched.Concat(threeReads).Concat(flagged).Concat(rebuilt).OrderBy(s => s.StartSector).ThenBy(s => s.Kind)
+            .Select(s => said && SectionRatings.IsJudged(s.Kind)
+                ? s with { Rating = SectionRatings.RatingOf(new TrackStretch(s.StartSector, s.LengthSectors), item.Heard, item.SoundsFine) }
+                : s)
+            .ToArray();
 
         static bool Overlap(int start, int length, int otherStart, int otherLength) =>
             start < otherStart + otherLength && otherStart < start + length;
+    }
+
+    /// <summary>
+    /// The spots as the ring and the disc map draw them: a judged spot cut where its rating changes,
+    /// and, on a track with no judged spot, the stretches the person rated.
+    /// </summary>
+    // @spec SES-327, SES-328
+    private IReadOnlyList<TrackSpot> ShownSpots(DiscRecordEntry entry, DiscItem item, int length, bool live)
+    {
+        var spots = SpotsOf(entry, item, live);
+        if (item.RegionsSoFar is not null)
+        {
+            return spots;
+        }
+
+        var shown = spots.SelectMany(s => !SectionRatings.IsJudged(s.Kind)
+            ? new[] { s }
+            : SectionRatings.Cut(new TrackStretch(s.StartSector, s.LengthSectors), item.Heard, item.SoundsFine)
+                .Select(p => new TrackSpot(s.Kind, p.Stretch.StartSector, p.Stretch.LengthSectors) { Rating = p.Rating }));
+        // A whole track that differs with no spot to point at is judged as it stands.
+        var whole = item.ReadingAgain is not null || spots.Any(s => SectionRatings.IsJudged(s.Kind))
+            ? Enumerable.Empty<TrackSpot>()
+            : (item.Heard ?? Array.Empty<HeardSection>())
+                .Where(h => h.Rating is not null && h.StartSector < length)
+                .Select(h => new TrackSpot(RingMarkKind.Voted, h.StartSector, Math.Min(h.LengthSectors, length - h.StartSector))
+                {
+                    Rating = h.Rating,
+                });
+        return shown.Concat(whole).ToArray();
     }
 
     /// <summary>What a read not yet taken into the flagged regions has recorded, else the flagged regions.</summary>
@@ -663,7 +704,7 @@ public sealed partial class DiscSession
         };
     }
 
-    // @spec SES-327
+    // @spec SES-332
     private ListCover? ListCoverOf(DiscRecordEntry entry, IReadOnlyList<AttachedVolume> volumes) =>
         CoverOf(entry.Identity) is not { } cover
             ? null

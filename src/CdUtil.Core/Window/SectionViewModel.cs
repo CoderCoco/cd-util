@@ -241,12 +241,21 @@ public sealed partial class SectionViewModel : RatedStretch
         {
             _stretch = stretch;
             _spots = spots;
-            _marks = spots.Select(s => new ClipMark(ShareOf(s.StartSector), (double)s.LengthSectors / stretch.LengthSectors)).ToArray();
             _times = TimesUnder();
-            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(Marks), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
+            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
             {
                 Raise(name);
             }
+        }
+
+        // Each mark takes the colour of what was said of the sectors under it. @spec UI-532
+        var marks = spots.SelectMany(s => SectionRatings.Cut(s, item.Heard, item.SoundsFine))
+            .Select(p => new ClipMark(ShareOf(p.Stretch.StartSector), (double)p.Stretch.LengthSectors / stretch.LengthSectors, p.Rating))
+            .ToArray();
+        if (!_marks.SequenceEqual(marks))
+        {
+            _marks = marks;
+            Raise(nameof(Marks));
         }
 
         TakeClip(clip);

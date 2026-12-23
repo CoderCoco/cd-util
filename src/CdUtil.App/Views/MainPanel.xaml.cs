@@ -226,14 +226,6 @@ public partial class MainPanel : UserControl
         }
     }
 
-    private async void OnProblemSoundsFine(object sender, RoutedEventArgs e)
-    {
-        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenTrack track)
-        {
-            await model.SoundsFineAsync(track);
-        }
-    }
-
     private async void OnUndoCleared(object sender, RoutedEventArgs e)
     {
         if (Model is { } model)

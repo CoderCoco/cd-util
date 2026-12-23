@@ -259,7 +259,7 @@ public sealed partial class DiscSession
     private bool HasFilesWaiting(DiscIdentity disc) =>
         _records.Get(disc)?.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Read)) == true;
 
-    // @spec SES-329
+    // @spec SES-334
     private async Task CompletePendingThenTellAsync()
     {
         await _naming.CompletePendingAsync(_closing.Token);
@@ -277,7 +277,7 @@ public sealed partial class DiscSession
     }
 
     // Asking is enough: Library says when a folder that was away has come back.
-    // @spec SES-328
+    // @spec SES-333
     private async Task WatchPendingNamingAsync()
     {
         try

@@ -81,9 +81,9 @@ public class DamagedDiscTests
         Assert.Empty(h.Window.Main.FinishedDiscs[0].Tracks[1].ClipsUnder);
     }
 
-    // @spec UI-272, UI-273
+    // @spec UI-272, UI-537
     [Fact]
-    public void A_differing_track_with_no_spot_offers_the_whole_track_and_Sounds_fine()
+    public void A_differing_track_with_no_spot_offers_the_whole_track()
     {
         var h = Shown(Track(5, ItemDisplayState.PlacedChecked, TrackVerdictKind.Differs));
 
@@ -91,25 +91,6 @@ public class DamagedDiscTests
 
         var clip = Assert.Single(track.Clips);
         Assert.Equal((TimeSpan.Zero, TimeSpan.FromSeconds(200)), (clip.From, clip.To));
-        Assert.True(track.OffersSoundsFine);
-    }
-
-    // @spec UI-273, UI-274
-    [Fact]
-    public async Task Sounds_fine_on_a_problem_can_be_taken_back()
-    {
-        var h = Shown(Track(5, ItemDisplayState.PlacedChecked, TrackVerdictKind.Differs));
-        var main = h.Window.Main;
-
-        await main.SoundsFineAsync(main.DamagedDiscs[0].Tracks[0]);
-
-        Assert.Equal((Views.Disc, 5), Assert.Single(h.Session.SoundsFineRequests));
-        Assert.Equal("Mine, track 5: marked as sounding fine", main.ClearedText);
-
-        await main.UndoClearedAsync();
-
-        Assert.Equal((Views.Disc, 5), Assert.Single(h.Session.UndoRequests));
-        Assert.Null(main.ClearedText);
     }
 
     // @spec UI-275

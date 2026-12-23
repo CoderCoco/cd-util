@@ -26,16 +26,6 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>The cards of the Problems list, with the help card second while there is something to rate.</summary>
-    // @spec UI-469
-    private IReadOnlyList<object> ProblemCardsOf()
-    {
-        var cards = _problems.Cast<object>().Concat(_damaged).ToList();
-        if (_damaged.Count > 0)
-        {
-            cards.Insert(1, RatingGuide);
-        }
-
-        return cards;
-    }
+    /// <summary>The cards of the Problems list.</summary>
+    private IReadOnlyList<object> ProblemCardsOf() => _problems.Cast<object>().Concat(_damaged).ToList();
 }

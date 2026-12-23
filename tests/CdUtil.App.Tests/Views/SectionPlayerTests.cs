@@ -284,7 +284,10 @@ public class SectionPlayerTests
                 Assert.Contains("Barely there", Words(guide));
                 Press(Named(guide, "Fold What to listen for"));
                 Paint($"rating-guide-folded-{look}", guide, 720, 90);
-                Assert.Equal(new[] { "What to listen for" }, Words(guide));
+                // Folded, the five stay: number and name. @spec UI-466
+                Assert.Equal(
+                    new[] { "What to listen for", "1", "Sounds fine", "2", "Barely there", "3", "Noticeable", "4", "Bad", "5", "Ruined" },
+                    Words(guide));
                 Assert.NotNull(Named(guide, "Open What to listen for"));
             }
         });
@@ -367,7 +370,7 @@ public class SectionPlayerTests
             var buttons = Seen<RateButton>(view).ToArray();
             Assert.Equal(new bool?[] { false, false, false, true, false }, buttons.Select(b => b.IsChecked));
             Assert.Equal("4, Bad", AutomationProperties.GetName(buttons[3]));
-            Assert.Same(Brush("AttentionTextBrush"), buttons[3].Foreground);
+            Assert.Same(Brush("Rating4TextBrush"), buttons[3].Foreground);
 
             Press(buttons[1]);
             Assert.Equal(new object?[] { Disc, 7, 43 * Second, 15 * Second, 2 }, rig.Session.Calls.Last(c => c.Method == "RateSectionAsync").Args[..5]);

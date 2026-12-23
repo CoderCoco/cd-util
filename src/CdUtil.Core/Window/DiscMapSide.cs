@@ -66,7 +66,7 @@ public sealed partial class DiscMapViewModel
         Set(ref _inserted, now is null ? finished?.Inserted : null, nameof(Inserted));
         Set(
             ref _tag,
-            now is null && finished is not null ? DamagedDisc.For(finished, _playback)?.Tag ?? CardTag.Finished(finished.Items) : null,
+            now is null && finished is not null ? CardTag.Finished(finished.Items) : null,
             nameof(Tag));
         Set(
             ref _tracksText,
