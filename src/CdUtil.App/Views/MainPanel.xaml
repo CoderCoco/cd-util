@@ -188,7 +188,7 @@
                            AutomationProperties.LiveSetting="Assertive" />
             </Border>
 
-            <!-- @spec UI-258, UI-259, UI-260 -->
+            <!-- @spec UI-262, UI-263, UI-264 -->
             <Border x:Name="NameCard" Margin="0,12,0,0" Padding="12,10" CornerRadius="10"
                     Background="{DynamicResource AttentionTintBrush}" DataContext="{Binding Naming}"
                     Visibility="{Binding Converter={StaticResource PresentToVisibility}}">

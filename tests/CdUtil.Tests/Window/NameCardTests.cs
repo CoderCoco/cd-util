@@ -13,7 +13,7 @@ public class NameCardTests
         Array.Empty<FinishingEntry>(), Array.Empty<NeedsNameEntry>(), Array.Empty<UnfinishedEntry>(),
         Array.Empty<ProblemView>(), Array.Empty<FinishedEntry>(), null, true, true, false);
 
-    // @spec UI-258
+    // @spec UI-262
     [Fact]
     public void Each_choice_is_one_button_with_artist_album_and_year()
     {
@@ -24,7 +24,7 @@ public class NameCardTests
         Assert.Equal(new[] { "Artist – Album (1989)", "Other – Record" }, card.Choices.Select(c => c.Label));
     }
 
-    // @spec UI-258
+    // @spec UI-262
     [Fact]
     public void There_is_no_card_without_choices() => Assert.Null(NameCard.For(View()));
 }

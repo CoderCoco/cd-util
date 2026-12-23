@@ -206,7 +206,7 @@ public class ViewRenderTests
         return new MainPanel { DataContext = root.Main };
     }
 
-    // @spec UI-258
+    // @spec UI-262
     [Fact]
     public void The_close_matches_are_asked_about_above_the_tracks()
     {

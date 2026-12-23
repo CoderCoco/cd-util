@@ -227,7 +227,7 @@ public sealed partial class DiscSession
     private const string PickNowText = "Which album is this? Pick it in the window. Reading carries on.";
 
     /// <summary>The close matches to offer for the disc being read; none once it is being asked about.</summary>
-    // @spec SES-232, SES-235
+    // @spec SES-240, SES-243
     private IReadOnlyList<NamingCandidate> NameChoices(DiscIdentity disc)
     {
         if (_reading is not { } reading || reading.Identity != disc || ReadingAgain(reading.Mode)
@@ -242,7 +242,7 @@ public sealed partial class DiscSession
         return part.Naming.Candidates.DistinctBy(c => (c.AlbumArtist, c.AlbumTitle, c.Year)).ToList();
     }
 
-    // @spec SES-233
+    // @spec SES-241
     private void TellToPick(DiscIdentity disc)
     {
         if (NameChoices(disc).Count > 0 && _toldToPick.Add(disc))
@@ -252,7 +252,7 @@ public sealed partial class DiscSession
         }
     }
 
-    // @spec SES-234, SES-236
+    // @spec SES-242, SES-244
     public async Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken)
     {
         if (_records.Get(disc)?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks) is not { } asked

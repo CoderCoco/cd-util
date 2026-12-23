@@ -16,7 +16,7 @@ public class QuickPickTests
         return h;
     }
 
-    // @spec SES-232, SES-233
+    // @spec SES-240, SES-241
     [Fact]
     public void Close_matches_are_offered_while_the_disc_is_read_and_told_of_once()
     {
@@ -29,7 +29,7 @@ public class QuickPickTests
         Assert.Null(h.Events.QuestionOnScreen);
     }
 
-    // @spec SES-232
+    // @spec SES-240
     [Fact]
     public void A_disc_with_no_close_match_is_not_offered_any()
     {
@@ -39,7 +39,7 @@ public class QuickPickTests
         Assert.Contains("This disc will need a name when it finishes", h.View.Now.Messages);
     }
 
-    // @spec SES-234
+    // @spec SES-242
     [Fact]
     public void A_pick_goes_to_Naming_while_reading_carries_on()
     {
@@ -52,7 +52,7 @@ public class QuickPickTests
         Assert.True(h.View.DiscBeingRead);
     }
 
-    // @spec SES-235
+    // @spec SES-243
     [Fact]
     public void Asking_for_the_full_question_takes_the_choices_away_until_it_is_put_off()
     {
@@ -65,7 +65,7 @@ public class QuickPickTests
         Assert.Single(h.View.Now!.NameChoices);
     }
 
-    // @spec SES-236
+    // @spec SES-244
     [Fact]
     public void A_pick_that_lands_after_the_reading_closes_the_question_opened_meanwhile()
     {

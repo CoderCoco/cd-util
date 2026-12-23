@@ -16,7 +16,7 @@ public sealed record NameCard(DiscIdentity Disc, IReadOnlyList<NameChoice> Choic
 
     public bool CanPick => !Picking;
 
-    // @spec UI-258
+    // @spec UI-262
     public static NameCard? For(SessionView view)
         => view.Now is { Disc: { } disc, NameChoices.Count: > 0 } now
             ? new NameCard(disc, now.NameChoices.Select(c => new NameChoice(Label(c), c)).ToList())

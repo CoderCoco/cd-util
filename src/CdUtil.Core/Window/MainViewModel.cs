@@ -691,7 +691,7 @@ public sealed class MainViewModel : ViewModelBase
 
     public NameCard? Naming => _naming;
 
-    // @spec UI-259
+    // @spec UI-263
     public async Task PickNameAsync(NameChoice choice)
     {
         if (_naming is not { Picking: false } card)
@@ -708,7 +708,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    // @spec UI-260
+    // @spec UI-264
     public void NoneOfThese()
     {
         if (_naming is { } card)
