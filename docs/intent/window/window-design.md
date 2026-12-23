@@ -284,7 +284,18 @@ the re-reading of the bad spots, and the finish. The disc ring's middle says how
 many tracks are checked rather than the share saved. A repair outcome is stated
 only once there is one.
 
-A track saved before it is proven reads `saved, still checking`. A rebuilt
+While the disc is read in stages a track's row carries one status, so that two
+remarks never have to be weighed against each other. A track saved before it is
+proven is pink and says what is going to happen to it: `will read again`,
+`reading again`, or, where nothing more is to be read of it for now, `read
+twice`, `comparing`, `trying a repair` or `finishing up`. `will read again` is
+said only where reading is still to come. A track that is done with reads
+`matched` or `not matched`. The warning that a track differs from other rips is
+kept for when the disc is no longer being read, and until then the comparison,
+with its numbers and the reason for the status, is in the hover text. The line
+above the tracks counts those read, matched and to be read again. A track left
+unsettled on a disc that is not being read reads `saved, not fully checked`,
+which promises nothing. A rebuilt
 track's row reads `repaired:` and its number of places, with its count of matching rips; selecting it shows
 what was changed, and each place has two play buttons, `As read` and
 `Rebuilt`. Rebuilt places have their own colour on the ring and disc map,

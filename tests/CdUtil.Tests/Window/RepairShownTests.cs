@@ -53,9 +53,10 @@ public class RepairShownTests
     public void A_track_a_repair_could_not_mend_says_it_was_not_changed()
     {
         var failed = Show(Stage(false, RepairStatus.NotYetPossible), Differing());
-        Assert.EndsWith(", not changed", failed.Items[0].RipText);
+        Assert.EndsWith("A repair from other copies did not change it.", failed.Items[0].Hover);
+        Assert.Null(failed.Items[0].RipText);
 
         var untried = Show(Stage(false), Differing());
-        Assert.DoesNotContain("not changed", untried.Items[0].RipText);
+        Assert.DoesNotContain("did not change", untried.Items[0].Hover);
     }
 }
