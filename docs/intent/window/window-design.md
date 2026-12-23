@@ -359,6 +359,19 @@ it. `Use this cover` uses the selected one. `Later` closes the panel, stopping a
 search under way; what was found is there when it is opened again. The panel
 closes by itself once the disc has a cover or leaves the view.
 
+### A cover for a finished or problem disc
+
+A card in the Finished or Problems list, and the last disc, offers `Search for a
+cover…` where the disc has a name and no cover. It opens *Find a cover* on that
+card and works as above, with the disc out of the drive; the cards of one disc
+share one search. `Later` closes it there too.
+
+A chosen cover shows on the disc's cards at once, taken from the disc record,
+without waiting for the files to be read again. Where the save drive is away the
+search says that the choice will be kept, and until a cover is written into the
+files the card shows it with a line that says it is still to be added, so that a
+choice is never left looking lost.
+
 ### Appearance
 
 The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.

@@ -459,7 +459,7 @@
                         <Border Style="{StaticResource DiscCard}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
-                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
@@ -472,6 +472,7 @@
                                         </WrapPanel>
                                     </StackPanel>
                                 </DockPanel>
+                                <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
                                 <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -498,8 +499,9 @@
                     <DataTemplate DataType="{x:Type contracts:ProblemView}">
                         <!-- @spec UI-280 -->
                         <Border Style="{StaticResource DiscCard}">
+                            <StackPanel>
                             <DockPanel>
-                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
                                     <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
                                             Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
@@ -513,6 +515,8 @@
                                     <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Reason, Converter={StaticResource ProblemTag}}" />
                                 </StackPanel>
                             </DockPanel>
+                            <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
+                            </StackPanel>
                         </Border>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
@@ -576,7 +580,7 @@
                             <Border Style="{StaticResource DiscCard}">
                             <StackPanel>
                                 <DockPanel>
-                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                                     <Button DockPanel.Dock="Right" VerticalAlignment="Top" Click="OnToggleCard" FontSize="11"
                                             FontFamily="{StaticResource IconFont}">
                                         <Button.Style>
@@ -601,6 +605,7 @@
                                                         Visibility="{Binding Tag, Converter={StaticResource PresentToVisibility}}" />
                                     </views:SteadyStack>
                                 </DockPanel>
+                                <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
 
                                 <Border Margin="0,14,0,0" Padding="0,4,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
                                         Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">

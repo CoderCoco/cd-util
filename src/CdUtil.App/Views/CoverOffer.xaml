@@ -1,0 +1,38 @@
+<UserControl x:Class="CdUtil.App.Views.CoverOffer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:CdUtil.App.Views"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary Source="Styles.xaml" />
+    </UserControl.Resources>
+
+    <StackPanel x:Name="Body">
+        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Line, Mode=OneWay}"
+                   AutomationProperties.LiveSetting="Polite"
+                   Visibility="{Binding Line, Mode=OneWay, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed}" />
+        <Button Content="Search for a cover…" Style="{StaticResource LinkButton}" FontSize="13" Margin="0,8,0,0" HorizontalAlignment="Left"
+                Click="OnSearch" Visibility="{Binding Search.CanOfferSearch, Mode=OneWay, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+        <!-- Built only once asked for, there being a card for every disc. -->
+        <ContentControl Content="{Binding Search, Mode=OneWay}" Focusable="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Search.IsSearchOpen}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="Margin" Value="0,12,0,0" />
+                            <Setter Property="ContentTemplate">
+                                <Setter.Value>
+                                    <DataTemplate>
+                                        <views:CoverSearchCard />
+                                    </DataTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+    </StackPanel>
+</UserControl>

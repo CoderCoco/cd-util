@@ -429,6 +429,13 @@ whenever that standing changes. A search for a cover, and the use of a picture,
 go from the Window through Session to Naming, naming the disc. Neither stops,
 slows or restarts the reading.
 
+Finished entries, the last disc and problem entries of a recorded disc carry the
+cover standing too, with whether the save folder's volume is away and whether a
+found cover is still to be written into the files. While any naming result waits
+to be written, Session looks every 10 seconds at whether those discs' save
+folders are reachable, a finished disc's included, so that Library notices one
+coming back and the writing is completed without restarting the app.
+
 ## Disc details
 
 The window asks Session for a disc's record to show its details, and asks it to

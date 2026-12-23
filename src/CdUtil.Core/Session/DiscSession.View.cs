@@ -622,7 +622,10 @@ public sealed partial class DiscSession
                 e.Problem.ReportPath,
                 e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Failed)),
                 ArtFileOf(e, volumes),
-                ListName(e)))
+                ListName(e))
+            {
+                Cover = ListCoverOf(e, volumes),
+            })
             .Concat(_records.GetProblemEntries().Select(p => new ProblemView(p.Identity, p.Time, p.Reason, p.ReportPath, false)))
             .OrderByDescending(p => p.Time)
             .ToList();
@@ -654,8 +657,21 @@ public sealed partial class DiscSession
             SizeOf(folder, files, LibraryTree.Mp3),
             SizeOf(folder, files, LibraryTree.Flac),
             MapOf(entry, live: false),
-            entry.RipLookup);
+            entry.RipLookup)
+        {
+            Cover = ListCoverOf(entry, volumes),
+        };
     }
+
+    // @spec SES-327
+    private ListCover? ListCoverOf(DiscRecordEntry entry, IReadOnlyList<AttachedVolume> volumes) =>
+        CoverOf(entry.Identity) is not { } cover
+            ? null
+            : new ListCover(
+                cover,
+                AttachedPath(entry.SaveFolder, volumes) is null,
+                cover.State == CoverState.Found
+                    && entry.Parts.Any(p => p.Kind == PartKind.AudioTracks && p.PendingOperation is not null));
 
     private static FinishedFigures? FiguresOf(RipFigures? figures) => figures is null
         ? null
