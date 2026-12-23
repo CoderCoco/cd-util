@@ -5,7 +5,8 @@
              Background="{DynamicResource WindowBrush}"
              Foreground="{DynamicResource TextBrush}"
              FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True"
-             views:CoverView.Store="{Binding Covers}">
+             views:CoverView.Store="{Binding Covers}"
+             Typography.NumeralAlignment="Tabular">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -152,13 +153,13 @@
 
                 <!-- Under the name and the actions, so it has their whole width. -->
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
-                    <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine}"
+                    <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine, Converter={StaticResource SteadyNumbers}}"
                                Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
                     <!-- @spec UI-229, UI-235, UI-236 -->
                     <WrapPanel>
-                        <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay}"
+                        <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
                                    Visibility="{Binding StageLine, Converter={StaticResource PresentToVisibility}}" />
-                        <TextBlock Margin="0,0,12,0" Text="{Binding TimeLeftLine, Mode=OneWay}"
+                        <TextBlock Margin="0,0,12,0" Text="{Binding TimeLeftLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
                                    Visibility="{Binding TimeLeftLine, Converter={StaticResource PresentToVisibility}}" />
                         <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
                                    Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
