@@ -592,19 +592,19 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <StackPanel>
+                                    <views:SteadyStack>
                                         <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Title}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Artist}"
                                                    Visibility="{Binding Artist, Converter={StaticResource PresentToVisibility}}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
                                         <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Tag}"
                                                         Visibility="{Binding Tag, Converter={StaticResource PresentToVisibility}}" />
-                                    </StackPanel>
+                                    </views:SteadyStack>
                                 </DockPanel>
 
                                 <Border Margin="0,14,0,0" Padding="0,4,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
                                         Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
-                                <StackPanel>
+                                <views:SteadyStack>
                                 <!-- The summary: what the rip was like and how damaged the disc is. -->
                                 <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
@@ -627,7 +627,7 @@
                                     <ItemsControl ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactTile}" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel />
+                                                <views:SteadyWrap />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemContainerStyle>
@@ -660,7 +660,7 @@
                                     <Button Content="Wrong album?" Style="{StaticResource LinkButton}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" Click="OnWrongAlbum" />
                                     <Button Content="Make report" Style="{StaticResource ActionButton}" FontSize="13" Margin="0" Click="OnMakeReport" />
                                 </WrapPanel>
-                                </StackPanel>
+                                </views:SteadyStack>
                                 </Border>
                             </StackPanel>
                             </Border>

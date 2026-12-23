@@ -27,7 +27,6 @@
     <window:CardTag x:Key="WaitingForName" Text="Waiting for a name" Tone="Attention" />
     <window:CardTag x:Key="NotFinished" Text="Not finished" Tone="Plain" />
     <views:SteadyNumbers x:Key="SteadyNumbers" />
-    <views:DialHeightConverter x:Key="DialHeight" />
     <views:StepWordsConverter x:Key="StepWords" />
     <views:JoinedConverter x:Key="Joined" />
     <views:AnyPresentConverter x:Key="AnyPresent" />

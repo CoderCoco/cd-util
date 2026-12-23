@@ -30,15 +30,13 @@ public partial class DiscArea : UserControl
 
     private MainViewModel? _model;
 
+    /// <summary>The room last laid out for.</summary>
+    private Size _size;
+
     public DiscArea()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Follow();
-        SizeChanged += (_, _) =>
-        {
-            WordsWidth = Math.Clamp(ActualWidth - BesideWords, LeastWords, MostWords);
-            Place();
-        };
         LayoutUpdated += (_, _) => FitRows();
     }
 
@@ -55,6 +53,15 @@ public partial class DiscArea : UserControl
     {
         get => (double)GetValue(WordsWidthProperty);
         set => SetValue(WordsWidthProperty, value);
+    }
+
+    // @spec UI-520
+    protected override Size MeasureOverride(Size constraint)
+    {
+        _size = constraint;
+        WordsWidth = Math.Clamp(constraint.Width - BesideWords, LeastWords, MostWords);
+        Place();
+        return base.MeasureOverride(constraint);
     }
 
     private void Follow()
@@ -86,11 +93,11 @@ public partial class DiscArea : UserControl
 
     private void Place()
     {
-        var roomy = ActualWidth >= DiscHeader.RoomyFrom + 48;
+        var roomy = _size.Width >= DiscHeader.RoomyFrom + 48;
         NextDiscNote.Visibility = roomy ? Visibility.Visible : Visibility.Collapsed;
         NextDiscText.FontSize = roomy ? 18 : 15;
         var asking = _model is { Naming: not null } or { Cleaning: not null };
-        RightNow.Visibility = ActualHeight < (asking ? RightNowBesideQuestionFrom : RightNowFrom) ? Visibility.Collapsed : Visibility.Visible;
+        RightNow.Visibility = _size.Height < (asking ? RightNowBesideQuestionFrom : RightNowFrom) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>

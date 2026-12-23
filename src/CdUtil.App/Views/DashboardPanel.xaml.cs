@@ -17,12 +17,12 @@ public partial class DashboardPanel : UserControl
     private const double ThreeAcrossFrom = 720;
 
     private DiscFiguresSource? _source;
+    private bool _across;
 
     public DashboardPanel()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Follow();
-        SizeChanged += (_, _) => Place();
         MapCard.IsVisibleChanged += (_, _) => Place();
         Place();
     }
@@ -41,9 +41,23 @@ public partial class DashboardPanel : UserControl
         Body.DataContext = _source;
     }
 
+    // @spec UI-520
+    protected override Size MeasureOverride(Size constraint)
+    {
+        var across = constraint.Width >= ThreeAcrossFrom;
+        if (across != _across)
+        {
+            _across = across;
+            Place();
+            Steady.Reach(this, Ring, Map, AudioRead, Percent, SpeedCard);
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
     private void Place()
     {
-        var across = ActualWidth >= ThreeAcrossFrom;
+        var across = _across;
         Third.Width = across ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         First.Width = new GridLength(across ? 1.2 : 1, GridUnitType.Star);
         Upper.Height = across ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
