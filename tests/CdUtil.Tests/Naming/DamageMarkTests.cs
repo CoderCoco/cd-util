@@ -68,6 +68,24 @@ public class DamageMarkTests
         Assert.Null(Track(h, 2).Mark);
     }
 
+    // @spec SES-283
+    [Fact]
+    public async Task Audio_in_a_stretch_said_to_sound_fine_is_not_counted_as_damaged()
+    {
+        var h = Disc(Voted(0, 900), Voted(5000, 100));
+        h.Records.Poke(Harness.Disc, e => e with
+        {
+            Parts = e.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i with { Heard = new[] { new HeardSection(0, 900, true) } }).ToList(),
+            }).ToList(),
+        });
+
+        await Mark(h);
+
+        Assert.Equal(new DamageMark(100, false), Track(h).Mark);
+    }
+
     // @spec NAME-132
     [Fact]
     public async Task Ten_seconds_of_damage_also_renames_the_track()

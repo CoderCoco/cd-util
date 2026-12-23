@@ -129,7 +129,7 @@ public class DiscCardTests
 
         var clip = Assert.Single(disc.Tracks[0].ClipsUnder);
 
-        Assert.Equal("0:55 – 1:06", clip.TimesText);
+        Assert.Equal("0:58 – 1:03", clip.TimesText);
     }
 
     private sealed class Reader : ICoverReader

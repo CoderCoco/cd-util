@@ -227,6 +227,18 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnSectionFine(object sender, RoutedEventArgs e) => await Hear(sender, true);
+
+    private async void OnSectionNotFine(object sender, RoutedEventArgs e) => await Hear(sender, false);
+
+    private async Task Hear(object sender, bool fine)
+    {
+        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenSection section)
+        {
+            await model.HearAsync(section, fine);
+        }
+    }
+
     private async void OnProblemSoundsFine(object sender, RoutedEventArgs e)
     {
         if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenTrack track)

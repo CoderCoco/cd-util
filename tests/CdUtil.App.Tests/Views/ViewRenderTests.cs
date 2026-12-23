@@ -611,8 +611,8 @@ public class ViewRenderTests
         TrackSpot Spot(int seconds, int length, RingMarkKind kind) => new(kind, seconds * 75, length);
         var spots = new[]
         {
-            Spot(60, 300, RingMarkKind.Voted), Spot(68, 75, RingMarkKind.MatchedOnReread),
-            Spot(75, 150, RingMarkKind.Silence), Spot(150, 75, RingMarkKind.ThreeReads),
+            Spot(60, 300, RingMarkKind.Voted), Spot(66, 75, RingMarkKind.MatchedOnReread),
+            Spot(70, 150, RingMarkKind.Silence), Spot(150, 75, RingMarkKind.ThreeReads),
         };
         var region = new[] { new FlaggedRegion(FlaggedRegionKind.Disagreement, 75 * 151, 75, false) };
         var now = view.Now!.Items.Take(5)
@@ -694,9 +694,9 @@ public class ViewRenderTests
         });
 
         // A chip draws its own mark beside the times.
-        Assert.Contains("0:55 – 1:22 · 3 spots", shown);
-        Assert.Contains("2:25 – 2:36", shown);
-        Assert.Contains("2:26 – 2:37", shown);
+        Assert.Contains("0:58 – 1:14 · 3 spots", shown);
+        Assert.Contains("2:28 – 2:33", shown);
+        Assert.Contains("2:29 – 2:34", shown);
         Assert.Contains("the save drive is not connected", shown);
         Assert.Contains("not saved yet", shown);
         Assert.Contains("Couldn\u0027t play this: the file is not there", shown);
@@ -1072,7 +1072,10 @@ public class ViewRenderTests
                 var disc = new FinishedEntry(Disc, "Lonestar – Lonely Grill", Now, new[]
                 {
                     Track(10, "Smile", 3000),
-                    Track(11, "Lonely Grill", 1500, 1600, 12000, 12400),
+                    Track(11, "Lonely Grill", 1500, 1600, 12000, 12400) with
+                    {
+                        Heard = new[] { new HeardSection(1500, 126, true), new HeardSection(12000, 26, false) },
+                    },
                     Track(12, "Everything's Changed", 5200, 5600, 6000, 6400),
                 });
                 var view = MidRead() with { Now = null, Finished = new[] { disc } };
@@ -1182,6 +1185,7 @@ public class ViewRenderTests
         var problems = new List<string>();
         var finished = 0;
         var sayFine = 0;
+        var sayNotFine = 0;
         var thread = new Thread(() =>
         {
             var was = AppTheme.Dark;
@@ -1211,7 +1215,8 @@ public class ViewRenderTests
                 listed.Main.OpenList(MainList.Problems);
                 var panel = new MainPanel { DataContext = listed.Main };
                 Paint("damaged-problems", panel, 620, 760);
-                sayFine = Tree(panel).OfType<Button>().Count(b => Equals(b.Content, "Sounds fine") && Shows(b));
+                sayFine = Tree(panel).OfType<Button>().Count(b => b.Content is "Sounds fine" or "All sounds fine" && b.DataContext is ListenTrack && Shows(b));
+                sayNotFine = Tree(panel).OfType<Button>().Count(b => Equals(b.Content, "Not fine") && Shows(b));
                 problems = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
 
                 var all = Model(view);
@@ -1239,6 +1244,8 @@ public class ViewRenderTests
         Assert.Contains("11  Lonely Grill", problems);
         // @spec UI-273
         Assert.Equal(3, sayFine);
+        // @spec UI-297
+        Assert.True(sayNotFine > 0);
         Assert.True(finished > 0);
     }
 
