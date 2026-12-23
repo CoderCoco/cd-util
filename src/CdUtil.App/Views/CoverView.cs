@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,7 +13,7 @@ namespace CdUtil.App.Views;
 /// A card's cover: the picture in the saved file <see cref="File"/>, asked for only once the card
 /// is shown, and a plain disc until it arrives or where there is none.
 /// </summary>
-// @spec UI-289, UI-290, UI-291
+// @spec UI-289, UI-290, UI-291, UI-587
 public sealed class CoverView : Border
 {
     public static readonly DependencyProperty FileProperty = DependencyProperty.Register(
@@ -112,7 +113,7 @@ public sealed class CoverView : Border
     // Without a picture at hand, the file's is shown again.
     private void Take(byte[]? picture)
     {
-        Show(picture);
+        Show(picture is null ? null : Decode(picture));
         if (picture is null)
         {
             _asked = null;
@@ -141,33 +142,54 @@ public sealed class CoverView : Border
         }
 
         _asked = file;
-        var picture = await store.GetAsync(file).ConfigureAwait(false);
+        var reading = store.GetAsync(file);
+        if (reading is { IsCompletedSuccessfully: true, Result: { } known } && InUse(known) is { } ready)
+        {
+            Show(ready);
+            return;
+        }
+
+        var picture = await reading.ConfigureAwait(false);
+        if (picture is null)
+        {
+            return;
+        }
+
+        // A large picture takes some milliseconds, and a window just maximized asks for many at once.
+        var image = InUse(picture) ?? await Task.Run(() => Decode(picture)).ConfigureAwait(false);
         _ = Dispatcher.BeginInvoke(() =>
         {
-            if (_asked == file && picture is not null)
+            if (_asked == file && image is not null)
             {
-                Show(picture);
+                Show(image);
             }
         });
     }
 
-    private void Show(byte[]? picture)
-    {
-        ImageSource? image = null;
-        if (picture is not null)
-        {
-            try
-            {
-                using var stream = new MemoryStream(picture);
-                image = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-                image.Freeze();
-            }
-            catch (Exception error) when (error is NotSupportedException or FileFormatException)
-            {
-                image = null;
-            }
-        }
+    /// <summary>The covers decoded, by the bytes they were read as, each for as long as a card shows it.</summary>
+    private static readonly ConditionalWeakTable<byte[], WeakReference<ImageSource>> Decoded = new();
 
+    private static ImageSource? InUse(byte[] picture) =>
+        Decoded.TryGetValue(picture, out var held) && held.TryGetTarget(out var image) ? image : null;
+
+    private static ImageSource? Decode(byte[] picture)
+    {
+        try
+        {
+            using var stream = new MemoryStream(picture);
+            var image = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            image.Freeze();
+            Decoded.AddOrUpdate(picture, new WeakReference<ImageSource>(image));
+            return image;
+        }
+        catch (Exception error) when (error is NotSupportedException or FileFormatException)
+        {
+            return null;
+        }
+    }
+
+    private void Show(ImageSource? image)
+    {
         HasPicture = image is not null;
         _disc.Visibility = HasPicture ? Visibility.Hidden : Visibility.Visible;
         if (image is null)

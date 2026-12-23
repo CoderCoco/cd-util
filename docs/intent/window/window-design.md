@@ -390,13 +390,13 @@ A 2 is a slight defect and nothing major. Once every section of a track is rated
 
 A clip offered outside a section, on a track of the disc in the drive or among all the spots of a finished one, has a play button that is a rounded chip with a round play mark, and a track's chips wrap side by side. The count buttons that open the lists carry their count in a badge.
 
-The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view. While its width changes, as in a drag of the window's edge, it keeps the cards it has built, since a card dropped at one width is often wanted at the next and building it is slow. The kept cards out of view keep the size they had until the width stands still.
+The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view. When its size changes, as in a drag of the window's edge or on maximizing, it keeps the cards it has built until it is next scrolled, since a card dropped at one size is often wanted at the next and building it is slow: a window maximized, restored and maximized again builds nothing the second time. The cards out of view keep the size they had until the list's size stands still. Those near view are then built or laid out one at a time, because a maximized window has more of them than one frame can hold; a list first shown fills up the same way.
 
 ### Covers
 
 A cover is the front picture embedded in the disc's saved audio, the same one a music player shows, so the window keeps no store of art and shows a changed cover once the files are rewritten. A card with no picture to show (the disc has none, nothing is saved yet, the save drive is away, the file cannot be read) shows a plain disc.
 
-Reading a picture means opening a file on the save drive, which may be slow. Cards are drawn at once with the plain disc and take their covers as they arrive: pictures are read off the window's thread, one at a time so that saving a rip is not crowded out, only for cards that are on screen, scaled down to the size shown, and kept for the run. A file that could not be read is tried again when its card is next shown.
+Reading a picture means opening a file on the save drive, which may be slow. Cards are drawn at once with the plain disc and take their covers as they arrive: pictures are read off the window's thread, one at a time so that saving a rip is not crowded out, only for cards that are on screen, decoded off that thread too, scaled down to the size shown, and kept for the run. A file that could not be read is tried again when its card is next shown.
 
 ### The disc's cover
 
@@ -622,6 +622,8 @@ The rest of the window:
 | The disc map in a narrow window | The panel under the map | Keeping it at the side; hiding it | At the side it would leave the map no room, and the legend and the clip are needed |
 | When the layout for a width is chosen | As the view is measured, from the width on offer | When its size has changed | By then everything has been laid out for the old arrangement, and is laid out a second time |
 | The cards out of view during a drag of the window's edge | Left as they are until the width stands still | Laid out at every step; dropped | Three views' worth of cards would be laid out for one that is seen; a dropped card is slow to build again |
+| The cards near view after a jump in size | One at a time, between frames | All together once the size stands still | A maximized window has some fifteen of them, which together hold it up for several frames just after it has jumped |
+| Cards out of view after a restore | Kept until the list is scrolled | Dropped at once | Maximizing again would build them all again; what is kept is never more than the largest size called for |
 | Digits while the window is resized | Tabular, as always | The font's ordinary digits, which are laid out faster | Digits would shift during a drag, and numbers would look different |
 | How the zoom buttons zoom | One wheel notch about the middle of the view | A list of fixed steps | One way of zooming, so the buttons and the wheel agree |
 

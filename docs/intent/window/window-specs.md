@@ -350,10 +350,12 @@ Design: `window-design.md`
 - [x] **UI-290**: While a card has no cover to show, because no file is saved, the save drive is not connected, the file has no picture or it cannot be read, the card shall show a plain disc in its place, except where UI-553 or UI-554 gives it the cover.
 - [x] **UI-291**: The window shall read covers off its own thread, at most one at a time, and only for cards that have been shown, showing the plain disc until the picture arrives.
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
+- [x] **UI-587**: The window shall decode the cover of a saved file off its own thread, showing the plain disc until it is decoded, and shall show it at once on a further card while it is still in use on another.
 - [x] **UI-300**: The lists shall lay their cards in as many equal columns as fit at 560 units each, one where fewer fit, 20 units apart and none wider than 720 units, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
-- [x] **UI-519**: While the width of a list that scrolls on its own is changing, the list shall keep the cards it has built, dropping those out of view once it is next laid out at an unchanged width.
-- [x] **UI-522**: While the width of a list that scrolls on its own is changing, the list shall lay out only the cards in view, and shall lay out the other cards it keeps once the width has stood still for 200 ms.
+- [x] **UI-519**: When the size of a list that scrolls on its own changes, the list shall keep the cards it has built, dropping those neither in nor near view when it is next scrolled.
+- [x] **UI-522**: When a list that scrolls on its own is first shown or its size changes, the list shall lay out only the cards in view, and shall lay out the cards near view once the size has stood still for 200 ms or the list has just been loaded.
+- [x] **UI-588**: When a list that scrolls on its own lays out the cards near view after being first shown or after its size changed, it shall build or lay out one of them at a time, letting the window draw and answer the person between one and the next.
 
 ## The disc's cover
 
