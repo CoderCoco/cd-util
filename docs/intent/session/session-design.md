@@ -438,7 +438,8 @@ that finds nothing new changes no naming status.
 The barcode and ISRC are read for audio discs still without a name, once nothing
 else wants the drive: when reading completes, or when such a disc arrives already
 read, in both cases before the tray opens. A failure there changes nothing about
-how the disc is finished.
+how the disc is finished. A reading asked for while the codes are being read has
+the drive: the request is abandoned and the disc stays in.
 
 ## Decisions & Alternatives
 

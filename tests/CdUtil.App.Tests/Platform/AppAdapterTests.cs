@@ -82,6 +82,21 @@ public class AppAdapterTests
         Assert.True((await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.CompareWithOtherRips);
     }
 
+    // @spec SES-216
+    [Fact]
+    public async Task The_repair_setting_is_kept_and_is_on_where_the_settings_name_none()
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        var store = new JsonSettingsStore(temp.Path);
+        var loaded = await store.LoadAsync(CancellationToken.None);
+        Assert.True(loaded!.Repair);
+
+        await store.SaveAsync(loaded with { Repair = false }, CancellationToken.None);
+
+        Assert.False((await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.Repair);
+    }
+
     // @spec SES-142
     [Theory]
     [InlineData(OutputFormats.Mp3)]

@@ -299,3 +299,4 @@ Design: `session-design.md`
 - [x] **SES-302**: When reading completes for a disc whose audio-track part needs a name or awaits an answer, Session shall read the disc's codes and keep them in its record before opening the tray, and shall not read them while the disc is being read.
 - [x] **SES-303**: When a disc that is read or finished arrives whose audio-track part needs a name or awaits an answer and whose codes are not both answered, Session shall read and keep them before any eject.
 - [x] **SES-304**: If reading or keeping the codes fails, then Session shall finish the disc as it would have without them.
+- [x] **SES-326**: If a reading of the disc in the drive is asked for while its codes are being read, then Session shall abandon the request for the codes, start the reading without waiting for it and not open the tray.

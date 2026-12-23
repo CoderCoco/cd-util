@@ -23,10 +23,23 @@ internal sealed class FakeOpticalDrive : IOpticalDrive
 
     public bool FailsCodes { get; set; }
 
-    public Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
+    /// <summary>Set for a drive that does not answer about its codes until the request is cancelled.</summary>
+    public bool SitsOnCodes { get; set; }
+
+    /// <summary>How many requests for the codes were cancelled.</summary>
+    public int CodesAbandoned { get; private set; }
+
+    public async Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
     {
         CodeReads.Add((isrcTrack, Ejects));
-        return FailsCodes ? throw new IOException("no codes") : Task.FromResult(Codes with { IsrcTrack = isrcTrack });
+        if (SitsOnCodes)
+        {
+            var cancelled = new TaskCompletionSource();
+            using var registration = cancellationToken.Register(() => { CodesAbandoned++; cancelled.SetCanceled(cancellationToken); });
+            await cancelled.Task;
+        }
+
+        return FailsCodes ? throw new IOException("no codes") : Codes with { IsrcTrack = isrcTrack };
     }
 
     public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)

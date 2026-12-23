@@ -107,6 +107,7 @@ public sealed partial class DiscSession
             TracksAgain = mode == ReadMode.TrackAgain && _records.Get(disc) is { } marked ? MarkedToReadAgain(marked) : Array.Empty<int>(),
         };
         _reading = run;
+        AbandonDiscCodes();
         RestartStall(run);
         _completed.Remove(disc);
         RestartTally(disc, mode);
@@ -333,12 +334,8 @@ public sealed partial class DiscSession
         }
 
         Changed();
-        if (here)
-        {
-            await ReadDiscCodesAsync(disc, drive!);
-        }
-
-        if (eject && here)
+        var stays = here && !await ReadDiscCodesAsync(disc, drive!);
+        if (eject && here && !stays)
         {
             await EjectAsync(drive!);
         }
@@ -386,6 +383,7 @@ public sealed partial class DiscSession
         }
 
         _markingReadAgain = true;
+        AbandonDiscCodes();
         try
         {
             // The record says which track, and what to put back if the new read gets nothing.

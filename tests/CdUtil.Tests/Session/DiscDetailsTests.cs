@@ -47,6 +47,25 @@ public class DiscDetailsTests
         Assert.Equal(new[] { SoundKind.NeedsName }, h.Events.Sounds);
     }
 
+    // @spec SES-326
+    [Fact]
+    public void Reading_a_track_again_while_the_codes_are_read_abandons_them_and_keeps_the_disc_in()
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = SessionHarness.Started();
+        h.Drive.SitsOnCodes = true;
+        h.Insert(disc);
+        h.NamingBecomes(disc, PartKind.AudioTracks, Names.NeedsName());
+        h.ReadToEnd(disc);
+        Assert.Single(h.Drive.CodeReads);
+
+        h.Act(() => h.Session.ReadTrackAgainAsync(1, None));
+
+        Assert.Equal(1, h.Drive.CodesAbandoned);
+        Assert.Equal(0, h.Drive.Ejects);
+        Assert.Equal(2, h.Handlers.ProcessCalls.Count);
+    }
+
     // @spec SES-303
     [Fact]
     public void A_read_disc_that_needs_a_name_has_missing_codes_read_when_it_arrives_again()
