@@ -157,6 +157,10 @@ public sealed class MiniDiscMapElement : FrameworkElement
         InvalidateVisual();
     }
 
+    /// <summary>As tall as it is wide.</summary>
+    protected override Size MeasureOverride(Size availableSize) =>
+        new(0, double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width);
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         if (Shown is not { } strokes)

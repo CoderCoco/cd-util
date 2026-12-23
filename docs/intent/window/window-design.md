@@ -19,6 +19,14 @@ without a screen.
 
 The window's thread does two things: draw, and answer the person. It holds no work of Session's (see `docs/intent/session/session-design.md`, Threading). What it is given by Session it takes up behind painting and input, so that however fast a disc is being read, a click, a change of focus and the next frame of the chart come first.
 
+Dragging the window's edge asks for a new layout at every step, and a step is meant to fit one frame of a 60 Hz screen, 16 ms. Laying out words is most of the work, so it is not done more than it has to be:
+
+- What depends on the width is chosen from the width on offer, before anything is laid out for it. Chosen from the width a view turned out to have, it would come after a layout that is then thrown away.
+- Words that fit on their line are measured with all the room they want and placed at their own width, so a wider or narrower line is nothing new to them. Only words that have to wrap follow the width.
+- A list lays out the cards in view, and leaves those kept above and below until the width has stood still for a fifth of a second.
+
+The step from two areas to three is the dearest, since every area changes at once.
+
 ## Views
 
 ### Setup
@@ -337,7 +345,7 @@ A 2 is a slight defect and nothing major. Once every section of a track is rated
 
 A clip offered outside a section, on a track of the disc in the drive or among all the spots of a finished one, has a play button that is a rounded chip with a round play mark, and a track's chips wrap side by side. The count buttons that open the lists carry their count in a badge.
 
-The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view. While its width changes, as in a drag of the window's edge, it keeps the cards it has built, since a card dropped at one width is often wanted at the next and building it is slow.
+The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view. While its width changes, as in a drag of the window's edge, it keeps the cards it has built, since a card dropped at one width is often wanted at the next and building it is slow. The kept cards out of view keep the size they had until the width stands still.
 
 ### Covers
 
@@ -570,6 +578,9 @@ The rest of the window:
 | The tag of a Needs a name card | `Waiting for a name` | `No match found online` | A list entry does not say why it has no name |
 | What the pop-up says of its notification | The kind and the text | A cover and a title of its own | A notification request carries only its text, kind and disc |
 | The disc map in a narrow window | The panel under the map | Keeping it at the side; hiding it | At the side it would leave the map no room, and the legend and the clip are needed |
+| When the layout for a width is chosen | As the view is measured, from the width on offer | When its size has changed | By then everything has been laid out for the old arrangement, and is laid out a second time |
+| The cards out of view during a drag of the window's edge | Left as they are until the width stands still | Laid out at every step; dropped | Three views' worth of cards would be laid out for one that is seen; a dropped card is slow to build again |
+| Digits while the window is resized | Tabular, as always | The font's ordinary digits, which are laid out faster | Digits would shift during a drag, and numbers would look different |
 | How the zoom buttons zoom | One wheel notch about the middle of the view | A list of fixed steps | One way of zooming, so the buttons and the wheel agree |
 
 ## Open Questions & Future Decisions

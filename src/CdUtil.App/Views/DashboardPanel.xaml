@@ -122,7 +122,6 @@
                             <Button x:Name="Map" Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
                                     HorizontalAlignment="Stretch" VerticalAlignment="Top" Click="OnDiscMap">
                                 <views:MiniDiscMapElement MinWidth="160"
-                                                          Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}"
                                                           Spiral="{Binding DiscMapSpiral, Mode=OneWay}" Overview="{Binding DiscMapOverview, Mode=OneWay}"
                                                           Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
                             </Button>
@@ -140,8 +139,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,20,0">
-                                    <views:SpeedDialElement Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource DialHeight}}"
-                                                            Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
+                                    <views:SpeedDialElement Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
                                                             Top="{Binding Dashboard.DialTop, Mode=OneWay}"
                                                             Limit="{Binding Dashboard.DialLimit, Mode=OneWay}"
                                                             TrackBrush="{DynamicResource RingTrackBrush}"

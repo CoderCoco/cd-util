@@ -14,14 +14,28 @@ public partial class DiscHeader : UserControl
     public DiscHeader()
     {
         InitializeComponent();
-        SizeChanged += (_, _) => Place();
     }
+
+    private bool? _roomy;
 
     private MainViewModel? Model => DataContext as MainViewModel;
 
-    private void Place()
+    // @spec UI-520
+    protected override Size MeasureOverride(Size constraint)
     {
-        var roomy = ActualWidth >= RoomyFrom;
+        var roomy = constraint.Width >= RoomyFrom;
+        if (roomy != _roomy)
+        {
+            _roomy = roomy;
+            Place(roomy);
+            Steady.Reach(this, Ring, Album);
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
+    private void Place(bool roomy)
+    {
         Cover.Width = Cover.Height = roomy ? 104 : 76;
         Ring.Width = Ring.Height = roomy ? 96 : 80;
         Album.FontSize = roomy ? 26 : 20;
