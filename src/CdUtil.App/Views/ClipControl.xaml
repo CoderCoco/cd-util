@@ -22,7 +22,7 @@
             <views:ClipProgressElement Width="160" Height="14" VerticalAlignment="Center" Margin="0,0,8,0"
                                        Marks="{Binding Marks, Mode=OneWay}" Progress="{Binding Progress, Mode=OneWay}"
                                        TrackBrush="{DynamicResource RingTrackBrush}" FillBrush="{DynamicResource GoodBrush}"
-                                       MarkBrush="{DynamicResource AttentionBrush}"
+                                       MarkBrush="{DynamicResource AttentionBrush}" PlayheadBrush="{DynamicResource TextBrush}"
                                        AutomationProperties.Name="Progress through the clip"
                                        Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Text="{Binding DisabledReason, Mode=OneWay}"
