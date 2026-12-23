@@ -1174,6 +1174,7 @@ public class ViewRenderTests
         Exception? failure = null;
         var problems = new List<string>();
         var finished = 0;
+        var sayFine = 0;
         var thread = new Thread(() =>
         {
             var was = AppTheme.Dark;
@@ -1203,6 +1204,7 @@ public class ViewRenderTests
                 listed.Main.OpenList(MainList.Problems);
                 var panel = new MainPanel { DataContext = listed.Main };
                 Paint("damaged-problems", panel, 620, 760);
+                sayFine = Tree(panel).OfType<Button>().Count(b => Equals(b.Content, "Sounds fine") && Shows(b));
                 problems = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
 
                 var all = Model(view);
@@ -1228,6 +1230,8 @@ public class ViewRenderTests
         Assert.Null(failure);
         Assert.Contains("Tracks 7, 11 and 12 do not match other rips", problems);
         Assert.Contains("11  Lonely Grill", problems);
+        // @spec UI-273
+        Assert.Equal(3, sayFine);
         Assert.True(finished > 0);
     }
 
