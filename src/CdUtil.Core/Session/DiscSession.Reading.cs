@@ -333,6 +333,11 @@ public sealed partial class DiscSession
         }
 
         Changed();
+        if (here)
+        {
+            await ReadDiscCodesAsync(disc, drive!);
+        }
+
         if (eject && here)
         {
             await EjectAsync(drive!);

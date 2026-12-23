@@ -155,6 +155,14 @@ version of the app: inserted, it is reported as a problem disc with the reason
   restart, so an interrupted second read still replaces the old files rather
   than taking them for the new ones.
 
+## For the disc details
+
+An entry keeps what the disc details show and cannot be worked out again without
+the disc or a request: what the last disc-ID lookup answered (on the audio
+part's naming), the barcode and ISRC, and the number of rips the CUETools
+Database holds of the disc. All three are absent in an entry that has not had
+them.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

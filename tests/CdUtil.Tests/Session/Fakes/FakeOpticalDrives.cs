@@ -16,6 +16,19 @@ internal sealed class FakeOpticalDrive : IOpticalDrive
 
     public static DriveFailure TrayStuck { get; } = new(DriveFailureKind.Failed, 21, DriveProbeResult.HealthCheckSucceeded);
 
+    /// <summary>What the disc's codes read as, and the tracks they were asked for, with the ejects made by then.</summary>
+    public DiscCodes Codes { get; set; } = new(new DiscCode(true, "0743215587240"), new DiscCode(true, "USRC19800412"), 1);
+
+    public List<(int Track, int EjectsBefore)> CodeReads { get; } = new();
+
+    public bool FailsCodes { get; set; }
+
+    public Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
+    {
+        CodeReads.Add((isrcTrack, Ejects));
+        return FailsCodes ? throw new IOException("no codes") : Task.FromResult(Codes with { IsrcTrack = isrcTrack });
+    }
+
     public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
         => Task.FromResult(new DriveResult<int?>(null, null));
 

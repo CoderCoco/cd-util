@@ -133,6 +133,12 @@ public interface INaming
     /// </summary>
     Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// "Look again": asks the disc-ID lookup again for an audio part that needs a name or is
+    /// awaiting an answer, and completes when it has answered or failed. Serves NAME-151..153.
+    /// </summary>
+    Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
     /// <summary>"Use this name anyway". Serves NAME-033, NAME-034, NAME-035, NAME-058.</summary>
     Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null);
 

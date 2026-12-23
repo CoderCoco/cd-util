@@ -86,6 +86,9 @@ public sealed class WindowShell : IWindowShell, INotificationPopups
     // @spec UI-060
     public void OpenFile(string path) => Open(path);
 
+    // @spec UI-346
+    public void OpenAddress(Uri address) => Open(address.AbsoluteUri);
+
     public void BringWindowForward()
     {
         if (_window() is not { } window)

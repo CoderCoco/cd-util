@@ -602,6 +602,8 @@ public class SessionHostTests
     /// <summary>Session as the host drives it, noting the thread of everything asked of it.</summary>
     private sealed class InnerSession : ISession
     {
+        public Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.FromResult<DiscRecordEntry?>(null);
+        public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
         private int _viewsGathered;
 
         public SessionView Current { get; private set; } = Views.MainView();

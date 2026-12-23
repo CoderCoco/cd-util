@@ -67,3 +67,10 @@ Design: `drive-access-design.md`
 - [x] **DRIVE-062**: When asked to limit a drive it has already limited, Drive access shall keep the first count as the one to give back, and shall set the limit again if the drive no longer holds it.
 - [x] **DRIVE-063**: When asked to restore a limited drive's read retries, Drive access shall give the drive the read error recovery page it had before the limit, and shall send a drive it has not limited nothing.
 - [x] **DRIVE-064**: When the app closes, Drive access shall restore the read retries of every drive it still has limited.
+
+## Disc codes
+
+- [x] **DRIVE-070**: When asked for a disc's codes, Drive access shall read the media catalog number and the ISRC of the track named, giving for each the value, or that the disc carries none.
+- [x] **DRIVE-071**: If a request for a code fails or the drive is not attached, then Drive access shall give that code as unanswered, report no drive failure and make no probe.
+- [x] **DRIVE-072**: If a request for a code has not completed after 10 seconds, then Drive access shall cancel it and give the code as unanswered, and after a media catalog number that timed out shall not ask for the ISRC.
+- [x] **DRIVE-073**: Drive access shall take a media catalog number only when the drive marks it valid and it is 13 digits not all zero, and an ISRC only when marked valid and it is two letters, three letters or digits and seven digits.

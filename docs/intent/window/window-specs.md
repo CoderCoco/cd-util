@@ -294,3 +294,14 @@ Design: `window-design.md`
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
 - [x] **UI-300**: While the window is wide enough for two or more columns of cards at least 560 units wide, the lists shall lay their cards in as many equal columns as fit, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
+
+## Disc details
+
+- [x] **UI-340**: When the person opens a Needs a name card of an audio-track part, the main view shall give that disc's details, keeping them current as the disc's record changes, and shall close them when the card is closed or its disc no longer needs a name, holding the details of one disc at a time.
+- [x] **UI-341**: The disc details shall give the MusicBrainz disc ID, the FreeDB / CDDB ID, the AccurateRip ID and the CUETools TOC ID, each able to be copied.
+- [x] **UI-342**: The disc details shall give the on-disc text's album artist and title, or that the disc has none, or that it was not read; the barcode and the first audio track's ISRC, each able to be copied where one was read, and otherwise saying that the disc carries none, that the drive did not answer, or that it has not been read; and the layout: the count of audio tracks, their total length, the count of data tracks, and either `no hidden track` when track 1 starts within 2 seconds of the start of the disc or the time before track 1.
+- [x] **UI-343**: The disc details shall give each audio track's two-digit number and its length in minutes and seconds.
+- [x] **UI-344**: The disc details shall say what MusicBrainz answered for the disc ID, and for the track lengths where the disc ID matched no album, or that it has not answered, with the cause where the last lookup got no answer; and what the CUETools Database answered, with the number of rips of the disc where it is there, or that it has not been asked. They shall name no service the app does not ask.
+- [x] **UI-345**: When asked to copy a value of the disc details, the Window shall place that value on the clipboard, and when asked to copy all details, a text holding every label and value shown.
+- [x] **UI-346**: When asked to open the MusicBrainz search, the Window shall open in the person's browser the MusicBrainz table-of-contents page for the disc's disc ID and track positions.
+- [x] **UI-347**: When asked to look again, the Window shall ask Session to, shall report that it is looking until that completes, and shall not ask a second time meanwhile.

@@ -148,3 +148,10 @@ Design: `naming-design.md`
 - [x] **NAME-136**: When Naming marks or unmarks a library file, it shall change only the title tag's ending and the app's own `Damaged rip:` comment, and shall leave every other tag and picture as it was.
 - [x] **NAME-137**: When Naming writes all the tags of a ripped track that is marked, it shall include the track's mark.
 - [x] **NAME-138**: When asked to mark a disc's tracks with marking turned off, Naming shall take off every mark.
+
+## Looking again
+
+- [x] **NAME-150**: When a disc-ID lookup for names is answered, Naming shall record on the audio part how it matched, the number of albums offered and the number fitting every track length, and shall clear any cause of an earlier lookup without an answer.
+- [x] **NAME-151**: When asked to look again at an audio disc that needs a name or awaits an answer, Naming shall make the disc-ID lookup again, apply its answer as for any lookup, and complete when it has.
+- [x] **NAME-152**: If looking again at a disc that needs a name gets no answer, then Naming shall keep the status and the candidates, record the cause, and set no retry.
+- [x] **NAME-153**: If asked to look again at a disc whose audio part neither needs a name nor awaits an answer, then Naming shall make no request.

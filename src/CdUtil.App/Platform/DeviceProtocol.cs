@@ -8,7 +8,7 @@ namespace CdUtil.App.Platform;
 /// The bytes exchanged with the CD-ROM and storage drivers: control codes, request buffers and
 /// response decoding, following ntddcdrm.h, ntddstor.h and ntddscsi.h.
 /// </summary>
-public static class DeviceProtocol
+public static partial class DeviceProtocol
 {
     private const uint CdRomDevice = 0x02;
     private const uint MassStorageDevice = 0x2D;

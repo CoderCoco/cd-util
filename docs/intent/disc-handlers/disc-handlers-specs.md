@@ -71,3 +71,9 @@ Design: `disc-handlers-design.md`
 - [x] **DISC-058**: When the presence guard completes with Gave up while media is in the selected drive, Disc handlers shall then treat that media as a newly arrived disc.
 - [x] **DISC-059**: When the selected drive is lost or its media is removed while a handler is processing a disc, including while that handler's reading is paused, Disc handlers shall deliver the event to the handler as a drop so that it waits on the presence guard without first attempting a read.
 - [x] **DISC-060**: When a handler resumes reading after any pause, Disc handlers shall confirm that the disc identity read from the selected drive equals the handler's disc before the handler reads, and shall treat a different or unreadable identity as a drop.
+
+## Other identifiers
+
+- [x] **DISC-070**: Disc handlers shall work out the FreeDB / CDDB ID of an audio disc's table of contents, over every track and the last lead-out, as eight lower-case hex digits.
+- [x] **DISC-071**: Disc handlers shall work out the AccurateRip ID of a table of contents from its audio tracks, the last lead-out and the FreeDB / CDDB ID, without any request to AccurateRip.
+- [x] **DISC-072**: Disc handlers shall work out the CUETools TOC ID from the audio tracks' positions relative to the first, leaving out any data track.

@@ -624,6 +624,12 @@ public interface ISession
     /// <summary>Make report for a disc that has a record; returns the report path. Serves SES-105, DIAG-029.</summary>
     Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
+    /// <summary>The disc's record as it stands, for the disc details; null when there is none. Serves SES-300.</summary>
+    Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>"Look again" in the disc details. Serves SES-301.</summary>
+    Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
     /// <summary>Full text of a problem report, for Copy report. Serves SES-104, UI-061.</summary>
     Task<string> GetReportTextAsync(string reportPath, CancellationToken cancellationToken);
 
@@ -655,6 +661,9 @@ public interface IWindowShell
 
     /// <summary>Opens a file for the person (a problem report). Serves UI-060.</summary>
     void OpenFile(string path);
+
+    /// <summary>Opens a web page in the person's browser. Serves UI-346.</summary>
+    void OpenAddress(Uri address);
 }
 
 /// <summary>

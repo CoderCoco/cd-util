@@ -323,6 +323,7 @@ public sealed partial class DiscSession
             ShowQuestion(identity, unnamed[0], NamingQuestionOrigin.Other, unnamed.Skip(1).ToList(), onlyUnnamed: true);
         }
 
+        await ReadDiscCodesAsync(identity, disc);
         if (entry.State == DiscState.Read && _settings.EjectWhenRead)
         {
             await EjectAsync(disc);

@@ -46,7 +46,12 @@ public sealed partial class AudioRipPipeline
             if (comparing.Cancel.IsCancellationRequested) return;
             await _record.UpdateAsync(
                 comparing.Disc,
-                e => comparing.Cancel.IsCancellationRequested ? e : e with { RipLookup = lookup.Result },
+                e => comparing.Cancel.IsCancellationRequested ? e : e with
+                {
+                    RipLookup = lookup.Result,
+                    // @spec REC-072
+                    RipLookupRips = lookup.Result.Outcome == RipLookupOutcome.Found ? lookup.Entries.Sum(x => x.Confidence) : null,
+                },
                 CancellationToken.None);
             _events.RipCheckChanged(comparing.Disc);
             await CompareReadyAsync(comparing);

@@ -11,6 +11,14 @@ internal sealed class FakeNaming : INaming
 
     public List<(DiscIdentity Disc, PartKind Part)> BeginCalls { get; } = new();
 
+    public List<DiscIdentity> LookAgainCalls { get; } = new();
+
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        LookAgainCalls.Add(disc);
+        return Task.CompletedTask;
+    }
+
     public List<(RetryTrigger Trigger, DiscIdentity? Disc)> RetryCalls { get; } = new();
 
     /// <summary>When true a retry stays running until the test calls <see cref="FinishRetries"/>.</summary>

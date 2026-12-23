@@ -177,6 +177,12 @@ public interface IOpticalDrive
     /// <summary>Gives the drive back the retry count it had. Serves DRIVE-063.</summary>
     Task RestoreReadRetriesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
+    /// <summary>
+    /// The disc's barcode (media catalog number) and the ISRC of one track. A request the drive
+    /// refuses or does not answer is reported in the value, never as a failure. Serves DRIVE-070..074.
+    /// </summary>
+    Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken);
+
     /// <summary>Asks the drive to open its tray; null on success. Serves DRIVE-025, SES-074.</summary>
     Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken);
 

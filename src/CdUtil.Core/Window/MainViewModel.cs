@@ -289,7 +289,7 @@ public sealed class ItemViewModel : ViewModelBase
 
 /// <summary>The main view: status line, banner, the disc being read, the lists, settings.</summary>
 // @spec UI-001, UI-002
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
     private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
@@ -1236,6 +1236,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         Sync(_finishing, view.Finishing);
         Sync(_needsName, view.NeedsName);
+        _ = RefreshDiscDetailsAsync();
         Sync(_problems, view.Problems);
         Sync(_unfinished, view.Unfinished);
         _allFinished = view.Finished;

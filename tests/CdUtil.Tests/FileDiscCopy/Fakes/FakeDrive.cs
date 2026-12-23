@@ -187,6 +187,9 @@ public sealed class FakeDrive : IOpticalDrive
     public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
         => Task.FromResult(new DriveResult<int?>(null, null));
 
+    public Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
+        => Task.FromResult(new DiscCodes(new DiscCode(false, null), new DiscCode(false, null), isrcTrack));
+
     public Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken)
     {
         OtherCalls.Add(nameof(EjectAsync));

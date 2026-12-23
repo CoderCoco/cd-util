@@ -73,6 +73,15 @@ public sealed partial class NamingService
         }
 
         var reply = await musicBrainz.LookupDiscAsync(disc.Value, toc, CancellationToken.None);
+        // A disc looked at again while it needs a name keeps its status and what was found before.
+        // @spec NAME-152
+        if (!reply.Answered && expected == NamingStatus.NeedsName)
+        {
+            Decide(disc, "no answer to looking again: " + reply.Error);
+            await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting, n => n with { Failure = reply.Failure });
+            return;
+        }
+
         if (!reply.Answered)
         {
             Decide(disc, "no answer to the disc ID lookup, awaiting an answer: " + reply.Error);
@@ -90,6 +99,12 @@ public sealed partial class NamingService
         var close = lookup.Match == MbDiscMatch.Approximate
             ? Albums(compared.Where(r => NameRules.CloseMedium(r, lengths) is not null).ToList())
             : new List<List<MbRelease>>();
+        // @spec NAME-150
+        var answer = new DiscIdAnswer(
+            lookup.Match,
+            lookup.Match == MbDiscMatch.Exact ? albums.Count : lookup.Releases.Count == 0 ? 0 : Albums(compared).Count,
+            close.Count);
+        await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting, n => n with { DiscIdAnswer = answer, Failure = null });
         if ((lookup.Match == MbDiscMatch.Exact && albums.Count == 1) || close.Count == 1)
         {
             var byLength = close.Count == 1;
