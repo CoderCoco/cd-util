@@ -7,7 +7,7 @@ public sealed partial class DiscSession
     /// <summary>Parts still looking up when Session stopped waiting for them.</summary>
     private readonly HashSet<(DiscIdentity Disc, PartKind Part)> _unanswered = new();
 
-    private readonly Dictionary<(DiscIdentity Disc, PartKind Part), (string Album, string Artist)> _typed = new();
+    private readonly Dictionary<(DiscIdentity Disc, PartKind Part), (string Album, string Artist, string DiscNumber)> _typed = new();
     /// <summary>How many answers the person has given for each part.</summary>
     private readonly Dictionary<(DiscIdentity Disc, PartKind Part), int> _answers = new();
 
@@ -56,9 +56,9 @@ public sealed partial class DiscSession
         var entry = _records.Get(disc)!;
         var part = entry.Parts.First(p => p.Kind == kind);
         var suggested = _naming.GetSuggestedText(disc, kind);
-        var (album, artist) = _typed.TryGetValue((disc, kind), out var typed)
+        var (album, artist, discNumber) = _typed.TryGetValue((disc, kind), out var typed)
             ? typed
-            : (suggested.Album ?? "", suggested.Artist ?? "");
+            : (suggested.Album ?? "", suggested.Artist ?? "", "");
         var question = new NamingQuestion(
             disc,
             kind,
@@ -71,7 +71,8 @@ public sealed partial class DiscSession
             part.Naming.Candidates,
             album,
             artist,
-            NoAnswer(disc, part) ? CauseOf(part.Naming) : null);
+            NoAnswer(disc, part) ? CauseOf(part.Naming) : null,
+            discNumber);
         _question = new OpenQuestion(++_questionsShown, question, next, onlyUnnamed, Unnamed(disc, part));
         _events!.OpenNamingQuestion(question);
         Changed();
@@ -84,12 +85,12 @@ public sealed partial class DiscSession
         naming.Status == NamingStatus.AwaitingAnswer ? naming.Failure : new LookupFailure(LookupFailureCause.TimedOut);
 
     // @spec SES-069
-    public void SetQuestionText(string album, string artist)
+    public void SetQuestionText(string album, string artist, string discNumber = "")
     {
         if (_question is { Question: var q })
         {
-            _typed[(q.Disc, q.Part)] = (album, artist);
-            _question = _question with { Question = q with { AlbumText = album, ArtistText = artist } };
+            _typed[(q.Disc, q.Part)] = (album, artist, discNumber);
+            _question = _question with { Question = q with { AlbumText = album, ArtistText = artist, DiscNumberText = discNumber } };
         }
     }
 
@@ -161,7 +162,7 @@ public sealed partial class DiscSession
     }
 
     // @spec SES-078
-    public async Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)
+    public async Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken, int? discNumber = null)
     {
         if (_question is not { } open)
         {
@@ -170,7 +171,7 @@ public sealed partial class DiscSession
 
         CloseQuestion();
         Answered(open.Question.Disc, open.Question.Part);
-        await _naming.UseThisNameAnywayAsync(open.Question.Disc, open.Question.Part, album, artist, cancellationToken);
+        await _naming.UseThisNameAnywayAsync(open.Question.Disc, open.Question.Part, album, artist, cancellationToken, discNumber);
         _typed.Remove((open.Question.Disc, open.Question.Part));
         if (_question is null)
         {

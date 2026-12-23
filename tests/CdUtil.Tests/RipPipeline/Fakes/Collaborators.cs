@@ -169,7 +169,7 @@ public sealed class FakeNaming : INaming
     public Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task<GivenName?> GiveNameToCopiedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task WriteTagsToCopiedFileAsync(string localFilePath, DiscIdentity disc, string discPath, CancellationToken cancellationToken) => throw new InvalidOperationException();
-    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken) => throw new InvalidOperationException();
+    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null) => throw new InvalidOperationException();
     public Task WriteTagsToPlacedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken) => throw new InvalidOperationException();
     public Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task CompletePendingAsync(CancellationToken cancellationToken) => Task.CompletedTask;

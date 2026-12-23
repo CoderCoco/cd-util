@@ -122,8 +122,8 @@ public sealed partial class NamingService
         Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
     }
 
-    // For a disc named from its own text: the year and cover only.
-    // @spec NAME-005, NAME-013, NAME-014, NAME-015, NAME-016
+    // For a disc named from its own text: the year, the cover and its place in a set only.
+    // @spec NAME-005, NAME-013, NAME-014, NAME-015, NAME-016, NAME-118
     private async Task YearAndCoverAsync(DiscIdentity disc)
     {
         var entry = records.Get(disc);
@@ -152,14 +152,28 @@ public sealed partial class NamingService
         else
         {
             var (cover, coverFailed) = await CoverAsync(release, CancellationToken.None);
-            Decide(disc, $"year and cover taken from release {release.Id}");
+            var medium = NameRules.MediumFor(release, AudioLengths(entry.Description));
+            var placed = applied with
+            {
+                DiscNumber = medium?.Position,
+                DiscCount = medium is null ? null : release.Media.Count,
+            };
+            Decide(disc, $"year, cover and disc number taken from release {release.Id}");
             await ApplyAsync(disc, PartKind.AudioTracks, StillFromText,
                 n => n with
                 {
-                    AppliedResult = n.AppliedResult! with { Year = NameRules.Year(release), FrontCover = cover, ReleaseId = release.Id },
+                    AppliedResult = n.AppliedResult! with
+                    {
+                        Year = NameRules.Year(release),
+                        FrontCover = cover,
+                        ReleaseId = release.Id,
+                        DiscNumber = placed.DiscNumber,
+                        DiscCount = placed.DiscCount,
+                    },
                     RetryDue = coverFailed,
                 },
-                PendingOperationKind.Retag);
+                // The files already placed move only when the disc's folder changes.
+                placed.FolderNumber() == applied.FolderNumber() ? PendingOperationKind.Retag : PendingOperationKind.Rename);
         }
 
         Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));

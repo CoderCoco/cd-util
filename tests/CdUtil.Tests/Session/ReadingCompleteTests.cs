@@ -231,6 +231,21 @@ public class ReadingCompleteTests
         Assert.Equal(second.Id, h.View.OpenQuestion!.Disc);
     }
 
+    // @spec SES-079
+    [Theory]
+    [InlineData(1, 2, "Blur – Parklife – Disc 1 of 2")]
+    [InlineData(2, null, "Blur – Parklife – Disc 2")]
+    [InlineData(1, 1, "Blur – Parklife")]
+    public void A_disc_of_a_set_is_named_with_its_number(int? number, int? count, string expected)
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = ReadWith(disc, Names.NeedsName());
+        var result = new NamingResult("Blur", "Parklife", null, number, count, Array.Empty<NamedTrack>(), null, NamingSource.ByPerson, null);
+        h.NamingBecomes(disc, PartKind.AudioTracks, Names.Confident("Blur", "Parklife") with { AppliedResult = result });
+
+        Assert.Equal(expected, Assert.Single(h.View.Finishing).Name);
+    }
+
     // @spec SES-069
     [Fact]
     public void A_replaced_question_keeps_what_was_typed_and_leaves_its_disc_in_the_list()

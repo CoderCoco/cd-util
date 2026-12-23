@@ -180,6 +180,7 @@ Design: `window-design.md`
 - [x] **UI-043**: The naming question shall list the candidates supplied by Naming and let the person choose one and confirm it.
 - [x] **UI-044**: When the person runs a search from the naming question, it shall show the results in place of the candidates, each with artist, album, year and track count.
 - [x] **UI-045**: While the naming question's Album box contains text other than whitespace, it shall show Use this name anyway.
+- [x] **UI-254**: The naming question shall have a Disc number box that may be left empty, keeps at most two digits and nothing else, is kept with the other typed text, and whose number, when above zero, goes with Use this name anyway.
 - [x] **UI-046**: The naming question shall offer a speak button beside the Album box and beside the Artist box.
 - [x] **UI-047**: While speech is listening for a box of the naming question, that box's speak button shall show a listening state and stop the listening when clicked.
 - [x] **UI-048**: While speech is unavailable, the naming question's speak buttons shall be disabled and show the reason on hover.

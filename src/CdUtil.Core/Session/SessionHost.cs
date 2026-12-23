@@ -147,14 +147,14 @@ public sealed class SessionHost : ISession, IDisposable
         Tell(() => _session.OpenNamingQuestion(disc, part));
 
     // @spec SES-203
-    public void SetQuestionText(string album, string artist)
+    public void SetQuestionText(string album, string artist, string discNumber = "")
     {
         var question = _questionShown;
         Tell(() =>
         {
             if (IsOpen(question))
             {
-                _session.SetQuestionText(album, artist);
+                _session.SetQuestionText(album, artist, discNumber);
             }
         });
     }
@@ -179,11 +179,11 @@ public sealed class SessionHost : ISession, IDisposable
     }
 
     // @spec SES-203
-    public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)
+    public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken, int? discNumber = null)
     {
         var question = _questionShown;
         return Ask(() => IsOpen(question)
-            ? _session.UseThisNameAnywayAsync(album, artist, cancellationToken)
+            ? _session.UseThisNameAnywayAsync(album, artist, cancellationToken, discNumber)
             : Task.CompletedTask);
     }
 

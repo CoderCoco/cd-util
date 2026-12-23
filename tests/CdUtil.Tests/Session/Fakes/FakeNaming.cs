@@ -99,7 +99,7 @@ internal sealed class FakeNaming : INaming
     public Task WriteTagsToPlacedFileAsync(DiscIdentity disc, string discPath, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Session writes no tags.");
 
-    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null)
     {
         UseAnywayCalls.Add((disc, part, album, artist));
         OnAnswered?.Invoke(disc, part, artist ?? "Unknown Artist", album);

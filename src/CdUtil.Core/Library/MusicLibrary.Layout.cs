@@ -92,8 +92,6 @@ public sealed partial class MusicLibrary
             SafeNames.Extension(extension));
     }
 
-    private static int? DiscFolder(NamingResult result) => result.DiscCount > 1 ? result.DiscNumber ?? 1 : null;
-
     // @spec LIB-006
     private static Target TrackTarget(DiscRecordEntry entry, NamingResult? naming, int trackNumber, AudioFormat format)
     {
@@ -101,7 +99,7 @@ public sealed partial class MusicLibrary
         var title = naming?.Tracks.FirstOrDefault(t => t.Number == trackNumber)?.Title ?? $"Track {trackNumber:00}";
         return naming is null
             ? FormatTarget("Unknown Artist", $"Unknown Album ({Timestamp(entry)})", null, trackNumber, title, extension)
-            : FormatTarget(naming.AlbumArtist, naming.AlbumTitle, DiscFolder(naming), trackNumber, title, extension);
+            : FormatTarget(naming.AlbumArtist, naming.AlbumTitle, naming.FolderNumber(), trackNumber, title, extension);
     }
 
     // @spec LIB-003, LIB-004, LIB-007, LIB-008, LIB-053
@@ -164,7 +162,7 @@ public sealed partial class MusicLibrary
             given = new RenamedFile(discPath, position > 0 ? position : null, Path.GetFileNameWithoutExtension(discPath));
         }
 
-        return FormatTarget(naming.AlbumArtist, naming.AlbumTitle, DiscFolder(naming), given.TrackNumber, given.Title, Path.GetExtension(discPath).ToLowerInvariant());
+        return FormatTarget(naming.AlbumArtist, naming.AlbumTitle, naming.FolderNumber(), given.TrackNumber, given.Title, Path.GetExtension(discPath).ToLowerInvariant());
     }
 
     private void RememberNames(DiscIdentity disc, IReadOnlyList<RenamedFile> files)
@@ -240,12 +238,13 @@ public sealed partial class MusicLibrary
         List<Action> events,
         CancellationToken cancellationToken,
         int albumLimit = SafeNames.MaxName,
-        string? movingFrom = null)
+        string? movingFrom = null,
+        bool renaming = false)
     {
         await _allocating.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var album = await ChooseAlbumFolderAsync(root, disc, target, albumLimit, events, cancellationToken).ConfigureAwait(false);
+            var album = await ChooseAlbumFolderAsync(root, disc, target, albumLimit, renaming, events, cancellationToken).ConfigureAwait(false);
             var folder = Join(new[] { target.Parent, album }.Concat(target.Below).ToArray());
 
             var room = Math.Min(SafeNames.MaxName, SafeNames.MaxPath - (root.Length + 1 + folder.Length + 1 + target.Extension.Length));
@@ -340,6 +339,7 @@ public sealed partial class MusicLibrary
         DiscIdentity disc,
         Target target,
         int albumLimit,
+        bool renaming,
         List<Action> events,
         CancellationToken cancellationToken)
     {
@@ -354,6 +354,13 @@ public sealed partial class MusicLibrary
         if (!_albumFolders.TryGetValue(key, out var current) || !entry.OwnedLeafFolders.Any(f => IsAlbumFolder(f, target, current)))
         {
             current = OwnedAlbumFolder(entry, target, limit);
+        }
+
+        // A rename chooses afresh: a suffix the disc needed before may not be needed now.
+        // @spec LIB-081
+        if (renaming && Usable(root, entry, target, SafeNames.Numbered(target.Album, 1, limit), allTrees: true))
+        {
+            current = null;
         }
 
         if (current is not null && current.Length <= limit && Usable(root, entry, target, current, allTrees: false))
@@ -636,7 +643,7 @@ public sealed partial class MusicLibrary
             string path;
             try
             {
-                path = await ResolveAsync(root, disc, item, target, root + "\\" + file.RelativePath, events, cancellationToken, limit, file.RelativePath)
+                path = await ResolveAsync(root, disc, item, target, root + "\\" + file.RelativePath, events, cancellationToken, limit, file.RelativePath, renaming: true)
                     .ConfigureAwait(false);
             }
             catch (PathTooLongForLibraryException error)

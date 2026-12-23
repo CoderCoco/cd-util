@@ -178,6 +178,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     private NamingCandidate? _selectedMatch;
     private string _albumText;
     private string _artistText;
+    private string _discNumberText;
     private bool _searching;
     private bool _matchesExchanged;
     private string? _searchStatus;
@@ -194,6 +195,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         // @spec UI-054
         _albumText = question.AlbumText;
         _artistText = question.ArtistText;
+        _discNumberText = question.DiscNumberText;
 
         // @spec UI-046, UI-049
         AlbumSpeak = new SpeakButtonViewModel(speech, NamingBox.Album);
@@ -336,6 +338,29 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Which disc of a set this is, or empty. Digits only.</summary>
+    // @spec UI-254
+    public string DiscNumberText
+    {
+        get => _discNumberText;
+        set
+        {
+            var digits = new string((value ?? "").Where(char.IsAsciiDigit).Take(2).ToArray());
+            if (Set(ref _discNumberText, digits))
+            {
+                KeepText();
+            }
+
+            // The box still holds what was refused until it is told to read again.
+            if (digits != value)
+            {
+                Raise(nameof(DiscNumberText));
+            }
+        }
+    }
+
+    private int? DiscNumber => int.TryParse(_discNumberText, out var number) && number > 0 ? number : null;
+
     public SpeakButtonViewModel AlbumSpeak { get; }
     public SpeakButtonViewModel ArtistSpeak { get; }
 
@@ -463,7 +488,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         }
 
         SetPickFailed(null);
-        return _session.UseThisNameAnywayAsync(_albumText, ArtistOrNull, CancellationToken.None);
+        return _session.UseThisNameAnywayAsync(_albumText, ArtistOrNull, CancellationToken.None, DiscNumber);
     }
 
     // @spec UI-053
@@ -521,7 +546,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     {
         if (!_closed)
         {
-            _session.SetQuestionText(_albumText, _artistText);
+            _session.SetQuestionText(_albumText, _artistText, _discNumberText);
         }
     }
 }

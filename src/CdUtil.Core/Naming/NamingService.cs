@@ -221,8 +221,8 @@ public sealed partial class NamingService : INaming
         return true;
     }
 
-    // @spec NAME-005, NAME-033, NAME-034, NAME-035, NAME-058, NAME-085
-    public async Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    // @spec NAME-005, NAME-033, NAME-034, NAME-035, NAME-058, NAME-085, NAME-119
+    public async Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var entry = records.Get(disc);
@@ -236,7 +236,7 @@ public sealed partial class NamingService : INaming
             ? AudioNumbers(entry).Select(n => new NamedTrack(n, TagPlan.PlaceholderTitle(n), null)).ToList()
             : FileOrder(discPart).Select((item, i) => new NamedTrack(i + 1, NameRules.FileTitle(item.DiscPath!), null)).ToList();
         var result = new NamingResult(
-            Blank(artist) ?? NameRules.UnknownArtist, album.Trim(), null, null, null, tracks, null, NamingSource.ByPerson, null);
+            Blank(artist) ?? NameRules.UnknownArtist, album.Trim(), null, discNumber, null, tracks, null, NamingSource.ByPerson, null);
         Decide(disc, $"{part}: named from what the person typed");
         // Given way only to a later answer already written: a later pick may yet fail.
         var answer = NextAnswer(disc, part);

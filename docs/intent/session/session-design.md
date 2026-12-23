@@ -387,6 +387,10 @@ The disc record keeps only the stretches of a track that had trouble, with every
 
 The time a disc took, how much of it went to re-reading, and how fast it read are known only while it is processed, so Session adds them up as it goes and keeps them in the disc record; the finished list reads them back. The kind of each spot needs no extra record: it follows from which regions cover it.
 
+A disc is named in lists, messages and notifications as artist and album. A disc
+of a set has its number after them, `Artist – Album – Disc 1 of 2`, so that the
+discs of one album can be told apart.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

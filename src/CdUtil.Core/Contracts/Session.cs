@@ -386,7 +386,8 @@ public sealed record NamingQuestion(
     IReadOnlyList<NamingCandidate> Candidates,
     string AlbumText,
     string ArtistText,
-    LookupFailure? Failure = null);
+    LookupFailure? Failure = null,
+    string DiscNumberText = "");
 
 /// <summary>
 /// The setup view's content. An invalid choice carries its reason; Start is enabled only when
@@ -544,7 +545,7 @@ public interface ISession
     /// Tells Session what the open question's boxes hold, so it is kept if the question is
     /// replaced or closed. Serves SES-069, UI-054.
     /// </summary>
-    void SetQuestionText(string album, string artist);
+    void SetQuestionText(string album, string artist, string discNumber = "");
 
     /// <summary>Search from the open question. Serves NAME-030, NAME-055, UI-044.</summary>
     Task<TextSearchResult> SearchAsync(
@@ -560,7 +561,7 @@ public interface ISession
     Task<bool> ChooseAsync(NamingCandidate choice, CancellationToken cancellationToken);
 
     /// <summary>Use this name anyway, from the open question. Serves NAME-033..035, UI-045.</summary>
-    Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken);
+    Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken, int? discNumber = null);
 
     /// <summary>Later, on the open question. Serves SES-070, UI-053.</summary>
     void Later();

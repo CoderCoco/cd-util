@@ -739,7 +739,7 @@ public class SessionHostTests
 
         public void OpenNamingQuestion(DiscIdentity disc, PartKind part) => Note("OpenNamingQuestion");
 
-        public void SetQuestionText(string album, string artist) => Note("SetQuestionText");
+        public void SetQuestionText(string album, string artist, string discNumber = "") => Note("SetQuestionText");
 
         public Task<TextSearchResult> SearchAsync(
             string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
@@ -755,7 +755,7 @@ public class SessionHostTests
             return true;
         }
 
-        public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken) =>
+        public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken, int? discNumber = null) =>
             Done("UseAnyway");
 
         public void Later() => Note("Later");

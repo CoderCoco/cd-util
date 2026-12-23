@@ -28,6 +28,23 @@ public sealed record NamingResult(
     NamingSource Source,
     string? ReleaseId);
 
+/// <summary>Which disc of a set a naming result is for. Serves LIB-004, SES-079.</summary>
+public static class DiscOfSet
+{
+    /// <summary>
+    /// The number of the disc's own folder, or null when it has none: a set of more than one
+    /// disc, or a number given without saying how many there are.
+    /// </summary>
+    public static int? FolderNumber(this NamingResult result) => result.DiscCount is { } count
+        ? count > 1 ? result.DiscNumber ?? 1 : null
+        : result.DiscNumber;
+
+    /// <summary>"Disc 1 of 2" or "Disc 2", or null for an album of one disc.</summary>
+    public static string? DiscLabel(this NamingResult result) => result.FolderNumber() is not { } number
+        ? null
+        : result.DiscCount is { } count ? $"Disc {number} of {count}" : $"Disc {number}";
+}
+
 /// <summary>
 /// A candidate: a possible album for a part that needs a name, or one text-search result, shown
 /// with artist, album, year and track count. Serves NAME-022, NAME-023, NAME-027, NAME-030,
@@ -116,7 +133,7 @@ public interface INaming
     Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken);
 
     /// <summary>"Use this name anyway". Serves NAME-033, NAME-034, NAME-035, NAME-058.</summary>
-    Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken);
+    Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null);
 
     /// <summary>
     /// Writes tags and cover into a file the app has just encoded, on local disk, before it is

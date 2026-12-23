@@ -29,7 +29,7 @@ all.
 - `MP3` and `FLAC` hold ripped tracks and copied files of those types.
   `Other` holds copied files of any other audio type.
 - `Disc N\` is used only when the naming result says the album has more than
-  one disc.
+  one disc, or gives a disc number without saying how many discs there are.
 - `NN` is the two-digit track number.
 - The album artist folder of a ripped disc is the naming result's album artist,
   which is `Various Artists` for a compilation. For a copied file, the requester
@@ -69,6 +69,10 @@ When a disc needs a leaf folder:
 | Does not exist | Created; owned by this disc |
 | Exists and is owned by this disc | Used |
 | Exists and is not owned by this disc (another disc's, or of unknown origin) | Not used. The album folder name gets ` (2)`, ` (3)` … until one of the first two rows applies |
+
+A rename chooses the folder name afresh: a disc saved as `Album (2)` whose new
+folder is free under the plain name, as `Album\Disc 2` is beside `Album\Disc 1`,
+moves to the plain name.
 
 The same suffix is used in every tree for that disc, so an album's `MP3` and
 `FLAC` folders always have the same name.

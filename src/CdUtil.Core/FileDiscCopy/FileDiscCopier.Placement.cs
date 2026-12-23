@@ -295,7 +295,7 @@ public sealed partial class FileDiscCopier
         }
 
         await _naming.WriteTagsToCopiedFileAsync(localPath, disc, path, cancellationToken);
-        var discFolder = result.DiscCount > 1 ? result.DiscNumber ?? 1 : (int?)null;
+        var discFolder = result.FolderNumber();
         return new CopiedFileNames(result.AlbumArtist, result.AlbumTitle, given.TrackNumber, given.Title, discFolder);
     }
 

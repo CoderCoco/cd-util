@@ -256,6 +256,34 @@ public class NamingQuestionTests
         Assert.Equal(new[] { ("Home Recordings", (string?)"Aunt May") }, h.Session.UseAnywayRequests);
     }
 
+    // @spec UI-254
+    [Theory]
+    [InlineData("2", "2", 2)]
+    [InlineData("disc 12x3", "12", 12)]
+    [InlineData("0", "0", null)]
+    [InlineData("", "", null)]
+    public async Task The_disc_number_box_keeps_two_digits_and_goes_with_the_typed_name(string typed, string kept, int? sent)
+    {
+        var h = new WindowHarness();
+        var q = h.Ask(Views.Question() with { AlbumText = "Gold" });
+
+        q.DiscNumberText = typed;
+        await q.UseThisNameAnywayAsync();
+
+        Assert.Equal(kept, q.DiscNumberText);
+        Assert.Equal(new[] { sent }, h.Session.UseAnywayDiscNumbers);
+    }
+
+    // @spec UI-254
+    [Fact]
+    public void The_disc_number_box_starts_with_what_was_typed_before()
+    {
+        var h = new WindowHarness();
+        var q = h.Ask(Views.Question() with { DiscNumberText = "2" });
+
+        Assert.Equal("2", q.DiscNumberText);
+    }
+
     // @spec UI-046
     [Fact]
     public void Offers_a_speak_button_beside_the_album_box_and_beside_the_artist_box()

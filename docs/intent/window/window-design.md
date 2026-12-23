@@ -102,6 +102,9 @@ When setup was opened at the person's request, **Cancel** is offered.
   album, year and track count.
 - **Use this name anyway** is shown whenever the Album box has text other than
   whitespace.
+- The **Disc number** box is for one disc of a set and is left empty otherwise. It
+  takes digits only and applies to **Use this name anyway**; a picked match
+  brings its own number.
 - 🎤 shows each stage beneath its box — getting ready, listening, working out
   what was said — and can be clicked again to stop.
   It is disabled, with the reason on hover, when speech is unavailable. Text it

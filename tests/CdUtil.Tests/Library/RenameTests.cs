@@ -53,6 +53,37 @@ public class RenameTests : LibraryTestBase
             TrackItem(disc, 2).LibraryFiles.Select(f => f.RelativePath).OrderBy(p => p, StringComparer.Ordinal));
     }
 
+    // @spec LIB-004
+    [Fact]
+    public async Task A_disc_number_without_a_disc_count_gets_a_Disc_N_folder()
+    {
+        var disc = PlaceholderDisc(1);
+
+        await Rename(disc, PartKind.AudioTracks, Named("Blur", "Parklife", Titles, discNumber: 1));
+
+        Assert.Equal(
+            new[] { Abs(@"FLAC\Blur\Parklife\Disc 1\01 - Girls & Boys.flac"), Abs(@"MP3\Blur\Parklife\Disc 1\01 - Girls & Boys.mp3") },
+            Fs.FilesUnder(Save.Path));
+    }
+
+    // @spec LIB-081
+    [Fact]
+    public async Task Renaming_a_suffixed_second_disc_with_its_number_moves_it_beside_the_first()
+    {
+        var first = SeedAudioDisc("first", 1);
+        SeedPlaced(first, LibraryTree.Mp3, @"MP3\Blur\Parklife\01 - Girls & Boys.mp3", 1, Bytes("one"));
+        var second = SeedAudioDisc("second", 1);
+        SeedPlaced(second, LibraryTree.Mp3, @"MP3\Blur\Parklife (2)\01 - Girls & Boys.mp3", 1, Bytes("two"));
+
+        var error = await Rename(second, PartKind.AudioTracks, Named("Blur", "Parklife", Titles, discNumber: 2));
+
+        Assert.Null(error);
+        Assert.Equal(
+            new[] { Abs(@"MP3\Blur\Parklife\01 - Girls & Boys.mp3"), Abs(@"MP3\Blur\Parklife\Disc 2\01 - Girls & Boys.mp3") }.Order(),
+            Fs.FilesUnder(Save.Path).Order());
+        Assert.False(Fs.DirectoryExists(Abs(@"MP3\Blur\Parklife (2)")));
+    }
+
     // @spec LIB-050
     [Fact]
     public async Task Moves_ripped_files_into_a_Disc_N_folder_when_the_new_name_has_more_than_one_disc()

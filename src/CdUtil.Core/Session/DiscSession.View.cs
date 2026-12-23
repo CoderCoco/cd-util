@@ -273,7 +273,8 @@ public sealed partial class DiscSession
         var result = entry.Parts.OrderBy(p => p.Kind).Select(p => p.Naming.AppliedResult).FirstOrDefault(r => r is not null);
         if (result is not null)
         {
-            return $"{result.AlbumArtist} – {result.AlbumTitle}";
+            var disc = result.DiscLabel() is { } ofSet ? $" – {ofSet}" : "";
+            return $"{result.AlbumArtist} – {result.AlbumTitle}{disc}";
         }
 
         var label = entry.Description.Volume.Value?.Label;

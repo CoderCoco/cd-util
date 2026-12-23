@@ -52,10 +52,11 @@ has an album title, an album artist, and a title for every audio track.
 Complete on-disc text is a confident result and no online request is made for
 names.
 
-Year and cover are not on the disc. For a disc named from on-disc text, one
-online lookup by disc ID is made for those alone; they are used only when that
-lookup is itself confident and its album title matches the on-disc title after
-normalisation. Otherwise the disc is finished without year or cover.
+Year, cover and which disc of a set this is are not on the disc. For a disc named
+from on-disc text, one online lookup by disc ID is made for those alone; they are
+used only when that lookup is itself confident and its album title matches the
+on-disc title after normalisation. Otherwise the disc is finished without them. A
+disc number that changes the folder moves the files already placed.
 
 ### 2. Online lookup by disc ID
 
@@ -117,7 +118,9 @@ identifier for the track titles (see *Asking as little as possible*).
 with track titles `Track NN`. This is available whenever an album name has been
 typed, whatever a search returned, so a disc that is not in the online database
 can always be named. When no artist was typed, the album artist is
-`Unknown Artist`, which names the folder and is not written to artist tags.
+`Unknown Artist`, which names the folder and is not written to artist tags. A
+disc number typed with it is kept, with no disc count, since the person is not
+asked how many discs the set has.
 
 ### A pick that cannot be completed
 

@@ -331,14 +331,14 @@ public class ViewRenderTests
                 {
                     AppTheme.Dark = dark;
                     var view = NamingWhile(state);
-                    Assert.True(Paint($"naming-{state}-{(dark ? "dark" : "light")}", view, 504, 541));
+                    Assert.True(Paint($"naming-{state}-{(dark ? "dark" : "light")}", view, 504, 601));
                     shown = Tree(view).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
                     fields = Tree(view).OfType<TextBox>().Select(t => t.Text).ToList();
                     search = Tree(view).OfType<Button>().Single(b => Equals(b.Content, "_Search")).IsEnabled;
                 }
 
                 // At the window's smallest, too.
-                Assert.True(Paint($"naming-{state}-least", NamingWhile(state), 404, 461));
+                Assert.True(Paint($"naming-{state}-least", NamingWhile(state), 404, 521));
             }
             catch (Exception error)
             {
@@ -357,7 +357,7 @@ public class ViewRenderTests
         Assert.Contains("Or type it:", shown);
         Assert.Equal(state is not ("searching" or "trying-again"), search);
         Assert.Equal(
-            state == "exchanged" ? new[] { "Mezzanine", "Massive Attack" } : new[] { "Massive Attack", "Mezzanine" },
+            state == "exchanged" ? new[] { "Mezzanine", "Massive Attack", "" } : new[] { "Massive Attack", "Mezzanine", "" },
             fields);
     }
 
@@ -764,7 +764,7 @@ public class ViewRenderTests
                     Assert.True(Paint($"main-wide-selected-{look}", Wide(selected: true), 1600, 900));
                     Assert.True(Paint($"main-wide-least-{look}", Wide(), 1100, 720));
                     Assert.True(Paint($"setup-{look}", Setup(), 760, 820));
-                    Assert.True(Paint($"naming-{look}", Naming(), 504, 541));
+                    Assert.True(Paint($"naming-{look}", Naming(), 504, 601));
                     Assert.True(Paint($"problem-{look}", Problem(), 444, 221));
                     Assert.True(Paint($"toast-{look}", Toast(), 360, 90));
                 }
@@ -918,7 +918,7 @@ public class ViewRenderTests
                     (Main(MainList.NeedsName), 620, 720),
                     (Wide(selected: true), 1600, 900),
                     (Setup(), 760, 820),
-                    (Naming(), 504, 541),
+                    (Naming(), 504, 601),
                     (Problem(), 444, 221),
                     (Toast(), 360, 90),
                 };

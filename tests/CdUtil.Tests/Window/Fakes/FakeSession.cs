@@ -152,7 +152,9 @@ internal sealed class FakeSession : ISession
 
     public void OpenNamingQuestion(DiscIdentity disc, PartKind part) => OpenQuestionRequests.Add((disc, part));
 
-    public void SetQuestionText(string album, string artist) => QuestionTexts.Add((album, artist));
+    public void SetQuestionText(string album, string artist, string discNumber = "") => QuestionTexts.Add((album, artist));
+
+    public List<int?> UseAnywayDiscNumbers { get; } = new();
 
     public Task<TextSearchResult> SearchAsync(
         string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
@@ -177,9 +179,10 @@ internal sealed class FakeSession : ISession
         return ChooseResult;
     }
 
-    public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken)
+    public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken, int? discNumber = null)
     {
         UseAnywayRequests.Add((album, artist));
+        UseAnywayDiscNumbers.Add(discNumber);
         return Task.CompletedTask;
     }
 

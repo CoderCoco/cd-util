@@ -7,7 +7,7 @@ Design: `library-design.md`
 - [x] **LIB-001**: Library shall be the only component that writes to the save folder.
 - [x] **LIB-002**: Library shall place ripped MP3 files at `MP3\<Album artist>\<Album>\NN - <Title>.mp3` and ripped FLAC files at `FLAC\<Album artist>\<Album>\NN - <Title>.flac` under the save folder, where `NN` is the two-digit track number.
 - [x] **LIB-003**: Library shall place copied audio files that have names in the `MP3` tree when they are MP3, the `FLAC` tree when they are FLAC, and the `Other` tree for every other audio type, as `<Album artist folder>\<Album>\NN - <Title>.<ext>` using the album artist folder name, album, track number and title given in the placement request.
-- [x] **LIB-004**: Where the naming result for a ripped disc gives a disc count greater than 1, or the placement request for a copied audio file asks for a disc folder, Library shall place the files in a `Disc N` folder inside the album folder.
+- [x] **LIB-004**: Where the naming result for a ripped disc gives a disc count greater than 1, or a disc number and no disc count, or the placement request for a copied audio file asks for a disc folder, Library shall place the files in a `Disc N` folder inside the album folder.
 - [x] **LIB-005**: Library shall use the naming result's album artist as the album artist folder of a ripped disc, which is `Various Artists` for a compilation.
 - [x] **LIB-006**: While an audio CD's name is unknown, Library shall use the placeholder names `Unknown Artist`, `Unknown Album (yyyy-MM-dd HHmm)` formed from the time the disc was first inserted, and `Track NN`.
 - [x] **LIB-007**: Library shall place copied audio files that lack names at `Discs\<Disc label>\` followed by the file's path on the disc.
@@ -54,6 +54,7 @@ Design: `library-design.md`
 - [x] **LIB-050**: When a naming result is applied to the audio-track part of a disc, Library shall move every leaf folder holding that part's ripped files to the new album path and rename each of those files to its new name, in every tree.
 - [x] **LIB-054**: When a naming result is applied to the audio-file part of a disc, Library shall move only that part's files that were placed under `Discs\<Disc label>\` to the new album path under the names given in the rename request, and shall leave that part's other files where they are.
 - [x] **LIB-051**: When renaming a disc's folders, Library shall apply the folder ownership and collision rule to the new folder.
+- [x] **LIB-081**: When renaming a disc whose album folder carries a numeric suffix, if the folder name without the suffix is free for the new folder under LIB-032, then Library shall use the name without the suffix.
 - [x] **LIB-052**: When renaming a disc leaves a folder empty, Library shall remove it and any parent folders left empty, without removing a tree root.
 - [x] **LIB-053**: When a part of a disc has been renamed, Library shall place that part's remaining files at the new location.
 

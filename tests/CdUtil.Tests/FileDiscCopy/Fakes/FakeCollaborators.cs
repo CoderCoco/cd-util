@@ -405,7 +405,7 @@ public sealed class FakeNaming : INaming
         return Task.CompletedTask;
     }
 
-    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken)
+    public Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null)
     {
         OtherCalls.Add(nameof(UseThisNameAnywayAsync));
         return Task.CompletedTask;

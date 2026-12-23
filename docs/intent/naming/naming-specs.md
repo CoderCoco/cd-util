@@ -16,10 +16,11 @@ Design: `naming-design.md`
 - [x] **NAME-010**: When naming an audio CD, Naming shall use the decoded on-disc text in the disc description and shall not decode CD-Text packs itself.
 - [x] **NAME-011**: Naming shall treat an audio CD's on-disc text as complete when it has an album title, an album artist, and a title for every audio track.
 - [x] **NAME-012**: When an audio CD's on-disc text is complete, Naming shall use it as a confident naming result and make no online request to obtain names for that disc.
-- [x] **NAME-013**: When an audio CD has been named from complete on-disc text, Naming shall make one online lookup by disc ID to obtain the year and cover only.
+- [x] **NAME-013**: When an audio CD has been named from complete on-disc text, Naming shall make one online lookup by disc ID to obtain the year, cover, disc number and disc count only.
 - [x] **NAME-014**: When the year-and-cover lookup for a disc named from on-disc text is confident and its album title equals the on-disc album title after normalisation, Naming shall add that release's year and cover to the naming result.
 - [x] **NAME-015**: If the year-and-cover lookup for a disc named from on-disc text answers but is not confident, or returns a different album title after normalisation, then Naming shall leave the naming result without year or cover and not look again.
 - [x] **NAME-016**: If the year-and-cover lookup for a disc named from on-disc text fails or times out, then Naming shall keep the part's naming status as confident, mark the lookup for retry alongside the discs awaiting an answer, and shall not report the disc as awaiting an answer or as needing a name.
+- [x] **NAME-118**: When the lookup of NAME-014 is confident and its album title equals the on-disc album title, Naming shall add the disc number and disc count of the matched disc to the naming result, and shall move the files where that changes the folder they belong in.
 
 ## Audio CDs: online lookup
 
@@ -49,6 +50,7 @@ Design: `naming-design.md`
 - [x] **NAME-033**: When the person chooses "Use this name anyway" for an audio CD, Naming shall make the typed album and artist the naming result with track titles `Track NN`.
 - [x] **NAME-034**: Naming shall accept "Use this name anyway" whenever an album name has been typed, regardless of what any search returned.
 - [x] **NAME-035**: If "Use this name anyway" is chosen with no artist typed, then Naming shall use `Unknown Artist` as the album artist.
+- [x] **NAME-119**: When the person chooses "Use this name anyway" with a disc number typed, Naming shall give the naming result that disc number and no disc count.
 - [x] **NAME-087**: Naming shall use `Unknown Artist` for the folder only and shall not write it to artist tags.
 
 ## No answer yet
