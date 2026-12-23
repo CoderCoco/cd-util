@@ -70,6 +70,10 @@ internal sealed class FakeDiscRecordStore : IDiscRecordStore
 
     public DiscRecordEntry? Get(DiscIdentity identity) => _entries.GetValueOrDefault(identity);
 
+    public HashSet<DiscIdentity> NotUpgraded { get; } = new();
+
+    public bool IsNotUpgraded(DiscIdentity identity) => NotUpgraded.Contains(identity);
+
     public bool IsFromNewerVersion(DiscIdentity identity) => FromNewerVersion.Contains(identity);
 
     public Task<DiscRecordEntry> CreateAsync(NewDiscRecord newDisc, CancellationToken cancellationToken)
