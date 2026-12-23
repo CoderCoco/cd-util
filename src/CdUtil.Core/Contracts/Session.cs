@@ -175,6 +175,9 @@ public enum StepKind
 
     /// <summary>A disc being started over waits for the read in progress to end. Serves SES-185, UI-148.</summary>
     StartingOver,
+
+    /// <summary>A repair is being worked out, which the drive takes no part in. Serves SES-236, UI-260.</summary>
+    Repairing,
 }
 
 /// <summary>
@@ -189,7 +192,11 @@ public sealed record CurrentStep(
     int? Attempt,
     int? AttemptLimit,
     DateTimeOffset Since,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf)
+{
+    /// <summary>Whether a spot the drive cannot get through is left to be tried again later. Serves SES-237.</summary>
+    public bool LeftIfStuck { get; init; }
+}
 
 /// <summary>
 /// How the disc in the Now view is going in numbers. Time, extra reads and re-reading time
@@ -279,7 +286,14 @@ public sealed record RingMark(double Start, double Length, RingMarkKind Kind);
 /// One track or file in the disc ring: its weight in bytes, the share of its work done, its
 /// marked spots and whether it is unreadable. Serves SES-161..163.
 /// </summary>
-public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingMark> Marks, bool Unreadable);
+public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingMark> Marks, bool Unreadable)
+{
+    /// <summary>
+    /// For a track read and now being read again to check it, how far that has got; else null.
+    /// Serves SES-234.
+    /// </summary>
+    public double? Again { get; init; }
+}
 
 /// <summary>
 /// The disc as a progress ring: one segment per item, the overall percentage, and how many of

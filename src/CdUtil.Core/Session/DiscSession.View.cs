@@ -414,7 +414,11 @@ public sealed partial class DiscSession
             : SpotsOf(entry, item, live).Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
 
         var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);
-        return new RingSegment(weight, Filled(entry, part, reference, item, live), marks, item.State == ItemState.Unreadable);
+        var again = live && part == PartKind.AudioTracks ? Again(entry, item) : null;
+        return new RingSegment(weight, again is null ? Filled(entry, part, reference, item, live) : 1, marks, item.State == ItemState.Unreadable)
+        {
+            Again = again,
+        };
 
         RingMark Mark(int start, int length, RingMarkKind kind) => new((double)start / sectors, (double)length / sectors, kind);
     }
@@ -487,6 +491,27 @@ public sealed partial class DiscSession
         return recorded is not null && Checked(entry, recorded) ? int.MaxValue : 0;
     }
 
+    /// <summary>
+    /// How far a track that has had its first read, and is still being checked, has got with being
+    /// read again; null for any other track.
+    /// </summary>
+    // @spec SES-234, SES-235
+    private double? Again(DiscRecordEntry entry, DiscItem item)
+    {
+        if (_reading is not { Stage: { Stage: not ReadStage.FirstRead } stage } run || run.Identity != entry.Identity
+            || ReadingAgain(run.Mode) || item.ReadingAgain is not null || !item.StillChecking || item.TrackNumber is not { } track)
+        {
+            return null;
+        }
+
+        return stage.Stage switch
+        {
+            ReadStage.SecondRead => run.Again.GetValueOrDefault(track),
+            ReadStage.Rounds => run.RoundShare,
+            _ => 1,
+        };
+    }
+
     // @spec SES-162
     private double Filled(DiscRecordEntry entry, PartKind part, ItemRef reference, DiscItem item, bool live)
     {
@@ -496,14 +521,24 @@ public sealed partial class DiscSession
             var share = Math.Clamp(progress.Percent / 100, 0, 1);
             // Trying flagged tracks again checks them whether or not the disc was verified.
             var verify = entry.VerifyOn || _reading!.Mode == ReadMode.TryThoseAgain;
-            return part == PartKind.AudioTracks && verify
-                ? (progress.Pass == ReadPass.First ? 0 : 0.45) + 0.45 * share
-                : 0.9 * share;
+            if (part != PartKind.AudioTracks)
+            {
+                return 0.9 * share;
+            }
+
+            // A first read fills the track; only a track read again on request shows its two passes as halves.
+            if (!ReadingAgain(_reading.Mode) && item.ReadingAgain is null)
+            {
+                return progress.Pass == ReadPass.First ? share : 1;
+            }
+
+            return verify ? (progress.Pass == ReadPass.First ? 0 : 0.45) + 0.45 * share : 0.9 * share;
         }
 
         return item.State switch
         {
             ItemState.Placed or ItemState.Unreadable => 1,
+            ItemState.Read when part == PartKind.AudioTracks => 1,
             ItemState.Read or ItemState.Failed => 0.9,
             _ => 0,
         };

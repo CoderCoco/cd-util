@@ -65,7 +65,7 @@ public sealed record CheckingPanel(
         var placed = now.Ring?.Placed ?? 0;
         var saved = placed == total;
 
-        var repair = stage.Repairing ? "trying now" : stage.Repair switch
+        var repair = stage.Repairing ? null : stage.Repair switch
         {
             RepairStatus.Rebuilt => "rebuilt",
             RepairStatus.NotYetPossible => null,
@@ -82,12 +82,15 @@ public sealed record CheckingPanel(
                 : null,
             checking.Count > 0 ? "Still checking: " + Numbers(checking) : null,
             repair is not null ? "Repair from other copies: " + repair
-                : stage.Repair == RepairStatus.NotYetPossible ? TriedRepair(stage.Stage)
+                : !stage.Repairing && stage.Repair == RepairStatus.NotYetPossible ? TriedRepair(stage.Stage)
                 : null,
             saved
                 ? "If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back."
                 : null,
-            Text($"{tracks.Count - checking.Count} of {tracks.Count}\nchecked"));
+            // @spec UI-261
+            stage.Repairing
+                ? Text($"Repairing\n{(int)((stage.Trying?.Share ?? 0) * 100)}%")
+                : Text($"{tracks.Count - checking.Count} of {tracks.Count}\nchecked"));
     }
 
     /// <summary>Says that a repair was tried and fell short, and promises another only where one is coming.</summary>
@@ -168,13 +171,30 @@ public sealed record CheckingPanel(
             stage.Stage == at ? CheckingStepState.Current : stage.Stage > at ? CheckingStepState.Done : CheckingStepState.ToCome,
             share) { TimeLeft = stage.Stage == at ? timeLeft : null };
 
-        return new[]
+        var steps = new List<CheckingStep>
         {
             Step("Read and save every track", ReadStage.FirstRead),
             Step(second, ReadStage.SecondRead, secondShare),
             Step(spots, ReadStage.Rounds, roundsShare),
             Step("Finish", ReadStage.Finish),
         };
+
+        // @spec UI-260
+        if (stage.Repairing)
+        {
+            var text = "Work out a repair from other copies";
+            if (stage.Trying is { } trying) text += Text($" — copy {trying.Copy} of {trying.Copies}");
+
+            // It comes at the end of a stage, or before the finish.
+            var at = stage.Stage == ReadStage.Finish ? 3 : (int)stage.Stage + 1;
+            if (at < 4 && steps[at - 1].State == CheckingStepState.Current)
+                steps[at - 1] = steps[at - 1] with { State = CheckingStepState.Done, Share = null, TimeLeft = null };
+            if (at == 3 && steps[3].State == CheckingStepState.Current)
+                steps[3] = steps[3] with { State = CheckingStepState.ToCome, TimeLeft = null };
+            steps.Insert(at, new CheckingStep(text, CheckingStepState.Current, stage.Trying?.Share ?? 0));
+        }
+
+        return steps;
     }
 
     /// <summary>`track 9`, or `tracks 1–6 and 9`.</summary>

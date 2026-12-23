@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The audio arithmetic is several times slower unoptimized, and the app is run from a debug build. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>

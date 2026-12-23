@@ -35,6 +35,12 @@ public sealed partial class DiscSession
             return;
         }
 
+        // @spec SES-235
+        if (progress.Stage == ReadStage.Rounds)
+        {
+            run.RoundShare = Math.Max(run.RoundShare, Math.Max(0, progress.Round - 1) / 8.0);
+        }
+
         if (run.Stage?.Stage != progress.Stage)
         {
             run.StageStarted = _clock.Now;
@@ -53,6 +59,11 @@ public sealed partial class DiscSession
             // The speed from before the repair is stale, and the wait for the next one starts here.
             run.Speed = null;
             RestartStall(run);
+        }
+
+        if (progress.Repairing && run.Stage is not { Repairing: true })
+        {
+            run.RepairStarted = _clock.Now;
         }
 
         run.Stage = progress;

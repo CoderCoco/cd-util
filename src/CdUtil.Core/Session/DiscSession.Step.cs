@@ -70,6 +70,12 @@ public sealed partial class DiscSession
                 : null;
         }
 
+        // @spec SES-236
+        if (run.Stage is { Repairing: true })
+        {
+            return new CurrentStep(StepKind.Repairing, null, null, null, null, run.RepairStarted, _clock.Now);
+        }
+
         if (!AudioBeingRead(entry) || run.Track is not { } track)
         {
             return null;
@@ -85,7 +91,11 @@ public sealed partial class DiscSession
                 ActivityKind.TryingSilenceAgain => StepKind.TryingSilenceAgain,
                 _ => StepKind.Retrying,
             };
-            return new CurrentStep(kind, track, spot.PositionSectors, spot.Attempt, spot.AttemptLimit, run.LastReport, _clock.Now);
+            // @spec SES-237
+            return new CurrentStep(kind, track, spot.PositionSectors, spot.Attempt, spot.AttemptLimit, run.LastReport, _clock.Now)
+            {
+                LeftIfStuck = run.Stage?.Stage == ReadStage.Rounds,
+            };
         }
 
         var pass = run.Pass == ReadPass.Second ? StepKind.Checking : StepKind.FirstRead;

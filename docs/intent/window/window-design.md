@@ -173,7 +173,7 @@ Speeds in bytes are worked out from the multiple, 1x being 176,400 bytes a secon
 
 ### Read speed chart
 
-A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. The chart draws itself against the present moment many times a second, so the line glides instead of stepping. An entry's age is worked out from the clock when it is drawn, not from when the window was given the history: the window shows the same view again each second while no newer one has come, and a view can be taken up late.
+A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. A zero is the exception: it says nothing is arriving, and that stays true until something does, so the line holds at zero up to the present and its dot rests at the right edge, however far apart the zeros are reported. The chart keeps moving for as long as any reading is in view, whether or not the drive is busy. The chart draws itself against the present moment many times a second, so the line glides instead of stepping. An entry's age is worked out from the clock when it is drawn, not from when the window was given the history: the window shows the same view again each second while no newer one has come, and a view can be taken up late.
 
 ### Reading one track again
 
@@ -321,3 +321,11 @@ and no pop-up replaces them.
 One card above the tracks serves both moments: the offer, with its two buttons,
 and, once the disc is out, what was wrong and how to wipe it (a soft dry cloth,
 straight lines from the center out).
+
+## The ring through the stages
+
+In the first read each track fills green as it is read, so the ring and its
+percentage are how much of that read is done. Afterwards a track that is done
+stays green, and only one still being read again changes: faint pink while it
+waits, filling pink as it is read, and then as the rounds are used up. A ring
+never falls back within a stage and never jumps when a track matches.

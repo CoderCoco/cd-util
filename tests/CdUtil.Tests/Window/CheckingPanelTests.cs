@@ -186,10 +186,26 @@ public class CheckingPanelTests
         Assert.Equal("Still checking: tracks 7, 8 and 10–12", panel.StillChecking);
     }
 
+    // @spec UI-260, UI-261
+    [Fact]
+    public void A_repair_being_tried_is_a_step_of_its_own_with_how_far_it_has_got()
+    {
+        var stage = Stage(ReadStage.SecondRead, repairing: true) with { Trying = new RepairProgress(2, 5, 0.3) };
+
+        var panel = Panel(View(stage));
+
+        Assert.Equal("Work out a repair from other copies — copy 2 of 5", panel.Steps[2].Text);
+        Assert.Equal(
+            new[] { CheckingStepState.Done, CheckingStepState.Done, CheckingStepState.Current, CheckingStepState.ToCome, CheckingStepState.ToCome },
+            panel.Steps.Select(s => s.State));
+        Assert.Equal(0.3, panel.Steps[2].Share);
+        Assert.Equal("Repairing\n30%", panel.Ring);
+    }
+
     // @spec UI-245
     [Theory]
     [InlineData(RepairStatus.NotNeeded, false, null)]
-    [InlineData(RepairStatus.NotNeeded, true, "Repair from other copies: trying now")]
+    [InlineData(RepairStatus.NotNeeded, true, null)] // it has a step of its own
     [InlineData(RepairStatus.Rebuilt, false, "Repair from other copies: rebuilt")]
     [InlineData(RepairStatus.NotYetPossible, false, "Tried a repair from other copies: too much damage so far, will try again")]
     [InlineData(RepairStatus.NotAvailable, false, "Repair from other copies: not available for this disc")]
