@@ -61,7 +61,8 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
     public bool ShowsRepaired => new ItemViewModel(_item).ShowsRepaired;
 
     // @spec UI-220
-    public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
+    // @spec UI-537
+    public bool ShowSoundsFine => _selected && CanSayFine;
 
     // @spec UI-275
     public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
@@ -144,8 +145,9 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(CountsText));
         }
 
-        if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking)
+        if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking || old.Audio != item.Audio)
         {
+            Raise(nameof(ShowSoundsFine));
             Raise(nameof(StateText));
             Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
@@ -160,12 +162,18 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
         }
     }
 
-    // @spec UI-157
+    // @spec UI-157, UI-534
     private static IReadOnlyList<SpotLine> Lines(ItemView item) => item.Spots
         .Select(s =>
         {
-            var kind = RingGeometry.ArcKind(s.Kind);
-            return new SpotLine(kind, $"{TimeText.Position(s.StartSector)} · {RingGeometry.Name(kind)}");
+            var kind = s.Rating switch
+            {
+                null => RingGeometry.ArcKind(s.Kind),
+                1 => RingArcKind.Fill,
+                var rating => RingArcKind.Rated2 + (rating.Value - 2),
+            };
+            var words = s.Rating == 1 ? "sounds fine to you" : RingGeometry.Name(kind);
+            return new SpotLine(kind, $"{TimeText.Position(s.StartSector)} · {words}");
         })
         .ToArray();
 }

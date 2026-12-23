@@ -190,6 +190,42 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource ProblemBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
             </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Level.Number, RelativeSource={RelativeSource Self}}" Value="2" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource Rating2TintBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rating2Brush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Level.Number, RelativeSource={RelativeSource Self}}" Value="3" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource Rating3TintBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rating3Brush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rating3TextBrush}" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Level.Number, RelativeSource={RelativeSource Self}}" Value="4" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource Rating4TintBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rating4Brush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rating4TextBrush}" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Level.Number, RelativeSource={RelativeSource Self}}" Value="5" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource Rating5TintBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rating5Brush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rating5TextBrush}" />
+            </MultiDataTrigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="PieceRate" TargetType="views:RateButton" BasedOn="{StaticResource SectionRate}">
@@ -212,6 +248,18 @@
             <DataTrigger Binding="{Binding Tone}" Value="Problem">
                 <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="2">
+                <Setter Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="3">
+                <Setter Property="Foreground" Value="{DynamicResource Rating3TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="4">
+                <Setter Property="Foreground" Value="{DynamicResource Rating4TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="5">
+                <Setter Property="Foreground" Value="{DynamicResource Rating5TextBrush}" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 
@@ -231,6 +279,18 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding Tone}" Value="Problem">
                 <Setter Property="Fill" Value="{DynamicResource ProblemBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="2">
+                <Setter Property="Fill" Value="{DynamicResource Rating2Brush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="3">
+                <Setter Property="Fill" Value="{DynamicResource Rating3Brush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="4">
+                <Setter Property="Fill" Value="{DynamicResource Rating4Brush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="5">
+                <Setter Property="Fill" Value="{DynamicResource Rating5Brush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>

@@ -147,7 +147,8 @@ public partial class ViewRenderTests
         Assert.False(In(RowOf(away, 6), "Read this track again").IsEnabled);
         Assert.Contains("Put the disc back in to read it again", Words(RowOf(away, 6)));
         Assert.Contains("Put it back in to rip it again", Words(away));
-        Assert.True(In(RowOf(away, 6), "Sounds fine").IsEnabled);
+        // @spec UI-537
+        Assert.DoesNotContain(Tree(RowOf(away, 6)).OfType<Button>(), b => Equals(b.Content, "Sounds fine") && Shows(b));
         Assert.NotNull(card.Main);
 
         var root = Root(Judged(inDrive: true));

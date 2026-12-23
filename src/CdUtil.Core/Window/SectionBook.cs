@@ -23,6 +23,17 @@ internal sealed class SectionBook
     /// <summary>A rating settled a track: what to say, and what takes the rating back.</summary>
     public event Action<string, Func<Task>>? Settled;
 
+    /// <summary>
+    /// Whether a track of a finished disc has something to rate, so that its ratings settle it and
+    /// no Sounds fine is offered for it.
+    /// </summary>
+    // @spec UI-537
+    public static bool HasSomethingToRate(ItemView item) =>
+        item is { TrackNumber: not null, StillChecking: false, Audio.Files.Count: > 0 }
+        && (item.State == ItemDisplayState.Flagged || RipWords.IsPlaced(item.State))
+        && (item.FlaggedRegions.Count > 0 || item.Rebuilt is { Places.Count: > 0 }
+            || item.Verdict is { Kind: TrackVerdictKind.Differs });
+
     /// <summary>The sections of a track of a finished disc, in the order they are in it.</summary>
     // @spec UI-310, UI-313, UI-326
     public IReadOnlyList<SectionViewModel> SectionsFor(DiscIdentity disc, string name, ItemView item)

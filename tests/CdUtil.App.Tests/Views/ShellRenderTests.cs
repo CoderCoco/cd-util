@@ -593,7 +593,8 @@ public partial class ViewRenderTests
             tracks.SelectedTrack = tracks.Tracks[5];
             Paint("shell-ejected-selected", panel, 2560, 1300);
             Assert.Equal(tracks.Tracks[5].ShowSoundsFine, Offers("Sounds fine"));
-            Assert.True(Offers("Sounds fine"));
+            // It has sections to rate, which settle it. @spec UI-537
+            Assert.False(Offers("Sounds fine"));
         });
     }
 

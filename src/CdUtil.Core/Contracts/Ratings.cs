@@ -93,6 +93,58 @@ public static class SectionRatings
         : splits is { Count: > 0 } ? splits.All(s => IsFine(s.Stretch, heard, splits))
         : heard?.Any(h => h.Fine) == true;
 
+    /// <summary>Whether a spot of this kind is one the person judges: audio not shown right by reading.</summary>
+    public static bool IsJudged(RingMarkKind kind) =>
+        kind is RingMarkKind.Voted or RingMarkKind.NotChecked or RingMarkKind.Silence or RingMarkKind.Rebuilt;
+
+    /// <summary>
+    /// A stretch cut where what is said of it changes, each part with its rating: 1 throughout a
+    /// track said to sound fine, and null where nothing, or "not fine" without a number, was said.
+    /// </summary>
+    // @spec SES-327
+    public static IReadOnlyList<(TrackStretch Stretch, int? Rating)> Cut(
+        TrackStretch stretch, IReadOnlyList<HeardSection>? heard, bool soundsFine)
+    {
+        if (soundsFine)
+        {
+            return new[] { (stretch, (int?)1) };
+        }
+
+        var edges = (heard ?? Array.Empty<HeardSection>())
+            .SelectMany(h => new[] { h.StartSector, h.StartSector + h.LengthSectors })
+            .Where(e => e > stretch.StartSector && e < stretch.EndSector)
+            .Prepend(stretch.StartSector)
+            .Append(stretch.EndSector)
+            .Distinct()
+            .Order()
+            .ToArray();
+        var parts = new List<(TrackStretch Stretch, int? Rating)>();
+        for (var i = 0; i + 1 < edges.Length; i++)
+        {
+            var (from, to) = (edges[i], edges[i + 1]);
+            var rating = heard?.FirstOrDefault(h => h.Holds(from, to - from))?.Rating;
+            if (parts.Count > 0 && parts[^1].Rating == rating)
+            {
+                parts[^1] = (new TrackStretch(parts[^1].Stretch.StartSector, to - parts[^1].Stretch.StartSector), rating);
+            }
+            else
+            {
+                parts.Add((new TrackStretch(from, to - from), rating));
+            }
+        }
+
+        return parts;
+    }
+
+    /// <summary>The rating of a whole spot: its worst from 2 to 5, else 1 where all of it is.</summary>
+    // @spec SES-329
+    public static int? RatingOf(TrackStretch spot, IReadOnlyList<HeardSection>? heard, bool soundsFine)
+    {
+        var parts = Cut(spot, heard, soundsFine);
+        var worst = parts.Max(p => p.Rating);
+        return worst > 1 || parts.All(p => p.Rating == 1) ? worst : null;
+    }
+
     /// <summary>What was said of a section that is not split; null where nothing was.</summary>
     public static HeardSection? Of(TrackStretch section, IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard)
     {

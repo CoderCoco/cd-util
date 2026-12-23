@@ -79,7 +79,7 @@ public static class DiscMapRaster
                     }
 
                     var status = strokes[index].Status;
-                    var half = (status >= DiscMapStatus.Unsettled ? spot : line) / 2;
+                    var half = (DiscMapGeometry.IsSpot(status) ? spot : line) / 2;
                     var cover = Math.Min(1, (half - Math.Abs(at - turn) * spacing) / pixel + 0.5);
                     if (cover <= 0)
                     {

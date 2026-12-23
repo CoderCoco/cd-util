@@ -46,16 +46,16 @@ The window's thread does two things: draw, and answer the person. It holds no wo
   **Try all again**, which saves what failed before reading what has spots. A
   selected track row has **Try again** where something is wrong with the track,
   saving it again where its save failed and reading it again otherwise.
-- In the Problems list each clip of a listed track can be judged on its own,
-  **Sounds fine** or **Not fine**, so a track can be worked through a stretch at
-  a time. A clip is kept short enough to judge: spots 4 seconds or more apart
+- In the Problems list each section of a listed track is rated on its own, so a
+  track can be worked through a stretch at a time. A clip is kept short enough to judge: spots 4 seconds or more apart
   are heard separately, with 2 seconds either side, so no clip runs into the
   next.
-- A saved track with spots to check, or audio that differs from other rips,
-  offers **Sounds fine**: on its selected row and, with the disc out, under its
-  play buttons in the Problems list. A listed track with no spot to point at is
-  played whole. What was last marked in the Problems list is named there with
-  **Undo**, and a selected row said to sound fine offers **Undo sounds fine**.
+- A track with something to rate is settled by its ratings alone. A saved track
+  with spots to check, or audio that differs, that cannot be rated offers
+  **Sounds fine** on its selected row. A listed track with no spot to point at is
+  played whole. What a rating of 1 last settled in the Problems list is named
+  there with **Undo**, and a selected row said to sound fine offers **Undo sounds
+  fine**.
 - Unfinished entries offer **Forget this disc**. Finished entries offer **Wrong
   album?** and **Make report**, and typed text filters them to those whose artist
   or album matches, ignoring case.
@@ -205,7 +205,13 @@ A section is one block wherever it is listed: a round play button, the section i
 
 The playhead is drawn last, over the marks, the pieces and the dividers, in the strongest colour of the appearance with a rim of the card's colour, since a section with many spots is nearly solid marks. While something of the section is playing, its block is raised and its button shows a pause mark.
 
-A rating's colour is the same on its button, its name, its piece of the bar and in the help card: green for 1 and 2, amber for 3 and 4, red for 5, and grey where nothing is rated.
+Each rating has one colour, the same on its button, its name, its piece of the bar, its marks, the help card, the disc ring and the disc map: green for 1, then lime, tan, brown and wine from 2 to 5, lighter for milder and darker for worse, and unlike any colour that says how a spot was read. A spot mark not yet rated is amber.
+
+### What a rating does to the picture
+
+Once a stretch is rated, its rating is what the disc's pictures say of it: a 1 makes its bad sectors green like any verified audio, and 2 to 5 give them the rating's colour. A piece of a split section colours only its own sectors. The record still holds how each spot was read, so Undo puts the old picture back, and later repair work can tell what was judged by ear from what matched other rips; hover text and spot lists say `sounds fine to you` rather than claiming a match. Spots rated 1 leave the counts.
+
+A rating of each section is also how a track is settled, so a track with something to rate has no `Sounds fine` button: once every section is rated 1 the track is taken as sounding fine, and any 2 to 5 keeps it open. The button stands only where nothing can be rated: a disc not yet finished, a track still being checked, or one with no saved file.
 
 ```
 ┌ (▶) 2:37 – 2:50 · 6 spots              0:05 / 0:17 ┐
@@ -250,7 +256,7 @@ Selecting a track's row in the Now view, or opening it on the Finished card, sho
 
 ### A repaired track
 
-A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and players, since they are where to listen. Selecting the row, or opening it in the Finished list, shows a **Sounds fine** button; once pressed, the row reads `verified`. A track marked as damaged has the same button; pressing it takes the mark off its files, and the row stays flagged.
+A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and players, since they are where to listen; once each is rated 1 the row reads `verified`. A track marked as damaged loses the mark the same way, and its row stays flagged.
 
 ### Stages and rebuilt audio
 
@@ -298,7 +304,7 @@ The read speed chart of a disc at rest stands still, so that how it read can sti
 
 ### Damaged discs under Problems
 
-A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their sections to hear and rate, and counts it. The help card *What to listen for* is the list's second card, which puts it at the top beside the first disc where the cards stand in columns. Its card also lists the disc's rebuilt tracks that the person has not yet said sound fine, with their rebuilt places, and a green tag `Track N repaired`, so that everything on the disc worth hearing is in one place. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
+A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their sections to hear and rate, and counts it. The help card *What to listen for* stays in sight while the list scrolls, since the ratings are chosen by it: where the cards have room for two columns it stands in a column of its own at the right, and otherwise it is pinned above the list, folded to the five numbers and names until opened. A disc's card also lists the disc's rebuilt tracks that the person has not yet said sound fine, with their rebuilt places, and a green tag `Track N repaired`, so that everything on the disc worth hearing is in one place. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
 
 ### Disc cards
 
@@ -314,7 +320,6 @@ The five lists (Finishing, Needs a name, Problems, Unfinished and Finished) are 
 │ (▶) 4:07 – 4:18 · 3 spots                0:00 / 0:11 │
 │     ━━━━━●───▮─▮──▮────                              │
 │     Rate it [1][2][3][4][5]                   Split… │
-│ [✓ Sounds fine]                                      │
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -322,7 +327,7 @@ A card's head is the cover, the album, the artist, and a tag that says in words 
 
 - **Finishing**: how many tracks are still to finish, and a bar of those done with `N of M saved` beside it.
 - **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button. A card of audio tracks has a chevron that opens its disc details under its head.
-- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are blocks of its card, each with its section players and a **Sounds fine** for the track as a whole.
+- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are blocks of its card, each with its section players and their ratings.
 - **Unfinished**: when the disc was inserted, and **Forget this disc** as a plain link.
 - **Finished**: the newest disc's card is open, showing its figures, ring, tracks and actions. The others are folded to their head, and each opens and folds with a chevron. A person with hundreds of finished discs looks for one by its cover and name, and wants the figures of that one only.
 
@@ -515,8 +520,8 @@ Rating a section:
 | Rebuilt tracks on a damaged disc's card | Listed in track order, among the damaged ones | Listed first; left to the Finished list | Track order is how the other lists go. |
 | A disc whose only listed tracks would be rebuilt ones | Not under Problems | Listed | A repaired disc needs nothing from the person. |
 | A verdict of not fine kept without a rating | Shown as `Not fine`, with no number chosen, and counted as not rated | Shown as a 3 or a 4 | The person never gave a number, and the choice of one is theirs. |
-| Where the help card stands | Second in the Problems list | First; beside the list in an area of its own | The first disc keeps its place at the top, and in a wide window the help stands beside it. |
-| Calling a whole track fine under Problems | A `Sounds fine` under its sections, beside the ratings | Only a 1 on every section | A track with many sections that is fine throughout would take a press for each. |
+| Where the help card stands | Pinned: a column of its own where two fit, else folded above the list | A card in the list; always pinned open above it | It is read while rating cards far down the list, and open above a narrow list it would cover the cards. |
+| Sounds fine on a track with sections | No button | A button that overrides the ratings | Rating each section and then overriding it says two things of one track. |
 | What the Undo line brings back | What was said before the 1 | No rating | A slip must not cost the rating it replaced. |
 
 The rest of the window:

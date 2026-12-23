@@ -265,19 +265,30 @@ public enum RingMarkKind
     NotChecked,
     Silence,
     Rebuilt,
+
+    /// <summary>A stretch the person rated from 2 to 5, in place of how it was read. Serves SES-327.</summary>
+    Rated2,
+    Rated3,
+    Rated4,
+    Rated5,
 }
 
 /// <summary>One spot of a track: its kind, and its start and length in sectors within the track. Serves SES-188, SES-189.</summary>
-public sealed record TrackSpot(RingMarkKind Kind, int StartSector, int LengthSectors);
+public sealed record TrackSpot(RingMarkKind Kind, int StartSector, int LengthSectors)
+{
+    /// <summary>What the person rated it, from 1 to 5; null where they have not. Serves SES-329.</summary>
+    public int? Rating { get; init; }
+}
 
 /// <summary>The number of spots of each kind, and of all that needed extra checking. Serves SES-189.</summary>
 public sealed record SpotCounts(int Matched, int ThreeReads, int Voted, int NotChecked, int Silence)
 {
     public int Total => Matched + ThreeReads + Voted + NotChecked + Silence;
 
+    // @spec SES-330
     public static SpotCounts Of(IEnumerable<TrackSpot> spots)
     {
-        var by = spots.ToLookup(s => s.Kind);
+        var by = spots.Where(s => s.Rating != 1).ToLookup(s => s.Kind);
         return new SpotCounts(
             by[RingMarkKind.MatchedOnReread].Count(),
             by[RingMarkKind.ThreeReads].Count(),
@@ -336,6 +347,13 @@ public enum DiscMapStatus
     Silence,
 
     Rebuilt,
+
+    /// <summary>Rated 1 by the person: shown as verified. Serves SES-327.</summary>
+    SoundsFine,
+    Rated2,
+    Rated3,
+    Rated4,
+    Rated5,
 }
 
 /// <summary>Where one audio track starts, in sectors from the start of the disc. Serves SES-190.</summary>

@@ -66,6 +66,21 @@
                                             <DataTrigger Binding="{Binding Kind}" Value="Silence">
                                                 <Setter Property="Foreground" Value="{DynamicResource SpotSilenceBrush}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Fill">
+                                                <Setter Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Rated2">
+                                                <Setter Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Rated3">
+                                                <Setter Property="Foreground" Value="{DynamicResource Rating3TextBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Rated4">
+                                                <Setter Property="Foreground" Value="{DynamicResource Rating4TextBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Rated5">
+                                                <Setter Property="Foreground" Value="{DynamicResource Rating5TextBrush}" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>

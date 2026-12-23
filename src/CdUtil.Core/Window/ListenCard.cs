@@ -2,13 +2,12 @@ using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
 
-/// <summary>A track with something to hear; <see cref="OffersSoundsFine"/> is set only in the Problems list.</summary>
+/// <summary>A track with something to hear.</summary>
 public sealed record ListenTrack(
     string Heading,
     IReadOnlyList<ClipViewModel> Clips,
     DiscIdentity Disc = default,
-    int TrackNumber = 0,
-    bool OffersSoundsFine = false)
+    int TrackNumber = 0)
 {
     /// <summary>The track's title, as its files are marked.</summary>
     public string Title { get; init; } = "";

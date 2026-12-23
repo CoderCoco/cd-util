@@ -47,6 +47,31 @@
                                Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </DockPanel>
+            <!-- Folded, the five stay in sight: number and name, each in its colour. @spec UI-466, UI-539 -->
+            <ItemsControl ItemsSource="{Binding Levels, Mode=OneTime}" Focusable="False" Margin="0,8,0,-4">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                            <TextBlock Style="{StaticResource RatingWords}" FontSize="13" FontWeight="Bold" Margin="0,0,6,0" Text="{Binding Number, Mode=OneTime}" />
+                            <TextBlock Style="{StaticResource RatingWords}" FontSize="13" Text="{Binding Name, Mode=OneTime}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
                 <Border Height="1" Margin="0,14,0,14" Background="{DynamicResource HairlineBrush}" />
                 <ItemsControl ItemsSource="{Binding Levels, Mode=OneTime}" Focusable="False" Margin="0,0,0,-10">

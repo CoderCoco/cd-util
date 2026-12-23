@@ -151,7 +151,7 @@ public sealed class SectionBar : FrameworkElement
 
     private void OnPieceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (IsZoomed && e.PropertyName is nameof(PieceViewModel.Start) or nameof(PieceViewModel.Length) or nameof(PieceViewModel.Tone))
+        if (IsZoomed && e.PropertyName is nameof(PieceViewModel.Start) or nameof(PieceViewModel.Length) or nameof(PieceViewModel.Tone) or nameof(PieceViewModel.Rating))
         {
             InvalidateVisual();
         }
@@ -174,12 +174,12 @@ public sealed class SectionBar : FrameworkElement
             drawingContext.DrawRectangle(Colour("RaisedBrush"), null, bar);
             foreach (var piece in _pieces)
             {
-                var (tint, edge) = piece.Tone switch
+                var (tint, edge) = piece.Rating switch
                 {
-                    CardTone.Good => ("GoodChipBrush", "GoodBrush"),
-                    CardTone.Attention => ("AttentionTintBrush", "AttentionBrush"),
-                    CardTone.Problem => ("ProblemTintBrush", "ProblemBrush"),
-                    _ => ("RaisedBrush", "MutedBrush"),
+                    1 => ("GoodChipBrush", "GoodBrush"),
+                    { } rating => ($"Rating{rating}TintBrush", $"Rating{rating}Brush"),
+                    null when piece.IsNotFine => ("AttentionTintBrush", "AttentionBrush"),
+                    null => ("RaisedBrush", "MutedBrush"),
                 };
                 var (left, wide) = (piece.Start * width, piece.Length * width);
                 drawingContext.DrawRectangle(Colour(tint), null, new Rect(left, 0, wide, height));
@@ -200,9 +200,15 @@ public sealed class SectionBar : FrameworkElement
 
         void DrawMarks(double top, double high, double radius)
         {
-            var colour = Colour("AttentionBrush");
+            // @spec UI-532
             foreach (var mark in section.Marks)
             {
+                var colour = Colour(mark.Rating switch
+                {
+                    null => "AttentionBrush",
+                    1 => "GoodBrush",
+                    { } rating => $"Rating{rating}Brush",
+                });
                 var wide = Math.Max(NarrowestMark, mark.Length * width);
                 var left = Math.Clamp(mark.Start * width, 0, Math.Max(0, width - wide));
                 drawingContext.DrawRoundedRectangle(colour, null, new Rect(left, top, wide, high), radius, radius);

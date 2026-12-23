@@ -187,16 +187,13 @@ public class FinishedRowTests
         Assert.Empty(row.SpotsListed);
     }
 
-    // @spec UI-220, UI-275
+    // @spec UI-275, UI-537
     [Fact]
-    public async Task Sounds_fine_and_its_undo_are_on_the_open_row()
+    public void A_track_with_sections_offers_only_the_undo_of_sounds_fine()
     {
         var (h, disc) = Shown(View(Spotted(1)));
         var row = disc.Tracks[0];
-        Assert.True(row.OffersSoundsFine);
-
-        await h.Window.Main.SoundsFineAsync(disc, row);
-        Assert.Equal((Views.Disc, 1), Assert.Single(h.Session.SoundsFineRequests));
+        Assert.False(row.OffersSoundsFine);
 
         h.Show(View(Spotted(1) with { SoundsFine = true }));
         Assert.False(row.OffersSoundsFine);
@@ -259,14 +256,16 @@ public class FinishedRowTests
 
     // @spec UI-469
     [Fact]
-    public void The_help_card_is_the_second_card_of_the_Problems_list()
+    public void The_help_card_stands_outside_the_cards_of_the_Problems_list()
     {
         var (h, _) = Shown(View(Spotted(1)));
-        Assert.Equal(new object[] { h.Window.Main.DamagedDiscs[0], h.Window.Main.RatingGuide }, h.Window.Main.ProblemCards);
+        Assert.Equal(new object[] { h.Window.Main.DamagedDiscs[0] }, h.Window.Main.ProblemCards);
+        Assert.True(h.Window.Main.ShowsRatingGuide);
         Assert.Equal(1, h.Window.Main.ProblemsCount);
 
         h.Show(View(Verified(1)));
         Assert.Empty(h.Window.Main.ProblemCards);
+        Assert.False(h.Window.Main.ShowsRatingGuide);
     }
 
     // @spec UI-330, UI-470

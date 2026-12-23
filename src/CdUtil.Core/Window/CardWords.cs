@@ -38,6 +38,9 @@ public sealed record CardTag
     public string Text { get; init; } = "";
     public CardTone Tone { get; init; } = CardTone.Plain;
 
+    /// <summary>The rating whose colour the tag takes; null where its tone says it all.</summary>
+    public int? Rating { get; init; }
+
     // @spec UI-284
     public static CardTag? Finished(IEnumerable<ItemView> items)
     {

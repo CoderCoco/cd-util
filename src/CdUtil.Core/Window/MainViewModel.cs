@@ -23,10 +23,14 @@ public sealed class FlaggedRegionViewModel
 
     private readonly FlaggedRegion _region;
 
-    public FlaggedRegionViewModel(FlaggedRegion region)
+    public FlaggedRegionViewModel(FlaggedRegion region, int? rating = null)
     {
         _region = region;
+        Rating = rating;
     }
+
+    /// <summary>What the person rated it; null where they have not.</summary>
+    public int? Rating { get; }
 
     public FlaggedRegionKind Kind => _region.Kind;
 
@@ -34,8 +38,11 @@ public sealed class FlaggedRegionViewModel
     public TimeSpan Position => TimeSpan.FromSeconds(_region.StartSector / SectorsPerSecond);
 
     /// <summary>The kind and time in words, for example "gap at 2:31".</summary>
-    // @spec UI-130
-    public string Text => $"{KindText} at {TimeText.Position(_region.StartSector)}";
+    // @spec UI-130, UI-535
+    public string Text => Rating == 1
+        ? $"sounds fine to you at {TimeText.Position(_region.StartSector)}"
+        : $"{KindText} at {TimeText.Position(_region.StartSector)}"
+            + (Rating is { } rating ? $" · {RatingLevel.NameOf(rating)}" : "");
 
     private string KindText => _region switch
     {
@@ -122,10 +129,22 @@ public sealed class ItemViewModel : ViewModelBase
     public IReadOnlyList<FlaggedRegionViewModel> FlaggedRegions => _regions;
 
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
-    // @spec UI-128
-    public string? SpotsText => ManySpots
-        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) || _item.SoundsFine ? "" : " to check")}")
-        : null;
+    // @spec UI-128, UI-535
+    public string? SpotsText
+    {
+        get
+        {
+            if (!ManySpots)
+            {
+                return null;
+            }
+
+            var left = _regions.Count(r => r.Rating != 1);
+            return RipWords.Matching(_item) || left == 0
+                ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots")
+                : string.Create(CultureInfo.InvariantCulture, $"{left} {(left == 1 ? "spot" : "spots")} to check");
+        }
+    }
 
     /// <summary>The regions written on the row itself.</summary>
     // @spec UI-128
@@ -175,7 +194,20 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>Whether the row offers Sounds fine: while selected and still to be listened to.</summary>
     // @spec UI-220
-    public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
+    // @spec UI-537
+    public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item)
+        && !(_discFinished && SectionBook.HasSomethingToRate(_item));
+
+    private bool _discFinished;
+
+    internal void NoteDiscFinished(bool finished)
+    {
+        if (_discFinished != finished)
+        {
+            _discFinished = finished;
+            Raise(nameof(ShowSoundsFine));
+        }
+    }
 
     // @spec UI-275
     public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
@@ -284,7 +316,8 @@ public sealed class ItemViewModel : ViewModelBase
     }
 
     private static IReadOnlyList<FlaggedRegionViewModel> Wrap(ItemView item) =>
-        item.FlaggedRegions.Select(r => new FlaggedRegionViewModel(r)).ToArray();
+        item.FlaggedRegions.Select(r => new FlaggedRegionViewModel(r, SectionRatings.RatingOf(
+            new TrackStretch(r.StartSector, r.LengthSectors), item.Heard, item.SoundsFine))).ToArray();
 }
 
 /// <summary>The main view: status line, banner, the disc being read, the lists, settings.</summary>
@@ -371,7 +404,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Covers = new CoverStore(covers);
         DiscCover = new CoverViewModel(session as ICoverRequests, pictures, () => Covers.ForgetMissing());
         _playback = playback;
-        _playback.Sections.Settled += (text, undo) => SetCleared((default, 0, text, undo));
+        _playback.Sections.Settled += (text, undo) => SetCleared((text, undo));
         _session = session;
         _diagnostics = diagnostics;
         _shell = shell;
@@ -884,6 +917,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Set(ref _freeBytes, space?.FreeBytes, nameof(FreeBytes));
         Set(ref _estimatedDiscsRemaining, space?.EstimatedDiscsRemaining, nameof(EstimatedDiscsRemaining));
 
+        _nowFinished = view.Now?.Disc is { } shown && view.Finished.Any(e => e.Disc == shown);
         UpdateNow(view.Now);
         UpdateStage(view.Now);
         UpdateCurrentStep(view.Now?.Step);
@@ -892,8 +926,13 @@ public sealed partial class MainViewModel : ViewModelBase
         _playback.Sections.BeingRead = view.DiscBeingRead ? view.Now?.Disc : null;
         _inDrive = (view.Now, view.DiscBeingRead);
         UpdateLists(view);
+        var guided = ShowsRatingGuide;
         UpdateDamaged(view);
         Sync(_problemCards, ProblemCardsOf());
+        if (guided != ShowsRatingGuide)
+        {
+            Raise(nameof(ShowsRatingGuide));
+        }
         UpdateListen(view);
         UpdateLastDisc(view);
         Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
@@ -919,6 +958,9 @@ public sealed partial class MainViewModel : ViewModelBase
             Raise(nameof(ChangeDriveAndSaveFolderDisabledReason));
         }
     }
+
+    /// <summary>Whether the disc in the drive is a finished one, whose tracks can be rated.</summary>
+    private bool _nowFinished;
 
     private void UpdateNow(NowView? now)
     {
@@ -973,6 +1015,7 @@ public sealed partial class MainViewModel : ViewModelBase
         foreach (var row in _items)
         {
             row.NoteRepairFailed(failed);
+            row.NoteDiscFinished(_nowFinished);
         }
 
         while (_items.Count > items.Count)
@@ -1264,27 +1307,13 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
 
-    private (DiscIdentity Disc, int Track, string Text, Func<Task>? Undo)? _cleared;
+    private (string Text, Func<Task> Undo)? _cleared;
 
-    /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
+    /// <summary>The track a rating of 1 last settled; null when there is nothing to take back.</summary>
     // @spec UI-274
     public string? ClearedText => _cleared?.Text;
 
-    /// <summary>Sounds fine, on a track of the Problems list.</summary>
-    // @spec UI-273, UI-274
-    public async Task SoundsFineAsync(ListenTrack track)
-    {
-        if (!track.OffersSoundsFine
-            || _damaged.FirstOrDefault(d => d.Tracks.Contains(track)) is not { } disc)
-        {
-            return;
-        }
-
-        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine", null));
-        await _session.SoundsFineAsync(track.Disc, track.TrackNumber, CancellationToken.None);
-    }
-
-    /// <summary>Undo, beside what was last said to sound fine.</summary>
+    /// <summary>Undo, beside what a rating of 1 last settled.</summary>
     // @spec UI-274
     public async Task UndoClearedAsync()
     {
@@ -1294,18 +1323,10 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         SetCleared(null);
-        // Where the last stretch settled the track, only that stretch is taken back.
-        if (cleared.Undo is { } undo)
-        {
-            await undo();
-        }
-        else
-        {
-            await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
-        }
+        await cleared.Undo();
     }
 
-    private void SetCleared((DiscIdentity, int, string, Func<Task>?)? cleared)
+    private void SetCleared((string, Func<Task>)? cleared)
     {
         _cleared = cleared;
         Raise(nameof(ClearedText));

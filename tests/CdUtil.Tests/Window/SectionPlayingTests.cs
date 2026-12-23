@@ -232,8 +232,8 @@ public class SectionPlayingTests
         Assert.Equal(new CardTag("20 s of guessed audio", CardTone.Problem), Listed(Track()).SummaryTag);
         Assert.Equal(new CardTag("20 s of guessed audio", CardTone.Problem), Listed(Rated(3)).SummaryTag);
         Assert.Equal(new CardTag("2 sections to hear", CardTone.Attention), Listed(Two()).SummaryTag);
-        Assert.Equal(new CardTag("all sections rated", CardTone.Problem), Listed(Two(1, 5)).SummaryTag);
-        Assert.Equal(new CardTag("all sections rated", CardTone.Good), Listed(Two(1, 2)).SummaryTag);
+        Assert.Equal(new CardTag("all sections rated", CardTone.Problem) { Rating = 5 }, Listed(Two(1, 5)).SummaryTag);
+        Assert.Equal(new CardTag("all sections rated", CardTone.Good) { Rating = 2 }, Listed(Two(1, 2)).SummaryTag);
         Assert.Null(Listed(Track() with { FlaggedRegions = Array.Empty<FlaggedRegion>(), State = ItemDisplayState.PlacedChecked }).SummaryTag);
     }
 }

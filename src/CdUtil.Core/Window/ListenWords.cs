@@ -59,18 +59,27 @@ internal static class ListenWords
             return null;
         }
 
-        return new CardTag(
-            Summary(item, sections)!,
-            sections.Count == 1 && GuessedOf(item) > 0 ? CardTone.Problem
-            : LeftOf(sections) > 0 ? CardTone.Attention
-            // The colour of the worst rating.
-            : sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating)!.Tone);
+        var summary = Summary(item, sections)!;
+        if (sections.Count == 1 && GuessedOf(item) > 0)
+        {
+            return new CardTag(summary, CardTone.Problem);
+        }
+
+        if (LeftOf(sections) > 0)
+        {
+            return new CardTag(summary, CardTone.Attention);
+        }
+
+        // The colour of the worst rating.
+        var worst = sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating)!;
+        return new CardTag(summary, worst.Tone) { Rating = worst.Rating };
     }
 
     // @spec UI-470
     private static int LeftOf(IReadOnlyList<SectionViewModel> sections) => sections.Count(s => s.Rated.Any(r => r.Rating is null));
 
-    private static int GuessedOf(ItemView item) => Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
+    private static int GuessedOf(ItemView item) => Damage.Sectors(
+        SectionRatings.Unsettled(item.FlaggedRegions, item.Heard, item.Splits), item.Verdict, item.SoundsFine);
 
     // @spec UI-331
     public static string? DamageNote(DamageMark? mark) => mark is not { Sectors: > 0 } ? null

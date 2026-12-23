@@ -52,7 +52,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
             .Except(damaged)
             .ToArray();
         var tracks = entry.Items.Where(i => damaged.Contains(i) || repaired.Contains(i)).Select(i => TrackOf(entry, i, playback))
-            .Where(t => t.Clips.Count > 0 || t.OffersSoundsFine)
+            .Where(t => t.Clips.Count > 0)
             .ToArray();
         return new DamagedDisc(entry.Name, string.Join(". ", reasons), tracks)
         {
@@ -69,14 +69,13 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         var clips = item.FlaggedRegions.Count > 0 || item.Rebuilt is { Places.Count: > 0 }
             ? playback.ClipsFor(entry.Disc, item, item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))
             : playback.WholeTrack(entry.Disc, item);
-        var offers = item is { TrackNumber: not null, Audio.Files.Count: > 0 } && RipWords.OffersSoundsFine(item);
-        return new ListenTrack($"{item.TrackNumber:00}  {item.Title}", clips, entry.Disc, item.TrackNumber ?? 0, offers)
+        return new ListenTrack($"{item.TrackNumber:00}  {item.Title}", clips, entry.Disc, item.TrackNumber ?? 0)
             .WithSections(entry, item, playback);
     }
 
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
         a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Inserted == b.Inserted && a.RepairedTag == b.RepairedTag && a.Tracks.Count == b.Tracks.Count
-        && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.OffersSoundsFine == p.Second.OffersSoundsFine
+        && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading
             && p.First.Clips.SequenceEqual(p.Second.Clips)
             && ListenWords.SameSections(p.First, p.Second));
 

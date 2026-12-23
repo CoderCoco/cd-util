@@ -320,6 +320,22 @@
                 <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ProblemTintBrush}" />
                 <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="2">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Rating2TintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="3">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Rating3TintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Rating3TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="4">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Rating4TintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Rating4TextBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rating}" Value="5">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Rating5TintBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Rating5TextBrush}" />
+            </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
 

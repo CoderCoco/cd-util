@@ -90,7 +90,8 @@ public sealed partial class FinishedTrackViewModel
 
     public bool CanReadAgain => _readAgainHint is null;
 
-    internal bool CanSayFine => TrackNumber is not null && RipWords.OffersSoundsFine(_item);
+    internal bool CanSayFine => TrackNumber is not null && RipWords.OffersSoundsFine(_item)
+        && !SectionBook.HasSomethingToRate(_item);
 
     internal bool CanUndoFine => TrackNumber is not null && _item.SoundsFine;
 

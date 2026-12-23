@@ -110,7 +110,7 @@ public partial class ViewRenderTests
         var view = MidRead();
         // The counted kinds: a spot awaiting its check is in no count, and nor is a rebuilt place.
         var kinds = Enum.GetValues<RingMarkKind>()
-            .Where(k => k is not (RingMarkKind.HardToReadPending or RingMarkKind.Rebuilt)).ToArray();
+            .Where(k => k is not (RingMarkKind.HardToReadPending or RingMarkKind.Rebuilt) && k < RingMarkKind.Rated2).ToArray();
         var spots = Enumerable.Range(0, 30)
             .Select(i => new TrackSpot(kinds[i % kinds.Length], 75 * (151 + 7 * i), 75)).ToArray();
         var items = view.Now!.Items.Take(5)
@@ -1259,8 +1259,8 @@ public partial class ViewRenderTests
         Assert.Contains("Lonely Grill", problems);
         // @spec UI-469
         Assert.Contains("What to listen for", problems);
-        // @spec UI-273
-        Assert.Equal(3, sayFine);
+        // Each has sections, whose ratings settle it. @spec UI-537
+        Assert.Equal(0, sayFine);
         Assert.True(rated >= 3);
         // @spec UI-274
         Assert.False(undoScrolls);
@@ -1504,7 +1504,8 @@ public partial class ViewRenderTests
         Assert.Contains("Could not write to the save folder", shown[MainList.Problems]);
         Assert.Contains("Porch Light Hymns", shown[MainList.Problems]);
         Assert.Contains("Track 2 does not match other rips", shown[MainList.Problems]);
-        Assert.Contains("✓ Sounds fine", shown[MainList.Problems]);
+        // @spec UI-537
+        Assert.DoesNotContain("✓ Sounds fine", shown[MainList.Problems]);
         Assert.Equal(2, covers[MainList.Problems]);
         Assert.Contains("Wildflower Static", shown[MainList.Unfinished]);
         Assert.Contains("Not finished", shown[MainList.Unfinished]);

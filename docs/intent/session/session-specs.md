@@ -255,7 +255,7 @@ Design: `session-design.md`
 - [x] **SES-265**: Session shall let the person say that a track sounds fine where it is placed, is not still being checked, and has a flagged region or a verdict of differs.
 - [x] **SES-266**: When asked to save a failed audio track again, Session shall have the rip pipeline try that one track again, whether or not the disc is in the drive, and shall do nothing for a track that is not failed.
 - [x] **SES-267**: Session shall leave a track the person has said sounds fine, and a failed item, out of every count of items needing checking.
-- [x] **SES-268**: While the person has said a track sounds fine, Session shall mark none of its voted, not checked or silence spots in the disc ring.
+- [x] **SES-268**: While the person has said a track sounds fine, Session shall take every sector of its voted, not checked, silence and rebuilt spots as rated 1 (SES-327).
 - [x] **SES-269**: When asked to take back that a track sounds fine, Session shall have that recorded in the disc record, whether or not the disc is in the drive, and have the track's files marked again as their audio calls for (SES-232).
 - [x] **SES-283**: When told how a stretch of a saved track with flagged regions sounds, or that nothing is to be said of it, Session shall have that recorded in the disc record in place of what was said of any stretch it overlaps, and have the track's files marked again (SES-232), a region within a stretch said to sound fine counting as no damaged audio.
 - [x] **SES-284**: When every flagged region of a track lies within a stretch said to sound fine, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of it is said not to be fine or is taken back, Session shall no longer do so.
@@ -272,6 +272,11 @@ Design: `session-design.md`
 - [x] **SES-297**: When a split section is rated as a whole, Session shall have the split removed.
 - [x] **SES-298**: Session shall provide for each track its rated stretches, its splits and what its files are marked with.
 - [x] **SES-299**: When a track's recorded regions are replaced by those of a fresh read or cleared for one, its ratings and splits shall be dropped with them.
+- [x] **SES-327**: While a sector of a voted, not checked, silence or rebuilt spot lies in a stretch with a rating, Session shall show it in the disc ring and the disc map by that rating in place of the spot's kind: where rated 1, with no mark on the ring and as `sounds fine` on the map; where rated 2 to 5, as that rating. A sector in no rated stretch, or in one said to be not fine without a rating, keeps its spot's kind.
+- [x] **SES-328**: While a track with no voted, not checked, silence or rebuilt spot has a rated stretch, Session shall show that stretch in the disc ring and the disc map by its rating, as under SES-327.
+- [x] **SES-329**: Session shall provide with each voted, not checked, silence and rebuilt spot its rating: the highest of 2 to 5 on any of its sectors; else 1 where every one of its sectors is rated 1; else none.
+- [x] **SES-330**: Session shall leave a spot whose rating (SES-329) is 1 out of every count of spots by kind and of spots that needed extra checking.
+- [x] **SES-331**: Session shall derive what SES-327 to SES-330 give from the ratings each time it provides them, changing no recorded region or spot, and shall apply no rating to the regions of a read not yet taken into the flagged regions.
 
 ## Covers of list entries
 

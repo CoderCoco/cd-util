@@ -378,6 +378,7 @@ public sealed class AssistantResponder
         {
             var spot = Stretch(s.StartSector, s.LengthSectors);
             spot["kind"] = s.Kind.ToString();
+            spot["rating"] = s.Rating;
             return spot;
         });
         track["matchAgainstOtherRips"] = item.Verdict is { } verdict
