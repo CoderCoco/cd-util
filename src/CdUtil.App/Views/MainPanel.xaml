@@ -443,6 +443,9 @@
                                             <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnSoundsFine"
                                                     HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                     Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                            <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Click="OnUndoSoundsFine"
+                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                    Visibility="{Binding ShowUndoSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                             <Button Content="{Binding ReadAgainText, Mode=OneWay}" Style="{StaticResource ActionButton}" Click="OnReadTrackAgain"
                                                     HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                     Visibility="{Binding ShowReadAgain, Converter={StaticResource BoolToVisibility}}" />
@@ -783,6 +786,12 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
+            <!-- @spec UI-274 -->
+            <WrapPanel Margin="0,8,0,0" Visibility="{Binding ClearedText, Converter={StaticResource PresentToVisibility}}">
+                <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
+            </WrapPanel>
+
             <!-- Discs that finished with tracks that are not right. @spec UI-255 -->
             <ItemsControl ItemsSource="{Binding DamagedDiscs}" Focusable="False">
                 <ItemsControl.ItemTemplate>
@@ -802,6 +811,10 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <!-- @spec UI-273 -->
+                                            <Button Content="Sounds fine" Style="{StaticResource ActionButton}" FontSize="13"
+                                                    HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnProblemSoundsFine"
+                                                    Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -991,6 +1004,9 @@
                                                                 HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                                 Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                        <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Click="OnFinishedUndoSoundsFine" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                                Visibility="{Binding ShowUndoSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </DataTemplate>

@@ -250,6 +250,10 @@ Design: `window-design.md`
 - [x] **UI-269**: While the person has said that a flagged or differing track whose verdict is not matches sounds fine, the window shall show the track's row as placed and checked with the words `sounds fine`, shall not say its spots are to be checked, and shall offer none of its spots to be played without the row being selected.
 - [x] **UI-270**: While an audio track's row is selected and its save failed, the window shall show a `Try again` button on the row, which asks Session to save that track again; on any other row that offers reading the track again, the button shall read `Try again` where the track is flagged, unreadable, or differs and has not been said to sound fine, and `Read this track again` otherwise.
 - [x] **UI-271**: While Session offers trying flagged tracks again or trying failed items again for the disc in the drive, the main view shall offer one `Try all again` button, which asks for each that is offered, trying the failed items first; the Problems list's button for a disc's failed items shall read `Try all again`.
+- [x] **UI-272**: The Problems list shall offer, for a listed track with no flagged region, a play button for the whole of it.
+- [x] **UI-273**: While a track listed under Problems is saved and may be said to sound fine (UI-258), the list shall show a `Sounds fine` button under its play buttons, which asks Session to take the track as sounding fine, whether or not its disc is in the drive.
+- [x] **UI-274**: After `Sounds fine` is pressed in the Problems list, the list shall say which disc and track were last so marked, with an `Undo` button that asks Session to take that back.
+- [x] **UI-275**: While the person has said a track sounds fine and its row is selected, in the Now view or in the finished list, the window shall show an `Undo sounds fine` button on the row, which asks Session to take that back.
 
 ## Asking for a dirty disc to be cleaned
 

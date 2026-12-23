@@ -173,6 +173,9 @@ public sealed class ItemViewModel : ViewModelBase
     // @spec UI-220
     public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
 
+    // @spec UI-275
+    public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
+
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
     public string? RipText => RipWords.Row(_item);
@@ -197,6 +200,7 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(RebuiltText));
             Raise(nameof(ShowReadAgain));
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -220,6 +224,7 @@ public sealed class ItemViewModel : ViewModelBase
         {
             Raise(nameof(ReadAgainText));
             Raise(nameof(SpotsText));
+            Raise(nameof(ShowUndoSoundsFine));
         }
 
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
@@ -1193,6 +1198,59 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
+
+    private (DiscIdentity Disc, int Track, string Text)? _cleared;
+
+    /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
+    // @spec UI-274
+    public string? ClearedText => _cleared?.Text;
+
+    /// <summary>Sounds fine, on a track of the Problems list.</summary>
+    // @spec UI-273, UI-274
+    public async Task SoundsFineAsync(ListenTrack track)
+    {
+        if (!track.OffersSoundsFine
+            || _damaged.FirstOrDefault(d => d.Tracks.Contains(track)) is not { } disc)
+        {
+            return;
+        }
+
+        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine"));
+        await _session.SoundsFineAsync(track.Disc, track.TrackNumber, CancellationToken.None);
+    }
+
+    /// <summary>Undo, beside what was last said to sound fine.</summary>
+    // @spec UI-274
+    public async Task UndoClearedAsync()
+    {
+        if (_cleared is not { } cleared)
+        {
+            return;
+        }
+
+        SetCleared(null);
+        await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+    }
+
+    private void SetCleared((DiscIdentity, int, string)? cleared)
+    {
+        _cleared = cleared;
+        Raise(nameof(ClearedText));
+    }
+
+    /// <summary>Undo sounds fine, on a track's row in the Now view.</summary>
+    // @spec UI-275
+    public Task UndoSoundsFineAsync(ItemViewModel row) =>
+        row is { ShowUndoSoundsFine: true, TrackNumber: { } track } && _disc is { } disc
+            ? _session.UndoSoundsFineAsync(disc, track, CancellationToken.None)
+            : Task.CompletedTask;
+
+    /// <summary>Undo sounds fine, on a track of a disc in the Finished list.</summary>
+    // @spec UI-275
+    public Task UndoSoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
+        row is { ShowUndoSoundsFine: true, TrackNumber: { } track }
+            ? _session.UndoSoundsFineAsync(disc.Disc, track, CancellationToken.None)
+            : Task.CompletedTask;
 
     // @spec UI-255
     private void UpdateDamaged(SessionView view)

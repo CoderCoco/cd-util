@@ -61,6 +61,9 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     // @spec UI-220
     public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
 
+    // @spec UI-275
+    public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
+
     // @spec UI-185
     public string? RipText => RipWords.Row(_item);
 
@@ -106,6 +109,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(SpotsUnder));
             Raise(nameof(RebuiltText));
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -119,6 +123,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
         {
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(State));
             Raise(nameof(Mark));
             Raise(nameof(StateText));

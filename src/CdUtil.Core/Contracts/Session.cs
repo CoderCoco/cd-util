@@ -573,6 +573,9 @@ public interface ISession
     /// <summary>Saves one track whose save failed, from the audio kept. Serves SES-266.</summary>
     Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
 
+    /// <summary>Takes back that a track was said to sound fine. Serves SES-269.</summary>
+    Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
+
     /// <summary>Forget this disc. Serves SES-106.</summary>
     Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken);
 

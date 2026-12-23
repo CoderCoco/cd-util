@@ -224,6 +224,38 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnProblemSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenTrack track)
+        {
+            await model.SoundsFineAsync(track);
+        }
+    }
+
+    private async void OnUndoCleared(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.UndoClearedAsync();
+        }
+    }
+
+    private async void OnUndoSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ItemViewModel row)
+        {
+            await model.UndoSoundsFineAsync(row);
+        }
+    }
+
+    private async void OnFinishedUndoSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && sender is FrameworkElement { DataContext: FinishedTrackViewModel row, Tag: FinishedDiscViewModel disc })
+        {
+            await model.UndoSoundsFineAsync(disc, row);
+        }
+    }
+
     private async void OnFinishedSoundsFine(object sender, RoutedEventArgs e)
     {
         if (Model is { } model && sender is FrameworkElement { DataContext: FinishedTrackViewModel row, Tag: FinishedDiscViewModel disc })

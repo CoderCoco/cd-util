@@ -422,13 +422,29 @@ public sealed partial class DiscSession
             return;
         }
 
+        await RecordSoundsFineAsync(disc, trackNumber, true);
+    }
+
+    // @spec SES-269
+    public async Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { SoundsFine: true })
+        {
+            return;
+        }
+
+        await RecordSoundsFineAsync(disc, trackNumber, false);
+    }
+
+    private async Task RecordSoundsFineAsync(DiscIdentity disc, int trackNumber, bool soundsFine)
+    {
         await _records.UpdateAsync(
             disc,
             e => e with
             {
                 Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
                 {
-                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = true }).ToList(),
+                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = soundsFine }).ToList(),
                 }).ToList(),
             },
             _closing.Token);

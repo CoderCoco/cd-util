@@ -149,6 +149,14 @@ internal sealed class FakeSession : ISession
         return Other();
     }
 
+    public List<(DiscIdentity Disc, int Track)> UndoRequests { get; } = new();
+
+    public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        UndoRequests.Add((disc, trackNumber));
+        return Other();
+    }
+
     public List<(DiscIdentity Disc, int Track)> SaveTrackRequests { get; } = new();
 
     public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)

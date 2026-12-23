@@ -109,4 +109,18 @@ public class RepairedTests
 
         Assert.Empty(h.Rip.TriedTracks);
     }
+
+    // @spec SES-269
+    [Fact]
+    public void Taking_it_back_marks_the_track_again()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+        h.Act(() => h.Session.SoundsFineAsync(Disc.Id, 1, None));
+        h.Naming.MarkCalls.Clear();
+
+        h.Act(() => h.Session.UndoSoundsFineAsync(Disc.Id, 1, None));
+
+        Assert.False(h.Records.Get(Disc.Id)!.Parts[0].Items[0].SoundsFine);
+        Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
+    }
 }

@@ -3,7 +3,13 @@ using CdUtil.Core.Contracts;
 namespace CdUtil.Core.Window;
 
 /// <summary>One track with something to hear, and its play buttons.</summary>
-public sealed record ListenTrack(string Heading, IReadOnlyList<ClipViewModel> Clips);
+/// <summary>A track with something to hear; <see cref="OffersSoundsFine"/> is set only in the Problems list.</summary>
+public sealed record ListenTrack(
+    string Heading,
+    IReadOnlyList<ClipViewModel> Clips,
+    DiscIdentity Disc = default,
+    int TrackNumber = 0,
+    bool OffersSoundsFine = false);
 
 /// <summary>A finished disc's unsettled spots, ready to play.</summary>
 public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
