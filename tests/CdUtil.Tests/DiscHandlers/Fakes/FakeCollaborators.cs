@@ -31,6 +31,7 @@ internal sealed class FakeRipPipeline : IRipPipeline
     public Task QueueUnplacedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task TryFailedTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 internal sealed class FakeFileDiscCopy : IFileDiscCopy

@@ -278,6 +278,28 @@ internal sealed class ClipPlayback
         }
     }
 
+    /// <summary>The one clip of a whole track; none where its saved audio is not told.</summary>
+    // @spec UI-272
+    public IReadOnlyList<ClipViewModel> WholeTrack(DiscIdentity disc, ItemView item)
+    {
+        if (item is not { Audio: { } audio, TrackNumber: { } track })
+        {
+            return Array.Empty<ClipViewModel>();
+        }
+
+        var key = (disc, track, 0, audio.LengthSectors, "", "whole");
+        if (_clips.TryGetValue(key, out var known))
+        {
+            known.Offer(audio);
+            return new[] { known };
+        }
+
+        return new[]
+        {
+            _clips[key] = new ClipViewModel(this, new Clip(0, audio.LengthSectors, Array.Empty<ClipSpot>()), audio),
+        };
+    }
+
     /// <summary>Plays a clip from its start, stopping whatever plays; does nothing where there is nothing to play.</summary>
     // @spec UI-179, UI-180
     public void Play(ClipViewModel clip)

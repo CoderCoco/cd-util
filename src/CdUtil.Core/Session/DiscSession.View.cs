@@ -246,11 +246,15 @@ public sealed partial class DiscSession
         return message;
     }
 
-    /// <summary>Flagged tracks, other than repaired ones, and unreadable items.</summary>
-    // @spec SES-212
+    /// <summary>
+    /// Flagged tracks, other than repaired ones and ones said to sound fine, and unreadable items.
+    /// One whose save failed waits for its save, which needs no disc.
+    /// </summary>
+    // @spec SES-212, SES-267
     private static int ToCheck(DiscRecordEntry entry) =>
         entry.Parts.SelectMany(p => p.Items)
-            .Count(i => (i.FlaggedRegions.Count > 0 && !Repaired(i)) || i.State == ItemState.Unreadable);
+            .Count(i => i.State != ItemState.Failed
+                && ((i.FlaggedRegions.Count > 0 && !i.SoundsFine && !Repaired(i)) || i.State == ItemState.Unreadable));
 
     /// <summary>A flagged track that other people's rips show to be right.</summary>
     private static bool Repaired(DiscItem item) =>
@@ -412,7 +416,11 @@ public sealed partial class DiscSession
 
         var marks = sectors <= 0
             ? Array.Empty<RingMark>()
-            : SpotsOf(entry, item, live).Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
+            : SpotsOf(entry, item, live)
+                // A track said to sound fine has nothing left to show as wrong. @spec SES-268
+                .Where(s => !item.SoundsFine
+                    || s.Kind is not (RingMarkKind.Voted or RingMarkKind.NotChecked or RingMarkKind.Silence))
+                .Select(s => Mark(s.StartSector, s.LengthSectors, s.Kind)).OrderBy(m => m.Kind).ToArray();
 
         var reference = new ItemRef(entry.Identity, part, item.TrackNumber, item.DiscPath);
         var again = live && part == PartKind.AudioTracks ? Again(entry, item) : null;

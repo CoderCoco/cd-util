@@ -58,8 +58,13 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     public string Mark => ItemViewModel.MarkFor(State);
     public string StateText => new ItemViewModel(_item).StateText;
 
+    public bool ShowsRepaired => new ItemViewModel(_item).ShowsRepaired;
+
     // @spec UI-220
     public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
+
+    // @spec UI-275
+    public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
 
     // @spec UI-185
     public string? RipText => RipWords.Row(_item);
@@ -89,7 +94,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     internal void Hear(DiscIdentity disc, ClipPlayback playback)
     {
         var clips = playback.ClipsFor(disc, _item, _item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)));
-        var unsettled = playback.ClipsFor(disc, _item, _item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
+        var unsettled = playback.ClipsFor(disc, _item, (_item.SoundsFine ? Array.Empty<FlaggedRegion>() : _item.FlaggedRegions).Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
         if (!_clips.SequenceEqual(clips) || !_unsettled.SequenceEqual(unsettled))
         {
             _clips = clips;
@@ -106,6 +111,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(SpotsUnder));
             Raise(nameof(RebuiltText));
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -119,9 +125,11 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
         {
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(State));
             Raise(nameof(Mark));
             Raise(nameof(StateText));
+            Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
             Raise(nameof(RipDiffers));
             Raise(nameof(CountsText));
@@ -130,6 +138,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking)
         {
             Raise(nameof(StateText));
+            Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
             Raise(nameof(RebuiltText));
         }

@@ -58,6 +58,14 @@ internal abstract class FakeReaderBase
 
 internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
 {
+    public List<(DiscIdentity Disc, int Track)> TriedTracks { get; } = new();
+
+    public Task TryFailedTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        TriedTracks.Add((disc, trackNumber));
+        return Task.CompletedTask;
+    }
+
     public FakeRipPipeline(List<string> log) : base(log, "Rip")
     {
     }

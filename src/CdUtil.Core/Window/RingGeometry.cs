@@ -113,7 +113,7 @@ public static class RingGeometry
         RingArcKind.ThreeReads => "three reads matched",
         RingArcKind.Voted => "pieced together by vote",
         RingArcKind.NotChecked => "not checked",
-        RingArcKind.Rebuilt => "rebuilt",
+        RingArcKind.Rebuilt => "repaired",
         RingArcKind.Silence or RingArcKind.Unreadable => "silence",
         RingArcKind.Again or RingArcKind.AgainWaiting => "being read again",
         _ => "both reads agreed",

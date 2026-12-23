@@ -873,7 +873,7 @@ public class ViewRenderTests
 
         foreach (var text in new[]
                  {
-                     "at most 5 min left", "Tried a repair from other copies: too much damage so far, will try again", "5 of 12 tracks saved so far", "rebuilt", "saved, still checking",
+                     "at most 5 min left", "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.", "5 of 12 tracks saved so far", "repaired: 1 spot", "saved, still checking",
                      "matches 7 other rips", "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
                  })
         {
@@ -1095,6 +1095,46 @@ public class ViewRenderTests
         Assert.Contains("11  Lonely Grill", shown);
     }
 
+    // @spec UI-269, UI-270
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_repair_being_tried_is_drawn_on_the_rings_and_the_disc_map(bool dark)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                AppTheme.Dark = dark;
+                var view = MidRead();
+                var stage = new StageProgress(ReadStage.SecondRead, 0, 12, 12, 0, 1, RepairStatus.NotNeeded, 1, 0, Repairing: true)
+                {
+                    Trying = new RepairProgress(1, 2, 0.6),
+                };
+                var root = Model(view with { Now = view.Now! with { Stage = stage } });
+                var suffix = dark ? "dark" : "light";
+                Assert.Equal(0.6, root.Main.RepairShare);
+                Paint("repairing-main-" + suffix, new MainPanel { DataContext = root.Main }, 620, 900);
+                Paint("repairing-dashboard-" + suffix, new DashboardPanel { DataContext = root.Main }, 700, 900);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.True(failure is null, failure?.ToString());
+    }
+
     // @spec UI-257
     [Fact]
     public void A_disc_waiting_to_be_cleaned_is_asked_for()
@@ -1139,6 +1179,7 @@ public class ViewRenderTests
         Exception? failure = null;
         var problems = new List<string>();
         var finished = 0;
+        var sayFine = 0;
         var thread = new Thread(() =>
         {
             var was = AppTheme.Dark;
@@ -1168,6 +1209,7 @@ public class ViewRenderTests
                 listed.Main.OpenList(MainList.Problems);
                 var panel = new MainPanel { DataContext = listed.Main };
                 Paint("damaged-problems", panel, 620, 760);
+                sayFine = Tree(panel).OfType<Button>().Count(b => Equals(b.Content, "Sounds fine") && Shows(b));
                 problems = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
 
                 var all = Model(view);
@@ -1193,6 +1235,8 @@ public class ViewRenderTests
         Assert.Null(failure);
         Assert.Contains("Tracks 7, 11 and 12 do not match other rips", problems);
         Assert.Contains("11  Lonely Grill", problems);
+        // @spec UI-273
+        Assert.Equal(3, sayFine);
         Assert.True(finished > 0);
     }
 
@@ -1298,7 +1342,7 @@ public class ViewRenderTests
                     var view = Wide(selected);
                     Paint("again", view, 1600, 900);
                     shown.Add(Tree(view).OfType<Button>()
-                        .Where(b => Equals(b.Content, "Read this track again") && Shows(b))
+                        .Where(b => b.Content is "Read this track again" or "Try again" && b.DataContext is ItemViewModel && Shows(b))
                         .Select(b => (object?)((ItemViewModel)b.DataContext).TrackNumber)
                         .ToList());
                 }

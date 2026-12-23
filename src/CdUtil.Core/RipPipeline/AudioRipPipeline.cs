@@ -147,7 +147,10 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 {
                     var flagged = item.FlaggedRegions.Count > 0 || item.State == ItemState.Unreadable;
                     var repaired = item is { FlaggedRegions.Count: > 0, Verdict.Kind: TrackVerdictKind.Matches };
-                    if (context.Mode == ReadMode.TryThoseAgain && (!flagged || repaired)) continue;
+                    // Nor one said to sound fine, nor one whose newer audio is still to be saved.
+                    // @spec RIP-251
+                    if (context.Mode == ReadMode.TryThoseAgain
+                        && (!flagged || repaired || item.SoundsFine || AwaitsSave(disc, item))) continue;
                     if (item.ReadingAgain is not null) await ForgetReadingAgainAsync(disc, track.Number, cancellationToken);
                     await ReadAgainAsync(reader, comparing, disc, context.Mode, entry.VerifyOn, track, item, generation, cancellationToken);
                 }
@@ -435,10 +438,25 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
     }
 
-    // @spec RIP-094
-    public async Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    private bool AwaitsSave(DiscIdentity disc, DiscItem item)
     {
-        foreach (var item in AudioItems(disc).Where(i => i.State == ItemState.Failed).ToList())
+        var pcm = PcmPath(disc, item.TrackNumber!.Value);
+        lock (_gate)
+            if (_jobs.ContainsKey(pcm)) return true;
+        return item.State == ItemState.Failed && _fs.FileExists(pcm);
+    }
+
+    // @spec RIP-094
+    public Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        SaveFailedAsync(disc, _ => true, cancellationToken);
+
+    // @spec RIP-250
+    public Task TryFailedTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
+        SaveFailedAsync(disc, i => i.TrackNumber == trackNumber, cancellationToken);
+
+    private async Task SaveFailedAsync(DiscIdentity disc, Func<DiscItem, bool> wanted, CancellationToken cancellationToken)
+    {
+        foreach (var item in AudioItems(disc).Where(i => i.State == ItemState.Failed && wanted(i)).ToList())
         {
             var track = item.TrackNumber!.Value;
             var pcm = PcmPath(disc, track);

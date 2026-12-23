@@ -103,6 +103,12 @@ the same conditions. Flagged tracks are always re-read with two passes, whatever
 the Verify setting, and a track's existing files are replaced only if the new
 read has less flagged audio in total.
 
+### Tracks said to sound fine
+
+The person can say that a saved track with a flagged region or a verdict of differs **sounds fine**, with or without the disc. This settles it: it needs no checking, Try all again does not read it, its ring shows no voted, unchecked or silent spot, and its files carry no damage label. The verdict and regions stay in the disc record, so the app still knows the track differs from other rips. Taking it back marks the files again.
+
+A failed item needs only its save, which uses the kept working files, so it is left out of "need checking" counts and is never read from the disc while those files are kept.
+
 ### Flagged tracks that match other rips
 
 A flagged track whose verdict is matches is **repaired**: the app could not settle it alone, and other people's rips say the audio is right. It does not need checking. It is left out of every "need checking" count, Try those again does not read it, and a disc with no other flagged, unreadable or failed item counts as having none.
@@ -155,8 +161,10 @@ No sound when everything was placed. The disc's entry changes to finished.
 
 If any item failed to be placed, Session plays the problem sound, shows a
 notification naming the album and how many items failed, and lists the disc
-under problems with **Try again**, which re-runs encoding and placement from the
-kept working files without the disc.
+under problems with **Try all again**, which re-runs encoding and placement from
+the kept working files without the disc. One failed audio track can also be saved
+again alone. Every file of a track tried again is made again, so an earlier file
+left in the library is replaced.
 
 ## Problem discs
 

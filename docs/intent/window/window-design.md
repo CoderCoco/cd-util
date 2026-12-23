@@ -62,8 +62,16 @@ When setup was opened at the person's request, **Cancel** is offered.
 - Track states: not started, reading, checking (second pass), read, encoding,
   placed and checked (✔), placed but not checked (○, when the disc's Verify mode was off; copied files are always checked),
   flagged (⚠ with the kind and time of each region), failed.
-- While Session offers **Rip again**, **Try those again** or **Try again** for
-  the disc in the drive, the view offers that action.
+- While Session offers **Rip again** for the disc in the drive, the view offers
+  it. Trying flagged tracks again and trying failed items again are one button,
+  **Try all again**, which saves what failed before reading what has spots. A
+  selected track row has **Try again** where something is wrong with the track,
+  saving it again where its save failed and reading it again otherwise.
+- A saved track with spots to check, or audio that differs from other rips,
+  offers **Sounds fine**: on its selected row and, with the disc out, under its
+  play buttons in the Problems list. A listed track with no spot to point at is
+  played whole. What was last marked in the Problems list is named there with
+  **Undo**, and a selected row said to sound fine offers **Undo sounds fine**.
 - Unfinished entries offer **Forget this disc**. Finished entries offer **Wrong
   album?** and **Make report**, and typed text filters them to those whose artist
   or album matches, ignoring case.
@@ -189,6 +197,8 @@ A repaired track's row, in the Now view and in the Finished list, reads `repaire
 
 ### Stages and rebuilt audio
 
+Repair works on the whole disc at once, so while one is tried the light that shows it runs round the whole of each ring and spreads across the whole disc map. A repair that worked is said in the middle of the ring and on the repaired rows; one that did not says that nothing was changed.
+
 During the first read, the stage line and the time left sit under the disc's
 name. Once every track has been read, the files are usually saved while there is
 still reading to do, which a percentage of files saved cannot say. A checking
@@ -204,7 +214,7 @@ many tracks are checked rather than the share saved. A repair outcome is stated
 only once there is one.
 
 A track saved before it is proven reads `saved, still checking`. A rebuilt
-track's row reads `rebuilt` with its count of matching rips; selecting it shows
+track's row reads `repaired:` and its number of places, with its count of matching rips; selecting it shows
 what was changed, and each place has two play buttons, `As read` and
 `Rebuilt`. Rebuilt places have their own colour on the ring and disc map,
 purple.

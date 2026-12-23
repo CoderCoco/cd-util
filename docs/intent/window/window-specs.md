@@ -32,6 +32,10 @@ Design: `window-design.md`
 - [x] **UI-259**: The main view shall draw the arc of a segment being read again in faint pink, filled from its start in pink through how far that has got, in place of the neutral track and the colour for reading going well.
 - [x] **UI-260**: While a repair is being tried after the first read, the checking panel shall show it as the current step, after the stage it ends, with the copy it is on out of how many and a bar of its share done, and the current-step line shall say that a repair is being worked out and the drive is not needed.
 - [x] **UI-261**: While a repair is being tried after the first read, the disc ring shall show in its middle `Repairing` and the share of the try done.
+- [x] **UI-269**: While a repair is being tried, each disc ring shall show a light round its outside, from the top clockwise through the share of the try done.
+- [x] **UI-270**: While a repair is being tried, the disc map and the small disc map shall show a circle spreading from the middle of the disc to the edge of the audio as the share of the try done rises.
+- [x] **UI-271**: While no repair is being tried and a track of the disc shown has been repaired, the disc ring shall show in its middle `Repaired` and how many tracks were.
+- [x] **UI-272**: While the last repair tried on the disc shown could not mend it, the row of a track that differs from other rips shall say that it was not changed.
 - [x] **UI-266**: While a spot that would be left to later has been re-read or retried for 15 seconds or more with no report, the current-step line shall say that the drive is hanging on it and that the app moves on and comes back to it later if it cannot get through.
 - [x] **UI-113**: The main view shall draw each mark of a ring segment whose item is not unreadable over the arc at its position, in its kind's colour, no narrower than 3 degrees and never beyond its arc, a mark of a kind later in the order of SES-188 over one earlier.
 - [x] **UI-114**: The main view shall draw the whole arc of an unreadable item in the problem colour, with no marks on it.
@@ -64,7 +68,7 @@ Design: `window-design.md`
 - [x] **UI-141**: The app shall take its light or dark appearance from the Windows app mode setting read once when it starts, and shall use the light appearance where the setting cannot be read.
 - [x] **UI-142**: The app shall show the hand cursor over every button, toggle, checkbox, expander header, row of the track list and match in the naming question window.
 - [x] **UI-143**: The main view shall word the current step as `Right now: waiting for conversion to catch up`, `Right now: reading the spot at M:SS.T on track N one small piece at a time` and `Right now: trying again for audio the first read could not get at M:SS.T on track N` for those steps.
-- [x] **UI-146**: While Session offers reading a track again and that track's row is selected, the track list shall show a `Read this track again` button on the row, which asks Session to read that track again.
+- [x] **UI-146**: While Session offers reading a track again and that track's row is selected, the track list shall show a button on the row, worded as in UI-270, which asks Session to read that track again.
 - [x] **UI-147**: While Session does not offer reading a track again, or the track's row is not selected, the track list shall show no such button for it.
 - [x] **UI-148**: The main view shall word the current step of starting over as `Right now: starting over — waiting for the drive to finish what it is doing`.
 - [x] **UI-149**: The dashboard shall place each entry of the read speed chart by how long before the present moment its second was, the right edge standing for the present, and shall redraw the chart at least 15 times a second while it is shown and any entry is still within the five minutes, whether or not the drive is reading, so that the line moves left steadily.
@@ -141,7 +145,7 @@ Design: `window-design.md`
 - [x] **UI-024**: The main view shall show each flagged track of the disc being processed with the kind and time position of each of its flagged regions.
 - [x] **UI-025**: The main view shall show a placed track of a disc whose Verify mode was off with a mark different from both a checked track's and a flagged track's.
 - [x] **UI-031**: The main view shall show a placed copied file as placed and checked, whatever the Verify setting.
-- [x] **UI-076**: While Session offers Rip again, Try those again or Try again for the disc in the drive, the main view shall offer that action.
+- [x] **UI-076**: While Session offers Rip again, Try those again or Try again for the disc in the drive, the main view shall offer that action, the last two together as `Try all again` (UI-271).
 - [x] **UI-077**: The main view shall offer Forget this disc on each entry of the Unfinished list.
 - [x] **UI-078**: The main view shall offer Wrong album? and Make report on each entry of the Finished list.
 - [x] **UI-079**: While the person has typed filter text for the Finished list, the main view shall show only the entries whose artist or album matches that text, case-insensitively.
@@ -228,7 +232,7 @@ Design: `window-design.md`
 - [x] **UI-236**: While the disc is being read in stages and Session provides the time left, the window shall show it as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes, beside the stage line under the disc's name or under the current step of the checking panel, and in the dashboard's time tile.
 - [x] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it in the checking panel as a `Stop checking and finish` button, which asks `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
 - [x] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
-- [x] **UI-231**: The window shall show a rebuilt track's row as `rebuilt` with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
+- [x] **UI-231**: The window shall show a rebuilt track's row as `repaired:` and how many places were rebuilt, with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
 - [x] **UI-232**: For each rebuilt place the window shall offer two clips, `As read` and `Rebuilt`.
 - [x] **UI-233**: The window shall draw rebuilt places purple on the disc ring and the disc map.
 - [x] **UI-234**: The settings shall offer `Repair from the CUETools Database`, saying while a disc is being read that a change takes effect from the next disc.
@@ -238,23 +242,30 @@ Design: `window-design.md`
 - [x] **UI-242**: The checking panel shall list the steps `Read and save every track`, `Read the ones that don't match again` (`Read the ones with only one match again` where every track not confirmed by two rips matches one, `Read the unconfirmed ones again` where some do and some do not or none is left unconfirmed, and `Read every track again` where the disc was not found), `Re-read the bad spots (up to 8 rounds)` and `Finish`, marking each as done, current or still to come.
 - [x] **UI-243**: The checking panel's current step shall add `— track T, N left` in the second read and `— round R of up to 8, N spots left` in the rounds, with a bar showing the share of the second read's reads made or of the 8 rounds done.
 - [x] **UI-244**: The checking panel shall list the tracks that match other rips and the tracks still being checked, with runs of track numbers joined as `1–6`.
-- [x] **UI-245**: The checking panel shall state the repair outcome only when it is `trying now`, `rebuilt` or `not available for this disc`, or as UI-250 words a try that fell short.
+- [x] **UI-245**: The checking panel shall state the repair outcome only when it is `repaired`, naming the tracks repaired, or `not available for this disc`, or as UI-250 words a try that fell short.
 - [x] **UI-246**: While every track is placed and the checking panel is shown, it shall say `If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back.`
 - [x] **UI-247**: While the checking panel is shown, the disc ring's middle shall read `N of M checked`, counting the tracks no longer being checked, and the line counting saved tracks shall not be shown.
-- [x] **UI-250**: Where the last repair try fell short, the window shall say `Tried a repair from other copies: too much damage so far, will try again` before the finish, and `Tried a repair from other copies: too much damage to fix` at the finish.
+- [x] **UI-250**: Where the last repair try fell short, the window shall say `The repair from other copies could not fix it yet. Nothing was changed, and it will try again.` before the finish, and `The repair from other copies could not fix it. Nothing was changed.` at the finish.
 - [x] **UI-251**: While every unsettled spot of the disc being read is set aside, the checking panel's current step shall read `Trying the spots that stall the drive: N left`, with no round number and no bar.
 - [x] **UI-252**: While no disc is shown, no list is open and the disc last shown is a finished disc with an unsettled or rebuilt spot, the main view shall show its name and, under each such track, the play buttons of UI-178 for those spots; before any disc has been shown since the app started, it shall do so for the newest finished disc that has such spots.
 - [x] **UI-253**: Where a track row shows both a list of its spots and their play buttons, the window shall put the play buttons above the list.
 - [x] **UI-267**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
-- [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
+- [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track the person has not said sounds fine whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
 - [x] **UI-268**: While a clip plays, the saved file it was taken from shall stay free to be replaced.
+- [x] **UI-269**: While the person has said that a flagged or differing track whose verdict is not matches sounds fine, the window shall show the track's row as placed and checked with the words `sounds fine`, shall not say its spots are to be checked, and shall offer none of its spots to be played without the row being selected.
+- [x] **UI-270**: While an audio track's row is selected and its save failed, the window shall show a `Try again` button on the row, which asks Session to save that track again; on any other row that offers reading the track again, the button shall read `Try again` where the track is flagged, unreadable, or differs and has not been said to sound fine, and `Read this track again` otherwise.
+- [x] **UI-271**: While Session offers trying flagged tracks again or trying failed items again for the disc in the drive, the main view shall offer one `Try all again` button, which asks for each that is offered, trying the failed items first; the Problems list's button for a disc's failed items shall read `Try all again`.
+- [x] **UI-272**: The Problems list shall offer, for a listed track with no flagged region, a play button for the whole of it.
+- [x] **UI-273**: While a track listed under Problems is saved and may be said to sound fine (UI-258), the list shall show a `Sounds fine` button under its play buttons, which asks Session to take the track as sounding fine, whether or not its disc is in the drive.
+- [x] **UI-274**: After `Sounds fine` is pressed in the Problems list, the list shall say which disc and track were last so marked, with an `Undo` button that asks Session to take that back.
+- [x] **UI-275**: While the person has said a track sounds fine and its row is selected, in the Now view or in the finished list, the window shall show an `Undo sounds fine` button on the row, which asks Session to take that back.
 
 ## Asking for a dirty disc to be cleaned
 
 - [x] **UI-256**: While cleaning is offered, the window shall show above the tracks that the disc is struggling and how to wipe it, with `Eject to clean it` and `Carry on without cleaning`.
 - [x] **UI-257**: While a disc waits to be cleaned, the window shall ask for it to be cleaned and put back, say how many tracks are saved, which would not read and which do not match, how to wipe it, and that putting it straight back carries on.
 
-- [x] **UI-258**: While a flagged track has damaged audio, is not still being checked and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
+- [x] **UI-258**: While a saved track is flagged, or its verdict is differs and is not being read, it is not still being checked, its verdict is not matches and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
 
 - [x] **UI-262**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the recent activity meanwhile so that the rest of the view stays in the window.
 - [x] **UI-263**: While a pick made in the main view is being fetched, the window shall not take another, and if it fails shall say so beside the choices, which can be pressed again.

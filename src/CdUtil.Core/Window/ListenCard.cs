@@ -3,7 +3,13 @@ using CdUtil.Core.Contracts;
 namespace CdUtil.Core.Window;
 
 /// <summary>One track with something to hear, and its play buttons.</summary>
-public sealed record ListenTrack(string Heading, IReadOnlyList<ClipViewModel> Clips);
+/// <summary>A track with something to hear; <see cref="OffersSoundsFine"/> is set only in the Problems list.</summary>
+public sealed record ListenTrack(
+    string Heading,
+    IReadOnlyList<ClipViewModel> Clips,
+    DiscIdentity Disc = default,
+    int TrackNumber = 0,
+    bool OffersSoundsFine = false);
 
 /// <summary>A finished disc's unsettled spots, ready to play.</summary>
 public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
@@ -23,7 +29,7 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
     /// <summary>The play buttons of those of these tracks that have an unsettled or rebuilt spot.</summary>
     internal static IReadOnlyList<ListenTrack> TracksOf(FinishedEntry entry, IEnumerable<ItemView> items, ClipPlayback playback) =>
         items
-            .Where(i => i.FlaggedRegions.Count > 0 || i.Rebuilt is not null)
+            .Where(i => i.FlaggedRegions.Count > 0 && !i.SoundsFine || i.Rebuilt is not null)
             .Select(i => new ListenTrack(
                 $"{i.TrackNumber:00}  {i.Title}",
                 playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))))

@@ -68,15 +68,17 @@ public sealed class ItemViewModel : ViewModelBase
     // @spec UI-186, UI-221
     public ItemDisplayState State =>
         RipWords.IsRepaired(_item) ? ItemDisplayState.Repaired
-        : RipWords.IsVerified(_item) ? ItemDisplayState.PlacedChecked
+        : RipWords.IsVerified(_item) || RipWords.IsTakenAsFine(_item) ? ItemDisplayState.PlacedChecked
         : _item.State;
 
     /// <summary>The state in words.</summary>
     // @spec UI-230, UI-231
     public string StateText =>
         _item.StillChecking && State is not (ItemDisplayState.Reading or ItemDisplayState.Checking) ? "saved, still checking"
-        : _item.Rebuilt is not null && RipWords.IsPlaced(State) ? "rebuilt"
+        : _item.Rebuilt is { } rebuilt && RipWords.IsPlaced(State)
+            ? string.Create(CultureInfo.InvariantCulture, $"repaired: {rebuilt.Places.Count} {(rebuilt.Places.Count == 1 ? "spot" : "spots")}")
         : RipWords.IsVerified(_item) ? "verified"
+        : RipWords.IsTakenAsFine(_item) ? "sounds fine"
         : State switch
     {
         ItemDisplayState.NotStarted => "not started",
@@ -91,6 +93,9 @@ public sealed class ItemViewModel : ViewModelBase
         ItemDisplayState.Unreadable => "unreadable",
         _ => "failed",
     };
+
+    /// <summary>Whether the row is to say that a repair mended it.</summary>
+    public bool ShowsRepaired => !_item.StillChecking && _item.Rebuilt is not null && RipWords.IsPlaced(State);
 
     /// <summary>The mark shown beside the item for its state.</summary>
     public string Mark => MarkFor(State);
@@ -119,7 +124,7 @@ public sealed class ItemViewModel : ViewModelBase
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
     // @spec UI-128
     public string? SpotsText => ManySpots
-        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) ? "" : " to check")}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) || _item.SoundsFine ? "" : " to check")}")
         : null;
 
     /// <summary>The regions written on the row itself.</summary>
@@ -149,17 +154,46 @@ public sealed class ItemViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Whether the row offers to read its track again: while selected and Session offers it.</summary>
-    // @spec UI-146, UI-147
-    public bool ShowReadAgain => _selected && _item.CanReadAgain;
+    /// <summary>
+    /// Whether the row offers to try its track again: while selected, and either its save failed or
+    /// Session offers reading it again.
+    /// </summary>
+    // @spec UI-146, UI-147, UI-270
+    public bool ShowReadAgain => _selected && (NeedsSaving || _item.CanReadAgain);
+
+    /// <summary>A track whose save failed is saved again from the audio kept, without the disc.</summary>
+    internal bool NeedsSaving => _item is { State: ItemDisplayState.Failed, Part: PartKind.AudioTracks };
+
+    /// <summary>What the button that tries the track again says.</summary>
+    // @spec UI-270
+    public string ReadAgainText =>
+        NeedsSaving
+        || State is ItemDisplayState.Flagged or ItemDisplayState.Unreadable
+        || _item is { SoundsFine: false, Verdict.Kind: TrackVerdictKind.Differs }
+            ? "Try again"
+            : "Read this track again";
 
     /// <summary>Whether the row offers Sounds fine: while selected and still to be listened to.</summary>
     // @spec UI-220
     public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
 
+    // @spec UI-275
+    public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
+
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
-    public string? RipText => RipWords.Row(_item);
+    // @spec UI-272
+    public string? RipText => _notChanged && RipDiffers ? RipWords.Row(_item) + ", not changed" : RipWords.Row(_item);
+
+    private bool _notChanged;
+
+    /// <summary>Whether a repair has just been tried on the disc and could not mend it.</summary>
+    internal void NoteRepairFailed(bool failed)
+    {
+        if (_notChanged == failed) return;
+        _notChanged = failed;
+        Raise(nameof(RipText));
+    }
 
     /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
     // @spec UI-231
@@ -181,6 +215,7 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(RebuiltText));
             Raise(nameof(ShowReadAgain));
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -195,9 +230,16 @@ public sealed class ItemViewModel : ViewModelBase
         var oldPercent = Percent;
         _item = item;
 
-        if (old.CanReadAgain != item.CanReadAgain)
+        if (old.CanReadAgain != item.CanReadAgain || old.State != item.State)
         {
             Raise(nameof(ShowReadAgain));
+        }
+
+        if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
+        {
+            Raise(nameof(ReadAgainText));
+            Raise(nameof(SpotsText));
+            Raise(nameof(ShowUndoSoundsFine));
         }
 
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
@@ -219,6 +261,7 @@ public sealed class ItemViewModel : ViewModelBase
 
         if (old.StillChecking != item.StillChecking || old.Rebuilt != item.Rebuilt)
         {
+            Raise(nameof(ShowsRepaired));
             Raise(nameof(StateText));
             Raise(nameof(RipText));
             Raise(nameof(RebuiltText));
@@ -397,6 +440,15 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-115, UI-117
     public string? RingPercentText => _ringPercentText;
 
+    /// <summary>How far a repair being tried has got, from 0 to 1; null while none is.</summary>
+    // @spec UI-269
+    public double? RepairShare => _repairShare;
+
+    /// <summary>Whether the middle of the ring holds words, which are written smaller than a figure.</summary>
+    public bool RingInWords => _ringPercentText?.Contains('\n') == true;
+
+    private double? _repairShare;
+
     /// <summary>How many of the disc's tracks or files are placed; null when there is no ring.</summary>
     // @spec UI-116, UI-117
     public string? RingCountText => _ringCountText;
@@ -485,6 +537,26 @@ public sealed class MainViewModel : ViewModelBase
     public bool CanTryThoseAgain => _actions.Contains(DiscAction.TryThoseAgain);
     public bool CanTryAgain => _actions.Contains(DiscAction.TryAgain);
 
+    // @spec UI-271
+    public bool CanTryAllAgain => CanTryThoseAgain || CanTryAgain;
+
+    /// <summary>Saves what failed to save, then reads again what has spots to check.</summary>
+    // @spec UI-271
+    public async Task TryAllAgainAsync()
+    {
+        // Both are asked before the first changes what Session offers.
+        var (save, read) = (CanTryAgain, CanTryThoseAgain);
+        if (save && _disc is { } disc)
+        {
+            await _session.TryAgainAsync(disc, CancellationToken.None);
+        }
+
+        if (read)
+        {
+            await _session.TryThoseAgainAsync(CancellationToken.None);
+        }
+    }
+
     public Task RipAgainAsync() =>
         CanRipAgain ? _session.RipAgainAsync(CancellationToken.None) : Task.CompletedTask;
 
@@ -525,9 +597,10 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Try again for the disc in the drive.</summary>
     // @spec UI-146
     public Task ReadTrackAgainAsync(ItemViewModel row) =>
-        row is { ShowReadAgain: true, TrackNumber: { } track }
-            ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
-            : Task.CompletedTask;
+        row is not { ShowReadAgain: true, TrackNumber: { } track } ? Task.CompletedTask
+        : !row.NeedsSaving ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
+        : _disc is { } disc ? _session.SaveTrackAgainAsync(disc, track, CancellationToken.None)
+        : Task.CompletedTask;
 
     // @spec UI-220
     public Task SoundsFineAsync(ItemViewModel row) =>
@@ -682,7 +755,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private static string RepairWords(RepairStatus status) => status switch
     {
-        RepairStatus.Rebuilt => "rebuilt",
+        RepairStatus.Rebuilt => "repaired",
         RepairStatus.NotAvailable => "not available for this disc",
         _ => "not needed",
     };
@@ -861,6 +934,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _discMark, mark, nameof(DiscMark));
 
         Set(ref _checking, CheckingPanel.From(now), nameof(Checking));
+        Set(ref _repairShare, ShareOfRepair(now), nameof(RepairShare));
         UpdateRing(now?.Ring, items, now?.Map);
         for (var i = 0; i < items.Count; i++)
         {
@@ -876,6 +950,12 @@ public sealed class MainViewModel : ViewModelBase
             {
                 _items[i] = new ItemViewModel(items[i]);
             }
+        }
+
+        var failed = now?.Stage is { Repairing: false, Repair: RepairStatus.NotYetPossible };
+        foreach (var row in _items)
+        {
+            row.NoteRepairFailed(failed);
         }
 
         while (_items.Count > items.Count)
@@ -905,6 +985,7 @@ public sealed class MainViewModel : ViewModelBase
             Sync(_actions, actions);
             Raise(nameof(CanRipAgain));
             Raise(nameof(CanTryThoseAgain));
+            Raise(nameof(CanTryAllAgain));
             Raise(nameof(CanTryAgain));
             Raise(nameof(CanStartOver));
         }
@@ -915,6 +996,9 @@ public sealed class MainViewModel : ViewModelBase
             CancelStartOver();
         }
     }
+
+    internal static double? ShareOfRepair(NowView? now) =>
+        now?.Stage is { Repairing: true } stage ? stage.Trying?.Share ?? 0 : null;
 
     private void UpdateRing(DiscRing? ring, IReadOnlyList<ItemView> items, DiscMap? map)
     {
@@ -933,9 +1017,15 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
-        Set(ref _ringPercentText, ring is null ? null : _checking?.Ring ?? string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
+        // A repair that worked is what the ring says, until another disc is shown.
+        // @spec UI-271
+        var repaired = _repairShare is null ? items.Count(i => i.Rebuilt is not null) : 0;
+        Set(ref _ringPercentText, ring is null ? null
+            : repaired > 0 ? string.Create(CultureInfo.InvariantCulture, $"Repaired\n{repaired} {(repaired == 1 ? "track" : "tracks")}")
+            : _checking?.Ring ?? string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
+        Raise(nameof(RingInWords));
         // The checking panel says what is saved, and the ring what is checked.
-        Set(ref _ringCountText, ring is null || _checking is not null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
+        Set(ref _ringCountText, ring is null || _checking is not null || repaired > 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
     }
 
     /// <summary>The read speed line, when there is one, heads the strip.</summary>
@@ -1155,6 +1245,59 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
+
+    private (DiscIdentity Disc, int Track, string Text)? _cleared;
+
+    /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
+    // @spec UI-274
+    public string? ClearedText => _cleared?.Text;
+
+    /// <summary>Sounds fine, on a track of the Problems list.</summary>
+    // @spec UI-273, UI-274
+    public async Task SoundsFineAsync(ListenTrack track)
+    {
+        if (!track.OffersSoundsFine
+            || _damaged.FirstOrDefault(d => d.Tracks.Contains(track)) is not { } disc)
+        {
+            return;
+        }
+
+        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine"));
+        await _session.SoundsFineAsync(track.Disc, track.TrackNumber, CancellationToken.None);
+    }
+
+    /// <summary>Undo, beside what was last said to sound fine.</summary>
+    // @spec UI-274
+    public async Task UndoClearedAsync()
+    {
+        if (_cleared is not { } cleared)
+        {
+            return;
+        }
+
+        SetCleared(null);
+        await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+    }
+
+    private void SetCleared((DiscIdentity, int, string)? cleared)
+    {
+        _cleared = cleared;
+        Raise(nameof(ClearedText));
+    }
+
+    /// <summary>Undo sounds fine, on a track's row in the Now view.</summary>
+    // @spec UI-275
+    public Task UndoSoundsFineAsync(ItemViewModel row) =>
+        row is { ShowUndoSoundsFine: true, TrackNumber: { } track } && _disc is { } disc
+            ? _session.UndoSoundsFineAsync(disc, track, CancellationToken.None)
+            : Task.CompletedTask;
+
+    /// <summary>Undo sounds fine, on a track of a disc in the Finished list.</summary>
+    // @spec UI-275
+    public Task UndoSoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
+        row is { ShowUndoSoundsFine: true, TrackNumber: { } track }
+            ? _session.UndoSoundsFineAsync(disc.Disc, track, CancellationToken.None)
+            : Task.CompletedTask;
 
     // @spec UI-255
     private void UpdateDamaged(SessionView view)

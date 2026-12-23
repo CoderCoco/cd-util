@@ -169,7 +169,7 @@ public class RepairViewTests
 
         var row = disc.Tracks[0];
 
-        Assert.Equal("rebuilt", row.StateText);
+        Assert.Equal("repaired: 1 spot", row.StateText);
         Assert.Equal("matches 7 other rips", row.RipText);
         Assert.Equal("1,234 samples changed in 1 place · 99.9% left as read", row.RebuiltText);
     }

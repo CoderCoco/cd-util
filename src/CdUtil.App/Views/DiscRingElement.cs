@@ -81,6 +81,18 @@ public sealed class DiscRingElement : FrameworkElement
         set => SetValue(TrackBrushProperty, value);
     }
 
+    /// <summary>How far a repair being tried has got, shown as a light round the outside; null for none.</summary>
+    public static readonly DependencyProperty RepairShareProperty = DependencyProperty.Register(
+        nameof(RepairShare), typeof(double?), typeof(DiscRingElement),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    // @spec UI-269
+    public double? RepairShare
+    {
+        get => (double?)GetValue(RepairShareProperty);
+        set => SetValue(RepairShareProperty, value);
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         var centre = new Point(RenderSize.Width / 2, RenderSize.Height / 2);
@@ -115,10 +127,30 @@ public sealed class DiscRingElement : FrameworkElement
             drawingContext.DrawGeometry(null, pen, geometry);
         }
 
-        Point On(double degrees)
+        if (RepairShare is { } share)
+        {
+            var out1 = radius + Stroke / 2 + 4;
+            var light = AppTheme.Brush("TextBrush");
+            var end = Math.Clamp(share, 0, 0.999) * 360;
+            var run = new StreamGeometry();
+            using (var context = run.Open())
+            {
+                context.BeginFigure(At(0, out1), isFilled: false, isClosed: false);
+                context.ArcTo(At(end, out1), new Size(out1, out1), 0, end > 180,
+                    SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
+            }
+
+            run.Freeze();
+            drawingContext.DrawGeometry(null, new Pen(light, 3), run);
+            drawingContext.DrawEllipse(light, null, At(end, out1), 4.5, 4.5);
+        }
+
+        Point On(double degrees) => At(degrees, radius);
+
+        Point At(double degrees, double from)
         {
             var radians = degrees * Math.PI / 180;
-            return new Point(centre.X + radius * Math.Sin(radians), centre.Y - radius * Math.Cos(radians));
+            return new Point(centre.X + from * Math.Sin(radians), centre.Y - from * Math.Cos(radians));
         }
     }
 

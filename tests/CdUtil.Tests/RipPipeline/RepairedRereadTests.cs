@@ -43,4 +43,19 @@ public class RepairedRereadTests
 
         Assert.False(rig.ItemOf(2).SoundsFine);
     }
+
+    // @spec RIP-251
+    [Fact]
+    public async Task Trying_those_again_leaves_a_track_said_to_sound_fine_alone()
+    {
+        var rig = Finished(TrackVerdictKind.Differs);
+        await rig.Record.UpdateAsync(
+            Disc,
+            e => e with { Parts = new[] { e.Parts[0] with { Items = e.Parts[0].Items.Select(i => i with { SoundsFine = true }).ToArray() } } },
+            CancellationToken.None);
+
+        await rig.Finish(rig.Read(rig.Context(ReadMode.TryThoseAgain)));
+
+        Assert.All(Enumerable.Range(0, 2600), s => Assert.Equal(0, rig.Drive.SectorReadCount(s)));
+    }
 }

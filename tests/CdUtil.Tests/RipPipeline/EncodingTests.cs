@@ -303,6 +303,21 @@ public class EncodingTests
         Assert.False(rig.ItemOf(1).LibraryFilesOutdated);
     }
 
+    // @spec RIP-250
+    [Fact]
+    public async Task Trying_one_track_again_leaves_the_other_failed_ones()
+    {
+        var rig = new RipRig().Insert(verify: false, 60, 60);
+        rig.Library.Failure = _ => LibraryErrorKind.Other;
+        await rig.ReadToEnd();
+        rig.Library.Failure = null;
+
+        await rig.Finish(rig.Pipeline.TryFailedTrackAgainAsync(Disc, 2, CancellationToken.None));
+        await rig.Until(() => rig.ItemOf(2).State == ItemState.Placed, "track 2 to be placed");
+
+        Assert.Equal(ItemState.Failed, rig.ItemOf(1).State);
+    }
+
     // @spec RIP-095
     [Fact]
     public async Task Stops_reading_with_an_error_when_the_working_audio_cannot_be_written()
