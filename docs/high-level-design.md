@@ -186,7 +186,7 @@ flowchart LR
 | **File-disc copy** | For audio-file discs: finds audio files, reads the information inside them, copies them byte-for-byte with the same resumability. |
 | **Naming** | Decides what a disc is called. Reads on-disc text, queries MusicBrainz, judges confidence, searches by typed text, fetches cover art, writes tags, fills in missing tags on copied files. |
 | **Rip check** | Looks a disc up in the CUETools Database by its track layout and says, track by track, whether this rip's audio matches other people's rips. Sends and receives no audio. |
-| **Disc repair** | Fetches the database's repair data for a disc and works out the corrections that make this rip match it. Sends no audio and writes none. |
+| **Disc repair** | Fetches the database's repair data for a disc and works out the corrections that make this rip match it, on the graphics card where the person allows it. Where no correction can be proven, offers its best attempts for the person to listen to. Sends no audio and writes none. |
 | **Library** | Decides where files live on the save drive: folder layout, safe file names, collisions, free-space checks, placing finished files atomically, renaming when a name arrives late. The only component that writes to the save drive. |
 | **Disc record** | Durable record of every disc started: identity, state, progress, output location, naming status. The basis for resume, "already ripped", and late naming. |
 | **Session** | The state machine that ties a disc's life together: setup, inserted, working, done, needs a name, problem. Decides what the person is told and when the disc is ejected. |
@@ -233,6 +233,8 @@ Boundaries that matter:
 - **Spot**: a stretch of a track that two reads do not agree on, or that has
   not been read.
 - **Rebuilt**: audio corrected from the database's repair data.
+- **Attempt**: corrections a repair worked out but could not prove; audio that
+  becomes part of a track only when the person chooses it by ear.
 - **Drop**: the optical drive or save drive disappearing from Windows, as
   distinct from a spot on a disc being unreadable.
 - **MB, GB**: 1 MB is 1,000,000 bytes and 1 GB is 1,000,000,000 bytes.
@@ -281,7 +283,15 @@ seeking and more bookkeeping.
 
 **Repair from other people's rips, proven by checksum.** Re-reading cannot
 recover what a drive never reads correctly. Repaired samples are computed from
-data derived from others' rips, so repair is a setting.
+data derived from others' rips, so repair is a setting. Where the repair data
+alone cannot place every wrong sample, the sound around a sample can show which
+ones a drive filled in itself, and the repair still counts only when the
+checksums then match. A repair that cannot be proven changes nothing by itself:
+its best attempts are kept for the person to listen to, and a track whose audio
+the person chooses that way is marked damaged and never counted as matching
+other rips. The arithmetic can run on the graphics card through Windows' own
+Direct3D, giving exactly the processor's answers, and falls back to the
+processor whenever the card cannot be used.
 
 **Two output formats from one read.** MP3 at 320 kbps for universal playback and
 FLAC as the lossless master, in parallel folder trees so the MP3 tree can be
