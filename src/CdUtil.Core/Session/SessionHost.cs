@@ -146,6 +146,9 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.SoundsFineAsync(disc, trackNumber, cancellationToken));
 
+    public Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken) =>
+        Ask(() => _session.UseAttemptAsync(disc, trackNumber, attempt, cancellationToken));
+
     public Task StartOverAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.StartOverAsync(cancellationToken));
 

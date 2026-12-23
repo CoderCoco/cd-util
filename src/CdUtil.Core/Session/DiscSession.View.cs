@@ -374,6 +374,13 @@ public sealed partial class DiscSession
             Splits = item.Splits,
             Mark = item.Mark,
             AsReadFiles = item is { Rebuilt: { } rebuilt, TrackNumber: { } track } ? _rip.AsReadFiles(disc, track, rebuilt) : Array.Empty<string>(),
+            // @spec SES-327
+            Attempts = item is { Attempts: { } kept, TrackNumber: { } attemptTrack }
+                ? kept.Select(a => new AttemptView(a.Number, a.WordsChanged, a.Places
+                    .Select(p => new AttemptPlace(p, _rip.AttemptClip(disc, attemptTrack, 0, p), _rip.AttemptClip(disc, attemptTrack, a.Number, p)))
+                    .ToList())).ToList()
+                : Array.Empty<AttemptView>(),
+            ChosenAttempt = item.ChosenAttempt,
         };
     }
 

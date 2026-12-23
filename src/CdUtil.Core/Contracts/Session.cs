@@ -115,9 +115,21 @@ public sealed record ItemView(
     /// <summary>The kept as-read clips, one for each rebuilt place; empty once they are gone.</summary>
     public IReadOnlyList<string> AsReadFiles { get; init; } = Array.Empty<string>();
 
+    /// <summary>The attempts kept for the track, to be heard and chosen. Serves SES-327.</summary>
+    public IReadOnlyList<AttemptView> Attempts { get; init; } = Array.Empty<AttemptView>();
+
+    /// <summary>The attempt chosen by ear; null while the track is as read.</summary>
+    public int? ChosenAttempt { get; init; }
+
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
+
+/// <summary>An attempt kept for a track: its number, how many words it changes, and its places. Serves SES-327.</summary>
+public sealed record AttemptView(int Number, int WordsChanged, IReadOnlyList<AttemptPlace> Places);
+
+/// <summary>A place an attempt changes, from the track's start, with its clips; a clip is empty where it is not kept.</summary>
+public sealed record AttemptPlace(RecoveredRegion Place, string AsRead, string Attempt);
 
 /// <summary>
 /// The saved audio of one audio track: the track's length in sectors, the library files that
@@ -589,6 +601,9 @@ public interface ISession
     /// nothing for a track that is not repaired. Serves SES-213.
     /// </summary>
     Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
+
+    /// <summary>Has an attempt put into a finished track, or with none the track put back as read. Serves SES-328.</summary>
+    Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken);
 
     /// <summary>
     /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it

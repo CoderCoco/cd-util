@@ -154,6 +154,14 @@ internal sealed partial class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<(DiscIdentity Disc, int Track, int? Attempt)> AttemptRequests { get; } = new();
+
+    public Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken)
+    {
+        AttemptRequests.Add((disc, trackNumber, attempt));
+        return Task.CompletedTask;
+    }
+
     public Task StartOverAsync(CancellationToken cancellationToken)
     {
         StartOverCalls++;

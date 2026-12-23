@@ -38,6 +38,64 @@ public class RepairedTests
         Assert.Contains(DiscAction.RipAgain, h.OfferedActions);
     }
 
+    private static SessionHarness WithAttempts(int? chosen = null)
+    {
+        var h = new SessionHarness();
+        var record = Verdict(
+            Disc.Record().AllItems(ItemState.Placed).NamingOfAllParts(Names.Confident()).Flagged(PartKind.AudioTracks, 0), TrackVerdictKind.Differs);
+        h.Records.Put(record with
+        {
+            Parts = record.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i.TrackNumber != 1 ? i : i with
+                {
+                    Attempts = new[]
+                    {
+                        new TrackAttempt(1, new[] { new RecoveredRegion(5, 2) }, 30),
+                        new TrackAttempt(2, new[] { new RecoveredRegion(5, 2), new RecoveredRegion(9, 1) }, 41),
+                    },
+                    ChosenAttempt = chosen,
+                }).ToList(),
+            }).ToList(),
+        });
+        return h.Start();
+    }
+
+    // @spec SES-327
+    [Fact]
+    public void A_track_shows_the_attempts_kept_for_it_with_their_clips()
+    {
+        var h = WithAttempts(chosen: 2);
+
+        var item = h.View.Finished.Single().Items[0];
+
+        Assert.Equal(2, item.ChosenAttempt);
+        Assert.Equal(new[] { 1, 2 }, item.Attempts.Select(a => a.Number));
+        Assert.Equal(41, item.Attempts[1].WordsChanged);
+        Assert.Equal(
+            new AttemptPlace(new RecoveredRegion(9, 1), "attempt0-1-9.wav", "attempt2-1-9.wav"),
+            item.Attempts[1].Places[1]);
+        Assert.Empty(h.View.Finished.Single().Items[1].Attempts);
+    }
+
+    // @spec SES-328
+    [Fact]
+    public void Choosing_an_attempt_or_going_back_has_the_pipeline_put_it_in()
+    {
+        var h = WithAttempts();
+
+        h.Act(() => h.Session.UseAttemptAsync(Disc.Id, 1, 2, None));
+        h.ActExpectingRefusal(() => h.Session.UseAttemptAsync(Disc.Id, 1, 3, None));
+        h.ActExpectingRefusal(() => h.Session.UseAttemptAsync(Disc.Id, 1, null, None));
+        h.ActExpectingRefusal(() => h.Session.UseAttemptAsync(Disc.Id, 2, 1, None));
+
+        Assert.Equal(new[] { (Disc.Id, 1, (int?)2) }, h.Rip.UsedAttempts);
+
+        var back = WithAttempts(chosen: 1);
+        back.Act(() => back.Session.UseAttemptAsync(Disc.Id, 1, null, None));
+        Assert.Equal(new[] { (Disc.Id, 1, (int?)null) }, back.Rip.UsedAttempts);
+    }
+
     // @spec SES-213, SES-214
     [Fact]
     public void Taking_a_repaired_track_as_sounding_fine_is_recorded_with_the_disc_out()

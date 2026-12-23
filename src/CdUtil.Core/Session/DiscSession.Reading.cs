@@ -428,6 +428,20 @@ public sealed partial class DiscSession
         await RecordSoundsFineAsync(disc, trackNumber, true);
     }
 
+    // @spec SES-328
+    public async Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry
+            || AudioTrack(entry, trackNumber) is not { State: ItemState.Placed, StillChecking: false } track
+            || _reading?.Identity == disc
+            || (attempt is { } wanted ? track.Attempts?.Any(a => a.Number == wanted) != true : track.ChosenAttempt is null))
+        {
+            return;
+        }
+
+        await _rip.UseAttemptAsync(disc, trackNumber, attempt, cancellationToken);
+    }
+
     // @spec SES-269
     public async Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
     {
