@@ -107,7 +107,10 @@ internal sealed partial class DiscReader
         Begin(ReadStage.Rounds);
         while (!ended && jobs.Any(j => j.Checkpoint!.Spots.Count > 0))
         {
+            // Spots that hung the drive wait until no other spot is left.
+            // @spec RIP-212
             var spots = Unsettled(jobs);
+            if (spots.Any(s => !s.Spot.SetAside)) spots = spots.Where(s => !s.Spot.SetAside).ToList();
             _round = spots.Min(s => s.Spot.Tries) + 1;
             _readsDone = 0;
             foreach (var (job, spot) in spots)
@@ -455,6 +458,15 @@ internal sealed partial class DiscReader
         return reads;
     }
 
+    // @spec RIP-211
+    private void SetAside(Spot spot)
+    {
+        if (spot.SetAside) return;
+        spot.SetAside = true;
+        _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
+            $"Track {_track.Number}: set the spot at sector {spot.Start} aside until the others are done");
+    }
+
     private void DropSpot(Spot spot)
     {
         _checkpoint.Spots.Remove(spot);
@@ -486,6 +498,8 @@ internal sealed partial class DiscReader
                 catch (DriveDropException drop)
                 {
                     await HandleDropAsync(drop.Kind);
+                    // Its own read did this, so the next spot is read instead.
+                    if (spot.SetAside) break;
                 }
             }
             await SaveCheckpointAsync();
@@ -519,7 +533,18 @@ internal sealed partial class DiscReader
         // A chunk held to three reads whose reads all match so far is not damaged.
         if (spot.Differed || spot.Unread > 0) await HoldAtFourAsync();
 
-        var (data, slow) = await ReadTimedAsync(start, spot.Length);
+        byte[]? data;
+        bool slow;
+        try
+        {
+            (data, slow) = await ReadTimedAsync(start, spot.Length);
+        }
+        catch (DriveDropException)
+        {
+            SetAside(spot); // saved by the checkpoint the drop writes
+            throw;
+        }
+        if (slow) SetAside(spot);
         _rereading = true;
         spot.Tries++;
         _lastRead[key] = _delivered;

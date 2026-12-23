@@ -97,6 +97,50 @@ public class VerifyTests
         Assert.True(between.Sum(r => (long)r.Count * Sector) >= 2_000_000);
     }
 
+    // @spec RIP-211, RIP-212
+    [Theory]
+    [InlineData(DriveFailureKind.Unresponsive)]
+    [InlineData(DriveFailureKind.Unreadable)]
+    public async Task A_spot_that_hangs_the_drive_is_read_again_only_when_the_others_have_had_their_rounds(DriveFailureKind kind)
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.UnreadableDuration = (_, _) => TimeSpan.FromSeconds(15);
+        // Neither settles, so neither is read except as its own re-read.
+        rig.Drive.VarySector(Bad, fromRead: 2);
+        rig.Drive.VarySector(Bad + Chunk, fromRead: 2);
+        rig.Drive.FailSector(Bad, kind, fromRead: 3, toRead: 3);
+
+        await rig.ReadToEnd();
+
+        var hung = rig.Drive.Reads.Where(r => r.Covers(Bad)).ToList();
+        var other = rig.Drive.Reads.Where(r => r.Covers(Bad + Chunk)).ToList();
+        // The first read, the second read and the failed re-read; then the other spot has all 8 rounds.
+        Assert.Equal(kind, hung[2].Failure);
+        Assert.True(hung[3].Seq > other[9].Seq);
+    }
+
+    // @spec RIP-211, RIP-212
+    [Fact]
+    public async Task A_spot_stays_set_aside_after_a_restart()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.VarySector(Bad, fromRead: 2);
+        rig.Drive.VarySector(Bad + Chunk, fromRead: 2);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unresponsive, fromRead: 3, toRead: 3);
+        rig.Guard.Outcomes.Enqueue(PresenceOutcome.GaveUp);
+        await rig.Finish(rig.Read());
+
+        var next = rig.Restart();
+        // Read numbers start again on a new drive, so the bytes are made to differ from the first run's.
+        next.Drive.Content = (sector, read) =>
+            sector is Bad or Bad + Chunk ? ScriptedDrive.SectorBytes(sector, 100 + read) : null;
+        await next.ReadToEnd();
+
+        var hung = next.Drive.Reads.Where(r => r.Covers(Bad)).ToList();
+        var other = next.Drive.Reads.Where(r => r.Covers(Bad + Chunk)).ToList();
+        Assert.True(hung[0].Seq > other[7].Seq);
+    }
+
     /// <summary>The true sector with one sample, chosen by the read number, got wrong.</summary>
     private static byte[] WrongInOneSample(int sector, int readNumber)
     {

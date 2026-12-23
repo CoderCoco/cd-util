@@ -168,4 +168,7 @@ internal sealed class Spot
     public bool OneMore { get; set; }
 
     public bool RetryReported { get; set; }
+
+    /// <summary>A read of it dropped the drive or failed slowly: it waits until the other spots are done.</summary>
+    public bool SetAside { get; set; }
 }

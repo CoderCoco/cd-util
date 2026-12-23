@@ -83,6 +83,11 @@ Two whole reads, rather than reading each chunk twice in a row, are what make
 the comparison meaningful: a drive asked for the same sectors twice in
 succession answers from its cache.
 
+A spot whose own re-read drops the drive, or fails only after a long wait, is set
+aside. The other spots have all their rounds first, and the set-aside ones then
+have theirs, so one place the drive cannot cope with does not hold up everything
+that can still be read.
+
 Between two reads of the same spot at least 2 MB comes off the disc, so that the
 second cannot be the drive's cache of the first. Whatever has been read since
 counts, so a spot the second read went on well past is re-read straight away, and
