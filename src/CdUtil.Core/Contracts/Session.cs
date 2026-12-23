@@ -97,7 +97,8 @@ public sealed record ItemView(
     IReadOnlyList<TrackSpot>? Spots = null,
     TrackAudio? Audio = null,
     TrackVerdict? Verdict = null,
-    bool SoundsFine = false)
+    bool SoundsFine = false,
+    IReadOnlyList<HeardSection>? Heard = null)
 {
     public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
 
@@ -579,6 +580,12 @@ public interface ISession
 
     /// <summary>Takes back that a track was said to sound fine. Serves SES-269.</summary>
     Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The person listened to a stretch of a saved track and said how it sounds; null takes that back.
+    /// Serves SES-283, SES-284.
+    /// </summary>
+    Task HearSectionAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken);
 
     /// <summary>Forget this disc. Serves SES-106.</summary>
     Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken);

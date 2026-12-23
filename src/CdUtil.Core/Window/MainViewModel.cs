@@ -1248,7 +1248,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
 
-    private (DiscIdentity Disc, int Track, string Text)? _cleared;
+    private (DiscIdentity Disc, int Track, string Text, ListenSection? Last)? _cleared;
 
     /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
     // @spec UI-274
@@ -1264,7 +1264,7 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine"));
+        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine", null));
         await _session.SoundsFineAsync(track.Disc, track.TrackNumber, CancellationToken.None);
     }
 
@@ -1278,10 +1278,40 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         SetCleared(null);
-        await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+        // Where the last stretch settled the track, only that stretch is taken back.
+        if (cleared.Last is { } last)
+        {
+            await _session.HearSectionAsync(
+                last.Disc, last.TrackNumber, last.StartSector, last.LengthSectors, null, CancellationToken.None);
+        }
+        else
+        {
+            await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+        }
     }
 
-    private void SetCleared((DiscIdentity, int, string)? cleared)
+    /// <summary>Sounds fine or Not fine, on one clip of the Problems list; pressed again, takes it back.</summary>
+    // @spec UI-297, UI-299
+    public async Task HearAsync(ListenSection section, bool fine)
+    {
+        if (!section.CanJudge
+            || _damaged.SelectMany(d => d.Tracks.Select(t => (Disc: d, Track: t)))
+                .FirstOrDefault(p => p.Track.Sections.Contains(section)) is not { Disc: { } disc, Track: { } track })
+        {
+            return;
+        }
+
+        bool? said = section.Fine == fine ? null : fine;
+        if (said == true && track.Sections.All(s => !s.CanJudge || s == section || s.IsFine))
+        {
+            SetCleared((section.Disc, section.TrackNumber, $"{disc.Name}, track {section.TrackNumber}: marked as sounding fine", section));
+        }
+
+        await _session.HearSectionAsync(
+            section.Disc, section.TrackNumber, section.StartSector, section.LengthSectors, said, CancellationToken.None);
+    }
+
+    private void SetCleared((DiscIdentity, int, string, ListenSection?)? cleared)
     {
         _cleared = cleared;
         Raise(nameof(ClearedText));
@@ -1391,5 +1421,6 @@ public sealed class MainViewModel : ViewModelBase
         && a.Items.Count == b.Items.Count && a.RipLookup == b.RipLookup
         && a.Items.Zip(b.Items).All(p =>
             p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict && p.First.SoundsFine == p.Second.SoundsFine
-            && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions));
+            && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions)
+            && (p.First.Heard ?? Array.Empty<HeardSection>()).SequenceEqual(p.Second.Heard ?? Array.Empty<HeardSection>()));
 }

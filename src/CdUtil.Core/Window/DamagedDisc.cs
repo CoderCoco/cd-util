@@ -52,18 +52,33 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         var clips = item.FlaggedRegions.Count > 0
             ? playback.ClipsFor(entry.Disc, item, item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))
             : playback.WholeTrack(entry.Disc, item);
-        return new ListenTrack(
-            $"{item.TrackNumber:00}  {item.Title}",
-            clips,
-            entry.Disc,
-            item.TrackNumber ?? 0,
-            item is { TrackNumber: not null, Audio.Files.Count: > 0 } && RipWords.OffersSoundsFine(item));
+        var offers = item is { TrackNumber: not null, Audio.Files.Count: > 0 } && RipWords.OffersSoundsFine(item);
+        return new ListenTrack($"{item.TrackNumber:00}  {item.Title}", clips, entry.Disc, item.TrackNumber ?? 0, offers)
+        {
+            Sections = clips.Select(c => SectionOf(entry, item, c, offers)).ToArray(),
+        };
+    }
+
+    // @spec UI-297
+    private static ListenSection SectionOf(FinishedEntry entry, ItemView item, ClipViewModel clip, bool offers)
+    {
+        var spots = clip.Spots;
+        // A rebuilt place as it was read is timed within its own kept audio, not within the track.
+        var judged = offers && spots.Count > 0 && clip.Label != "As read";
+        var start = judged ? spots.Min(s => s.StartSector) : 0;
+        var length = judged ? spots.Max(s => s.StartSector + s.LengthSectors) - start : 0;
+        var heard = item.Heard ?? Array.Empty<HeardSection>();
+        bool? fine = !judged ? null
+            : spots.All(s => heard.Any(h => h.Fine && h.Holds(s.StartSector, s.LengthSectors))) ? true
+            : heard.Any(h => !h.Fine && h.Overlaps(start, length)) ? false
+            : null;
+        return new ListenSection(clip, entry.Disc, item.TrackNumber ?? 0, start, length, judged, fine);
     }
 
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
         a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Tracks.Count == b.Tracks.Count
         && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.OffersSoundsFine == p.Second.OffersSoundsFine
-            && p.First.Clips.SequenceEqual(p.Second.Clips));
+            && p.First.Clips.SequenceEqual(p.Second.Clips) && p.First.Sections.SequenceEqual(p.Second.Sections));
 
     private static string Tracked(IReadOnlyList<ItemView> items)
     {

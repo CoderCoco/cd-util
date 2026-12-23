@@ -26,7 +26,7 @@ public sealed partial class NamingService
                     continue;
                 }
 
-                var sectors = mark ? Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) : 0;
+                var sectors = mark ? Damage.Sectors(HeardSection.Unsettled(item.FlaggedRegions, item.Heard), item.Verdict, item.SoundsFine) : 0;
                 if (sectors == (item.Mark?.Sectors ?? 0) && item.Mark?.Pending != true)
                 {
                     continue;

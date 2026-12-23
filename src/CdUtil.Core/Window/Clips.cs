@@ -1,5 +1,6 @@
 using System.Globalization;
 using CdUtil.Core.Contracts;
+using CdUtil.Core.RipPipeline;
 
 namespace CdUtil.Core.Window;
 
@@ -18,14 +19,16 @@ internal sealed record Clip(int FromSector, int ToSector, IReadOnlyList<ClipSpot
     private const int SectorsPerSecond = 75;
 
     /// <summary>A spot starting less than this after the earlier ones end is heard with them.</summary>
-    private const int Near = 10 * SectorsPerSecond;
+    private const int Near = 4 * SectorsPerSecond;
 
-    /// <summary>What is heard either side of the spots.</summary>
-    private const int Context = 5 * SectorsPerSecond;
+    /// <summary>
+    /// What is heard either side of the spots: half of <see cref="Near"/>, so that no clip runs into the next.
+    /// </summary>
+    private const int Context = 2 * SectorsPerSecond;
 
     /// <summary>The clips of a track's spots, in the order they are in the track.</summary>
     // @spec UI-177
-    public static IReadOnlyList<Clip> Group(IEnumerable<ClipSpot> spots, int trackSectors)
+    public static IReadOnlyList<Clip> Group(IEnumerable<ClipSpot> spots, int trackSectors, int context = Context)
     {
         var clips = new List<Clip>();
         var held = new List<ClipSpot>();
@@ -50,8 +53,8 @@ internal sealed record Clip(int FromSector, int ToSector, IReadOnlyList<ClipSpot
 
         void Close()
         {
-            var from = Math.Clamp(held[0].StartSector - Context, 0, trackSectors);
-            var to = Math.Clamp(end + Context, from, trackSectors);
+            var from = Math.Clamp(held[0].StartSector - context, 0, trackSectors);
+            var to = Math.Clamp(end + context, from, trackSectors);
             clips.Add(new Clip(from, to, held.ToArray()));
             held.Clear();
         }
@@ -249,7 +252,8 @@ internal sealed class ClipPlayback
         // @spec UI-232
         for (var i = 0; i < places.Length; i++)
         {
-            var rebuilt = Clip.Group(new[] { places[i] }, audio.LengthSectors)[0];
+            // The audio kept of it as read reaches this far either side.
+            var rebuilt = Clip.Group(new[] { places[i] }, audio.LengthSectors, AsReadClips.ContextSectors)[0];
             if (i < item.AsReadFiles.Count && item.AsReadFiles[i] is { Length: > 0 } file)
             {
                 // The kept audio starts where the rebuilt clip does.

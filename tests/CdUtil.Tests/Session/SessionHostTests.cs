@@ -742,6 +742,9 @@ public class SessionHostTests
         public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Done("SaveTrackAgain");
         public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Done("UndoSoundsFine");
 
+        public Task HearSectionAsync(
+            DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken) => Done("HearSection");
+
         public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("Forget");
 
         public void OpenNamingQuestion(DiscIdentity disc, PartKind part) => Note("OpenNamingQuestion");

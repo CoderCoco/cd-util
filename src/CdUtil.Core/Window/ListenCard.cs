@@ -9,7 +9,34 @@ public sealed record ListenTrack(
     IReadOnlyList<ClipViewModel> Clips,
     DiscIdentity Disc = default,
     int TrackNumber = 0,
-    bool OffersSoundsFine = false);
+    bool OffersSoundsFine = false)
+{
+    /// <summary>The same clips as the Problems list shows them, each with what was said of it.</summary>
+    public IReadOnlyList<ListenSection> Sections { get; init; } = Array.Empty<ListenSection>();
+
+    /// <summary>The words of the button for the track as a whole.</summary>
+    // @spec UI-298
+    public string FineText => Sections.Count(s => s.CanJudge) > 1 ? "All sounds fine" : "Sounds fine";
+}
+
+/// <summary>
+/// One clip of a listed track, the stretch of the track its spots cover, and whether the person has
+/// said it sounds fine, or not; null where nothing has been said.
+/// </summary>
+public sealed record ListenSection(
+    ClipViewModel Clip,
+    DiscIdentity Disc,
+    int TrackNumber,
+    int StartSector,
+    int LengthSectors,
+    bool CanJudge,
+    bool? Fine)
+{
+    public bool IsFine => Fine == true;
+    public bool IsNotFine => Fine == false;
+    public string FineText => IsFine ? "✓ Sounds fine" : "Sounds fine";
+    public string NotFineText => IsNotFine ? "✕ Not fine" : "Not fine";
+}
 
 /// <summary>A finished disc's unsettled spots, ready to play.</summary>
 public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)

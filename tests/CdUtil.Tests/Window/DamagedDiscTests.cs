@@ -135,4 +135,51 @@ public class DamagedDiscTests
 
         Assert.True(disc.Tracks[0].ShowUndoSoundsFine);
     }
+
+    private static ItemView Heard(params HeardSection[] heard) =>
+        Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750, 3000) with { Heard = heard };
+
+    // @spec UI-297, UI-298
+    [Fact]
+    public void Each_clip_of_a_listed_track_says_what_was_said_of_it()
+    {
+        var track = Shown(Heard(new HeardSection(750, 26, true), new HeardSection(3000, 26, false)))
+            .Window.Main.DamagedDiscs[0].Tracks[0];
+
+        Assert.Equal(new bool?[] { true, false }, track.Sections.Select(s => s.Fine));
+        Assert.All(track.Sections, s => Assert.True(s.CanJudge));
+        Assert.Equal("All sounds fine", track.FineText);
+        Assert.Equal("✓ Sounds fine", track.Sections[0].FineText);
+        Assert.Equal("✕ Not fine", track.Sections[1].NotFineText);
+    }
+
+    // @spec UI-297
+    [Fact]
+    public async Task Saying_how_a_clip_sounds_asks_Session_and_saying_it_again_takes_it_back()
+    {
+        var h = Shown(Heard(new HeardSection(750, 26, true)));
+        var sections = h.Window.Main.DamagedDiscs[0].Tracks[0].Sections;
+
+        await h.Window.Main.HearAsync(sections[1], false);
+        await h.Window.Main.HearAsync(sections[0], true);
+
+        Assert.Equal(
+            new (DiscIdentity, int, int, int, bool?)[] { (Views.Disc, 1, 3000, 26, false), (Views.Disc, 1, 750, 26, null) },
+            h.Session.HeardRequests);
+        Assert.Null(h.Window.Main.ClearedText);
+    }
+
+    // @spec UI-299
+    [Fact]
+    public async Task Undo_after_the_last_clip_takes_back_that_clip_alone()
+    {
+        var h = Shown(Heard(new HeardSection(750, 26, true)));
+
+        await h.Window.Main.HearAsync(h.Window.Main.DamagedDiscs[0].Tracks[0].Sections[1], true);
+        Assert.Equal("Mine, track 1: marked as sounding fine", h.Window.Main.ClearedText);
+        await h.Window.Main.UndoClearedAsync();
+
+        Assert.Equal((Views.Disc, 1, 3000, 26, (bool?)null), h.Session.HeardRequests[^1]);
+        Assert.Empty(h.Session.UndoRequests);
+    }
 }

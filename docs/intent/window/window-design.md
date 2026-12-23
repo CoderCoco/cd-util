@@ -67,6 +67,11 @@ When setup was opened at the person's request, **Cancel** is offered.
   **Try all again**, which saves what failed before reading what has spots. A
   selected track row has **Try again** where something is wrong with the track,
   saving it again where its save failed and reading it again otherwise.
+- In the Problems list each clip of a listed track can be judged on its own,
+  **Sounds fine** or **Not fine**, so a track can be worked through a stretch at
+  a time. A clip is kept short enough to judge: spots 4 seconds or more apart
+  are heard separately, with 2 seconds either side, so no clip runs into the
+  next.
 - A saved track with spots to check, or audio that differs from other rips,
   offers **Sounds fine**: on its selected row and, with the disc out, under its
   play buttons in the Problems list. A listed track with no spot to point at is

@@ -44,31 +44,31 @@ public class HearingASpotTests
 
     // @spec UI-177, UI-178
     [Fact]
-    public void A_single_spot_is_heard_from_five_seconds_before_to_five_after()
+    public void A_single_spot_is_heard_from_two_seconds_before_to_two_after()
     {
         var clip = Assert.Single(Clips(Spot(151)));
 
-        Assert.Equal((146, 157), Stretch(clip));
-        Assert.Equal("▶ 2:26 – 2:37", clip.ButtonText);
+        Assert.Equal((149, 154), Stretch(clip));
+        Assert.Equal("▶ 2:29 – 2:34", clip.ButtonText);
     }
 
     // @spec UI-177
     [Theory]
-    [InlineData(70.0 - 1.0 / 75, 1)] // starts just under 10 s after the earlier ends
-    [InlineData(70.0, 2)] // exactly 10 s
-    public void Spots_less_than_ten_seconds_apart_share_a_clip(double secondAt, int clips) =>
+    [InlineData(64.0 - 1.0 / 75, 1)] // starts just under 4 s after the earlier ends
+    [InlineData(64.0, 2)] // exactly 4 s
+    public void Spots_less_than_four_seconds_apart_share_a_clip(double secondAt, int clips) =>
         Assert.Equal(clips, Clips(Spot(59), Spot(secondAt)).Count);
 
     // @spec UI-177, UI-178
     [Fact]
     public void A_cluster_is_one_clip_saying_how_many_spots_it_holds()
     {
-        var clips = Clips(Spot(72), Spot(60), Spot(66), Spot(120));
+        var clips = Clips(Spot(66), Spot(60), Spot(63), Spot(120));
 
         Assert.Equal(2, clips.Count);
-        Assert.Equal((55, 78), Stretch(clips[0]));
-        Assert.Equal("▶ 0:55 – 1:18 · 3 spots", clips[0].ButtonText);
-        Assert.Equal("▶ 1:55 – 2:06", clips[1].ButtonText);
+        Assert.Equal((58, 69), Stretch(clips[0]));
+        Assert.Equal("▶ 0:58 – 1:09 · 3 spots", clips[0].ButtonText);
+        Assert.Equal("▶ 1:58 – 2:03", clips[1].ButtonText);
     }
 
     // @spec UI-177

@@ -436,6 +436,46 @@ public sealed partial class DiscSession
         await RecordSoundsFineAsync(disc, trackNumber, false);
     }
 
+    // @spec SES-283
+    public async Task HearSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry
+            || AudioTrack(entry, trackNumber) is not { State: ItemState.Placed, StillChecking: false } track
+            || !track.FlaggedRegions.Any(r => new HeardSection(startSector, lengthSectors, true).Overlaps(r.StartSector, r.LengthSectors)))
+        {
+            return;
+        }
+
+        await _records.UpdateAsync(
+            disc,
+            e => e with
+            {
+                Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
+                {
+                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : Hearing(i)).ToList(),
+                }).ToList(),
+            },
+            _closing.Token);
+        Changed();
+        MarkDamage(disc);
+
+        DiscItem Hearing(DiscItem item)
+        {
+            var heard = (item.Heard ?? Array.Empty<HeardSection>())
+                .Where(h => !h.Overlaps(startSector, lengthSectors))
+                .ToList();
+            if (fine is { } said)
+            {
+                heard.Add(new HeardSection(startSector, lengthSectors, said));
+            }
+
+            // @spec SES-284
+            var allFine = HeardSection.Unsettled(item.FlaggedRegions, heard).Count == 0;
+            return item with { Heard = heard, SoundsFine = fine == true && (item.SoundsFine || allFine) };
+        }
+    }
+
     private async Task RecordSoundsFineAsync(DiscIdentity disc, int trackNumber, bool soundsFine)
     {
         await _records.UpdateAsync(
@@ -444,7 +484,12 @@ public sealed partial class DiscSession
             {
                 Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
                 {
-                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = soundsFine }).ToList(),
+                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with
+                    {
+                        SoundsFine = soundsFine,
+                        // Taking back a track settled stretch by stretch takes the stretches back with it.
+                        Heard = !soundsFine && HeardSection.Unsettled(i.FlaggedRegions, i.Heard).Count == 0 ? null : i.Heard,
+                    }).ToList(),
                 }).ToList(),
             },
             _closing.Token);
@@ -454,7 +499,7 @@ public sealed partial class DiscSession
 
     // @spec SES-233
     private static bool HasDamage(DiscItem item) =>
-        !item.StillChecking && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
+        !item.StillChecking && Damage.Sectors(HeardSection.Unsettled(item.FlaggedRegions, item.Heard), item.Verdict, item.SoundsFine) > 0;
 
     /// <summary>A saved track with spots to check, or audio that differs from other rips.</summary>
     // @spec SES-265
@@ -629,6 +674,7 @@ public sealed partial class DiscSession
         Rebuilt = null,
         StillChecking = false,
         SoundsFine = false,
+        Heard = null,
     };
 
     private async Task ReadAgainAsync(ReadMode mode)

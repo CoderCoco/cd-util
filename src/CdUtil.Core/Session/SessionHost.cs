@@ -155,6 +155,10 @@ public sealed class SessionHost : ISession, IDisposable
     public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.UndoSoundsFineAsync(disc, trackNumber, cancellationToken));
 
+    public Task HearSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken) =>
+        Ask(() => _session.HearSectionAsync(disc, trackNumber, startSector, lengthSectors, fine, cancellationToken));
+
     public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.ForgetDiscAsync(disc, cancellationToken));
 

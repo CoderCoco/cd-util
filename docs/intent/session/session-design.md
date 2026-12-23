@@ -107,6 +107,8 @@ read has less flagged audio in total.
 
 The person can say that a saved track with a flagged region or a verdict of differs **sounds fine**, with or without the disc. This settles it: it needs no checking, Try all again does not read it, its ring shows no voted, unchecked or silent spot, and its files carry no damage label. The verdict and regions stay in the disc record, so the app still knows the track differs from other rips. Taking it back marks the files again.
 
+The person can also say how one stretch of a saved track sounds. The disc record keeps the stretch by its sectors, so it holds however the window groups spots into clips. A region inside a stretch said to sound fine counts as no damaged audio for the track's label, and once every flagged region is inside one the track sounds fine as a whole. Reading the track afresh drops what was said.
+
 A failed item needs only its save, which uses the kept working files, so it is left out of "need checking" counts and is never read from the disc while those files are kept.
 
 ### Flagged tracks that match other rips

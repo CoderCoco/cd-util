@@ -123,4 +123,73 @@ public class RepairedTests
         Assert.False(h.Records.Get(Disc.Id)!.Parts[0].Items[0].SoundsFine);
         Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
     }
+
+    private static SessionHarness WithTwoStretches()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+        var entry = h.Records.Get(Disc.Id)!;
+        h.Records.Put(entry with
+        {
+            Parts = entry.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i.TrackNumber != 1 ? i : i with
+                {
+                    FlaggedRegions = new[]
+                    {
+                        new FlaggedRegion(FlaggedRegionKind.Disagreement, 100, 800, false),
+                        new FlaggedRegion(FlaggedRegionKind.Disagreement, 5000, 800, false),
+                    },
+                }).ToList(),
+            }).ToList(),
+        });
+        h.Naming.MarkCalls.Clear();
+        return h;
+    }
+
+    private static DiscItem First(SessionHarness h) => h.Records.Get(Disc.Id)!.Parts[0].Items[0];
+
+    // @spec SES-283, SES-284
+    [Fact]
+    public void A_track_sounds_fine_once_every_stretch_of_it_does()
+    {
+        var h = WithTwoStretches();
+
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 100, 800, true, None));
+
+        Assert.False(First(h).SoundsFine);
+        Assert.Equal(new[] { new HeardSection(100, 800, true) }, First(h).Heard);
+        Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
+
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 5000, 800, true, None));
+
+        Assert.True(First(h).SoundsFine);
+    }
+
+    // @spec SES-283, SES-284
+    [Fact]
+    public void Taking_a_stretch_back_leaves_the_others_said()
+    {
+        var h = WithTwoStretches();
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 100, 800, true, None));
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 5000, 800, true, None));
+
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 5000, 800, null, None));
+
+        Assert.False(First(h).SoundsFine);
+        Assert.Equal(new[] { new HeardSection(100, 800, true) }, First(h).Heard);
+    }
+
+    // @spec SES-269
+    [Fact]
+    public void Taking_back_a_track_settled_by_its_stretches_takes_them_back()
+    {
+        var h = WithTwoStretches();
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 100, 800, true, None));
+        h.Act(() => h.Session.HearSectionAsync(Disc.Id, 1, 5000, 800, true, None));
+
+        h.Act(() => h.Session.UndoSoundsFineAsync(Disc.Id, 1, None));
+
+        Assert.False(First(h).SoundsFine);
+        Assert.Null(First(h).Heard);
+    }
 }
