@@ -181,6 +181,7 @@ Design: `session-design.md`
 - [x] **SES-211**: While a disc with audio tracks is shown in the Now view, Session shall provide in the disc figures the audio read in bytes, being the sum over the disc's audio tracks of each track's length in sectors times 2,352 times its share read: for a track being read, the share of the first pass completed, or 1 during the second pass, whatever its recorded state; otherwise 1 for a track that is read, placed or failed, and 0 for any other.
 - [x] **SES-222**: While a repair is being worked out from audio already read, Session shall provide no read speed, and after it none until the next one is reported.
 - [x] **SES-223**: While a reading is past its first read, Session shall provide in the disc figures the audio read again in bytes, being that reported with the latest read speed, or zero before one.
+- [x] **SES-224**: While every unsettled spot of the disc being read is set aside, Session shall provide no time left for the stage.
 
 ## Waiting states
 

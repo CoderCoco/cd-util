@@ -23,7 +23,10 @@ internal sealed class ReadJob
 
 /// <summary>Where the stages stand.</summary>
 internal sealed record StagePosition(
-    ReadStage Stage, int Round, int TracksRead, int TracksTotal, int TracksLeft, int UnsettledSpots, int ReadsDone, int ReadsLeft);
+    ReadStage Stage, int Round, int TracksRead, int TracksTotal, int TracksLeft, int UnsettledSpots, int ReadsDone, int ReadsLeft)
+{
+    public bool OnlyStallingSpots { get; init; }
+}
 
 /// <summary>What the pipeline decides and records as the stages go by.</summary>
 internal interface IStageHooks
@@ -150,7 +153,7 @@ internal sealed partial class DiscReader
             .OrderBy(x => x.Job.Track.StartSector + x.Spot.Start)
             .ToList();
 
-    // @spec RIP-110
+    // @spec RIP-110, RIP-215
     private void Tell(IReadOnlyList<ReadJob> jobs, IStageHooks hooks)
     {
         static int Chunks(int sectors) => (sectors + ChunkSectors - 1) / ChunkSectors;
@@ -168,7 +171,12 @@ internal sealed partial class DiscReader
             ? jobs.Count(j => j.Checkpoint is not { SecondDone: true } && !hooks.Proven(j))
             : jobs.Count(j => !j.FirstDone);
         hooks.Progress(new StagePosition(
-            _stage, _round, jobs.Count(j => j.FirstDone), jobs.Count, tracksLeft, spots, _readsDone, left));
+            // A spot owed one last try would otherwise make a ninth round.
+            _stage, Math.Min(_round, Rounds), jobs.Count(j => j.FirstDone), jobs.Count, tracksLeft, spots, _readsDone, left)
+        {
+            OnlyStallingSpots = _stage == ReadStage.Rounds && spots > 0
+                && jobs.All(j => j.Checkpoint?.Spots.All(s => s.SetAside) ?? true),
+        });
     }
 
     /// <summary>Runs a step, waiting out a full local disk and carrying on from the last checkpoint.</summary>

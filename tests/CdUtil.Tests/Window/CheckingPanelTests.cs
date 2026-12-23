@@ -115,6 +115,15 @@ public class CheckingPanelTests
             steps[2]);
     }
 
+    // @spec UI-251
+    [Fact]
+    public void With_only_spots_that_stall_the_drive_left_no_round_is_given()
+    {
+        var steps = Panel(View(Stage(ReadStage.Rounds, 1) with { OnlyStallingSpots = true })).Steps;
+
+        Assert.Equal(new CheckingStep("Trying the spots that stall the drive: 37 left", CheckingStepState.Current), steps[2]);
+    }
+
     // @spec UI-244
     [Fact]
     public void It_lists_the_tracks_that_match_and_those_still_being_checked()

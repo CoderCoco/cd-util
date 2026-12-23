@@ -112,7 +112,12 @@ public sealed record CheckingPanel(
             secondShare = reads > 0 ? stage.ReadsDone / (double)reads : 0;
         }
 
-        if (stage.Stage == ReadStage.Rounds)
+        // @spec UI-251
+        if (stage.Stage == ReadStage.Rounds && stage.OnlyStallingSpots)
+        {
+            spots = Text($"Trying the spots that stall the drive: {stage.UnsettledSpots} left");
+        }
+        else if (stage.Stage == ReadStage.Rounds)
         {
             spots += Text($" — round {stage.Round} of up to {Rounds}, {stage.UnsettledSpots} {(stage.UnsettledSpots == 1 ? "spot" : "spots")} left");
             roundsShare = Math.Max(0, stage.Round - 1) / (double)Rounds;

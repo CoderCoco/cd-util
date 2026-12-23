@@ -229,6 +229,11 @@ The Now view names the stage the disc is in and what is left of it:
 | Rounds | `Re-reading 37 spots — round 2 of up to 8` |
 | Finish | `Saving` |
 
+Spots set aside for stalling the drive have their rounds after all the others,
+so the round number starts low again and their reads take far longer than the
+average. While only they are left, no round is given and no time left is
+estimated.
+
 While a repair is being worked out, at the end of any stage, the drive is idle
 and the view says a repair from other copies is being tried.
 

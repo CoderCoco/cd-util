@@ -336,7 +336,10 @@ public sealed partial class AudioRipPipeline
             _position = position;
             _pipeline._events.StageChanged(_disc, new StageProgress(
                 position.Stage, position.Round, position.TracksRead, position.TracksTotal, position.TracksLeft,
-                position.UnsettledSpots, _repair, position.ReadsDone, position.ReadsLeft, _repairing));
+                position.UnsettledSpots, _repair, position.ReadsDone, position.ReadsLeft, _repairing)
+            {
+                OnlyStallingSpots = position.OnlyStallingSpots,
+            });
         }
 
         // @spec RIP-202

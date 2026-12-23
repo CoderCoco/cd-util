@@ -214,7 +214,11 @@ public sealed record StageProgress(
     RepairStatus Repair,
     int ReadsDone,
     int ReadsLeft,
-    bool Repairing);
+    bool Repairing)
+{
+    /// <summary>Every unsettled spot left is one whose reads stall the drive. Serves RIP-215.</summary>
+    public bool OnlyStallingSpots { get; init; }
+}
 
 /// <summary>
 /// The rip pipeline as the Audio CD handler and Session use it.

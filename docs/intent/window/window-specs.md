@@ -235,3 +235,4 @@ Design: `window-design.md`
 - [x] **UI-246**: While every track is placed and the checking panel is shown, it shall say `If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back.`
 - [x] **UI-247**: While the checking panel is shown, the disc ring's middle shall read `N of M checked`, counting the tracks no longer being checked, and the line counting saved tracks shall not be shown.
 - [x] **UI-250**: Where the last repair try fell short, the window shall say `Tried a repair from other copies: too much damage so far, will try again` before the finish, and `Tried a repair from other copies: too much damage to fix` at the finish.
+- [x] **UI-251**: While every unsettled spot of the disc being read is set aside, the checking panel's current step shall read `Trying the spots that stall the drive: N left`, with no round number and no bar.

@@ -141,6 +141,24 @@ public class VerifyTests
         Assert.True(hung[0].Seq > other[7].Seq);
     }
 
+    // @spec RIP-215
+    [Fact]
+    public async Task The_stage_says_when_only_spots_that_stall_the_drive_are_left()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.VarySector(Bad, fromRead: 2);
+        rig.Drive.VarySector(Bad + Chunk, fromRead: 2);
+        rig.Drive.FailSector(Bad, DriveFailureKind.Unresponsive, fromRead: 3, toRead: 3);
+
+        await rig.ReadToEnd();
+
+        var rounds = rig.Events.Stages.Where(s => s.Stage == ReadStage.Rounds).ToList();
+        Assert.Contains(rounds, s => !s.OnlyStallingSpots && s.UnsettledSpots == 2);
+        Assert.Contains(rounds, s => s.OnlyStallingSpots && s.UnsettledSpots == 1);
+        Assert.DoesNotContain(rounds, s => s.OnlyStallingSpots && s.UnsettledSpots != 1);
+        Assert.All(rounds, s => Assert.InRange(s.Round, 1, 8));
+    }
+
     /// <summary>The true sector with one sample, chosen by the read number, got wrong.</summary>
     private static byte[] WrongInOneSample(int sector, int readNumber)
     {

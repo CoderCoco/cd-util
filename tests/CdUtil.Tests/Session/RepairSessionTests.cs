@@ -50,6 +50,19 @@ public class RepairSessionTests
         Assert.True(h.View.Now!.Figures!.TimeLeftIsAtMost);
     }
 
+    // @spec SES-224
+    [Fact]
+    public void No_time_left_is_given_while_only_spots_that_stall_the_drive_are_left()
+    {
+        var h = SessionHarness.Reading(Disc);
+        Report(h, At(ReadStage.Rounds, 1, done: 0, left: 1003));
+        h.Advance(Seconds(30));
+
+        Report(h, At(ReadStage.Rounds, 1, done: 3, left: 1000) with { OnlyStallingSpots = true });
+
+        Assert.Null(h.View.Now!.Figures!.TimeLeft);
+    }
+
     // @spec SES-216
     [Fact]
     public void Repair_is_on_by_default_and_a_change_is_remembered_and_takes_effect_from_the_next_disc()

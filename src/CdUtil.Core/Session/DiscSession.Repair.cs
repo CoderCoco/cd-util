@@ -63,11 +63,12 @@ public sealed partial class DiscSession
         !run.Abandoned && run.Stage is { Stage: not ReadStage.FirstRead };
 
     /// <summary>The time left in the stage, from the average time its reads have taken.</summary>
-    // @spec SES-167
+    // @spec SES-167, SES-224
     private TimeSpan? StageTimeLeft(ReadingRun run)
     {
         var elapsed = _clock.Now - run.StageStarted;
-        return run.Stage is { ReadsLeft: > 0 } stage && run.StageReads > 0 && elapsed >= StageEstimateAfter
+        // Reads that stall the drive take far longer than the average of the others.
+        return run.Stage is { ReadsLeft: > 0, OnlyStallingSpots: false } stage && run.StageReads > 0 && elapsed >= StageEstimateAfter
             ? elapsed * ((double)stage.ReadsLeft / run.StageReads)
             : null;
     }
