@@ -241,3 +241,8 @@ Design: `window-design.md`
 - [x] **UI-253**: Where a track row shows both a list of its spots and their play buttons, the window shall put the play buttons above the list.
 - [x] **UI-254**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
 - [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
+
+## Asking for a dirty disc to be cleaned
+
+- [x] **UI-256**: While cleaning is offered, the window shall show above the tracks that the disc is struggling and how to wipe it, with `Eject to clean it` and `Carry on without cleaning`.
+- [x] **UI-257**: While a disc waits to be cleaned, the window shall ask for it to be cleaned and put back, say how many tracks are saved, which would not read and which do not match, how to wipe it, and that putting it straight back carries on.

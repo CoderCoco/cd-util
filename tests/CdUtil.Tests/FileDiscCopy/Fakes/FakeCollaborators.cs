@@ -440,6 +440,8 @@ public sealed class FakeNaming : INaming
 /// <summary>Records every milestone reported.</summary>
 public sealed class FakePipelineEvents : IPipelineEvents
 {
+    public void CleaningOffered(DiscIdentity disc) { }
+
     public void StageChanged(DiscIdentity disc, StageProgress progress)
     {
     }

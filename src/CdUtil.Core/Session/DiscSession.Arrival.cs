@@ -190,6 +190,7 @@ public sealed partial class DiscSession
 
         var disc = new InDrive(arrived.Identity);
         _current = disc;
+        _toClean = null;
         if (_held is not null && _held.Disc.Identity != arrived.Identity)
         {
             _held = null;

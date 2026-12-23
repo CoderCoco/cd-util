@@ -419,3 +419,12 @@ discs of one album can be told apart.
 - `docs/intent/disc-handlers/disc-handlers-design.md`
 - `docs/intent/disc-record/disc-record-design.md`
 - `docs/intent/diagnostics/diagnostics-design.md`
+
+## Asking for a dirty disc to be cleaned
+
+The offer made during a struggling first read is shown and notified, and taken
+up or turned down from the window. Setting a disc aside, by the offer or at the
+end of the first read, ends the reading with the disc still unfinished, ejects
+it even where ejecting when read is off, and says what to do until a disc is put
+in. Any other disc put in is read as usual; the one set aside carries on when it
+returns.

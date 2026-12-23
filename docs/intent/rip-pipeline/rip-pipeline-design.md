@@ -443,3 +443,24 @@ Drives give no reason for their speed, so these are worked out from what the pip
 - `docs/intent/disc-handlers/disc-handlers-design.md` (presence guard)
 - `docs/intent/library/library-design.md`
 - `docs/intent/naming/naming-design.md`
+
+## Asking for a dirty disc to be cleaned
+
+A smudge costs hours of re-reading that a cloth saves, so a damaged disc is asked
+to be cleaned, once. Damaged means audio that would not read, or two or more
+tracks differing from other rips beside tracks that match: one odd track, a disc
+the database does not know, or a pressing where nothing matches says nothing
+about dirt.
+
+The request comes when the first read has been through every track, so that each
+has a saved version, and before repair and the second read. A first read that is
+already struggling offers it at once: three bad places, ten seconds of lost
+audio or three drop-outs, so that a single bad spot does not. The offer leaves
+reading going. Turning it down answers the request; ignoring it does not, and
+the disc is still set aside when the first read ends.
+
+Setting aside stops the reading where it is, like closing the app. Each damaged
+track's audio and checkpoint are put by, and it is read from the start when the
+disc is back, so that reads of the dirty disc do not vote against clean ones.
+If the new read matches no other rip and lost more audio than the old, the old
+one is taken up again. Other tracks carry on from their checkpoints.

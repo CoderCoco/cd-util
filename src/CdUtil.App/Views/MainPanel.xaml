@@ -237,6 +237,7 @@
                                 <Condition Binding="{Binding Items.Count}" Value="0" />
                                 <Condition Binding="{Binding Messages.Count}" Value="0" />
                                 <Condition Binding="{Binding Listen}" Value="{x:Null}" />
+                                <Condition Binding="{Binding Cleaning}" Value="{x:Null}" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Visibility" Value="Hidden" />
                         </MultiDataTrigger>
@@ -245,6 +246,24 @@
             </Border.Style>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel>
+                    <!-- @spec UI-256, UI-257 -->
+                    <Border x:Name="CleaningCard" Margin="4" Padding="12,10" CornerRadius="10"
+                            Background="{DynamicResource AttentionTintBrush}" DataContext="{Binding Cleaning}"
+                            Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Assertive" />
+                            <TextBlock Margin="0,4,0,0" Text="{Binding Explanation}" TextWrapping="Wrap" />
+                            <TextBlock Margin="0,8,0,0" Text="{Binding How}" TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,8,0,0"
+                                       Visibility="{Binding Offer, Converter={StaticResource BoolToVisibility}}">
+                                <Button Content="Eject to clean it" Style="{StaticResource ActionButton}" Click="OnEjectToClean" />
+                                <Button Content="Carry on without cleaning" Style="{StaticResource ActionButton}" Click="OnCarryOnWithoutCleaning" />
+                            </WrapPanel>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" Text="{Binding Footer}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
                     <!-- Scrolls with the tracks, so a short window loses nothing below it.
                          @spec UI-239, UI-242, UI-243 -->
                     <Border Margin="4" Padding="12,10" CornerRadius="10" BorderThickness="1"

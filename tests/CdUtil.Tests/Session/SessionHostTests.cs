@@ -721,6 +721,10 @@ public class SessionHostTests
         public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) => Done("SetRepair");
         public Task StopHereAsync(CancellationToken cancellationToken) => Done("StopHere");
 
+        public Task EjectToCleanAsync(CancellationToken cancellationToken) => Done("EjectToClean");
+
+        public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) => Done("CarryOnWithoutCleaning");
+
         public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) => Done("SetEject");
 
         public Task RipAgainAsync(CancellationToken cancellationToken) => Done("RipAgain");

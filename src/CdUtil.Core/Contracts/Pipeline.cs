@@ -3,6 +3,7 @@ namespace CdUtil.Core.Contracts;
 /// <summary>Which pass of a track is running. Serves RIP-020, RIP-060, RIP-110, UI-022.</summary>
 public enum ReadPass
 {
+
     First,
     Second,
 }
@@ -146,6 +147,9 @@ public interface IPipelineEvents
     /// <summary>An item's encoding has begun on a background worker. Serves UI-022.</summary>
     void ItemEncoding(ItemRef item);
 
+    /// <summary>The first read is struggling, and cleaning the disc may help. Serves RIP-219.</summary>
+    void CleaningOffered(DiscIdentity disc);
+
     /// <summary>A track became flagged. Serves RIP-046.</summary>
     void ItemFlagged(ItemRef item);
 
@@ -238,6 +242,12 @@ public interface IRipPipeline
 
     /// <summary>Tries a disc's failed tracks again from the kept working audio. Serves RIP-094, SES-082.</summary>
     Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Readies a disc whose reading has stopped for being cleaned: its damaged tracks are read
+    /// afresh when it is back. Records the request as answered and returns it. Serves RIP-222.
+    /// </summary>
+    Task<CleaningAsk> SetAsideToCleanAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
     /// <summary>Ends the disc's reading after its first read, keeping what there is.</summary>
     Task EndReadingEarlyAsync(DiscIdentity disc);

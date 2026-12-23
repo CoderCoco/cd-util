@@ -59,7 +59,12 @@ public sealed class RipRig
     public WorkingFiles Working => _working ??= new WorkingFiles(Fs, System, () => Record, Events, Clock, new SilentDiagnostics());
 
     public AudioRipPipeline Pipeline => _pipeline ??= new AudioRipPipeline(
-        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck, Repair);
+        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck, Repair)
+        {
+            AsksToClean = AsksToClean,
+        };
+
+    public bool AsksToClean { get; set; }
 
     /// <summary>What a restarted app would find: the same files and disc record, a fresh everything else.</summary>
     public RipRig Restart()

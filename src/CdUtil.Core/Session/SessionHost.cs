@@ -119,6 +119,12 @@ public sealed class SessionHost : ISession, IDisposable
     public Task StopHereAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.StopHereAsync(cancellationToken));
 
+    public Task EjectToCleanAsync(CancellationToken cancellationToken) =>
+        Ask(() => _session.EjectToCleanAsync(cancellationToken));
+
+    public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) =>
+        Ask(() => _session.CarryOnWithoutCleaningAsync(cancellationToken));
+
     public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) =>
         Ask(() => _session.SetEjectWhenReadAsync(ejectWhenRead, cancellationToken));
 

@@ -61,6 +61,8 @@ internal sealed class ForwardingPipelineEvents : IPipelineEvents
 
     public void ItemEncoding(ItemRef item) => Target.ItemEncoding(item);
 
+    public void CleaningOffered(DiscIdentity disc) => Target.CleaningOffered(disc);
+
     public void ItemFlagged(ItemRef item) => Target.ItemFlagged(item);
 
     public void ItemFailed(ItemRef item, string detail) => Target.ItemFailed(item, detail);

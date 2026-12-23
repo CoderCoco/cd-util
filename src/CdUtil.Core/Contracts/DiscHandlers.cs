@@ -40,6 +40,9 @@ public enum ReadMode
 /// <summary>How a handler's reading of its part ended. Serves DISC-032, DISC-033, DISC-034.</summary>
 public enum PartReadEnd
 {
+    /// <summary>The disc is to be taken out and cleaned; reading carries on when it is back.</summary>
+    SetAsideToClean,
+
     PartRead,
 
     /// <summary>An error the handler cannot continue past, before its part was read.</summary>
@@ -162,6 +165,9 @@ public enum DiscReadEnd
     Superseded,
     Cancelled,
     GaveUp,
+
+    /// <summary>The disc is to be taken out and cleaned; reading carries on when it is back.</summary>
+    SetAsideToClean,
 }
 
 /// <summary>

@@ -29,6 +29,7 @@ public sealed partial class DiscSession
         _settings.CompareWithOtherRips)
     {
         Repair = _settings.Repair,
+        ToClean = _toClean?.Request,
     };
 
     private SetupView? SetupView() => _setup is { } setup
@@ -204,6 +205,7 @@ public sealed partial class DiscSession
         {
             Stage = _reading?.Stage,
             CanStopHere = _reading is { } run && CanStopHere(run),
+            CleaningOffered = _reading is { } offering && offering.Identity == identity && CleaningOnOffer(offering),
         };
     }
 
