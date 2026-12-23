@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using CdUtil.Core.Contracts;
@@ -11,14 +12,22 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     private const string Root = "https://musicbrainz.org/ws/2/";
     private const string VariousArtistsId = "89ad4ac3-39f7-470e-963a-56509c546377";
 
-    /// <summary>Text-search results whose tracks are fetched; each costs one paced request.</summary>
+    /// <summary>Text-search results whose tracks are asked for.</summary>
     private const int SearchLimit = 25;
 
     private readonly OnlineGate gate;
 
+    /// <summary>A release list is asked for in parts of this size, the most the service gives.</summary>
+    private const int PageSize = 100;
+
+    // Kept for as long as the app runs: every release received with its tracks, and every
+    // search that found something.
+    private readonly ConcurrentDictionary<string, MbRelease> held = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, IReadOnlyList<Found>> searched = new(StringComparer.Ordinal);
+
     public MusicBrainzClient(OnlineGate gate) => this.gate = gate;
 
-    // @spec NAME-013, NAME-020, NAME-023, NAME-024
+    // @spec NAME-013, NAME-020, NAME-023, NAME-024, NAME-112
     public Task<OnlineReply<MbDiscLookup>> LookupDiscAsync(string discId, TableOfContents tableOfContents, CancellationToken cancellationToken)
     {
         var address = $"{Root}discid/{Uri.EscapeDataString(discId)}?toc={Toc(tableOfContents)}" +
@@ -28,6 +37,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             root =>
             {
                 var releases = Releases(root, discId);
+                Hold(releases);
                 // A disc ID match echoes the disc ID; a table-of-contents match has no "id".
                 var match = releases.Count == 0 ? MbDiscMatch.None
                     : Text(root, "id") is not null ? MbDiscMatch.Exact
@@ -38,9 +48,10 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             cancellationToken);
     }
 
-    // @spec NAME-030, NAME-031, NAME-109, NAME-110
+    // @spec NAME-030, NAME-031, NAME-109, NAME-110, NAME-113, NAME-114
     public async Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(
-        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null,
+        int fewestTracks = 0)
     {
         var query = $"release:{Phrase(album)}";
         if (!string.IsNullOrWhiteSpace(artist))
@@ -48,26 +59,43 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             query += $" AND artist:{Phrase(artist)}";
         }
 
-        var found = await GetAsync<IReadOnlyList<string>>(
-            $"{Root}release?query={Uri.EscapeDataString(query)}&limit={SearchLimit}&fmt=json",
-            root => Items(root, "releases").Select(r => Text(r, "id")).OfType<string>().ToList(),
-            () => Array.Empty<string>(),
-            cancellationToken,
-            retrying);
-        if (!found.Answered)
+        var address = $"{Root}release?query={Uri.EscapeDataString(query)}&limit={SearchLimit}&fmt=json";
+        if (!searched.TryGetValue(address, out var found))
         {
-            return new OnlineReply<IReadOnlyList<MbRelease>>(false, null, found.Error, found.Failure);
+            var reply = await GetAsync<IReadOnlyList<Found>>(
+                address,
+                root => Items(root, "releases").Select(FoundRelease).OfType<Found>().ToList(),
+                () => Array.Empty<Found>(),
+                cancellationToken,
+                retrying);
+            if (!reply.Answered)
+            {
+                return Unanswered(reply);
+            }
+
+            found = reply.Value!;
+            if (found.Count > 0)
+            {
+                searched[address] = found;
+            }
         }
 
-        // A search names the releases only; their tracks come from a lookup of each.
-        var releases = new List<MbRelease>();
-        foreach (var id in found.Value!)
+        // A search names the releases only; their tracks are asked for afterwards.
+        var wanted = found.Where(f => f.MostTracks is not { } most || most >= fewestTracks).ToList();
+        var missing = await ListGroupsAsync(wanted, cancellationToken, retrying);
+        if (missing is not null)
         {
-            var release = await FetchReleaseAsync(id, cancellationToken, retrying);
+            // A partial list could make one release look like the only match.
+            return Unanswered(missing);
+        }
+
+        var releases = new List<MbRelease>();
+        foreach (var one in wanted)
+        {
+            var release = await FetchReleaseAsync(one.Id, cancellationToken, retrying);
             if (!release.Answered)
             {
-                // A partial list could make one release look like the only match.
-                return new OnlineReply<IReadOnlyList<MbRelease>>(false, null, release.Error, release.Failure);
+                return Unanswered(release);
             }
 
             if (release.Value is not null)
@@ -79,18 +107,111 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         return new OnlineReply<IReadOnlyList<MbRelease>>(true, releases, null);
     }
 
+    // Takes in the releases that share a release group by listing each such group. Those not
+    // supplied are left to be fetched singly. Returns the reply that got no answer, if any.
+    // @spec NAME-115, NAME-116
+    private async Task<OnlineReply<Listing>?> ListGroupsAsync(
+        IReadOnlyList<Found> wanted, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying)
+    {
+        var groups = wanted
+            .Where(f => f.Group is not null && !held.ContainsKey(f.Id))
+            .GroupBy(f => f.Group!, f => f.Id);
+        foreach (var group in groups)
+        {
+            var missing = group.ToHashSet();
+            var offset = 0;
+            var supplied = missing.Count;
+            while (missing.Count >= 2 && supplied >= 2)
+            {
+                var reply = await GetAsync<Listing>(
+                    $"{Root}release?release-group={Uri.EscapeDataString(group.Key)}&inc=artist-credits+recordings+media+release-groups" +
+                    $"&limit={PageSize}&offset={offset}&fmt=json",
+                    root => new Listing(
+                        Items(root, "releases").Select(r => Release(r, null)).ToList(),
+                        Number(root, "release-count") ?? 0),
+                    () => new Listing(Array.Empty<MbRelease>(), 0),
+                    cancellationToken,
+                    retrying);
+                if (!reply.Answered)
+                {
+                    return reply;
+                }
+
+                var page = reply.Value!;
+                Hold(page.Releases);
+                supplied = page.Releases.Count(r => missing.Remove(r.Id));
+                offset += page.Releases.Count;
+                if (page.Releases.Count == 0 || offset >= page.Total)
+                {
+                    break;
+                }
+            }
+        }
+
+        return null;
+    }
+
     // @spec NAME-086
     public Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken)
         => FetchReleaseAsync(releaseId, cancellationToken, null);
 
-    private Task<OnlineReply<MbRelease>> FetchReleaseAsync(
+    // @spec NAME-112
+    private async Task<OnlineReply<MbRelease>> FetchReleaseAsync(
         string releaseId, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying)
-        => GetAsync<MbRelease>(
+    {
+        if (held.TryGetValue(releaseId, out var known))
+        {
+            return new OnlineReply<MbRelease>(true, known, null);
+        }
+
+        var reply = await GetAsync<MbRelease>(
             $"{Root}release/{Uri.EscapeDataString(releaseId)}?inc=artist-credits+recordings+media+release-groups&fmt=json",
             root => Release(root, null),
             () => null!, // answered: there is no such release
             cancellationToken,
             retrying);
+        if (reply is { Answered: true, Value: not null })
+        {
+            Hold(new[] { reply.Value });
+        }
+
+        return reply;
+    }
+
+    // Kept without the mark of which disc was looked up, since it may next serve another disc.
+    // One without its tracks is not kept.
+    private void Hold(IReadOnlyList<MbRelease> releases)
+    {
+        foreach (var release in releases)
+        {
+            if (release.Media.Count > 0 && release.Media.All(m => m.Tracks.Count > 0))
+            {
+                held[release.Id] = release with { Media = release.Media.Select(m => m with { HasLookedUpDiscId = false }).ToList() };
+            }
+        }
+    }
+
+    private static OnlineReply<IReadOnlyList<MbRelease>> Unanswered<T>(OnlineReply<T> reply)
+        => new(false, null, reply.Error, reply.Failure);
+
+    private static Found? FoundRelease(JsonElement release)
+    {
+        if (Text(release, "id") is not { } id)
+        {
+            return null;
+        }
+
+        var group = Object(release, "release-group") is { } g ? Text(g, "id") : null;
+        var counts = Items(release, "media").Select(m => Number(m, "track-count")).ToList();
+        // Unknown when any disc's count is not given.
+        int? most = counts.Count > 0 && counts.All(c => c is not null) ? counts.Max() : null;
+        return new Found(id, group, most);
+    }
+
+    /// <summary>A release as a search names it.</summary>
+    private sealed record Found(string Id, string? Group, int? MostTracks);
+
+    private sealed record Listing(IReadOnlyList<MbRelease> Releases, int Total);
 
     private async Task<OnlineReply<T>> GetAsync<T>(
         string address, Func<JsonElement, T> parse, Func<T> notFound, CancellationToken cancellationToken,

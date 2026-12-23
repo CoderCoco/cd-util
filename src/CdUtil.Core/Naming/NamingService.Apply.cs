@@ -138,7 +138,7 @@ public sealed partial class NamingService
     private async Task<(List<MbRelease>? Matches, string? Error)> MatchingReleasesAsync(
         string album, string artist, int fileCount, CancellationToken cancellationToken)
     {
-        var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken);
+        var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken, fewestTracks: fileCount);
         if (!reply.Answered)
         {
             return (null, reply.Error);

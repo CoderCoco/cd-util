@@ -110,8 +110,8 @@ searches MusicBrainz releases by that text and keeps only releases containing a
 disc whose track count equals this disc's and whose track lengths each differ
 from this disc's by no more than 5 seconds. Results are returned in the
 service's relevance order. The person picks one; it becomes the naming result.
-When the person picks a candidate, Naming fetches that release by its
-identifier to obtain the track titles.
+When the person picks a candidate, Naming obtains that release by its
+identifier for the track titles (see *Asking as little as possible*).
 
 **Use this name anyway.** The typed album and artist become the naming result,
 with track titles `Track NN`. This is available whenever an album name has been
@@ -266,6 +266,34 @@ library writes for that format.
   that disc's own name lookup does not count as the request that triggers the
   retry.
 
+### Asking as little as possible
+
+Every request counts against the services' limits, so Naming asks only for what
+it does not already hold.
+
+A search names releases without their track lengths, so their tracks are asked
+for afterwards:
+
+- A release whose every disc has, according to the search answer, fewer tracks
+  than are needed cannot fit and is not asked for. More tracks than needed does
+  not rule a release out, since the answer may count data or hidden tracks.
+- Releases sharing a release group are asked for together, by listing the
+  group's releases with their tracks (up to 100 a request). A release alone in
+  its group is asked for by its identifier.
+- A group's list can run over several requests. Naming reads the next one only
+  while the last one supplied at least two wanted releases and at least two are
+  still missing; whatever is left is asked for by identifier. So a group never
+  costs more than one request beyond asking for each release singly.
+
+For as long as the app runs, Naming holds every release it has been given with
+its tracks, whether from a disc-ID lookup or a search, and every text search
+that found something. So a pick from the results or candidates, and a repeated
+search, send nothing. A search that found nothing, and any request that failed,
+is asked again.
+
+A busy answer's own explanation is logged with the request, so that the log
+tells a busy server apart from too many requests.
+
 Covers are scaled, and converted to JPEG when they are not, through an
 image-scaling capability supplied to Naming, so the rules about size can be
 tested without real image work.
@@ -284,6 +312,9 @@ tested without real image work.
 | Rewriting tags | Copy, modify, replace | Modify in place | In-place rewrites shift file contents; an interruption on a USB stick corrupts the file. |
 | Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
 | A "busy" answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
+| Tracks of search results | One listing per release group, singly for a lone release | One request per result; one search query naming every identifier | A search for an album mostly returns editions of one release group, so a listing replaces several requests with the same data. A search answer carries no track lengths. |
+| Holding answers | In memory for the run | On disk; not at all | A pick straight after a search asks for a release just received. A fresh start picks up corrections made in the online database. |
+| Narrowing a search by track count | Drop only releases with too few tracks, from the answer already received | Put the count in the query; require an equal count | A query change alters which releases are ranked in the results. An equal count could drop a release whose count includes a data track. |
 | Contact in the user-agent | The project's public web page | No contact; an email address | Without a contact MusicBrainz answers "busy" far more often. A project page satisfies its rule without putting a personal address in every request. |
 | A disc also listed inside a box set | Set the multi-disc release aside when a single-disc release has the same artist and track titles | Ask the person whenever titles differ; always prefer the earliest release | The disc in hand carries its own album's name, not the set's; asking for every reissued album stalls the stack. Requiring the same artist and track titles keeps a different recording from being set aside. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |

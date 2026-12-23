@@ -42,7 +42,7 @@ Design: `naming-design.md`
 - [x] **NAME-030**: When the person searches by album name and optional artist for an audio CD, Naming shall search MusicBrainz releases by that text and return only releases containing a disc whose track count equals the audio CD's and whose every track length is within 5 seconds of the corresponding audio CD track.
 - [x] **NAME-031**: Naming shall return text-search results in the order MusicBrainz ranked them.
 - [x] **NAME-032**: When the person picks a candidate or a text-search result, Naming shall make it the disc's naming result with source "supplied by the person".
-- [x] **NAME-086**: When the person picks a candidate, Naming shall fetch that release by its identifier to obtain the track titles.
+- [x] **NAME-086**: When the person picks a candidate, Naming shall obtain that release by its identifier for the track titles, fetching it only when NAME-112 holds nothing for it.
 - [x] **NAME-096**: If fetching the release the person picked fails or is not answered, then Naming shall leave the part's naming result, naming status and candidates unchanged and shall report to its caller that the pick did not succeed.
 - [x] **NAME-101**: If, while the release for a pick is being fetched, the person gives another answer for the same part of the same disc (another pick or "Use this name anyway"), then Naming shall not apply the earlier pick when its release arrives and shall report to its caller that the earlier pick was not applied.
 - [x] **NAME-102**: When two picks for the same part of the same disc are being fetched at once, Naming shall apply only the one the person made last, whichever release arrives first.
@@ -124,3 +124,9 @@ Design: `naming-design.md`
 - [x] **NAME-082**: Naming shall fetch a cover from the Cover Art Archive for the chosen release, and if that release has none, for its release group.
 - [x] **NAME-083**: If a cover download fails, then Naming shall let the disc complete without a cover and retry the cover with the discs awaiting an answer.
 - [x] **NAME-088**: Naming shall not treat a disc's own successful name lookup as the successful online request that retries that disc's failed cover download.
+- [x] **NAME-112**: While the app runs, Naming shall hold each release it has received with its tracks, from a disc-ID lookup, a listing or a fetch, and shall not request that release by its identifier again.
+- [x] **NAME-113**: While the app runs, Naming shall answer a text search identical to an earlier one that found releases without sending the search again, and shall send again a search that found none or got no answer.
+- [x] **NAME-114**: When a text search answer gives every disc of a release fewer tracks than are needed, Naming shall not request that release's tracks.
+- [x] **NAME-115**: When two or more releases whose tracks a search needs share a release group, Naming shall request them by listing that group's releases with their tracks, up to 100 to a request.
+- [x] **NAME-116**: When a release group's list runs past one request, Naming shall request the next part only while the last part supplied at least two needed releases and at least two are still missing, and shall request each release still missing by its identifier.
+- [x] **NAME-117**: When an online request is answered with HTTP status 503 or 429 and the answer says why, Naming shall log that explanation with the request.

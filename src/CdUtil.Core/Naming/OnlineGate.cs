@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Naming;
@@ -47,7 +48,7 @@ public sealed class OnlineGate
     /// failed, timed out or stayed busy.
     /// </summary>
     // @spec NAME-089, NAME-090, NAME-091, NAME-109, NAME-110
-    // @spec DIAG-007
+    // @spec DIAG-007, NAME-117
     public async Task<OnlineReply<HttpGetResponse>> GetAsync(
         Uri address, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
     {
@@ -122,7 +123,8 @@ public sealed class OnlineGate
         {
             var response = await send;
             var level = IsBusy(response.StatusCode) ? LogLevel.Warning : LogLevel.Info;
-            Log(level, address, sent, $"HTTP {response.StatusCode}");
+            var why = IsBusy(response.StatusCode) ? Explanation(response.Body) : null;
+            Log(level, address, sent, $"HTTP {response.StatusCode}" + (why is null ? "" : ": " + why));
             return new OnlineReply<HttpGetResponse>(true, response, null);
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
@@ -132,6 +134,23 @@ public sealed class OnlineGate
                 ? LookupFailureCause.TimedOut
                 : LookupFailureCause.NoConnection;
             return Failed(address, sent, $"failed: {error.GetType().Name}: {error.Message}", cause);
+        }
+    }
+
+    // What a busy answer says of itself: the "error" of its JSON, if it has one.
+    private static string? Explanation(byte[] body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement is { ValueKind: JsonValueKind.Object } root
+                   && root.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.String
+                ? error.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

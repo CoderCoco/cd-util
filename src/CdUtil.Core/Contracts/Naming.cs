@@ -216,7 +216,8 @@ public interface IMusicBrainzClient
 
     /// <summary>Release search by text, in the service's relevance order. Serves NAME-030, NAME-031, NAME-052.</summary>
     Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(
-        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null);
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null,
+        int fewestTracks = 0);
 
     /// <summary>One release by its identifier, with its track titles. Serves NAME-086.</summary>
     Task<OnlineReply<MbRelease>> GetReleaseAsync(string releaseId, CancellationToken cancellationToken);

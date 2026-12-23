@@ -134,7 +134,7 @@ public sealed partial class NamingService : INaming
         DiscIdentity disc, string album, string? artist, IReadOnlyList<TimeSpan?> lengths,
         IProgress<LookupAttempt>? retrying, CancellationToken cancellationToken)
     {
-        var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken, retrying);
+        var reply = await musicBrainz.SearchReleasesAsync(album, artist, cancellationToken, retrying, lengths.Count);
         if (!reply.Answered)
         {
             Decide(disc, "text search got no answer: " + reply.Error);

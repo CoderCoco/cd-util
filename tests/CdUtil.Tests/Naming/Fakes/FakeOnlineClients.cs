@@ -56,7 +56,8 @@ internal sealed class FakeMusicBrainz : IMusicBrainzClient
     public List<LookupAttempt> Attempts { get; } = new();
 
     public Task<OnlineReply<IReadOnlyList<MbRelease>>> SearchReleasesAsync(
-        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
+        string album, string? artist, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null,
+        int fewestTracks = 0)
     {
         foreach (var attempt in Attempts)
         {
