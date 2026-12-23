@@ -49,8 +49,12 @@ public sealed partial class MusicLibrary : ILibrary
     /// <summary>Size of the ripped files, by format, of each completed audio CD already measured.</summary>
     private readonly ConcurrentDictionary<DiscIdentity, (long Mp3, long Flac)> _discSizes = new();
 
-    public MusicLibrary(IFileSystem fileSystem, IDiscRecordStore discRecord, IClock clock, IDiagnostics diagnostics)
+    private readonly ActivityCounters? _activity;
+
+    public MusicLibrary(
+        IFileSystem fileSystem, IDiscRecordStore discRecord, IClock clock, IDiagnostics diagnostics, ActivityCounters? activity = null)
     {
+        _activity = activity;
         _fileSystem = fileSystem;
         _discRecord = discRecord;
         _diagnostics = diagnostics;
@@ -507,6 +511,7 @@ public sealed partial class MusicLibrary : ILibrary
     }
 
     /// <summary>Copies a file to a <c>.part</c> file and flushes it. Returns its size.</summary>
+    // @spec UI-563
     private async Task<long> CopyAsync(string source, string part, bool localSource, CancellationToken cancellationToken)
     {
         // A failure to read the computer's own disk says nothing about the save folder.
@@ -546,6 +551,7 @@ public sealed partial class MusicLibrary : ILibrary
                 }
 
                 output.Write(buffer, 0, count);
+                _activity?.AddLibraryWritten(count);
                 total += count;
             }
 

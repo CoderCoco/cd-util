@@ -67,7 +67,8 @@ public sealed class CompositionRoot : IAsyncDisposable
             singleInstance = new RegisteringSingleInstance(singleInstance, RegisterForNotifications);
         }
 
-        var transport = options.HttpTransport ?? new HttpClientTransport();
+        var activity = new ActivityCounters();
+        var transport = options.HttpTransport ?? new HttpClientTransport(activity);
         var microphone = options.Microphone ?? new WasapiMicrophone();
         var speechModel = options.SpeechModel ?? new WhisperSpeechModel();
         var tagReader = new TagLibTagReader();
@@ -85,7 +86,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         DiscRecordStore? records = null;
         var working = new WorkingFiles(fileSystem, systemInfo, () => records!, pipelineEvents, clock, _diagnostics);
         records = new DiscRecordStore(fileSystem, systemInfo, working, _diagnostics);
-        var library = new MusicLibrary(fileSystem, records, clock, _diagnostics);
+        var library = new MusicLibrary(fileSystem, records, clock, _diagnostics, activity);
         var gate = new OnlineGate(transport, clock, systemInfo, _diagnostics);
         var naming = new NamingService(
             new MusicBrainzClient(gate), new CoverArtClient(gate), records, library,
@@ -122,6 +123,10 @@ public sealed class CompositionRoot : IAsyncDisposable
         ViewModel = new WindowViewModel(
             _session, speech, _diagnostics, shell, player, new TagLibCoverReader(new WpfImageScaler()),
             new FilePictureChooser());
+
+        // @spec UI-562
+        var window = ViewModel;
+        Owned(new ActivitySampler(activity, history => dispatcher.BeginInvoke(() => window.Main.ShowActivity(history))));
     }
 
     public WindowViewModel ViewModel { get; }

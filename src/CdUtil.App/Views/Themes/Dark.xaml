@@ -16,6 +16,10 @@
     <SolidColorBrush x:Key="GoodBrush" Color="#1D9E75" />
     <SolidColorBrush x:Key="GoodTintBrush" Color="#1B3A30" />
     <SolidColorBrush x:Key="GoodChipBrush" Color="#113A2D" />
+    <SolidColorBrush x:Key="NetworkLineBrush" Color="#4A9BF0" />
+    <SolidColorBrush x:Key="WriteLineBrush" Color="#E8823F" />
+    <SolidColorBrush x:Key="ProcessorLineBrush" Color="#A896F5" />
+    <SolidColorBrush x:Key="GraphicsLineBrush" Color="#EC6FA5" />
     <SolidColorBrush x:Key="GoodTextBrush" Color="#52CDA1" />
     <SolidColorBrush x:Key="AttentionBrush" Color="#C7811C" />
     <SolidColorBrush x:Key="AttentionTintBrush" Color="#3D2D0F" />

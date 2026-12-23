@@ -96,7 +96,11 @@ public sealed class SpeedChartElement : FrameworkElement
             drawingContext.DrawRectangle(ShadeBrush, null, new Rect(At(span.From, 1), At(span.To, 0)));
         }
 
-        drawingContext.DrawLine(new Pen(AxisBrush, 1), At(0, 0), At(1, 0));
+        // The baseline, and above it the lines the scale's labels stand by.
+        var axis = new Pen(AxisBrush, 1);
+        drawingContext.DrawLine(axis, At(0, 0), At(1, 0));
+        drawingContext.DrawLine(axis, At(0, 0.5), At(1, 0.5));
+        drawingContext.DrawLine(axis, At(0, 1), At(1, 1));
 
         if (chart.LimitY is { } limit)
         {

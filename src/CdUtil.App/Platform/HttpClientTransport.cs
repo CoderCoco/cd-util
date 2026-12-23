@@ -16,6 +16,11 @@ public sealed class HttpClientTransport : IProgressHttpTransport, IDisposable
 {
     private const int MaxRedirects = 10;
 
+    private readonly ActivityCounters? _activity;
+
+    // @spec UI-563
+    public HttpClientTransport(ActivityCounters? activity = null) => _activity = activity;
+
     private readonly HttpClient _client = new(new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
@@ -59,11 +64,17 @@ public sealed class HttpClientTransport : IProgressHttpTransport, IDisposable
             var body = received is not null && response.Content.Headers.ContentLength is > 0 and var length
                 ? await ReadTellingAsync(response.Content, length, received, cancellationToken).ConfigureAwait(false)
                 : await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+            // A download told of as it arrives has been counted already.
+            if (received is null || response.Content.Headers.ContentLength is not > 0)
+            {
+                _activity?.AddDownloaded(body.Length);
+            }
+
             return new HttpGetResponse((int)response.StatusCode, body);
         }
     }
 
-    private static async Task<byte[]> ReadTellingAsync(
+    private async Task<byte[]> ReadTellingAsync(
         HttpContent content, long length, IProgress<double> received, CancellationToken cancellationToken)
     {
         using var body = new MemoryStream();
@@ -73,6 +84,7 @@ public sealed class HttpClientTransport : IProgressHttpTransport, IDisposable
         while ((read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
         {
             body.Write(buffer, 0, read);
+            _activity?.AddDownloaded(read);
             received.Report((double)body.Length / length);
         }
 
@@ -89,6 +101,7 @@ public sealed class HttpClientTransport : IProgressHttpTransport, IDisposable
         request.Headers.Range = new RangeHeaderValue(from, to);
         using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
         var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        _activity?.AddDownloaded(body.Length);
         return new HttpGetResponse((int)response.StatusCode, body);
     }
 

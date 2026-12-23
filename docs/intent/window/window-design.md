@@ -252,6 +252,16 @@ Numbers that change several times a second must not push the words beside them a
 
 A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. A zero is the exception: it says nothing is arriving, and that stays true until something does, so the line holds at zero up to the present and its dot rests at the right edge, however far apart the zeros are reported. The chart keeps moving for as long as any reading is in view, whether or not the drive is busy. The chart draws itself against the present moment many times a second, so the line glides instead of stepping. An entry's age is worked out from the clock when it is drawn, not from when the window was given the history: the window shows the same view again each second while no newer one has come, and a view can be taken up late.
 
+### Speedometer and activity graph
+
+The speedometer answers "how fast now" at a glance, and the graph answers "what has been going on", so each has its own card. The graph spans the dashboard and holds the read speed on top, taking what height is spare, with four low lines under it for what else the app was busy with: downloading, writing to the music folder, processor and graphics card. All five share one time axis, so a dip in one can be matched with a rise in another.
+
+Percentages and bytes a second have no common scale, so the lines are stacked, each with its own, rather than laid over one another. A rate's scale starts at a floor (100 KB/s for the network, 1,000 KB/s for writes, 10% for the two shares) and rises in steps of 1, 2 and 5, so that an idle line lies flat instead of magnifying noise.
+
+The lines count this app alone. The app starts no helper programs, so its own process is all there is to measure. Downloads and music folder writes are counted by the parts of the app that do them, which is exact and costs nothing; Windows offers no dependable per-program figure for either without administrator rights. A write is counted as the app hands it to Windows, which may reach a slow drive moments later. The processor and graphics shares come from the process's own processor time and Windows' GPU Engine counters. Sampling is once a second, off the window's thread, and these lines move on with each sample rather than gliding, so that drawing them does not itself show up in the processor line.
+
+The last disc's figures show the read speed alone: the other lines describe the present, not that disc.
+
 ### Reading one track again
 
 Selecting a track's row in the Now view, or opening it on the Finished card, shows a Read this track again button, which works while Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it.

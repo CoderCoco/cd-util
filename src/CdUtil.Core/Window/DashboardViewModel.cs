@@ -209,7 +209,7 @@ public static class DashboardLayout
 
 /// <summary>What the dashboard shows of the disc in the Now view.</summary>
 // @spec UI-118, UI-119
-public sealed class DashboardViewModel : ViewModelBase
+public sealed partial class DashboardViewModel : ViewModelBase
 {
     private const double MetresPerSecondAtPlayback = 1.3;
     private const double InnerRadiusMm = 25;
@@ -239,6 +239,7 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public bool HasFigures => _hasFigures;
 
+    // @spec UI-561
     public SpeedChart Chart => _chart;
 
     public DashboardTile? TimeTile => _timeTile;
@@ -284,6 +285,7 @@ public sealed class DashboardViewModel : ViewModelBase
         if (Set(ref _chart, ScaledChart(now), nameof(Chart)))
         {
             Raise(nameof(DialTop));
+            RaiseSpeedScale();
         }
 
         UpdateDial(now);

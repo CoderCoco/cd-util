@@ -44,7 +44,7 @@ Design: `window-design.md`
 - [x] **UI-117**: While Session provides no disc ring, the main view shall show no ring and no count.
 - [x] **UI-118**: While the main view is at least 1,900 units wide, it shall show the disc in an area 600 units wide on the left, the figures in an area 700 units wide on the right, and the lists between them.
 - [x] **UI-119**: The dashboard shall show the disc ring again at least 160 pixels across, with the overall percentage and the count inside it.
-- [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot. The latest speed is stated once, by the speedometer of UI-212.
+- [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot. The latest speed is stated once, by the speedometer of UI-212. The chart carries the scale of UI-561.
 - [x] **UI-121**: The dashboard shall show the time spent on the disc as `h:mm:ss` and, where Session provides an estimate, `about N min left`, N rounded up to a whole minute.
 - [x] **UI-122**: The dashboard shall show the number of trouble spots, being the disc's spots of all kinds, with their counts by kind in the form of UI-156 without its first part.
 - [x] **UI-123**: The dashboard shall show the number of extra reads with `N min spent re-reading`, N rounded to a whole minute, or `under a minute spent re-reading`.
@@ -177,7 +177,7 @@ Design: `window-design.md`
 
 - [x] **UI-210**: The window shall write a read speed in bytes as the multiple times 176,400 bytes a second: in MB/s to one decimal place from 1 MB/s, and in whole KB/s below that, 1 KB being 1,024 bytes and 1 MB 1,024 KB.
 - [x] **UI-211**: The window shall write an amount of audio in whole MB from 1 MB and in whole KB below that, rounding the amount read down and the total to the nearest.
-- [x] **UI-212**: While the dashboard is shown, it shall show above the read speed chart a speedometer whose needle stands at the latest read speed on an arc running from zero to the top of the chart's scale, with a tick at the maximum for the loaded disc where known.
+- [x] **UI-212**: While the dashboard is shown, it shall show a speedometer whose needle stands at the latest read speed on an arc running from zero to the top of the chart's scale, with a tick at the maximum for the loaded disc where known.
 - [x] **UI-213**: While Session provides a read speed above zero, the dashboard shall write beneath the speedometer the speed in bytes and then the speed as `Nx`.
 - [x] **UI-214**: While Session provides a read speed of zero, the dashboard shall rest the needle at zero and write `0 KB/s` and `stalled on a spot` in the needs-attention tone.
 - [x] **UI-215**: While Session provides no read speed, the dashboard shall rest the needle at zero and write `—` and `not reading`.
@@ -450,3 +450,12 @@ Design: `window-design.md`
 - [x] **UI-501**: While a Needs a name card's disc details are given, the card shall show them in the groups `Disc IDs`, `On the disc itself`, `Track lengths` and `Where it looked`, with `Copy` on each value that can be copied, `Look again`, `Open MusicBrainz search` and `Copy all details`.
 - [x] **UI-502**: While the disc details say MusicBrainz is being asked again, the card shall disable `Look again` and word it `Looking…`.
 - [x] **UI-503**: A Finishing card shall show `N of M saved` beside its bar, M being the disc's count of items.
+
+## Speedometer and activity graph
+
+- [x] **UI-560**: The dashboard shall show the speedometer of UI-212 and the graph of the read speed history each in a card of its own, the graph's card taking the whole width of the dashboard.
+- [x] **UI-561**: The read speed chart shall state its speed at the top, half way up and zero, in bytes a second on the left and as a multiple of playback on the right, name its line, its dashed line with that line's speed, and its shading, and mark the time under the graph from `5 min ago` to `now` by whole minutes.
+- [x] **UI-562**: While the app runs, the window shall take once a second, for the app's own process alone, its share of the whole processor, its share of the graphics card as that of its busiest kind of engine, what it has downloaded and what it has written into the music folder, and keep the last five minutes of them.
+- [x] **UI-563**: Downloads shall be counted as the bytes of the bodies the app receives, and music folder writes as the bytes of the files the app copies there, each given as a rate over the time between two takings.
+- [x] **UI-564**: Below the read speed, the activity graph shall show a line each for network, music folder writes, CPU and GPU on the same time axis, each on a scale of its own with its name, what it counts, its latest value and the values at the top and zero of its scale, and no GPU line where the graphics card's use cannot be measured.
+- [x] **UI-565**: The dashboard of the last disc shall show the read speed alone, without the lines of UI-564.

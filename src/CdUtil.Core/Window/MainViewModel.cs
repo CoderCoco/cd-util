@@ -424,6 +424,9 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public DashboardViewModel Dashboard { get; } = new();
 
+    /// <summary>Gives the figures' area the app's latest use of the computer. Window thread only.</summary>
+    public void ShowActivity(ActivityHistory history) => Dashboard.ShowActivity(history);
+
     /// <summary>The selected row of the track list, or null.</summary>
     // @spec UI-128
     public ItemViewModel? SelectedItem
