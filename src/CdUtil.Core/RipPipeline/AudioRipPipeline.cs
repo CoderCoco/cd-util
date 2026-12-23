@@ -73,6 +73,9 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     /// </summary>
     public Func<CancellationToken, Task<int?>>? DriveRetryLimit { get; init; }
 
+    /// <summary>Whether the settings allow repairs the graphics card, asked as each try starts; null for not.</summary>
+    public Func<CancellationToken, Task<bool>>? RepairOnCard { get; init; }
+
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;

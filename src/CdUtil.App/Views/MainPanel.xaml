@@ -283,6 +283,13 @@
                 </CheckBox>
                 <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap" Text="{Binding RepairNote}"
                            Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
+                <!-- @spec UI-297 -->
+                <CheckBox Margin="26,6,0,0" IsChecked="{Binding RepairOnCard, Mode=OneWay}" IsEnabled="{Binding CanSetRepairOnCard, Mode=OneWay}"
+                          Click="OnRepairOnCard">
+                    <AccessText Text="Use the _graphics card for repairs" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Muted}" Margin="52,2,0,0" TextWrapping="Wrap"
+                           Text="Faster, with the same results. Uses the processor when the card can't." />
                 <WrapPanel Margin="0,12,0,0">
                     <Button Content="Open reports folder" Style="{StaticResource ActionButton}" Click="OnOpenReports" />
                     <Button Content="Open log folder" Style="{StaticResource ActionButton}" Click="OnOpenLogs" />

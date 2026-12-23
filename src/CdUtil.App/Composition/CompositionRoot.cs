@@ -90,10 +90,11 @@ public sealed class CompositionRoot : IAsyncDisposable
             working, records, library, naming, new LameMp3Encoder(), new CueToolsFlacEncoder(),
             fileSystem, clock, systemInfo, pipelineEvents, _diagnostics,
             new CueToolsRipCheck(transport, clock, systemInfo, _diagnostics),
-            new CdUtil.Core.DiscRepair.CueToolsDiscRepair(transport, fileSystem, clock, systemInfo, _diagnostics))
+            new CdUtil.Core.DiscRepair.CueToolsDiscRepair(transport, fileSystem, clock, systemInfo, _diagnostics, new Direct3DRepairCards()))
         {
             AsksToClean = true,
             DriveRetryLimit = async token => (await settings.LoadAsync(token))?.DriveReadRetries,
+            RepairOnCard = async token => (await settings.LoadAsync(token))?.RepairOnCard ?? true,
         };
         var fileDiscCopy = new FileDiscCopier(
             working, tagReader, naming, fileSystem, clock, pipelineEvents, _diagnostics, records, library);

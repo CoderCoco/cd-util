@@ -29,6 +29,7 @@ public sealed partial class DiscSession
         _settings.CompareWithOtherRips)
     {
         Repair = _settings.Repair,
+        RepairOnCard = _settings.RepairOnCard,
         ToClean = _toClean?.Request,
     };
 

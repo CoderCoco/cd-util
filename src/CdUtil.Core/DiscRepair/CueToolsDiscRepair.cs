@@ -36,10 +36,14 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     private readonly IClock _clock;
     private readonly IDiagnostics _diagnostics;
     private readonly string _userAgent;
+    private readonly IRepairCards? _cards;
 
+    /// <param name="cards">The graphics card, where there may be one.</param>
     public CueToolsDiscRepair(
-        IHttpTransport transport, IFileSystem fileSystem, IClock clock, ISystemInfo systemInfo, IDiagnostics diagnostics)
+        IHttpTransport transport, IFileSystem fileSystem, IClock clock, ISystemInfo systemInfo, IDiagnostics diagnostics,
+        IRepairCards? cards = null)
     {
+        _cards = cards;
         _transport = transport;
         _files = fileSystem;
         _clock = clock;
@@ -50,7 +54,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
 
     // @spec REPAIR-001, REPAIR-015, REPAIR-016, REPAIR-018
     public Task<RepairResult> TryAsync(
-        RipLookup lookup, IDiscAudio audio, string folder, bool enabled, IProgress<RepairProgress>? progress,
+        RipLookup lookup, IDiscAudio audio, string folder, bool enabled, bool useCard, IProgress<RepairProgress>? progress,
         CancellationToken cancellationToken)
     {
         if (!enabled || lookup.Result.Outcome != RipLookupOutcome.Found)
@@ -67,7 +71,12 @@ public sealed class CueToolsDiscRepair : IDiscRepair
 
         // The arithmetic takes seconds on a whole disc, so it is kept off the caller's thread.
         return Task.Run(
-            () => Try(lookup, candidates, tracks, audio, folder, new Meter(progress), cancellationToken), cancellationToken);
+            async () =>
+            {
+                using var math = RepairMath.For(_cards, useCard, _diagnostics);
+                return await Try(lookup, candidates, tracks, audio, folder, math, new Meter(progress), cancellationToken);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -135,6 +144,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         List<TocTrack> tracks,
         IDiscAudio audio,
         string folder,
+        RepairMath math,
         Meter meter,
         CancellationToken cancellationToken)
     {
@@ -147,7 +157,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             if (!passes.TryGetValue(offset, out var pass))
                 {
                 var part = meter.Part();
-                passes[offset] = pass = Read(disc, audio, offset, levels, part, cancellationToken);
+                passes[offset] = pass = Read(disc, audio, math, offset, levels, part, cancellationToken);
                 part(1);
             }
 
@@ -169,7 +179,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
                 if (syndrome is null) continue;
                 // @spec REPAIR-012
                 var unmoved = PassAt(0);
-                if (FindOffset(disc, audio, unmoved, syndrome, meter.Part(), cancellationToken) is not { } found)
+                if (FindOffset(disc, audio, math, unmoved, syndrome, meter.Part(), cancellationToken) is not { } found)
                 {
                     tried = true;
                     continue;
@@ -185,7 +195,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
                 return Nothing(RepairOutcome.AlreadyMatches);
             }
 
-            var (result, checkedData) = await Repair(disc, audio, entry, offset, read, folder, syndrome, cancellationToken);
+            var (result, checkedData) = await Repair(disc, audio, math, entry, offset, read, folder, syndrome, cancellationToken);
             tried |= checkedData;
             if (result is not null) return result;
         }
@@ -284,76 +294,115 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         return BinaryPrimitives.ReadUInt16LittleEndian(sector.AsSpan((int)(word % WordsPerSector) * 2));
     }
 
+    /// <summary>Rows of the covered audio worked out in one piece.</summary>
+    private const int UnitRows = 64;
+
+    /// <summary>
+    /// One pass over the audio at an offset: the syndromes of every column and the checksums. The
+    /// audio is taken in pieces of whole rows, spread over the cores, and each piece's share of the
+    /// syndromes and checksums is moved to where it belongs and added in.
+    /// </summary>
+    // @spec REPAIR-017
     private static Pass Read(
-        Layout disc, IDiscAudio audio, int offset, int levels, Action<double> done, CancellationToken cancellationToken)
+        Layout disc, IDiscAudio audio, RepairMath math, int offset, int levels, Action<double> done, CancellationToken cancellationToken)
     {
         var shift = 2L * offset;
         var from = disc.From + shift;
         var to = from + disc.Words;
-        var windows = disc.Tracks.Select(w => (From: w.From + shift, To: w.To + shift)).ToArray();
+        // The tracks' windows, then the covered audio's.
+        var windows = disc.Tracks.Select(w => (From: w.From + shift, To: w.To + shift)).Append((From: from, To: to)).ToArray();
         var first = windows.Min(w => w.From);
-        first = Math.Min(first, from);
-        var last = Math.Max(windows.Max(w => w.To), to);
+        var last = windows.Max(w => w.To);
+        const long UnitWords = (long)UnitRows * Stride;
+        var firstUnit = FloorDiv(first - from, UnitWords);
+        var lastUnit = FloorDiv(last - 1 - from, UnitWords);
+        var units = (int)(lastUnit - firstUnit + 1);
 
         var syndromes = new ushort[levels * Stride];
-        var crc = 0xFFFFFFFFu;
-        var trackCrcs = new uint[windows.Length];
-        Array.Fill(trackCrcs, 0xFFFFFFFFu);
-        var row = new ushort[Stride];
-        var filled = 0;
-        const int Sectors = 10;
-        var buffer = new byte[Sectors * SectorBytes];
-        var endSector = (int)((last - 1) / WordsPerSector);
-        var startSector = (int)(first / WordsPerSector);
-        for (var sector = startSector; sector <= endSector; sector += Sectors)
+        var registers = new uint[windows.Length];
+        var gate = new object();
+        var audioGate = new object();
+        var next = -1;
+        var finished = 0;
+        Exception? failure = null;
+
+        void Work()
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            done((sector - startSector) / (double)(endSector - startSector + 1));
-            var count = Math.Min(Sectors, endSector - sector + 1);
-            var bytes = buffer.AsSpan(0, count * SectorBytes);
-            Fill(disc, audio, sector, bytes);
-            var start = (long)sector * WordsPerSector;
-            var words = count * WordsPerSector;
-
-            ReadOnlySpan<byte> Part(Span<byte> all, long lower, long upper)
+            var bytes = GC.AllocateUninitializedArray<byte>((int)(UnitWords / WordsPerSector + 2) * SectorBytes);
+            var piece = new ushort[levels * Stride];
+            var mine = new ushort[levels * Stride];
+            var myRegisters = new uint[windows.Length];
+            int i;
+            try
             {
-                var a = (int)Math.Clamp(lower - start, 0, words);
-                var b = (int)Math.Clamp(upper - start, 0, words);
-                return all.Slice(a * 2, Math.Max(0, b - a) * 2);
+                while ((i = Interlocked.Increment(ref next)) < units && Volatile.Read(ref failure) is null)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var unit = firstUnit + i;
+                    var a = Math.Max(first, from + unit * UnitWords);
+                    var b = Math.Min(last, from + (unit + 1) * UnitWords);
+                    var sector = (int)(a / WordsPerSector);
+                    var sectors = (int)((b - 1) / WordsPerSector) - sector + 1;
+                    var held = bytes.AsSpan(0, sectors * SectorBytes);
+                    lock (audioGate) Fill(disc, audio, sector, held);
+                    var start = (long)sector * WordsPerSector;
+
+                    for (var w = 0; w < windows.Length; w++)
+                    {
+                        var lower = Math.Max(a, windows[w].From);
+                        var upper = Math.Min(b, windows[w].To);
+                        if (upper <= lower) continue;
+                        var part = Crc32.Append(0, held.Slice((int)(lower - start) * 2, (int)(upper - lower) * 2));
+                        myRegisters[w] ^= Crc32.Multiply(Crc32.PowerForBytes((windows[w].To - upper) * 2), part);
+                    }
+
+                    var row = unit * UnitRows;
+                    if (row < 0 || row >= disc.Rows) continue;
+                    var rows = (int)Math.Min(UnitRows, disc.Rows - row);
+                    var words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ushort>(
+                        held.Slice((int)(from + row * Stride - start) * 2, rows * Stride * 2));
+                    math.Syndromes(words, levels, piece);
+                    var after = disc.Rows - row - rows;
+                    for (var x = 0; x < levels; x++)
+                    {
+                        var by = Galois.Power((long)x * after);
+                        var into = mine.AsSpan(x * Stride, Stride);
+                        var add = piece.AsSpan(x * Stride, Stride);
+                        for (var c = 0; c < Stride; c++) into[c] ^= Galois.Times(add[c], by);
+                    }
+
+                    lock (gate) done(++finished / (double)units);
+                }
+
+                lock (gate)
+                {
+                    for (var k = 0; k < syndromes.Length; k++) syndromes[k] ^= mine[k];
+                    for (var w = 0; w < windows.Length; w++) registers[w] ^= myRegisters[w];
+                }
             }
-
-            for (var i = 0; i < windows.Length; i++)
-                trackCrcs[i] = Crc32.Append(trackCrcs[i], Part(bytes, windows[i].From, windows[i].To));
-
-            var covered = Part(bytes, from, to);
-            crc = Crc32.Append(crc, covered);
-            for (var i = 0; i < covered.Length; i += 2)
+            catch (Exception error)
             {
-                row[filled++] = BinaryPrimitives.ReadUInt16LittleEndian(covered[i..]);
-                if (filled < Stride) continue;
-                filled = 0;
-                Add(syndromes, row, levels);
+                Interlocked.CompareExchange(ref failure, error, null);
             }
         }
 
-        for (var i = 0; i < trackCrcs.Length; i++) trackCrcs[i] ^= 0xFFFFFFFFu;
-        return new Pass(offset, levels, syndromes, crc ^ 0xFFFFFFFFu, trackCrcs, disc);
+        // The card takes one piece at a time; the cores read and take the checksums meanwhile.
+        var count = Math.Max(1, Math.Min(units, Environment.ProcessorCount));
+        var threads = Enumerable.Range(0, count)
+            .Select(_ => new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal })
+            .ToList();
+        foreach (var thread in threads) thread.Start();
+        foreach (var thread in threads) thread.Join();
+        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+
+        // A register started at all ones and moved past its whole window, plus every piece's.
+        uint Finish(int w) =>
+            (registers[w] ^ Crc32.Multiply(Crc32.PowerForBytes((windows[w].To - windows[w].From) * 2), 0xFFFFFFFFu)) ^ 0xFFFFFFFFu;
+        var trackCrcs = Enumerable.Range(0, windows.Length - 1).Select(Finish).ToArray();
+        return new Pass(offset, levels, syndromes, Finish(windows.Length - 1), trackCrcs, disc);
     }
 
-    /// <summary>One more word of every column: each syndrome times its root, plus the word.</summary>
-    private static void Add(ushort[] syndromes, ushort[] row, int levels)
-    {
-        var reduce = Galois.Reduce;
-        for (var x = 0; x < levels; x++)
-        {
-            var level = syndromes.AsSpan(x * Stride, Stride);
-            for (var c = 0; c < level.Length; c++)
-            {
-                var shifted = level[c] << x;
-                level[c] = (ushort)(shifted ^ reduce[shifted >> 16] ^ row[c]);
-            }
-        }
-    }
+    private static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 
     // ---- the offset ----
 
@@ -363,7 +412,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     /// negative offset, so one pass over the audio serves every offset.
     /// </summary>
     private static int? FindOffset(
-        Layout disc, IDiscAudio audio, Pass unmoved, ushort[] theirs, Action<double> done, CancellationToken cancellationToken)
+        Layout disc, IDiscAudio audio, RepairMath math, Pass unmoved, ushort[] theirs, Action<double> done, CancellationToken cancellationToken)
     {
         var levels = Math.Min(theirs.Length, unmoved.Levels);
         var earlier = Words(disc, audio, disc.From - 2L * MaxShift, 2 * MaxShift);
@@ -390,12 +439,16 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             if (Galois.Locator(errors) is { } locator) found.Add((locator.Length - 1, offset, locator));
         }
 
-        var tried = 0;
-        foreach (var (_, offset, locator) in found.OrderBy(f => f.Degree))
+        // Searched a batch at a time in the same order, so the offset taken is the same however they are searched.
+        var ordered = found.OrderBy(f => f.Degree).ToList();
+        for (var at = 0; at < ordered.Count; at += Stride)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            done(tried++ / (double)found.Count);
-            if (Galois.Roots(locator, disc.Rows) is not null) return offset;
+            done(at / (double)ordered.Count);
+            var batch = ordered.Skip(at).Take(Stride).ToList();
+            var roots = math.Roots(batch.Select(f => f.Locator).ToList(), disc.Rows);
+            for (var i = 0; i < batch.Count; i++)
+                if (roots[i] is not null) return batch[i].Offset;
         }
 
         return null;
@@ -419,6 +472,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     private async Task<(RepairResult? Result, bool Checked)> Repair(
         Layout disc,
         IDiscAudio audio,
+        RepairMath math,
         RipEntry entry,
         int offset,
         Pass read,
@@ -446,7 +500,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             }
 
             checkedData = true;
-            var changes = Solve(disc, audio, read, data, levels, offset, cancellationToken);
+            var changes = Solve(disc, audio, math, read, data, levels, offset, cancellationToken);
             if (changes is null || changes.Count == 0 || !Matches(entry, read, changes)) continue;
 
             _diagnostics.Log(LogLevel.Info, Component, null,
@@ -470,14 +524,15 @@ public sealed class CueToolsDiscRepair : IDiscRepair
 
     /// <summary>The words to change, or null when some column is beyond these levels.</summary>
     private static List<Change>? Solve(
-        Layout disc, IDiscAudio audio, Pass read, byte[] data, int levels, int offset, CancellationToken cancellationToken)
+        Layout disc, IDiscAudio audio, RepairMath math, Pass read, byte[] data, int levels, int offset, CancellationToken cancellationToken)
     {
-        var errors = new ushort[levels];
         var wrong = new List<(long Word, ushort Error)>();
         var from = disc.From + 2L * offset;
+        var columns = new List<(int Column, ushort[] Errors, ushort[] Locator)>();
         for (var column = 0; column < Stride; column++)
         {
             var any = false;
+            var errors = new ushort[levels];
             for (var x = 0; x < levels; x++)
             {
                 errors[x] = (ushort)(read.Syndromes[x * Stride + column]
@@ -488,7 +543,15 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             if (!any) continue;
             if ((column & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (Galois.Locator(errors) is not { } locator) return null;
-            if (Galois.Roots(locator, disc.Rows) is not { } powers) return null;
+            columns.Add((column, errors, locator));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var roots = math.Roots(columns.Select(c => c.Locator).ToList(), disc.Rows);
+        for (var i = 0; i < columns.Count; i++)
+        {
+            if (roots[i] is not { } powers) return null;
+            var (column, errors, locator) = columns[i];
             var values = Galois.Values(errors, locator, powers);
             for (var k = 0; k < powers.Length; k++)
                 wrong.Add((from + (long)(disc.Rows - 1 - powers[k]) * Stride + column, values[k]));

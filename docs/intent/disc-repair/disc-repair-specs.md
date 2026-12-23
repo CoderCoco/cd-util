@@ -40,7 +40,7 @@ Design: `disc-repair-design.md`
 
 ## The graphics card
 
-- [ ] **REPAIR-050**: Where the graphics card is allowed, Disc repair shall work out syndromes, root searches, suspects and guesses on the Direct3D 11 hardware adapter with the most memory of its own, other than Windows' software renderer.
-- [ ] **REPAIR-051**: Disc repair shall give, for the same work, exactly the answers on the graphics card that it gives on the processor.
-- [ ] **REPAIR-052**: If no graphics card can be used, or the card fails, is lost or takes longer than 2 seconds over one piece of work during a try, then Disc repair shall carry on with the try on the processor from where it was, and shall log that once for the try.
-- [ ] **REPAIR-053**: Where the graphics card is not allowed, Disc repair shall make no use of it.
+- [x] **REPAIR-050**: Where the graphics card is allowed, Disc repair shall work out syndromes, root searches, suspects and guesses on the Direct3D 11 hardware adapter with the most memory of its own, other than Windows' software renderer.
+- [x] **REPAIR-051**: Disc repair shall give, for the same work, exactly the answers on the graphics card that it gives on the processor.
+- [x] **REPAIR-052**: If no graphics card can be used, or the card fails, is lost or takes longer than 2 seconds over one piece of work during a try, then Disc repair shall carry on with the try on the processor from where it was, and shall log that once for the try.
+- [x] **REPAIR-053**: Where the graphics card is not allowed, Disc repair shall make no use of it.

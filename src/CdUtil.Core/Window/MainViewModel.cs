@@ -303,6 +303,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _canStopHere;
     private string? _stopHereQuestion;
     private bool _repair = true;
+    private bool _repairOnCard = true;
 
     private readonly ISession _session;
     private readonly IDiagnostics _diagnostics;
@@ -721,6 +722,13 @@ public sealed class MainViewModel : ViewModelBase
 
     public Task SetRepairAsync(bool repair) => _session.SetRepairAsync(repair, CancellationToken.None);
 
+    // @spec UI-297
+    public bool RepairOnCard => _repairOnCard;
+
+    public bool CanSetRepairOnCard => _repair;
+
+    public Task SetRepairOnCardAsync(bool onCard) => _session.SetRepairOnCardAsync(onCard, CancellationToken.None);
+
     private void UpdateStage(NowView? now)
     {
         // The panel says all of this itself.
@@ -890,7 +898,8 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _verify, view.Verify, nameof(Verify));
         Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
         Set(ref _compare, view.CompareWithOtherRips, nameof(CompareWithOtherRips));
-        Set(ref _repair, view.Repair, nameof(Repair));
+        if (Set(ref _repair, view.Repair, nameof(Repair))) Raise(nameof(CanSetRepairOnCard));
+        Set(ref _repairOnCard, view.RepairOnCard, nameof(RepairOnCard));
         if (Set(ref _outputFormats, view.OutputFormats, nameof(Mp3Chosen)))
         {
             Raise(nameof(FlacChosen));

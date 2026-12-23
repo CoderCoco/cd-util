@@ -872,7 +872,7 @@ public class ViewRenderTests
             ((ToggleButton)panel.FindName("SettingsButton")).IsChecked = true;
             Paint("repair", panel, 620, 1500);
             shown.AddRange(Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text));
-            boxes.AddRange(Tree(panel).OfType<CheckBox>().Where(b => b.IsVisible && b.IsEnabled).Select(b => (b.Content as AccessText)?.Text));
+            boxes.AddRange(Tree(panel).OfType<CheckBox>().Where(b => Shows(b) && b.IsEnabled).Select(b => (b.Content as AccessText)?.Text));
         });
 
         Assert.Contains("Use the _graphics card for repairs", boxes);

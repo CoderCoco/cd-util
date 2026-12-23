@@ -116,6 +116,9 @@ public sealed class SessionHost : ISession, IDisposable
     public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) =>
         Ask(() => _session.SetRepairAsync(repair, cancellationToken));
 
+    public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken) =>
+        Ask(() => _session.SetRepairOnCardAsync(onCard, cancellationToken));
+
     public Task StopHereAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.StopHereAsync(cancellationToken));
 

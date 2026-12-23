@@ -452,8 +452,11 @@ public sealed partial class AudioRipPipeline
     /// The audio of a disc as its working files hold it: the track compared from the file given,
     /// each other from its working audio or what was read of its ends.
     /// </summary>
-    private sealed class WorkingAudio : IDiscAudio
+    private sealed class WorkingAudio : IDiscAudio, IDisposable
     {
+        /// <summary>Files kept open between reads, where the audio is read through once it is disposed of.</summary>
+        private readonly Dictionary<string, Stream>? _open;
+
         private readonly AudioRipPipeline _pipeline;
         private readonly Comparing _comparing;
         private readonly int _track;
@@ -465,6 +468,8 @@ public sealed partial class AudioRipPipeline
         public WorkingAudio(AudioRipPipeline pipeline, Comparing comparing, int track, string pcm, bool whole = false)
         {
             _whole = whole;
+            // A repair reads the whole disc in small pieces, and opening a file for each is most of its time.
+            _open = whole ? new Dictionary<string, Stream>() : null;
             _pipeline = pipeline;
             _comparing = comparing;
             _track = track;
@@ -498,10 +503,25 @@ public sealed partial class AudioRipPipeline
                     held.AsSpan(from * SectorBytes, part.Length).CopyTo(part);
                     continue;
                 }
-                using var stream = _pipeline._fs.OpenRead(path);
+                if (_open is null)
+                {
+                    using var once = _pipeline._fs.OpenRead(path);
+                    once.Position = (long)from * SectorBytes;
+                    once.ReadExactly(part);
+                    continue;
+                }
+
+                if (!_open.TryGetValue(path, out var stream)) _open[path] = stream = _pipeline._fs.OpenRead(path);
                 stream.Position = (long)from * SectorBytes;
                 stream.ReadExactly(part);
             }
+        }
+
+        public void Dispose()
+        {
+            if (_open is null) return;
+            foreach (var stream in _open.Values) stream.Dispose();
+            _open.Clear();
         }
 
         /// <summary>The file or memory holding a sector, the sector's place in it and how many follow from there.</summary>

@@ -315,6 +315,16 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnRepairOnCard(object sender, RoutedEventArgs e)
+    {
+        var box = (CheckBox)sender;
+        if (Model is { } model)
+        {
+            await model.SetRepairOnCardAsync(box.IsChecked == true);
+            Refresh(box, ToggleButton.IsCheckedProperty);
+        }
+    }
+
     private void OnStartOver(object sender, RoutedEventArgs e) => Model?.AskStartOver();
 
     private void OnCancelStartOver(object sender, RoutedEventArgs e) => Model?.CancelStartOver();

@@ -15,6 +15,14 @@ public sealed partial class DiscSession
         Changed();
     }
 
+    // @spec SES-283
+    public async Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken)
+    {
+        _settings = _settings with { RepairOnCard = onCard };
+        await _settingsStore.SaveAsync(_settings, cancellationToken);
+        Changed();
+    }
+
     // @spec SES-219, SES-220
     public Task StopHereAsync(CancellationToken cancellationToken)
     {
