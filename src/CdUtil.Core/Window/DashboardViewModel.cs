@@ -28,7 +28,7 @@ public sealed record SpeedDrawing(IReadOnlyList<IReadOnlyList<ChartPoint>> Lines
 /// edge is the present moment, so where an entry falls depends on when it is drawn.
 /// <see cref="Live"/> is set while a disc is being read, and the chart then keeps moving.
 /// </summary>
-public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffset AsOf, double Top, double? Maximum, string? NowText, bool Live = false)
+public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffset AsOf, double Top, double? Maximum, bool Live = false)
 {
     private const double Seconds = 300;
     private const double Headroom = 1.25;
@@ -36,7 +36,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     private const double NarrowestSpan = 0.005;
     private const double LongestBridgedSeconds = 10;
 
-    public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), default, ScaleStep, null, null);
+    public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), default, ScaleStep, null);
 
     /// <summary>Where the maximum for the loaded disc is drawn, when known.</summary>
     public double? LimitY => Maximum / Top;
@@ -60,7 +60,6 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
             history.AsOf,
             Math.Max(leastTop, ScaleTop(history.Maximum, entries.Select(e => e.Speed))),
             history.Maximum,
-            entries.Length == 0 ? null : "now " + MainViewModel.SpeedText(entries[^1].Speed),
             live);
     }
 

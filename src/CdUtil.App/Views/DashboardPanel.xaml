@@ -58,11 +58,7 @@
                 <!-- The speed chart -->
                 <Border Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource Card}">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Dashboard.Chart.NowText, Mode=OneWay}"
-                                       FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Style="{StaticResource Muted}" Text="Read speed" />
-                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{StaticResource Muted}" Text="Read speed" />
 
                         <!-- The speedometer, and beside it how much of the disc has been read -->
                         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">

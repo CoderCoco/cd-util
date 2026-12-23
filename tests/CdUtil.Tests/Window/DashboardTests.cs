@@ -82,7 +82,6 @@ public class DashboardTests
             new[] { new ChartPoint(0, 0), new ChartPoint(1 - 295.0 / 300, 20.0 / 52), new ChartPoint(1, 40.0 / 52) },
             Drawn(chart).Points);
         Assert.Equal(40.0 / 52, chart.LimitY!.Value, 9);
-        Assert.Equal("now 40x", chart.NowText);
     }
 
     // @spec UI-149
@@ -181,13 +180,6 @@ public class DashboardTests
     }
 
     // @spec UI-120
-    [Theory]
-    [InlineData(7.5, "now 8x")]
-    [InlineData(0.4, "now under 1x")]
-    public void The_latest_speed_is_stated(double speed, string text) =>
-        Assert.Equal(text, Chart(40, Sample(1, 30), Sample(0, speed)).NowText);
-
-    // @spec UI-120
     [Fact]
     public void With_no_speeds_the_chart_is_empty()
     {
@@ -197,7 +189,6 @@ public class DashboardTests
         Assert.Empty(drawn.Points);
         Assert.Empty(drawn.Shaded);
         Assert.Null(drawn.Dot);
-        Assert.Null(chart.NowText);
     }
 
     // @spec UI-121
