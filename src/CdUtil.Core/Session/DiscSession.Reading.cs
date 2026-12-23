@@ -408,7 +408,7 @@ public sealed partial class DiscSession
     // @spec SES-213
     public async Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
     {
-        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { } track || !Repaired(track))
+        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { } track || !(Repaired(track) || HasDamage(track)))
         {
             return;
         }
@@ -424,6 +424,23 @@ public sealed partial class DiscSession
             },
             _closing.Token);
         Changed();
+        MarkDamage(disc);
+    }
+
+    // @spec SES-233
+    private static bool HasDamage(DiscItem item) =>
+        !item.StillChecking && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
+
+    // @spec SES-232
+    private void MarkDamage(DiscIdentity disc) =>
+        Fire(_naming.MarkDamageAsync(disc, _settings.LabelDamagedTracks, _closing.Token));
+
+    private void MarkFinishedDiscs()
+    {
+        foreach (var entry in _records.GetFinished())
+        {
+            MarkDamage(entry.Identity);
+        }
     }
 
     private static DiscItem? AudioTrack(DiscRecordEntry entry, int number) =>
@@ -688,6 +705,7 @@ public sealed partial class DiscSession
         }
 
         _completed[disc] = failed;
+        MarkDamage(disc);
         _encoding.RemoveWhere(i => i.Disc == disc);
         ForgetSaveWait(disc);
         ReleaseReservation(disc);

@@ -127,6 +127,13 @@ public interface ILibrary : ISaveRoom
     Task<LibraryError?> RenamePartAsync(DiscIdentity disc, PartKind part, NamingResult result, IReadOnlyList<RenamedFile>? files, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Renames a ripped track's files to carry the damage marker or not. Null on success.
+    /// Serves LIB-082.
+    /// </summary>
+    Task<LibraryError?> MarkTrackAsync(DiscIdentity disc, int trackNumber, bool damaged, CancellationToken cancellationToken) =>
+        Task.FromResult<LibraryError?>(null);
+
+    /// <summary>
     /// Whether there is room on a save folder's volume for a disc claimed for the given parts,
     /// counting current reservations; ripping again is estimated the same way, in full.
     /// Serves LIB-060, LIB-061, LIB-063, LIB-067, LIB-068, SES-030, SES-041, SES-051, SES-147.

@@ -115,6 +115,13 @@ including the tree root.
 
 Files of the disc still to be placed go to the new location.
 
+## Marking a track's file names
+
+A track marked as damaged keeps ` (SONG DAMAGED)` at the end of its file names.
+Library adds or removes it in the folder the file is in, and any later placement
+or rename of a marked track includes it. A title too long for the path is
+shortened and the marker kept whole.
+
 ## Space
 
 **Before a disc starts**, Library estimates what it will need:

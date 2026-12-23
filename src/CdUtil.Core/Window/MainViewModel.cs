@@ -155,7 +155,7 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>Whether the row offers Sounds fine: while selected and still to be listened to.</summary>
     // @spec UI-220
-    public bool ShowSoundsFine => _selected && RipWords.IsRepaired(_item);
+    public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
 
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185

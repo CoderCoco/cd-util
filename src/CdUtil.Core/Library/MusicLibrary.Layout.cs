@@ -36,12 +36,13 @@ public sealed partial class MusicLibrary
         IReadOnlyList<string> Below,
         string Stem,
         int PrefixLength,
-        string Extension)
+        string Extension,
+        string Suffix = "")
     {
         public bool IsDiscs => Tree == LibraryTree.Discs;
 
         /// <summary>The fewest characters the file name keeps: its number and 10 of its title.</summary>
-        public int MinStem => Math.Min(Stem.Length, PrefixLength + SafeNames.MinShortened);
+        public int MinStem => Math.Min(Stem.Length, PrefixLength + SafeNames.MinShortened) + Suffix.Length;
 
         /// <summary>The longest album folder name with which this file's path can fit.</summary>
         public int AlbumRoom(string root) =>
@@ -97,10 +98,20 @@ public sealed partial class MusicLibrary
     {
         var extension = format == AudioFormat.Mp3 ? ".mp3" : ".flac";
         var title = naming?.Tracks.FirstOrDefault(t => t.Number == trackNumber)?.Title ?? $"Track {trackNumber:00}";
-        return naming is null
+        var target = naming is null
             ? FormatTarget("Unknown Artist", $"Unknown Album ({Timestamp(entry)})", null, trackNumber, title, extension)
             : FormatTarget(naming.AlbumArtist, naming.AlbumTitle, naming.FolderNumber(), trackNumber, title, extension);
+
+        // @spec LIB-083
+        return Item(entry, trackNumber)?.Mark is { } mark && Damage.Renames(mark.Sectors)
+            ? target with { Suffix = Damage.Suffix }
+            : target;
     }
+
+    private static DiscItem? Item(DiscRecordEntry entry, int trackNumber) => entry.Parts
+        .Where(p => p.Kind == PartKind.AudioTracks)
+        .SelectMany(p => p.Items)
+        .FirstOrDefault(i => i.TrackNumber == trackNumber);
 
     // @spec LIB-003, LIB-004, LIB-007, LIB-008, LIB-053
     private Target CopiedTarget(DiscRecordEntry entry, PlaceCopiedFileRequest request)
@@ -253,12 +264,13 @@ public sealed partial class MusicLibrary
                 throw new PathTooLongForLibraryException(target.Stem + target.Extension);
             }
 
+            room -= target.Suffix.Length;
             var stem = SafeNames.Cut(target.Stem, room);
             var entry = _discRecord.Get(disc)!;
-            var path = folder + "\\" + stem + target.Extension;
+            var path = folder + "\\" + stem + target.Suffix + target.Extension;
             for (var number = 2; Taken(root, entry, item, path, sourcePath, movingFrom); number++)
             {
-                path = folder + "\\" + SafeNames.Numbered(stem, number, room) + target.Extension;
+                path = folder + "\\" + SafeNames.Numbered(stem, number, room) + target.Suffix + target.Extension;
             }
 
             // The path is checked first, so that a refused placement leaves nothing behind.
@@ -527,6 +539,18 @@ public sealed partial class MusicLibrary
         }
 
         await RemoveEmptyFoldersAsync(root, disc, emptied, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A file of a track under its name with the damage marker or without, in its folder.</summary>
+    private static string MarkedPath(string root, string relativePath, bool damaged)
+    {
+        var slash = relativePath.LastIndexOf('\\');
+        var folder = relativePath[..slash];
+        var extension = Path.GetExtension(relativePath);
+        var stem = Damage.Marked(relativePath[(slash + 1)..^extension.Length], false);
+        var suffix = damaged ? Damage.Suffix : "";
+        var room = Math.Min(SafeNames.MaxName, SafeNames.MaxPath - (root.Length + 1 + folder.Length + 1 + extension.Length));
+        return folder + "\\" + SafeNames.Cut(stem, Math.Max(room - suffix.Length, 0)) + suffix + extension;
     }
 
     /// <summary>Moves one library file and records where it now is.</summary>
