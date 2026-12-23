@@ -1,10 +1,12 @@
 using System.IO;
 using System.Reflection;
+using System.Text.Json.Nodes;
 using System.Windows.Threading;
 using CdUtil.App.Composition;
 using CdUtil.App.Platform;
 using CdUtil.App.Tests.Platform;
 using CdUtil.App.Tests.Shell;
+using CdUtil.Core.Assistant;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.DriveAccess;
 
@@ -48,6 +50,32 @@ public class CompositionTests
             Assert.DoesNotContain(calls, c => c.Method is "ListVolumes" or "GetVolume");
             Assert.All(calls.Where(c => c.Path is not null), c => Assert.StartsWith(temp.Path, c.Path!));
         }
+    });
+
+    // @spec ASK-003, ASK-030, ASK-035
+    [Fact]
+    public Task The_running_app_answers_an_assistant_and_stops_on_closing() => OnUiThread(async dispatcher =>
+    {
+        using var temp = new TempFolder();
+        var name = "CdUtil.Test.Ask." + Guid.NewGuid().ToString("N");
+        var devices = new NoDrives();
+        var options = Options(temp, devices, new NoNetwork()) with { AssistantPipeName = name };
+        var root = new CompositionRoot(options, new FakeShell(), dispatcher);
+        Assert.True(await root.StartAsync(CancellationToken.None));
+        var client = new AssistantClient(name, () => true, TimeSpan.FromSeconds(3));
+        var enumerations = devices.Enumerations;
+
+        var status = await client.AskAsync("status", new JsonObject(), CancellationToken.None);
+        var log = await client.AskAsync("log", new JsonObject(), CancellationToken.None);
+
+        Assert.Contains("\"setupOpen\":true", status.Text);
+        Assert.Contains("App start", log.Text);
+        Assert.Equal(enumerations, devices.Enumerations);
+        await root.CloseAsync(CancellationToken.None);
+        var after = await new AssistantClient(name, () => true, TimeSpan.FromMilliseconds(300))
+            .AskAsync("status", new JsonObject(), CancellationToken.None);
+        Assert.Equal(AssistantNames.NoAnswer, after.Text);
+        await root.DisposeAsync();
     });
 
     // @spec UI-082, UI-085, UI-086

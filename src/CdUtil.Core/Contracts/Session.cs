@@ -470,6 +470,12 @@ public sealed record SessionView(
 {
     public bool Repair { get; init; } = true;
 
+    /// <summary>Whether files of damaged tracks are labelled. Serves ASK-027.</summary>
+    public bool LabelDamagedTracks { get; init; } = true;
+
+    /// <summary>The drive retry limit in effect; null leaves the drive's own. Serves ASK-027.</summary>
+    public int? DriveReadRetries { get; init; }
+
     /// <summary>The disc that is waiting to be cleaned and put back. Serves SES-228.</summary>
     public CleanRequest? ToClean { get; init; }
 

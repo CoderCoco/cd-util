@@ -104,10 +104,12 @@ public sealed record TrackReadAgain(
 public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked, TrackVerdict? Verdict = null);
 
 /// <summary>
-/// The damaged audio a track's files are marked as having, in sectors. <see cref="Pending"/> says
-/// the files may not all carry it yet. Serves REC-057, NAME-135.
+/// The damaged audio a track's files are marked as having, in sectors, and the label their names end
+/// with: empty for none, null in a mark recorded without one. <see cref="Pending"/> says the files may
+/// not all carry it yet. <see cref="Slight"/> says the person rated the track as having slight defects only.
+/// Serves REC-057, NAME-135.
 /// </summary>
-public sealed record DamageMark(int Sectors, bool Pending);
+public sealed record DamageMark(int Sectors, bool Pending, string? Label = null, bool Slight = false);
 
 /// <summary>
 /// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and

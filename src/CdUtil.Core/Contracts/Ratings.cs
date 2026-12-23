@@ -93,6 +93,25 @@ public static class SectionRatings
         : splits is { Count: > 0 } ? splits.All(s => IsFine(s.Stretch, heard, splits))
         : heard?.Any(h => h.Fine) == true;
 
+    /// <summary>Whether every section of a track has a rating, the sections being those of <see cref="AllFine"/>.</summary>
+    // @spec NAME-141
+    public static bool AllRated(
+        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits)
+    {
+        return spots.Count > 0 ? spots.All(Spot)
+            : splits is { Count: > 0 } ? splits.All(s => Spot(s.Stretch))
+            : heard?.Any(h => h.Rating is not null) == true;
+
+        bool Spot(TrackStretch spot)
+        {
+            var over = splits?.Where(s => s.Stretch.Overlaps(spot)).ToArray() ?? Array.Empty<SectionSplit>();
+            return over.Length > 0 ? over.All(s => s.Pieces().All(Has)) : Has(spot);
+        }
+
+        bool Has(TrackStretch stretch) =>
+            heard?.Any(h => h.Rating is not null && h.Holds(stretch.StartSector, stretch.LengthSectors)) == true;
+    }
+
     /// <summary>What was said of a section that is not split; null where nothing was.</summary>
     public static HeardSection? Of(TrackStretch section, IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard)
     {

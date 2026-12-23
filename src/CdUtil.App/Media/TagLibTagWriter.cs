@@ -121,14 +121,14 @@ public sealed class TagLibTagWriter : ITagWriter
         {
             var xiph = (TagLib.Ogg.XiphComment)file.GetTag(TagTypes.Xiph, true);
             if (xiph.Title is { } title)
-                xiph.Title = Damage.Marked(title, request.DamagedTitle);
+                xiph.Title = Damage.Marked(title, request.TitleSuffix, request.Fields.Title ?? "");
             SetComment(xiph, note);
             return;
         }
 
         var id3v2 = (TagLib.Id3v2.Tag)file.GetTag(TagTypes.Id3v2, true);
         if (id3v2.Title is { } name)
-            id3v2.Title = Damage.Marked(name, request.DamagedTitle);
+            id3v2.Title = Damage.Marked(name, request.TitleSuffix, request.Fields.Title ?? "");
         if (id3v2.Comment is null || Damage.IsOurComment(id3v2.Comment))
             id3v2.Comment = note;
         foreach (var frame in id3v2.GetFrames<TagLib.Id3v2.TextInformationFrame>())

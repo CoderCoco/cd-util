@@ -29,6 +29,8 @@ public sealed partial class DiscSession
         _settings.CompareWithOtherRips)
     {
         Repair = _settings.Repair,
+        LabelDamagedTracks = _settings.LabelDamagedTracks,
+        DriveReadRetries = _settings.DriveReadRetries,
         ToClean = _toClean?.Request,
         LastDisc = LastDisc(),
     };

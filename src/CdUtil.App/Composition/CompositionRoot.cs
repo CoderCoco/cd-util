@@ -2,6 +2,7 @@ using System.Windows.Threading;
 using CdUtil.App.Media;
 using CdUtil.App.Platform;
 using CdUtil.App.Shell;
+using CdUtil.Core.Assistant;
 using CdUtil.Core.Contracts;
 using CdUtil.Core.Diagnostics;
 using CdUtil.Core.DiscHandlers;
@@ -37,6 +38,9 @@ public sealed class CompositionRoot : IAsyncDisposable
     private bool _registered;
     private Task<bool>? _start;
     private DiscIdentity? _discInDrive;
+    private readonly string? _assistantPipeName;
+    private readonly AssistantResponder _assistant;
+    private AssistantPipe? _assistantPipe;
 
     /// <param name="onSessionError">Told, on Session's thread, of an error nothing there handled; reported when left out.</param>
     public CompositionRoot(
@@ -99,13 +103,20 @@ public sealed class CompositionRoot : IAsyncDisposable
             working, tagReader, naming, fileSystem, clock, pipelineEvents, _diagnostics, records, library);
         var handlers = new DiscHandlerService(
             drives, clock, records, library, _diagnostics, ShippedHandlers.Create(ripPipeline, fileDiscCopy));
-        _diagnostics.Attach(new DiagnosticsService(fileSystem, clock, systemInfo, records, handlers));
+        var diagnostics = new DiagnosticsService(fileSystem, clock, systemInfo, records, handlers);
+        _diagnostics.Attach(diagnostics);
         var session = new DiscSession(
             drives, handlers, records, library, naming, ripPipeline, fileDiscCopy, working, _diagnostics,
             settings, clock, fileSystem, sleepBlocker, singleInstance);
         pipelineEvents.Attach(session);
         _session = new SessionHost(
             session, new WindowContext(dispatcher), clock, onSessionError ?? (error => _ = ReportUnhandledErrorAsync(error)));
+
+        // Given the latest view and the log to read, and nothing it could change anything with.
+        // @spec ASK-003
+        var host = _session;
+        _assistantPipeName = options.AssistantPipeName;
+        _assistant = new AssistantResponder(() => host.Latest, diagnostics.RecentLines, systemInfo.AppVersion);
 
         var speech = new DispatcherSpeechToText(new SpeechToText(microphone, speechModel, clock), dispatcher);
         ViewModel = new WindowViewModel(
@@ -123,9 +134,22 @@ public sealed class CompositionRoot : IAsyncDisposable
     /// Starts Session. Already completed with false on return when another instance is running,
     /// so the caller can leave before showing a window.
     /// </summary>
-    // @spec SES-120, SES-124
-    public Task<bool> StartAsync(CancellationToken cancellationToken) => _start = _session.StartAsync(
-        new ObservedSessionEvents(ViewModel, () => _discInDrive = _session.View.Now?.Disc), cancellationToken);
+    // @spec SES-120, SES-124, ASK-030
+    public Task<bool> StartAsync(CancellationToken cancellationToken)
+    {
+        var start = _start = _session.StartAsync(
+            new ObservedSessionEvents(ViewModel, () => _discInDrive = _session.View.Now?.Disc), cancellationToken);
+
+        // Refused at once where another instance runs, which keeps the pipe.
+        var refused = start.IsCompletedSuccessfully && !start.Result;
+        if (!refused && _assistantPipeName is { } name && _assistantPipe is null)
+        {
+            _assistantPipe = new AssistantPipe(
+                name, _assistant.Answer, message => _diagnostics.Log(LogLevel.Warning, "Assistant", null, message));
+        }
+
+        return start;
+    }
 
     /// <summary>Ends Session, after any start still under way.</summary>
     // @spec SES-122, SES-123
@@ -135,6 +159,10 @@ public sealed class CompositionRoot : IAsyncDisposable
         {
             await _start;
         }
+
+        // @spec ASK-035
+        _assistantPipe?.Dispose();
+        _assistantPipe = null;
 
         await _session.CloseAsync(cancellationToken);
 
@@ -170,6 +198,8 @@ public sealed class CompositionRoot : IAsyncDisposable
         }
 
         // Before what it uses.
+        _assistantPipe?.Dispose();
+        _assistantPipe = null;
         _session.Dispose();
         foreach (var adapter in _adapters)
         {

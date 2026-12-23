@@ -312,8 +312,8 @@ public enum TagWriteMode
     FillEmptyFieldsOnly,
 
     /// <summary>
-    /// A library file of a ripped track: only the title's damage marker and the app's own comment
-    /// change. Of the fields, only the comment is used; null takes the comment off.
+    /// A library file of a ripped track: only the title's damage label and the app's own comment
+    /// change. Of the fields, only the comment, null taking it off, and the song's real title are used.
     /// </summary>
     DamageMarkOnly,
 }
@@ -322,20 +322,33 @@ public enum TagWriteMode
 /// One tag write: the fields, an optional front-cover JPEG already within the size limit for
 /// the file type, and the mode. Serves NAME-070..079.
 /// </summary>
-public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, TagWriteMode Mode, bool DamagedTitle = false);
+public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, TagWriteMode Mode, string TitleSuffix = "");
 
 /// <summary>
 /// What makes a ripped track damaged and what it is then marked with.
-/// Serves NAME-130..133, LIB-082, LIB-083, UI-258, SES-233.
+/// Serves NAME-130..133, NAME-140..144, LIB-082, LIB-083, UI-331, SES-233.
 /// </summary>
 public static class Damage
 {
-    public const string Suffix = " (SONG DAMAGED)";
+    // What follows the song name. Every word the app says is here.
+    public const string Unrated = " (SCRATCHED)";
+    public const string Flawed = " (FLAWED)";
+    public const string Damaged = " (DAMAGED)";
+    public const string Ruined = " (RUINED)";
 
-    /// <summary>Ten seconds: from here the title and file name say so too.</summary>
+    /// <summary>A label files may already carry that is no longer given; known so it can be taken off.</summary>
+    public const string Retired = " (SONG DAMAGED)";
+
+    public static readonly IReadOnlyList<string> Suffixes = new[] { Unrated, Flawed, Damaged, Ruined, Retired };
+
+    /// <summary>Ten seconds: from here the title and file name of a track not rated say so.</summary>
     public const int RenameSectors = 750;
 
     private const string CommentStart = "Damaged rip:";
+    private const string SlightStart = "Slight defects";
+
+    // @spec NAME-146
+    private const string SlightNote = SlightStart + ", nothing major: rated 2 of 5, where 5 is the worst.";
 
     // @spec NAME-130
     public static int Sectors(IReadOnlyList<FlaggedRegion> regions, TrackVerdict? verdict, bool soundsFine)
@@ -357,9 +370,43 @@ public static class Damage
         return total;
     }
 
-    public static bool Renames(int sectors) => sectors >= RenameSectors;
+    /// <summary>What a track's files are to be marked with, from its audio and the person's ratings.</summary>
+    // @spec NAME-140, NAME-141, NAME-142
+    public static DamageMark Of(DiscItem item)
+    {
+        var worst = item.Heard?.Max(h => h.Rating);
+        if (worst >= 3)
+        {
+            var label = worst switch { 3 => Flawed, 4 => Damaged, _ => Ruined };
+            return new DamageMark(Sectors(item.FlaggedRegions, item.Verdict, false), false, label);
+        }
 
-    // @spec NAME-131
+        var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
+        if (worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits))
+            return new DamageMark(0, false, "", worst == 2);
+
+        // Ratings that fall short of all of them take nothing off.
+        var sectors = Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
+        return new DamageMark(sectors, false, sectors >= RenameSectors ? Unrated : "");
+    }
+
+    /// <summary>What the title and file names of a track marked so end with; empty for nothing.</summary>
+    public static string SuffixOf(DamageMark? mark) =>
+        mark is null ? "" : mark.Label ?? (mark.Sectors >= RenameSectors ? Retired : "");
+
+    /// <summary>The comment a track marked so has; null for none.</summary>
+    // @spec NAME-131, NAME-143
+    public static string? NoteOf(DamageMark? mark) => SuffixOf(mark) switch
+    {
+        Flawed => Rated(3, "flawed"),
+        Damaged => Rated(4, "damaged"),
+        Ruined => Rated(5, "ruined"),
+        _ => mark is { Slight: true } ? SlightNote : mark is { Sectors: > 0 } ? Comment(mark.Sectors) : null,
+    };
+
+    private static string Rated(int rating, string word) =>
+        $"{CommentStart} rated {rating} of 5 ({word}), where 5 is the worst.";
+
     public static string Comment(int sectors)
     {
         var seconds = (int)Math.Ceiling(sectors / 75.0);
@@ -370,15 +417,38 @@ public static class Damage
     }
 
     public static bool IsOurComment(string? comment) =>
-        comment?.StartsWith(CommentStart, StringComparison.Ordinal) == true;
+        comment?.StartsWith(CommentStart, StringComparison.Ordinal) == true
+        || comment?.StartsWith(SlightStart, StringComparison.Ordinal) == true;
 
-    /// <summary>A title or file name without its extension, with the marker or without it.</summary>
-    public static string Marked(string name, bool damaged)
+    /// <summary>
+    /// A title or file name without its extension, ending with the given label and no other label of
+    /// the app's. Label words that are part of the song's real title stay.
+    /// </summary>
+    // @spec NAME-144
+    public static string Marked(string name, string suffix, string realTitle)
     {
-        while (name.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase))
-            name = name[..^Suffix.Length];
-        return damaged ? name + Suffix : name;
+        var own = Count(realTitle);
+        while (Count(name) > own
+            && Suffixes.FirstOrDefault(s => name.EndsWith(s, StringComparison.OrdinalIgnoreCase)) is { } found)
+        {
+            name = name[..^found.Length];
+        }
+
+        return name + suffix;
     }
+
+    private static int Count(string text) => Suffixes.Sum(suffix =>
+    {
+        var label = suffix.TrimStart();
+        var count = 0;
+        for (var at = text.IndexOf(label, StringComparison.OrdinalIgnoreCase); at >= 0;
+             at = text.IndexOf(label, at + label.Length, StringComparison.OrdinalIgnoreCase))
+        {
+            count++;
+        }
+
+        return count;
+    });
 }
 
 /// <summary>
