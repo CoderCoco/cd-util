@@ -151,6 +151,7 @@ public partial class MainPanel : UserControl
         FiguresSide.Padding = wide ? new Thickness(24, 20, 24, 24) : new Thickness(28, 0, 28, 24);
         FiguresSide.SetResourceReference(Border.BackgroundProperty, wide ? "SideBrush" : "WindowBrush");
         Dashboard.Titled = wide;
+        Disc.SpeedometerShown = figures;
 
         Show(ThisDiscTab, !wide);
         ThisDisc.IsChecked = !listOpen;

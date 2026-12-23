@@ -704,9 +704,19 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel Margin="0,10,0,0" Visibility="{Binding SpeedNote, Converter={StaticResource PresentToVisibility}}">
+                    <!-- @spec UI-582, UI-585 -->
+                    <StackPanel Margin="0,10,0,0">
+                        <StackPanel.Visibility>
+                            <MultiBinding Converter="{StaticResource AnyPresent}">
+                                <Binding Path="SpeedNote" />
+                                <Binding Path="SpeedHere" RelativeSource="{RelativeSource AncestorType=views:DiscArea}" />
+                            </MultiBinding>
+                        </StackPanel.Visibility>
                         <TextBlock Style="{StaticResource PieceLabel}" Text="Speed" />
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding SpeedNote}" />
+                        <TextBlock Style="{StaticResource PieceValue}" Text="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}}"
+                                   Visibility="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}, Converter={StaticResource PresentToVisibility}}" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding SpeedNote}"
+                                   Visibility="{Binding SpeedNote, Converter={StaticResource PresentToVisibility}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

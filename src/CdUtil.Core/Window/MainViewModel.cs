@@ -441,6 +441,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private DiscIdentity? _disc;
     private string? _discName;
     private string? _speedNote;
+    private string? _speedNow;
     private StepCard? _step;
     private bool _currentStepNeedsAttention;
     private bool _discBeingProcessed;
@@ -512,6 +513,10 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Why the disc is being read slowly, where nothing else shown says it; null otherwise.</summary>
     // @spec UI-582
     public string? SpeedNote => _speedNote;
+
+    /// <summary>The current speed, for where no speedometer is shown; null while there is no read speed.</summary>
+    // @spec UI-585
+    public string? SpeedNow => _speedNow;
 
     /// <summary>What the app is doing this moment, in pieces; null when Session says nothing.</summary>
     // @spec UI-135
@@ -1048,6 +1053,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _disc = now?.Disc;
         Set(ref _discName, now?.Name, nameof(DiscName));
         Set(ref _speedNote, SpeedNoteOf(now?.Speed), nameof(SpeedNote));
+        Set(ref _speedNow, SpeedNowOf(now?.Speed), nameof(SpeedNow));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
         Set(ref _ripLine, RipWords.Disc(now?.RipLookup, items, context), nameof(RipLine));
@@ -1167,6 +1173,11 @@ public sealed partial class MainViewModel : ViewModelBase
         // The checking panel says what is saved, and the ring what is checked.
         Set(ref _ringCountText, ring is null || _checking is not null || repaired > 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
     }
+
+    // @spec UI-585
+    private static string? SpeedNowOf(ReadSpeed? speed) => speed is null
+        ? null
+        : ByteText.Speed(speed.Current) + " · " + (speed.Current == 0 ? "stalled on a spot" : SpeedText(speed.Current));
 
     // @spec UI-582
     private static string? SpeedNoteOf(ReadSpeed? speed) => speed?.Reason switch

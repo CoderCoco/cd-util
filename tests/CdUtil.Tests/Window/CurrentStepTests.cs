@@ -201,4 +201,30 @@ public class CurrentStepTests
 
         Assert.Null(h.Window.Main.SpeedNote);
     }
+
+    // @spec UI-585
+    [Theory]
+    [InlineData(18, "3.0 MB/s · 18x")]
+    [InlineData(0.2, "34 KB/s · under 1x")]
+    [InlineData(0, "0 KB/s · stalled on a spot")]
+    public void The_current_speed_is_worded_without_padding(double current, string words)
+    {
+        var h = new WindowHarness();
+
+        Show(h, Step(StepKind.FirstRead), speed: new ReadSpeed(current, 48, null));
+
+        Assert.Equal(words, h.Window.Main.SpeedNow);
+    }
+
+    // @spec UI-585
+    [Fact]
+    public void There_is_no_current_speed_without_a_read_speed()
+    {
+        var h = new WindowHarness();
+        Show(h, null, speed: new ReadSpeed(4, 48, null));
+
+        Show(h, null);
+
+        Assert.Null(h.Window.Main.SpeedNow);
+    }
 }

@@ -567,6 +567,23 @@ public partial class ViewRenderTests
         });
     }
 
+    // @spec UI-585
+    [Theory]
+    [InlineData(2560, false, false)]
+    [InlineData(1280, false, false)]
+    [InlineData(1280, true, true)]
+    [InlineData(760, false, true)]
+    public void The_right_now_card_states_the_speed_only_where_no_speedometer_does(int width, bool list, bool stated)
+    {
+        OnSta(() =>
+        {
+            var panel = Panel("ripping", width, 1100, list ? MainList.Finished : null);
+            var card = (FrameworkElement)Part<DiscArea>(panel, "Disc").FindName("RightNowCard");
+
+            Assert.Equal(stated, Words(card).Contains("3.0 MB/s · 18x"));
+        });
+    }
+
     // @spec UI-413, UI-414, UI-416, UI-252
     [Fact]
     public void The_last_disc_stays_with_what_can_be_asked_of_it()

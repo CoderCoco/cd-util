@@ -10,7 +10,7 @@ namespace CdUtil.App.Views;
 /// The disc's area: the disc in the drive, what it asks of the person, its tracks and what is
 /// happening right now; or, with the drive empty, the last disc.
 /// </summary>
-// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416, UI-583, UI-584
+// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416, UI-583, UI-584, UI-585
 public partial class DiscArea : UserControl
 {
     /// <summary>The least and the most a track row is tall, unless its contents need more.</summary>
@@ -28,7 +28,11 @@ public partial class DiscArea : UserControl
     /// <summary>The most a track row's words take beside its title, and what they and the row's edges leave the title.</summary>
     private const double MostWords = 345, LeastWords = 165, BesideWords = 255;
 
+    public static readonly DependencyProperty SpeedHereProperty = DependencyProperty.Register(
+        nameof(SpeedHere), typeof(string), typeof(DiscArea), new PropertyMetadata(null));
+
     private MainViewModel? _model;
+    private bool _speedometerShown;
 
     /// <summary>The room last laid out for.</summary>
     private Size _size;
@@ -53,6 +57,25 @@ public partial class DiscArea : UserControl
     {
         get => (double)GetValue(WordsWidthProperty);
         set => SetValue(WordsWidthProperty, value);
+    }
+
+    /// <summary>Whether the window shows a speedometer beside this area.</summary>
+    public bool SpeedometerShown
+    {
+        get => _speedometerShown;
+        set
+        {
+            _speedometerShown = value;
+            Place();
+        }
+    }
+
+    /// <summary>The current speed where no speedometer states it; null where one does.</summary>
+    // @spec UI-585
+    public string? SpeedHere
+    {
+        get => (string?)GetValue(SpeedHereProperty);
+        private set => SetValue(SpeedHereProperty, value);
     }
 
     // @spec UI-520
@@ -83,7 +106,7 @@ public partial class DiscArea : UserControl
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.Step))
+        if (e.PropertyName is nameof(MainViewModel.Step) or nameof(MainViewModel.SpeedNow))
         {
             Place();
         }
@@ -100,6 +123,7 @@ public partial class DiscArea : UserControl
         var roomy = _size.Width >= DiscHeader.RoomyFrom + 48;
         NextDiscNote.Visibility = roomy ? Visibility.Visible : Visibility.Collapsed;
         NextDiscText.FontSize = roomy ? 18 : 15;
+        SpeedHere = _speedometerShown ? null : _model?.SpeedNow;
         // While there is a step the card stands under the heading, above what scrolls. @spec UI-584
         Grid.SetRow(RightNow, _model?.Step is null ? 3 : 1);
         var asking = _model is { Naming: not null } or { Cleaning: not null };
