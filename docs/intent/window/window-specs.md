@@ -32,7 +32,7 @@ Design: `window-design.md`
 - [x] **UI-259**: The main view shall draw the arc of a segment being read again in faint pink, filled from its start in pink through how far that has got, in place of the neutral track and the colour for reading going well.
 - [x] **UI-260**: While a repair is being tried after the first read, the checking panel shall show it as the current step, after the stage it ends, with the copy it is on out of how many and a bar of its share done, and the current-step line shall say that a repair is being worked out and the drive is not needed.
 - [x] **UI-261**: While a repair is being tried after the first read, the disc ring shall show in its middle `Repairing` and the share of the try done.
-- [x] **UI-264**: While a spot that would be left to later has been re-read or retried for 15 seconds or more with no report, the current-step line shall say that the drive is hanging on it and that the app moves on and comes back to it later if it cannot get through.
+- [x] **UI-266**: While a spot that would be left to later has been re-read or retried for 15 seconds or more with no report, the current-step line shall say that the drive is hanging on it and that the app moves on and comes back to it later if it cannot get through.
 - [x] **UI-113**: The main view shall draw each mark of a ring segment whose item is not unreadable over the arc at its position, in its kind's colour, no narrower than 3 degrees and never beyond its arc, a mark of a kind later in the order of SES-188 over one earlier.
 - [x] **UI-114**: The main view shall draw the whole arc of an unreadable item in the problem colour, with no marks on it.
 - [x] **UI-115**: The main view shall show the disc's overall progress in the middle of the disc ring as `N%`.

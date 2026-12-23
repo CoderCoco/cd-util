@@ -1071,7 +1071,7 @@ public sealed class MainViewModel : ViewModelBase
 
         var track = string.Create(CultureInfo.InvariantCulture, $"track {step.TrackNumber}");
         var spot = TimeText.Position(step.PositionSectors ?? 0);
-        // @spec UI-264
+        // @spec UI-266
         var hanging = step is { LeftIfStuck: true, Kind: StepKind.ReReading or StepKind.Retrying } && Elapsed(step) >= HangingFrom;
         var line = new StringBuilder("Right now: ").Append(step.Kind switch
         {
