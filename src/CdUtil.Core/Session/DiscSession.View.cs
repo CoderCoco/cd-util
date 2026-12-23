@@ -328,7 +328,8 @@ public sealed partial class DiscSession
             return null;
         }
 
-        var current = !item.LibraryFilesOutdated && item.ReadingAgain is null;
+        // A save that failed leaves the earlier file whole, and it can still be heard.
+        var current = (!item.LibraryFilesOutdated || item.State == ItemState.Failed) && item.ReadingAgain is null;
         return new TrackAudio(length, current ? item.LibraryFiles : Array.Empty<LibraryFile>(), folder);
     }
 

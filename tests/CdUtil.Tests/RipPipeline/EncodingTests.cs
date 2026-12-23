@@ -271,7 +271,7 @@ public class EncodingTests
 
     // @spec RIP-094
     [Fact]
-    public async Task Trying_again_places_only_the_missing_file_from_the_kept_audio()
+    public async Task Trying_again_places_every_file_from_the_kept_audio()
     {
         var rig = await FailedAfterPlacingOneFile();
         rig.Library.Failure = null;
@@ -279,10 +279,28 @@ public class EncodingTests
         await rig.Finish(rig.Pipeline.TryFailedAgainAsync(Disc, CancellationToken.None));
         await rig.Until(() => rig.ItemOf(1).State == ItemState.Placed, "the retried track to be placed");
 
-        Assert.Equal(1, rig.Library.Placements(1, AudioFormat.Mp3));
-        Assert.Equal(1, rig.Library.Placements(1, AudioFormat.Flac));
         Assert.Equal(Truth(0, 60), rig.Audio(1));
         Assert.Equal(2, rig.ItemOf(1).LibraryFiles.Count);
+    }
+
+    // A replacement that failed leaves the earlier file in the library and the newer audio kept.
+    // @spec RIP-094
+    [Fact]
+    public async Task Trying_again_replaces_a_file_that_holds_earlier_audio()
+    {
+        var rig = new RipRig().Insert(verify: false, 60);
+        await rig.ReadToEnd();
+        rig.Fs.Seed(Pcm(1), Truth(60, 60));
+        await rig.Record.UpdateAsync(
+            Disc,
+            e => e with { Parts = new[] { e.Parts[0] with { Items = new[] { e.Parts[0].Items[0] with { State = ItemState.Failed } } } } },
+            CancellationToken.None);
+
+        await rig.Finish(rig.Pipeline.TryFailedAgainAsync(Disc, CancellationToken.None));
+        await rig.Until(() => rig.ItemOf(1).State == ItemState.Placed, "the retried track to be placed");
+
+        Assert.Equal(Truth(60, 60), rig.Audio(1));
+        Assert.False(rig.ItemOf(1).LibraryFilesOutdated);
     }
 
     // @spec RIP-095

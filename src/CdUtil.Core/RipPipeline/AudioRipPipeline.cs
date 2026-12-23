@@ -444,7 +444,13 @@ public sealed partial class AudioRipPipeline : IRipPipeline
             var pcm = PcmPath(disc, track);
             if (!_fs.FileExists(pcm)) continue;
             lock (_gate) Progress(disc).Reported = false;
-            await UpdateItemAsync(disc, track, i => i with { State = ItemState.Read }, cancellationToken);
+            // A file already there may hold earlier audio, so each is made again. Kept in the record,
+            // so that a restart before it is done still makes them.
+            await UpdateItemAsync(disc, track, i => i with
+            {
+                State = ItemState.Read,
+                LibraryFilesOutdated = i.LibraryFiles.Count > 0,
+            }, cancellationToken);
             Queue(new Job(disc, track, pcm), replace: true);
         }
     }
