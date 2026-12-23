@@ -801,7 +801,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateStage(view.Now);
         UpdateCurrentStep(view.Now?.Step);
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
-        Dashboard.Update(view.Now, view.Run, view.DiscBeingRead);
+        Dashboard.Update(view.Now, view.Run);
         UpdateLists(view);
         UpdateDamaged(view);
         UpdateListen(view);

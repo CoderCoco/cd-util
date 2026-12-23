@@ -167,16 +167,57 @@ public class DashboardTests
             Drawn(chart, 30).Shaded.Select(s => (Math.Round(s.From, 9), Math.Round(s.To, 9))));
     }
 
-    // @spec UI-149
+    // @spec UI-265
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void The_chart_says_whether_a_disc_is_being_read(bool beingRead)
+    [InlineData(0)]
+    [InlineData(1.9)]
+    [InlineData(30)]
+    [InlineData(299)]
+    public void While_the_latest_entry_is_zero_the_line_and_its_dot_stay_at_the_present(double later)
     {
-        var h = new WindowHarness();
-        h.Show(View(Figures(), new SpeedHistory(new[] { Sample(0, 8) }, 24, Now)) with { DiscBeingRead = beingRead });
+        var chart = Chart(40, Sample(60, 30), Sample(58, 0), Sample(4, 0));
 
-        Assert.Equal(beingRead, h.Window.Main.Dashboard.Chart.Live);
+        var drawn = Drawn(chart, later);
+
+        Assert.Equal(new ChartPoint(1, 0), drawn.Dot);
+        Assert.Equal(new ChartPoint(1, 0), drawn.Points[^1]);
+        Assert.Single(drawn.Lines);
+    }
+
+    // @spec UI-265
+    [Fact]
+    public void A_reading_that_resumes_after_a_long_idle_rises_from_zero_without_a_break()
+    {
+        var chart = Chart(40, Sample(120, 30), Sample(114, 0), Sample(0, 20));
+
+        var drawn = Drawn(chart);
+
+        var line = Assert.Single(drawn.Lines);
+        // Flat at zero up to the reading that ended it.
+        Assert.Equal(new ChartPoint(1, 0), line[^2]);
+        Assert.Equal(new ChartPoint(1, 20.0 / chart.Top), line[^1]);
+    }
+
+    // @spec UI-265
+    [Fact]
+    public void A_zero_that_has_scrolled_off_is_still_held_from_the_left_edge()
+    {
+        var chart = Chart(40, Sample(4, 0));
+
+        var line = Assert.Single(Drawn(chart, 400).Lines);
+
+        Assert.Equal(new[] { new ChartPoint(0, 0), new ChartPoint(1, 0) }, line);
+    }
+
+    // @spec UI-149
+    [Fact]
+    public void The_chart_moves_until_its_latest_entry_has_scrolled_off()
+    {
+        var chart = Chart(40, Sample(100, 30), Sample(10, 0));
+
+        Assert.True(chart.MovesAt(chart.AsOf.AddSeconds(289)));
+        Assert.False(chart.MovesAt(chart.AsOf.AddSeconds(291)));
+        Assert.False(Chart(40).MovesAt(chart.AsOf));
     }
 
     // @spec UI-120
