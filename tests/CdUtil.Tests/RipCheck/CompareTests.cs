@@ -96,7 +96,7 @@ public class CompareTests
         var lookup = disc.Lookup(entry with { TrackCrcs = crcs });
 
         Assert.Equal(Matches(4), (await rig.Compare(lookup, 2, disc)).Verdict);
-        Assert.Equal(Differs, (await rig.Compare(lookup, 3, disc)).Verdict);
+        Assert.Equal(Differs with { Compared = 4 }, (await rig.Compare(lookup, 3, disc)).Verdict);
         Assert.Equal(12, lookup.Offsets[0]);
     }
 
@@ -175,7 +175,7 @@ public class CompareTests
 
         Assert.Equal(CannotCompare, (await rig.Compare(lookup, 1, disc)).Verdict);
         Assert.Equal(Matches(4), (await rig.Compare(lookup, 2, disc)).Verdict);
-        Assert.Equal(Differs, (await rig.Compare(lookup, 1, disc)).Verdict);
+        Assert.Equal(Differs with { Compared = 4 }, (await rig.Compare(lookup, 1, disc)).Verdict);
     }
 
     // @spec CHECK-013

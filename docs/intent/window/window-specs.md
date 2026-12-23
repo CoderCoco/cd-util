@@ -35,7 +35,7 @@ Design: `window-design.md`
 - [x] **UI-293**: While a repair is being tried, each disc ring of the disc shall show two lights on it, one brighter than the other and opposite it, travelling clockwise once round every 2.4 seconds.
 - [x] **UI-294**: While a repair is being tried, the small disc map shall show a beam from its middle to the edge of the audio, turning clockwise once every 2.4 seconds.
 - [x] **UI-295**: While no repair is being tried and a track of the disc shown has been repaired, the disc ring shall show in its middle `Repaired` and how many tracks were.
-- [x] **UI-296**: While the last repair tried on the disc shown could not mend it, the row of a track that differs from other rips shall say that it was not changed.
+- [x] **UI-296**: While the last repair tried on the disc shown could not mend it, the window shall say, on hovering the status of a track that differs from other rips, that a repair did not change it.
 - [x] **UI-266**: While a spot that would be left to later has been re-read or retried for 15 seconds or more with no report, the current-step line shall say that the drive is hanging on it and that the app moves on and comes back to it later if it cannot get through.
 - [x] **UI-113**: The main view shall draw each mark of a ring segment whose item is not unreadable over the arc at its position, in its kind's colour, no narrower than 3 degrees and never beyond its arc, a mark of a kind later in the order of SES-188 over one earlier.
 - [x] **UI-114**: The main view shall draw the whole arc of an unreadable item in the problem colour, with no marks on it.
@@ -108,11 +108,11 @@ Design: `window-design.md`
 - [x] **UI-228**: When the marked sector moves backwards or forwards by more than 750 sectors, the disc map shall show the mark at it at once.
 - [x] **UI-183**: If a clip cannot be played, then the window shall show `Couldn't play this: REASON` beside its button and leave the button usable.
 - [x] **UI-184**: The settings shall offer a checkbox `Compare with other people's rips (CUETools Database)`, with beneath it `Sends the disc's track layout. No audio is sent or received.`
-- [x] **UI-185**: The window shall show on a track's row `matches N other rips` where its verdict is matches, and `differs from other rips` in the warning colour where it is differs.
+- [x] **UI-185**: While the disc is not being read in stages, the window shall show on the row of a track that is not still being checked `matches N other rips` where its verdict is matches, and `differs from other rips` in the warning colour where it is differs.
 - [x] **UI-186**: While a track is repaired and the person has not said it sounds fine, the window shall show the track's row, in the Now view and in the finished list, as `repaired` with the mark ✚ and not as flagged.
 - [x] **UI-220**: While a track is repaired and the person has not said it sounds fine, the window shall show a `Sounds fine` button on its row, which asks Session to take the track as sounding fine, while the row is selected in the Now view or on the last disc and while it is open in the finished list.
 - [x] **UI-221**: While the person has said a repaired track sounds fine, the window shall show the track's row as verified and not as flagged, with `verified against other rips` before its counts.
-- [x] **UI-187**: The window shall show for a disc with a lookup outcome one line: `K of N tracks match other rips`; `Not in the rip database`; or `The rip database is not answering (error N)`, `No internet connection — not compared with other rips`, `The rip database took too long to answer`.
+- [x] **UI-187**: The window shall show for a disc with a lookup outcome one line: `K of N tracks match other rips`; `Not in the rip database`; or `The rip database is not answering (error N)`, `No internet connection — not compared with other rips`, `The rip database took too long to answer`, except as UI-576 words it while the disc is being read in stages.
 - [x] **UI-188**: The main view shall word the activity of RIP-186 as `Track N: matches K other rips — second read not needed`.
 - [x] **UI-165**: When a disc ring is clicked, the window shall open the disc map for that disc in a resizable window of its own, bringing forward the one already open for that disc.
 - [x] **UI-166**: The disc map shall draw the disc's audio as a spiral outward between the radii of UI-302, each sector's place along the spiral in proportion to its place on the disc by length of line, a full disc taking 110 turns, each run in its status's colour: the six colours of UI-152, a dimmer green for read once, and grey for not read.
@@ -239,7 +239,7 @@ Design: `window-design.md`
 - [x] **UI-235**: While the disc being read is in its first read or repairing before a later stage is known, the window shall show under the disc's name the stage line, worded as `Reading every track — N of M`, or `Trying a repair from other copies` while a repair is being worked out.
 - [x] **UI-236**: While the disc is being read in stages and Session provides the time left, the window shall show it as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes, beside the stage line under the disc's name or under the current step of the checking panel, and in the dashboard's time tile.
 - [x] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it in the checking panel as a `Stop checking and finish` button, which asks `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
-- [x] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
+- [x] **UI-230**: While a placed track is still being checked, the window shall show one status on its row, in pink beside a pink mark, and no words of its comparison with other rips or of its spots, listing the spots while the row is selected.
 - [x] **UI-231**: The window shall show a rebuilt track's row as `repaired:` and how many places were rebuilt, with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
 - [x] **UI-232**: For each rebuilt place the window shall offer two clips, `As read` and `Rebuilt`.
 - [x] **UI-233**: The window shall draw rebuilt places purple on the disc ring and the disc map.
@@ -450,3 +450,14 @@ Design: `window-design.md`
 - [x] **UI-501**: While a Needs a name card's disc details are given, the card shall show them in the groups `Disc IDs`, `On the disc itself`, `Track lengths` and `Where it looked`, with `Copy` on each value that can be copied, `Look again`, `Open MusicBrainz search` and `Copy all details`.
 - [x] **UI-502**: While the disc details say MusicBrainz is being asked again, the card shall disable `Look again` and word it `Looking…`.
 - [x] **UI-503**: A Finishing card shall show `N of M saved` beside its bar, M being the disc's count of items.
+
+## Track statuses while a disc is read
+
+- [x] **UI-570**: While the disc is being read in stages and a track still being checked has more of it to be read, the window shall show its status as `will read again`, or as `matched 1 rip, will read again` where it matches one rip.
+- [x] **UI-571**: While a track still being checked is being read, the window shall show its status as `reading again`, with how far the second read of it has got in the second read.
+- [x] **UI-572**: While the disc is being read in stages, the window shall show the status of a track still being checked as `trying a repair` while a repair is tried; else as `finishing up` at the finish and once stopping here has been confirmed; else as `read twice` where its second read is done and left no spot.
+- [x] **UI-573**: In the first read, the window shall show the status of a track still being checked that has no verdict as `comparing` where the disc was found in the other rips and the track has no region that could not be read, and as `not checked yet` where there is no lookup outcome.
+- [x] **UI-574**: While the disc a track still being checked belongs to is not being read in stages, the window shall show its status as `saved, not fully checked`.
+- [x] **UI-575**: While a track has a status of UI-570 to UI-574 or UI-577, or its disc is being read in stages and it has a verdict or was rebuilt, the window shall say on hovering its status or mark how it compares with other rips, with the number compared with where a track that differs records it, and why it has that status.
+- [x] **UI-576**: While the disc being read in stages has a lookup outcome, the window shall show in place of the line of UI-187 `N of M read`, followed by ` · K matched`, ` · L to read again` and, while a repair is tried or at the finish, ` · trying a repair` or ` · finishing up`, leaving out each part whose count is zero, and led by the words of UI-187 and ` · ` where the disc was not found.
+- [x] **UI-577**: While the disc is being read in stages, the window shall show the status of a placed track that is no longer being checked, and is neither flagged nor rebuilt, as `matched` in the good colour where its verdict is matches, and as `not matched` where it is differs.

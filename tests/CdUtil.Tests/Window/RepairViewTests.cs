@@ -150,7 +150,7 @@ public class RepairViewTests
         Assert.Equal(0, h.Session.StopHereCalls);
     }
 
-    // @spec UI-230
+    // @spec UI-230, UI-574
     [Fact]
     public void A_placed_track_still_being_checked_says_so()
     {
@@ -158,7 +158,7 @@ public class RepairViewTests
 
         var h = Showing(Views.MainView() with { Now = Views.Now("Album", item) });
 
-        Assert.Equal("saved, still checking", h.Window.Main.Items[0].StateText);
+        Assert.Equal("saved, not fully checked", h.Window.Main.Items[0].StateText);
     }
 
     // @spec UI-231

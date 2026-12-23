@@ -68,7 +68,11 @@ public enum TrackVerdictKind
 }
 
 /// <summary>A track's verdict, with the number of rips matched. Serves CHECK-011, REC-051, UI-185.</summary>
-public sealed record TrackVerdict(TrackVerdictKind Kind, int Rips = 0);
+public sealed record TrackVerdict(TrackVerdictKind Kind, int Rips = 0)
+{
+    /// <summary>For a track that differs, the rips it was compared with; 0 where not recorded. Serves CHECK-012.</summary>
+    public int Compared { get; init; }
+}
 
 /// <summary>A run of sectors of the disc.</summary>
 public sealed record SectorRange(int StartSector, int SectorCount);

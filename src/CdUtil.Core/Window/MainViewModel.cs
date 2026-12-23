@@ -56,11 +56,25 @@ public sealed class ItemViewModel : ViewModelBase
     private bool _selected;
     private IReadOnlyList<ClipViewModel> _clips = Array.Empty<ClipViewModel>();
 
+    private RowContext _context;
+
     public ItemViewModel(ItemView item)
+        : this(item, RowContext.None)
+    {
+    }
+
+    internal ItemViewModel(ItemView item, RowContext context)
     {
         _item = item;
+        _context = context;
         _regions = Wrap(item);
     }
+
+    private RowStanding Standing => RowStatus.Of(_item, _context);
+
+    /// <summary>Whether the track is still waited on, when its row says nothing but that.</summary>
+    // @spec UI-230
+    private bool Waiting => RowStatus.IsWaiting(Standing);
 
     public int? TrackNumber => _item.TrackNumber;
     public string Title => _item.Title;
@@ -74,7 +88,7 @@ public sealed class ItemViewModel : ViewModelBase
     /// <summary>The state in words.</summary>
     // @spec UI-230, UI-231
     public string StateText =>
-        _item.StillChecking && State is not (ItemDisplayState.Reading or ItemDisplayState.Checking) ? "saved, still checking"
+        RowStatus.Words(_item, Standing) is { } words ? words
         : _item.Rebuilt is { } rebuilt && RipWords.IsPlaced(State)
             ? string.Create(CultureInfo.InvariantCulture, $"repaired: {rebuilt.Places.Count} {(rebuilt.Places.Count == 1 ? "spot" : "spots")}")
         : RipWords.IsVerified(_item) ? "verified"
@@ -93,6 +107,14 @@ public sealed class ItemViewModel : ViewModelBase
         ItemDisplayState.Unreadable => "unreadable",
         _ => "failed",
     };
+
+    public RowTone Tone => RowStatus.Tone(Standing);
+
+    /// <summary>What hovering the status or its mark says; null where there is nothing to add.</summary>
+    // @spec UI-575
+    public string? Hover => RowStatus.Hover(_item, _context, Standing, _notChanged);
+
+    public string MarkHover => Hover ?? StateText;
 
     /// <summary>Whether the row is to say that a repair mended it.</summary>
     public bool ShowsRepaired => !_item.StillChecking && _item.Rebuilt is not null && RipWords.IsPlaced(State);
@@ -116,31 +138,40 @@ public sealed class ItemViewModel : ViewModelBase
     };
 
     /// <summary>Percentage progress while being read or checked; otherwise null.</summary>
+    // @spec UI-571
     public double? Percent =>
-        State is ItemDisplayState.Reading or ItemDisplayState.Checking ? _item.Percent : null;
+        State is ItemDisplayState.Reading or ItemDisplayState.Checking ? _item.Percent
+        : Standing == RowStanding.ReadingAgain ? SecondReadPercent
+        : null;
+
+    private double? SecondReadPercent =>
+        _context.Stage is { Stage: ReadStage.SecondRead } stage && _item.TrackNumber is { } number
+        && stage.SecondReads?.GetValueOrDefault(number) is { } read && _item.Audio is { LengthSectors: > 0 } audio
+            ? 100.0 * read.Sectors / audio.LengthSectors
+            : null;
 
     public IReadOnlyList<FlaggedRegionViewModel> FlaggedRegions => _regions;
 
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
     // @spec UI-128
-    public string? SpotsText => ManySpots
+    public string? SpotsText => ManySpots && !Waiting
         ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) || _item.SoundsFine ? "" : " to check")}")
         : null;
 
     /// <summary>The regions written on the row itself.</summary>
     // @spec UI-128
-    public IReadOnlyList<FlaggedRegionViewModel> RowRegions => ManySpots ? Array.Empty<FlaggedRegionViewModel>() : _regions;
+    public IReadOnlyList<FlaggedRegionViewModel> RowRegions => ManySpots || Waiting ? Array.Empty<FlaggedRegionViewModel>() : _regions;
 
     /// <summary>The regions listed under the row, while it is selected.</summary>
     // @spec UI-128
     public IReadOnlyList<FlaggedRegionViewModel> RegionsUnder =>
-        ManySpots && _selected ? _regions : Array.Empty<FlaggedRegionViewModel>();
+        (ManySpots || Waiting) && _selected ? _regions : Array.Empty<FlaggedRegionViewModel>();
 
     private bool ManySpots => _regions.Count > 1;
 
     /// <summary>The play buttons under the row, shown where its spots are: on the row, or listed under it.</summary>
     // @spec UI-177, UI-178
-    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected || (!ManySpots && _item.Rebuilt is null) ? _clips : Array.Empty<ClipViewModel>();
+    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected || (!ManySpots && !Waiting && _item.Rebuilt is null) ? _clips : Array.Empty<ClipViewModel>();
 
     /// <summary>Gives the row the clips of the spots it lists.</summary>
     internal void Hear(DiscIdentity disc, ClipPlayback playback)
@@ -182,17 +213,18 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
-    // @spec UI-296
-    public string? RipText => _notChanged && RipDiffers ? RipWords.Row(_item) + ", not changed" : RipWords.Row(_item);
+    public string? RipText => _context.Stage is not null || _item.StillChecking ? null : RipWords.Row(_item);
 
     private bool _notChanged;
 
     /// <summary>Whether a repair has just been tried on the disc and could not mend it.</summary>
+    // @spec UI-296
     internal void NoteRepairFailed(bool failed)
     {
         if (_notChanged == failed) return;
         _notChanged = failed;
-        Raise(nameof(RipText));
+        Raise(nameof(Hover));
+        Raise(nameof(MarkHover));
     }
 
     /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
@@ -224,11 +256,15 @@ public sealed class ItemViewModel : ViewModelBase
     internal bool IsFor(ItemView item) =>
         _item.Part == item.Part && _item.TrackNumber == item.TrackNumber && _item.Title == item.Title;
 
-    internal void Update(ItemView item)
+    internal void Update(ItemView item) => Update(item, _context);
+
+    internal void Update(ItemView item, RowContext context)
     {
         var old = _item;
         var oldPercent = Percent;
+        var was = Said();
         _item = item;
+        _context = context;
 
         if (old.CanReadAgain != item.CanReadAgain || old.State != item.State)
         {
@@ -281,6 +317,27 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(RegionsUnder));
             Raise(nameof(ClipsUnder));
         }
+
+        RaiseSaid(was);
+    }
+
+    private (string, RowTone, string?, string?, string?, bool) Said() => (StateText, Tone, Hover, RipText, SpotsText, Waiting);
+
+    /// <summary>Raises what the reading's progress alone can change of the row.</summary>
+    private void RaiseSaid((string Text, RowTone Tone, string? Hover, string? Rip, string? Spots, bool Waiting) was)
+    {
+        if (was.Text != StateText) Raise(nameof(StateText));
+        if (was.Tone != Tone) Raise(nameof(Tone));
+        if (was.Hover != Hover) Raise(nameof(Hover));
+        if (was.Hover != Hover || was.Text != StateText) Raise(nameof(MarkHover));
+        if (was.Rip != RipText) Raise(nameof(RipText));
+        if (was.Spots != SpotsText) Raise(nameof(SpotsText));
+        if (was.Waiting != Waiting)
+        {
+            Raise(nameof(RowRegions));
+            Raise(nameof(RegionsUnder));
+            Raise(nameof(ClipsUnder));
+        }
     }
 
     private static IReadOnlyList<FlaggedRegionViewModel> Wrap(ItemView item) =>
@@ -301,6 +358,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private string? _repairLine;
     private string? _timeLeftLine;
     private bool _canStopHere;
+    private bool _stoppedHere;
     private string? _stopHereQuestion;
     private bool _repair = true;
 
@@ -719,6 +777,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         CancelStopHere();
+        _stoppedHere = true;
         return _session.StopHereAsync(CancellationToken.None);
     }
 
@@ -923,12 +982,14 @@ public sealed partial class MainViewModel : ViewModelBase
     private void UpdateNow(NowView? now)
     {
         var sameDisc = now?.Disc == _disc;
+        _stoppedHere &= sameDisc && now?.Stage is not null;
+        var context = RowContext.For(now, _stoppedHere);
         _disc = now?.Disc;
         Set(ref _discName, now?.Name, nameof(DiscName));
         Set(ref _readSpeedLine, ReadSpeedText(now?.Speed, now?.Figures), nameof(ReadSpeedLine));
 
         var items = now?.Items ?? Array.Empty<ItemView>();
-        Set(ref _ripLine, RipWords.Disc(now?.RipLookup, items), nameof(RipLine));
+        Set(ref _ripLine, RipWords.Disc(now?.RipLookup, items, context), nameof(RipLine));
         if (Set(ref _discMapDisc, now?.Map is null ? null : now.Disc, nameof(DiscMapDisc)))
         {
             Raise(nameof(HasDiscMap));
@@ -957,15 +1018,15 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (i >= _items.Count)
             {
-                _items.Add(new ItemViewModel(items[i]));
+                _items.Add(new ItemViewModel(items[i], context));
             }
             else if (sameDisc && _items[i].IsFor(items[i]))
             {
-                _items[i].Update(items[i]);
+                _items[i].Update(items[i], context);
             }
             else
             {
-                _items[i] = new ItemViewModel(items[i]);
+                _items[i] = new ItemViewModel(items[i], context);
             }
         }
 

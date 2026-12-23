@@ -72,6 +72,32 @@ internal static class RipWords
             $"{rebuilt.SamplesChanged:#,0} samples changed in {places} {(places == 1 ? "place" : "places")} · {share:0.#}% left as read");
     }
 
+    /// <summary>The line above the rows: while the disc is read in stages, how far its tracks have got.</summary>
+    // @spec UI-576
+    public static string? Disc(RipLookupResult? lookup, IReadOnlyList<ItemView> items, RowContext context)
+    {
+        if (context.Stage is not { } stage || Disc(lookup, items) is not { } disc)
+        {
+            return Disc(lookup, items);
+        }
+
+        var tracks = items.Where(i => i.Part == PartKind.AudioTracks).ToList();
+        var read = tracks.Count(i => i.StillChecking
+            || i.State is not (ItemDisplayState.NotStarted or ItemDisplayState.Reading));
+        var matched = tracks.Count(i => !i.StillChecking
+            && (i.Rebuilt is not null || i.Verdict is { Kind: TrackVerdictKind.Matches }));
+        var again = tracks.Count(i => RowStatus.Of(i, context) is RowStanding.WillReadAgain or RowStanding.ReadingAgain);
+
+        var parts = new List<string>();
+        if (lookup!.Outcome != RipLookupOutcome.Found) parts.Add(disc);
+        parts.Add(string.Create(CultureInfo.InvariantCulture, $"{read} of {tracks.Count} read"));
+        if (matched > 0) parts.Add(string.Create(CultureInfo.InvariantCulture, $"{matched} matched"));
+        if (again > 0) parts.Add(string.Create(CultureInfo.InvariantCulture, $"{again} to read again"));
+        if (stage.Repairing) parts.Add("trying a repair");
+        else if (context.Stopped || stage.Stage == ReadStage.Finish) parts.Add("finishing up");
+        return string.Join(" · ", parts);
+    }
+
     /// <summary>The disc's one line about its lookup; null while there is no outcome.</summary>
     // @spec UI-187
     public static string? Disc(RipLookupResult? lookup, IReadOnlyList<ItemView> items)
