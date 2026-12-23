@@ -137,6 +137,7 @@ public class AssistantPipeTests
         var second = await Ask(Client(name));
 
         Assert.True(first.IsError);
+        Assert.Contains("broken", first.Text);
         Assert.False(second.IsError);
         Assert.Contains(logged, m => m.Contains("broken"));
     }

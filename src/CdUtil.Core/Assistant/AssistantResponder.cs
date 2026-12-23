@@ -11,7 +11,7 @@ namespace CdUtil.Core.Assistant;
 /// given nothing through which anything could be changed, and what it sends is picked field by
 /// field, so no audio or picture goes with it.
 /// </summary>
-// @spec ASK-001, ASK-002, ASK-003, ASK-010, ASK-011, ASK-012, ASK-014, ASK-015
+// @spec ASK-001, ASK-002, ASK-003, ASK-010, ASK-011, ASK-012, ASK-015
 public sealed class AssistantResponder
 {
     private const int ListLimit = 500;
@@ -31,18 +31,10 @@ public sealed class AssistantResponder
         _appVersion = appVersion;
     }
 
+    /// <summary>Throws where it cannot answer; the pipe logs that and tells the asker.</summary>
     public string Answer(string question)
     {
-        AssistantAnswer answer;
-        try
-        {
-            answer = Reply(question);
-        }
-        catch (Exception error)
-        {
-            answer = new AssistantAnswer("CD Util could not answer: " + error.Message, IsError: true);
-        }
-
+        var answer = Reply(question);
         return new JsonObject { ["text"] = answer.Text, ["isError"] = answer.IsError }.ToJsonString(Readable);
     }
 

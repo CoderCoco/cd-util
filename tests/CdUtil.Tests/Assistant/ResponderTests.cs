@@ -106,25 +106,6 @@ public class ResponderTests
         Assert.Equal(AssistantNames.Starting, text);
     }
 
-    // @spec ASK-014
-    [Fact]
-    public void A_question_that_fails_is_answered_saying_so()
-    {
-        var (_, text, isError) = Ask(Responder(log: _ => throw new IOException("the disk is away")), "log");
-
-        Assert.True(isError);
-        Assert.Contains("the disk is away", text);
-    }
-
-    // @spec ASK-014
-    [Fact]
-    public void A_line_that_is_no_question_is_refused()
-    {
-        var line = Responder().Answer("not json");
-
-        Assert.True(JsonNode.Parse(line)!["isError"]!.GetValue<bool>());
-    }
-
     // @spec ASK-015
     [Fact]
     public void No_picture_is_sent()

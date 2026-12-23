@@ -97,7 +97,7 @@ out.
 | The app is not running | `CD Util is not running.` as an ordinary tool answer |
 | The app is still starting | `CD Util is starting. Ask again in a moment.` |
 | The app does not answer within 10 seconds | `CD Util is running but did not answer.` |
-| The running app is older than the helper or newer | The app answers what it knows; a question it does not know is answered saying which versions are talking |
+| The running app is older than the helper or newer | The app answers what it knows; a question it does not know is refused, naming the app's version |
 | No disc by that identity | Says so |
 
 A failure in answering is logged and reported back to the asker. It never stops

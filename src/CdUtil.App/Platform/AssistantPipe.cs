@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace CdUtil.App.Platform;
 
@@ -111,12 +112,26 @@ public sealed class AssistantPipe : IDisposable
             return;
         }
 
-        var reply = Utf8.GetBytes(_answer(question) + "\n");
+        var reply = Utf8.GetBytes(Answer(question) + "\n");
         using var patience = Patience();
         pipe.WriteAsync(reply, patience.Token).AsTask().GetAwaiter().GetResult();
 
         // Disconnecting drops what has not been read, so the asker is waited for to close.
         pipe.ReadAsync(new byte[1], patience.Token).AsTask().GetAwaiter().GetResult();
+    }
+
+    // @spec ASK-014
+    private string Answer(string question)
+    {
+        try
+        {
+            return _answer(question);
+        }
+        catch (Exception error)
+        {
+            _log("A question from an assistant could not be answered: " + error);
+            return new JsonObject { ["text"] = "CD Util could not answer: " + error.Message, ["isError"] = true }.ToJsonString();
+        }
     }
 
     /// <summary>The line the asker sent; null where it sent none that will do.</summary>
