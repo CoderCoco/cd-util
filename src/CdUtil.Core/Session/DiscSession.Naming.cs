@@ -31,7 +31,7 @@ public sealed partial class DiscSession
     private List<PartKind> UnnamedParts(DiscRecordEntry entry) =>
         entry.Parts.Where(p => Unnamed(entry.Identity, p)).Select(p => p.Kind).OrderBy(k => k).ToList();
 
-    // @spec SES-078, SES-107, SES-225
+    // @spec SES-078, SES-107, SES-230
     public void OpenNamingQuestion(DiscIdentity disc, PartKind part)
     {
         if (_records.Get(disc) is not { } entry || entry.Parts.FirstOrDefault(p => p.Kind == part) is not { } asked)
@@ -222,7 +222,7 @@ public sealed partial class DiscSession
         }
     }
 
-    // @spec SES-066, SES-072, SES-226
+    // @spec SES-066, SES-072, SES-231
     private void OnNamingChanged(NamingChangedEvent e)
     {
         if (e.Status != NamingStatus.LookingUp)

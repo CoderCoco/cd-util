@@ -11,7 +11,7 @@ public class QuestionRetryTests
         return (h, disc);
     }
 
-    // @spec SES-225
+    // @spec SES-230
     [Fact]
     public void Opening_the_question_of_a_disc_awaiting_an_answer_asks_for_a_retry()
     {
@@ -22,7 +22,7 @@ public class QuestionRetryTests
         Assert.Contains((RetryTrigger.QuestionOpened, (DiscIdentity?)disc.Id), h.Naming.RetryCalls);
     }
 
-    // @spec SES-226
+    // @spec SES-231
     [Fact]
     public void A_retry_that_needs_a_name_puts_its_candidates_in_the_open_question()
     {
