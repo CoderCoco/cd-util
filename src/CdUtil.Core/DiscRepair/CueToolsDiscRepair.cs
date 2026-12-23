@@ -530,11 +530,18 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     /// Every column's corrections, with the columns beyond the plain calculation solved with suspect
     /// words where they can be; null where some column stays open.
     /// </summary>
-    // @spec REPAIR-030, REPAIR-031, REPAIR-036
+    // @spec REPAIR-030, REPAIR-031, REPAIR-036, REPAIR-037
     private IReadOnlyList<(long Word, ushort Error)>?[]? WithSuspects(
         Layout disc, IDiscAudio audio, RepairMath math, RipEntry entry, Pass read,
         IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, CancellationToken cancellationToken)
     {
+        if (columns.Count(c => c is null) > Stride / 4)
+        {
+            _diagnostics.Log(LogLevel.Info, Component, null,
+                $"too many columns beyond {levels} levels to look for suspect words at offset {offset}");
+            return null;
+        }
+
         var shift = 2L * offset;
         var differing = new List<(long From, long To)>();
         for (var i = 0; i < disc.Tracks.Count; i++)

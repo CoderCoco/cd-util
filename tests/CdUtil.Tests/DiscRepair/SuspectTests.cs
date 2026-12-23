@@ -71,6 +71,20 @@ public class SuspectTests
         Assert.Empty(result.Corrections);
     }
 
+    // @spec REPAIR-037
+    [Fact]
+    public async Task An_entry_with_most_columns_beyond_its_levels_is_not_guessed_at()
+    {
+        var rig = new RepairRig(tuneful: true);
+        rig.Smooth(Beyond(rig, 2, 2940)).Smooth(Beyond(rig, 16, 100));
+
+        var result = await rig.Try();
+
+        Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
+        Assert.DoesNotContain(rig.Diagnostics.Lines, l => l.Message.Contains("suspect words solved"));
+        Assert.Contains(rig.Diagnostics.Lines, l => l.Message.Contains("too many columns beyond 16 levels to look for suspect words"));
+    }
+
     // @spec REPAIR-033
     [Fact]
     public void A_column_with_three_more_wrong_words_than_its_levels_is_solved_by_guessing_three_together()

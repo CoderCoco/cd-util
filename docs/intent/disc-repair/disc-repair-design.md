@@ -92,6 +92,10 @@ When some column is beyond the plain calculation at the strongest level the
 entry has, Disc repair looks for the words a drive filled in, and solves those
 columns again with that knowledge. Only words of tracks whose checksum differs
 from the entry's are considered: a track that matches holds no wrong word.
+Where more than a quarter of the columns are beyond the plain calculation, the
+entry is not this rip's music, or is from another pressing or offset, and no
+suspect search is made: no scratch reaches that far, and the search would only
+spend its 2 minutes for nothing.
 
 - **Looks filled in.** A word is a suspect when it lies within 1 of the value
   halfway between the words either side of it in the same channel, or when it
