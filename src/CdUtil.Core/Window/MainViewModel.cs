@@ -305,6 +305,7 @@ public sealed class MainViewModel : ViewModelBase
     private int _unfinishedCount;
     private int _finishedCount;
     private ListenCard? _listen;
+    private IReadOnlyList<DamagedDisc> _damaged = Array.Empty<DamagedDisc>();
     private DiscIdentity? _lastShown;
     private MainList? _openedList;
     private string _finishedFilterText = "";
@@ -452,9 +453,19 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The person clicked a list's count.</summary>
     // @spec UI-026
-    public void OpenList(MainList list) => Set(ref _openedList, list, nameof(OpenedList));
+    public void OpenList(MainList list) => ShowList(list);
 
-    public void CloseList() => Set(ref _openedList, null, nameof(OpenedList));
+    public void CloseList() => ShowList(null);
+
+    // An open list takes the room of the spots offered after a disc.
+    // @spec UI-252
+    private void ShowList(MainList? list)
+    {
+        if (Set(ref _openedList, list, nameof(OpenedList)))
+        {
+            Raise(nameof(Listen));
+        }
+    }
 
     /// <summary>The person picked an entry of the Needs a name list.</summary>
     public void AskForName(NeedsNameEntry entry) => _session.OpenNamingQuestion(entry.Disc, entry.Part);
@@ -745,6 +756,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
         Dashboard.Update(view.Now, view.Run, view.DiscBeingRead);
         UpdateLists(view);
+        UpdateDamaged(view);
         UpdateListen(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
@@ -1069,11 +1081,6 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(NeedsNameEmphasised));
         }
 
-        if (Set(ref _problemsCount, view.Problems.Count, nameof(ProblemsCount)))
-        {
-            Raise(nameof(ProblemsEmphasised));
-        }
-
         Set(ref _unfinishedCount, view.Unfinished.Count, nameof(UnfinishedCount));
         Set(ref _finishedCount, view.Finished.Count, nameof(FinishedCount));
     }
@@ -1082,7 +1089,29 @@ public sealed class MainViewModel : ViewModelBase
     /// The unsettled spots of the disc last shown, offered once no disc is shown; null when there
     /// is nothing to offer.
     /// </summary>
-    public ListenCard? Listen => _listen;
+    public ListenCard? Listen => _openedList is null ? _listen : null;
+
+    /// <summary>The finished discs the Problems list shows beside its problems.</summary>
+    public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
+
+    // @spec UI-255
+    private void UpdateDamaged(SessionView view)
+    {
+        var damaged = view.Finished
+            .Select(e => DamagedDisc.For(e, _playback))
+            .OfType<DamagedDisc>()
+            .ToArray();
+        if (damaged.Length != _damaged.Count || !damaged.Zip(_damaged).All(p => DamagedDisc.Same(p.First, p.Second)))
+        {
+            _damaged = damaged;
+            Raise(nameof(DamagedDiscs));
+        }
+
+        if (Set(ref _problemsCount, view.Problems.Count + _damaged.Count, nameof(ProblemsCount)))
+        {
+            Raise(nameof(ProblemsEmphasised));
+        }
+    }
 
     // @spec UI-252
     private void UpdateListen(SessionView view)

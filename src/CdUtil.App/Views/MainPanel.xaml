@@ -692,9 +692,9 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <ListBox x:Name="ProblemList" ItemsSource="{Binding Problems}" AutomationProperties.Name="Problems">
-                <ListBox.Style>
-                    <Style TargetType="ListBox" BasedOn="{StaticResource RowList}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding OpenedList}" Value="Problems">
@@ -702,7 +702,15 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </ListBox.Style>
+                </ScrollViewer.Style>
+                <StackPanel>
+            <ListBox x:Name="ProblemList" Style="{StaticResource RowList}" ItemsSource="{Binding Problems}" AutomationProperties.Name="Problems">
+                <!-- No scroller of its own: the one around it scrolls. -->
+                <ListBox.Template>
+                    <ControlTemplate TargetType="ListBox">
+                        <ItemsPresenter />
+                    </ControlTemplate>
+                </ListBox.Template>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <DockPanel>
@@ -719,6 +727,36 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <!-- Discs that finished with tracks that are not right. @spec UI-255 -->
+            <ItemsControl ItemsSource="{Binding DamagedDiscs}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,8">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,8,0,0">
+                                            <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
+                                            <ItemsControl ItemsSource="{Binding Clips}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <views:ClipControl />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
 
             <ListBox x:Name="UnfinishedList" ItemsSource="{Binding Unfinished}" AutomationProperties.Name="Unfinished">
                 <ListBox.Style>
