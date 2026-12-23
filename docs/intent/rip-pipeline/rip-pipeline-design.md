@@ -449,6 +449,8 @@ Drives give no reason for their speed, so these are worked out from what the pip
 
 ### Deferred
 1. Whether the backlog limits (4 GB, 2 GB) should be settings.
+2. Giving up sooner on spots that stall the drive:
+   `decisions/stalling-spots.md`.
 
 ## References
 
