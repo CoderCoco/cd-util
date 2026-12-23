@@ -56,7 +56,7 @@ public class RepairViewTests
         return (h, disc);
     }
 
-    // @spec UI-227
+    // @spec UI-235
     [Theory]
     [InlineData(ReadStage.FirstRead, 0, false, "Reading every track — 4 of 10")]
     [InlineData(ReadStage.SecondRead, 0, false, "Second read — 2 of 10 tracks left")]
@@ -70,7 +70,7 @@ public class RepairViewTests
         Assert.Equal(line, h.Window.Main.StageLine);
     }
 
-    // @spec UI-227
+    // @spec UI-235
     [Theory]
     [InlineData(RepairStatus.NotNeeded, "not needed")]
     [InlineData(RepairStatus.Rebuilt, "rebuilt")]
@@ -83,7 +83,7 @@ public class RepairViewTests
         Assert.Equal($"Repair: {words}", h.Window.Main.RepairLine);
     }
 
-    // @spec UI-227
+    // @spec UI-235
     [Fact]
     public void Without_a_stage_there_are_no_lines()
     {
@@ -93,7 +93,7 @@ public class RepairViewTests
         Assert.Null(h.Window.Main.RepairLine);
     }
 
-    // @spec UI-228
+    // @spec UI-236
     [Theory]
     [InlineData(241, false, "about 5 min left")]
     [InlineData(241, true, "at most 5 min left")]
@@ -102,6 +102,25 @@ public class RepairViewTests
     public void The_time_left_is_about_or_at_most_in_hours_from_an_hour(int seconds, bool atMost, string words)
     {
         Assert.Equal(words, TimeTile(TimeSpan.FromSeconds(seconds), atMost).Detail);
+    }
+
+    // @spec UI-236
+    [Fact]
+    public void The_time_left_is_under_the_name_while_the_disc_is_read_in_stages()
+    {
+        var figures = new DiscFigures(TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(10000), 0, 0, 0, TimeSpan.Zero,
+            OutputFormats.Both, 0, 0, 0, 0, 0, null)
+        {
+            TimeLeftIsAtMost = true,
+        };
+        var view = Reading(Stage(ReadStage.Rounds, 1));
+        var h = Showing(view with { Now = view.Now! with { Figures = figures } });
+
+        Assert.Equal("at most 2 h 47 min left", h.Window.Main.TimeLeftLine);
+
+        h.Show(view with { Now = view.Now! with { Stage = null, Figures = figures } });
+
+        Assert.Null(h.Window.Main.TimeLeftLine);
     }
 
     // @spec UI-229

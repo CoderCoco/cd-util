@@ -784,7 +784,7 @@ public class ViewRenderTests
         Assert.Null(failure);
     }
 
-    // @spec UI-227, UI-229, UI-231, UI-232, UI-234
+    // @spec UI-229, UI-231, UI-232, UI-234, UI-235, UI-236
     [Fact]
     public void The_stage_the_rebuilt_track_and_the_repair_setting_are_laid_out()
     {
@@ -804,7 +804,9 @@ public class ViewRenderTests
             }).ToArray();
             var stage = new StageProgress(
                 ReadStage.Rounds, 2, 3, 3, 1, 37, RepairStatus.NotYetPossible, 1, 9, Repairing: false);
-            var root = Model(view with { Now = view.Now with { Items = items, Stage = stage, CanStopHere = true } });
+            var figures = new DiscFigures(TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(5), 0, 0, 0, TimeSpan.Zero,
+                OutputFormats.Both, 0, 0, 0, 0, 0, null) { TimeLeftIsAtMost = true };
+            var root = Model(view with { Now = view.Now with { Items = items, Stage = stage, CanStopHere = true, Figures = figures } });
             root.Main.SelectedItem = root.Main.Items[0];
             root.Main.AskStopHere();
             var panel = new MainPanel { DataContext = root.Main };
@@ -815,7 +817,7 @@ public class ViewRenderTests
 
         foreach (var text in new[]
                  {
-                     "Re-reading 37 spots — round 2 of up to 8", "Repair: not yet possible", "rebuilt", "saved, still checking",
+                     "Re-reading 37 spots — round 2 of up to 8", "at most 5 min left", "Repair: not yet possible", "rebuilt", "saved, still checking",
                      "matches 7 other rips", "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
                  })
         {

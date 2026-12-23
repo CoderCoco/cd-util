@@ -291,7 +291,7 @@ public sealed class DashboardViewModel : ViewModelBase
     /// <summary>A time taken, as hours, minutes and seconds.</summary>
     internal static string Clock(TimeSpan spent) => Text($"{(long)spent.TotalHours}:{spent.Minutes:00}:{spent.Seconds:00}");
 
-    // @spec UI-121, UI-228
+    // @spec UI-121, UI-236
     private static DashboardTile Time(DiscFigures figures)
     {
         return new DashboardTile(
@@ -300,8 +300,8 @@ public sealed class DashboardViewModel : ViewModelBase
             figures.TimeLeft is { } left ? Left(left, figures.TimeLeftIsAtMost) : null);
     }
 
-    // @spec UI-228
-    private static string Left(TimeSpan left, bool atMost)
+    // @spec UI-236
+    internal static string Left(TimeSpan left, bool atMost)
     {
         var minutes = (long)Math.Ceiling(left.TotalMinutes);
         var length = minutes < 60 ? Text($"{minutes} min") : Text($"{minutes / 60} h {minutes % 60} min");

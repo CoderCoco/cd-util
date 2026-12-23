@@ -210,8 +210,8 @@ Design: `window-design.md`
 
 ## Stages and rebuilt audio
 
-- [x] **UI-227**: The window shall show under the disc's name the stage line worded as `Reading every track — N of M`, `Second read — N of M tracks left`, `Re-reading N spots — round R of up to 8`, `Repairing` or `Saving`, with the repair outcome beside it.
-- [x] **UI-228**: The window shall show the time left as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes.
+- [x] **UI-235**: The window shall show under the disc's name the stage line worded as `Reading every track — N of M`, `Second read — N of M tracks left`, `Re-reading N spots — round R of up to 8`, `Repairing` or `Saving`, with the repair outcome beside it.
+- [x] **UI-236**: While the disc is being read in stages and Session provides the time left, the window shall show it under the disc's name beside the stage line, and in the dashboard's time tile, as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes.
 - [x] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it as a button and ask `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
 - [x] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
 - [x] **UI-231**: The window shall show a rebuilt track's row as `rebuilt` with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.

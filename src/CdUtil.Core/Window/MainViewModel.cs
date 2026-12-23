@@ -256,6 +256,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private string? _stageLine;
     private string? _repairLine;
+    private string? _timeLeftLine;
     private bool _canStopHere;
     private string? _stopHereQuestion;
     private bool _repair = true;
@@ -573,12 +574,16 @@ public sealed class MainViewModel : ViewModelBase
     public bool CompareWithOtherRips => _compare;
 
     /// <summary>The stage of the disc being read and what is left of it; null when there is none.</summary>
-    // @spec UI-227
+    // @spec UI-235
     public string? StageLine => _stageLine;
 
     /// <summary>How the last repair try came out, shown beside the stage.</summary>
-    // @spec UI-227
+    // @spec UI-235
     public string? RepairLine => _repairLine;
+
+    /// <summary>How much longer the stage has, beside its line.</summary>
+    // @spec UI-236
+    public string? TimeLeftLine => _timeLeftLine;
 
     // @spec UI-229
     public bool CanStopHere => _canStopHere;
@@ -618,6 +623,12 @@ public sealed class MainViewModel : ViewModelBase
         var stage = now?.Stage;
         Set(ref _stageLine, stage is null ? null : StageText(stage), nameof(StageLine));
         Set(ref _repairLine, stage is null ? null : $"Repair: {RepairWords(stage.Repair)}", nameof(RepairLine));
+        Set(
+            ref _timeLeftLine,
+            stage is not null && now!.Figures is { TimeLeft: { } left } figures
+                ? DashboardViewModel.Left(left, figures.TimeLeftIsAtMost)
+                : null,
+            nameof(TimeLeftLine));
         Set(ref _canStopHere, now?.CanStopHere ?? false, nameof(CanStopHere));
         if (!_canStopHere)
         {

@@ -115,10 +115,12 @@
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
                     <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine}"
                                Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
-                    <!-- @spec UI-227, UI-229 -->
+                    <!-- @spec UI-229, UI-235, UI-236 -->
                     <WrapPanel>
                         <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay}"
                                    Visibility="{Binding StageLine, Converter={StaticResource PresentToVisibility}}" />
+                        <TextBlock Margin="0,0,12,0" Text="{Binding TimeLeftLine, Mode=OneWay}"
+                                   Visibility="{Binding TimeLeftLine, Converter={StaticResource PresentToVisibility}}" />
                         <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
                                    Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
                     </WrapPanel>
