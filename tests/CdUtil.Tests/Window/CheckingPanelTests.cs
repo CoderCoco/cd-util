@@ -115,6 +115,58 @@ public class CheckingPanelTests
             steps[2]);
     }
 
+    // @spec UI-241, UI-242
+    [Fact]
+    public void Tracks_that_match_a_single_rip_are_said_to_be_read_again_for_that()
+    {
+        var items = Items().Select(i => i with { Verdict = new TrackVerdict(TrackVerdictKind.Matches, 1) }).ToArray();
+
+        var panel = Panel(View(Stage(ReadStage.SecondRead), items: items));
+
+        Assert.Equal(
+            "Now reading 5 tracks again, because only one other rip matches them. You can eject any time.", panel.Explanation);
+        Assert.StartsWith("Read the ones with only one match again", panel.Steps[1].Text);
+    }
+
+    // @spec UI-241, UI-242
+    [Fact]
+    public void Tracks_that_differ_and_tracks_with_a_single_match_are_both_counted()
+    {
+        var items = Items().Select(i => i.TrackNumber == 7
+            ? i with { Verdict = new TrackVerdict(TrackVerdictKind.Matches, 1) } : i).ToArray();
+
+        var panel = Panel(View(Stage(ReadStage.SecondRead), items: items));
+
+        Assert.StartsWith(
+            "Now double-checking the 4 that don't match other people's copies, and the 1 that only one other rip matches.",
+            panel.Explanation);
+        Assert.StartsWith("Read the unconfirmed ones again", panel.Steps[1].Text);
+    }
+
+    // @spec UI-241
+    [Fact]
+    public void With_nothing_left_to_check_it_says_it_is_finishing()
+    {
+        var items = Items().Select(i => i with { StillChecking = false }).ToArray();
+
+        Assert.Equal("Finishing up. You can eject any time.", Panel(View(Stage(ReadStage.Finish), items: items)).Explanation);
+    }
+
+    // @spec UI-241, UI-242, UI-243
+    [Fact]
+    public void A_disc_that_is_in_no_database_hears_nothing_of_matching_or_repair()
+    {
+        var items = Items().Select(i => i with { Verdict = null }).ToArray();
+
+        var panel = Panel(View(Stage(ReadStage.SecondRead), found: false, items: items));
+
+        var said = string.Join(" ", new[] { panel.Headline, panel.Explanation, panel.Matching, panel.StillChecking, panel.Repair, panel.Footer }
+            .Concat(panel.Steps.Select(s => s.Text)));
+        Assert.DoesNotContain("match", said);
+        Assert.DoesNotContain("Repair", said);
+        Assert.DoesNotContain("other people", said);
+    }
+
     // @spec UI-251
     [Fact]
     public void With_only_spots_that_stall_the_drive_left_no_round_is_given()
