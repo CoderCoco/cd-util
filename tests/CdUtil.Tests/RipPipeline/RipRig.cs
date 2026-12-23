@@ -63,9 +63,13 @@ public sealed class RipRig
         {
             AsksToClean = AsksToClean,
             DriveRetryLimit = DriveRetries is { } retries ? _ => Task.FromResult<int?>(retries) : null,
+            RepairOnCard = RepairOnCard is { } onCard ? _ => Task.FromResult(onCard()) : null,
         };
 
     public bool AsksToClean { get; set; }
+
+    /// <summary>Whether the settings allow the graphics card for repairs, asked at each try; null when nothing says.</summary>
+    public Func<bool>? RepairOnCard { get; set; }
 
     /// <summary>The retry limit the settings name; null leaves the drive alone.</summary>
     public int? DriveRetries { get; set; }

@@ -111,6 +111,25 @@ public class AppAdapterTests
         Assert.Equal(1, (await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.DriveReadRetries);
     }
 
+    // @spec SES-216, SES-283
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task The_repair_settings_are_kept_and_are_on_where_the_settings_name_neither(bool repair, bool onCard)
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        var store = new JsonSettingsStore(temp.Path);
+        var loaded = await store.LoadAsync(CancellationToken.None);
+        Assert.True(loaded!.Repair);
+        Assert.True(loaded.RepairOnCard);
+
+        await store.SaveAsync(loaded with { Repair = repair, RepairOnCard = onCard }, CancellationToken.None);
+
+        var again = await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None);
+        Assert.Equal((repair, onCard), (again!.Repair, again.RepairOnCard));
+    }
+
     // @spec SES-142
     [Theory]
     [InlineData("""{ "Verify": false }""")]

@@ -88,6 +88,21 @@ public class RepairSessionTests
         Assert.False(h.Records.Get(second.Id)!.RepairOn);
     }
 
+    // @spec SES-283
+    [Fact]
+    public void Using_the_card_is_on_by_default_and_a_change_is_remembered()
+    {
+        Assert.True(new AppSettings(null, null, null, true, true).RepairOnCard);
+        var h = SessionHarness.Reading(Disc);
+        Assert.True(h.View.RepairOnCard);
+
+        h.Act(() => h.Session.SetRepairOnCardAsync(false, None));
+
+        Assert.False(h.View.RepairOnCard);
+        Assert.False(h.Settings.Current!.RepairOnCard);
+        Assert.True(h.Settings.Current!.Repair);
+    }
+
     // @spec SES-217
     [Fact]
     public void The_disc_being_read_shows_its_stage_and_what_is_left()

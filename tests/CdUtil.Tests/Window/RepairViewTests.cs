@@ -235,4 +235,20 @@ public class RepairViewTests
         await h.Window.Main.SetRepairAsync(true);
         Assert.Equal(new[] { true }, h.Session.RepairRequests);
     }
+
+    // @spec UI-297
+    [Fact]
+    public async Task The_card_setting_shows_and_sets_and_is_usable_only_while_repair_is_on()
+    {
+        var h = Showing(Views.MainView());
+        Assert.True(h.Window.Main.RepairOnCard);
+        Assert.True(h.Window.Main.CanSetRepairOnCard);
+
+        h.Show(Views.MainView() with { Repair = false, RepairOnCard = false });
+
+        Assert.False(h.Window.Main.RepairOnCard);
+        Assert.False(h.Window.Main.CanSetRepairOnCard);
+        await h.Window.Main.SetRepairOnCardAsync(true);
+        Assert.Equal(new[] { true }, h.Session.RepairOnCardRequests);
+    }
 }

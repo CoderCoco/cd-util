@@ -71,7 +71,7 @@ public class RepairTests
         var rig = new RepairRig().Spoil(40, 3);
         var reports = new Reports();
 
-        var task = rig.Repair.TryAsync(rig.Lookup(false), rig, RepairRig.Folder, true, reports, CancellationToken.None);
+        var task = rig.Repair.TryAsync(rig.Lookup(false), rig, RepairRig.Folder, true, false, reports, CancellationToken.None);
         await rig.Clock.RunUntilAsync(task, TimeSpan.FromMinutes(5));
 
         Assert.NotEmpty(reports.All);
@@ -103,7 +103,7 @@ public class RepairTests
         var rig = new RepairRig().Spoil(40);
         var lying = rig.Entry with { Crc32 = rig.Entry.Crc32 ^ 1 };
 
-        var result = await rig.Repair.TryAsync(rig.Lookup(true, lying), rig, RepairRig.Folder, true, null, CancellationToken.None);
+        var result = await rig.Repair.TryAsync(rig.Lookup(true, lying), rig, RepairRig.Folder, true, false, null, CancellationToken.None);
 
         Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
         Assert.Empty(result.Corrections);
@@ -166,7 +166,7 @@ public class RepairTests
         var rig = new RepairRig().Spoil(40);
         var other = rig.Entry with { Syndrome = Convert.ToBase64String(new byte[32]) };
 
-        var result = await rig.Repair.TryAsync(rig.Lookup(true, other), rig, RepairRig.Folder, true, null, CancellationToken.None);
+        var result = await rig.Repair.TryAsync(rig.Lookup(true, other), rig, RepairRig.Folder, true, false, null, CancellationToken.None);
 
         Assert.Equal(RepairOutcome.NotAvailable, result.Outcome);
     }

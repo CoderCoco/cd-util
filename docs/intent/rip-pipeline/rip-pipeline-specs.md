@@ -233,6 +233,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-224**: When a track read afresh after cleaning is kept, the rip pipeline shall discard the earlier reads of its unsettled spots.
 - [x] **RIP-225**: When a disc is started over, the rip pipeline shall forget that cleaning was asked for.
 - [x] **RIP-227**: While a repair is being tried, the rip pipeline shall report with the stage progress how far the try has got.
+- [ ] **RIP-253**: The rip pipeline shall allow each repair try the graphics card where the settings allow it when the try starts.
 
 ## The drive's own retries
 

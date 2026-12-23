@@ -842,11 +842,12 @@ public class ViewRenderTests
         Assert.Null(failure);
     }
 
-    // @spec UI-229, UI-231, UI-232, UI-234, UI-235, UI-236
+    // @spec UI-229, UI-231, UI-232, UI-234, UI-235, UI-236, UI-297
     [Fact]
     public void The_stage_the_rebuilt_track_and_the_repair_setting_are_laid_out()
     {
         var shown = new List<string>();
+        var boxes = new List<string?>();
         OnSta(() =>
         {
             var rebuilt = new RebuiltInfo(7, 1234, new[] { new RecoveredRegion(75 * 60, 75) }, 0.999);
@@ -871,7 +872,11 @@ public class ViewRenderTests
             ((ToggleButton)panel.FindName("SettingsButton")).IsChecked = true;
             Paint("repair", panel, 620, 1500);
             shown.AddRange(Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text));
+            boxes.AddRange(Tree(panel).OfType<CheckBox>().Where(b => b.IsVisible && b.IsEnabled).Select(b => (b.Content as AccessText)?.Text));
         });
+
+        Assert.Contains("Use the _graphics card for repairs", boxes);
+        Assert.Contains("Faster, with the same results. Uses the processor when the card can't.", shown);
 
         foreach (var text in new[]
                  {

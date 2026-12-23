@@ -77,7 +77,7 @@ internal sealed class RepairRig : IDiscAudio
     public const int Sectors = 203;
     public static readonly string Folder = @"C:\data\work\disc";
 
-    public RepairRig(int offset = 0, int confidence = 5, int npar = 16, string? address = Database.Address)
+    public RepairRig(int offset = 0, int confidence = 5, int npar = 16, string? address = Database.Address, IRepairCards? cards = null)
     {
         Offset = offset;
         Truth = new byte[Sectors * 2352];
@@ -98,7 +98,7 @@ internal sealed class RepairRig : IDiscAudio
         Http.Bytes(_ => true, Data, 206);
         Files = new InMemoryFileSystem(new Timeline(), new CdUtil.Tests.RipPipeline.Fakes.FakeClock());
         Files.CreateFolder(Folder);
-        Repair = new CueToolsDiscRepair(Http, Files, Clock, new Info(), Diagnostics);
+        Repair = new CueToolsDiscRepair(Http, Files, Clock, new Info(), Diagnostics, cards);
     }
 
     public int Offset { get; }
@@ -131,9 +131,9 @@ internal sealed class RepairRig : IDiscAudio
         return this;
     }
 
-    public async Task<RepairResult> Try(bool offsetKnown = true, bool enabled = true)
+    public async Task<RepairResult> Try(bool offsetKnown = true, bool enabled = true, bool useCard = false)
     {
-        var task = Repair.TryAsync(Lookup(offsetKnown), this, Folder, enabled, null, CancellationToken.None);
+        var task = Repair.TryAsync(Lookup(offsetKnown), this, Folder, enabled, useCard, null, CancellationToken.None);
         await Clock.RunUntilAsync(task, TimeSpan.FromMinutes(5));
         return await task;
     }

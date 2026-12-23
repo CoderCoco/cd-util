@@ -74,6 +74,14 @@ internal sealed class FakeSession : ISession
 
     public List<bool> RepairRequests { get; } = new();
 
+    public List<bool> RepairOnCardRequests { get; } = new();
+
+    public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken)
+    {
+        RepairOnCardRequests.Add(onCard);
+        return Task.CompletedTask;
+    }
+
     public Task SetRepairAsync(bool repair, CancellationToken cancellationToken)
     {
         RepairRequests.Add(repair);

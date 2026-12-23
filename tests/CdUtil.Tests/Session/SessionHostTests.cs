@@ -719,6 +719,7 @@ public class SessionHostTests
 
         public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken) => Done("SetCompare");
         public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) => Done("SetRepair");
+        public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken) => Done("SetRepairOnCard");
         public Task StopHereAsync(CancellationToken cancellationToken) => Done("StopHere");
 
         public Task EjectToCleanAsync(CancellationToken cancellationToken) => Done("EjectToClean");

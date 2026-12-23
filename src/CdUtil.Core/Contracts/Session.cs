@@ -8,6 +8,9 @@ namespace CdUtil.Core.Contracts;
 public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true, bool LabelDamagedTracks = true, int? DriveReadRetries = null)
 {
     public bool Repair { get; init; } = true;
+
+    /// <summary>Whether repairs may use the graphics card. Serves SES-283.</summary>
+    public bool RepairOnCard { get; init; } = true;
 }
 
 /// <summary>
@@ -453,6 +456,8 @@ public sealed record SessionView(
     RunTotals? Run = null,
     bool CompareWithOtherRips = true)
 {
+    public bool RepairOnCard { get; init; } = true;
+
     public bool Repair { get; init; } = true;
 
     /// <summary>The disc that is waiting to be cleaned and put back. Serves SES-228.</summary>
@@ -528,6 +533,8 @@ public interface ISession
     Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken);
 
     Task SetRepairAsync(bool repair, CancellationToken cancellationToken);
+
+    Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken);
 
     /// <summary>Stop here and keep what I have.</summary>
     Task StopHereAsync(CancellationToken cancellationToken);

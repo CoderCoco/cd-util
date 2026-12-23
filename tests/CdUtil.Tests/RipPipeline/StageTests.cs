@@ -174,6 +174,40 @@ public class StageTests
         Assert.All(rig.Repair.Tries, t => Assert.True(t.Enabled));
     }
 
+    // @spec RIP-253
+    [Fact]
+    public async Task Each_repair_try_is_allowed_the_card_as_the_settings_say_when_it_starts()
+    {
+        var rig = Rig(compare: true);
+        var allowed = true;
+        rig.RepairOnCard = () => allowed;
+        foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
+        rig.Drive.VarySector(0);
+        rig.Repair.Answer = (n, _) =>
+        {
+            allowed = n % 2 == 0;
+            return new RepairResult(RepairOutcome.TooDamaged, Array.Empty<Correction>());
+        };
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(10, rig.Repair.Tries.Count);
+        Assert.Equal(Enumerable.Range(1, 10).Select(n => n % 2 == 1), rig.Repair.Tries.Select(t => t.UseCard));
+    }
+
+    // @spec RIP-253
+    [Fact]
+    public async Task With_nothing_said_repairs_are_not_allowed_the_card()
+    {
+        var rig = Rig(compare: true);
+        foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
+        rig.Drive.VarySector(0);
+
+        await rig.ReadToEnd();
+
+        Assert.All(rig.Repair.Tries, t => Assert.False(t.UseCard));
+    }
+
     // @spec RIP-199
     [Fact]
     public async Task A_repair_ends_the_reading()

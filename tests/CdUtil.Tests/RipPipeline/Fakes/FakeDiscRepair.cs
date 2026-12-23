@@ -10,7 +10,7 @@ public sealed class FakeDiscRepair : IDiscRepair
 
     public FakeDiscRepair(Func<int> readsSoFar) => _readsSoFar = readsSoFar;
 
-    public sealed record Try(int ReadsBefore, bool Enabled);
+    public sealed record Try(int ReadsBefore, bool Enabled, bool UseCard = false);
 
     public List<Try> Tries { get; } = new();
 
@@ -18,12 +18,12 @@ public sealed class FakeDiscRepair : IDiscRepair
     public Func<int, IDiscAudio, RepairResult> Answer { get; set; } =
         (_, _) => new RepairResult(RepairOutcome.NotAvailable, Array.Empty<Correction>());
 
-    public Task<RepairResult> TryAsync(RipLookup lookup, IDiscAudio audio, string folder, bool enabled, IProgress<RepairProgress>? progress,
+    public Task<RepairResult> TryAsync(RipLookup lookup, IDiscAudio audio, string folder, bool enabled, bool useCard, IProgress<RepairProgress>? progress,
         CancellationToken cancellationToken)
     {
         lock (_gate)
         {
-            Tries.Add(new Try(_readsSoFar(), enabled));
+            Tries.Add(new Try(_readsSoFar(), enabled, useCard));
             return Task.FromResult(Answer(Tries.Count, audio));
         }
     }
