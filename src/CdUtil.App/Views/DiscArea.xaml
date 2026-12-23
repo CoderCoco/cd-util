@@ -71,6 +71,17 @@
                                Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
                 </Grid>
             </ControlTemplate>
+            <!-- The name over one piece of the Right now card, and the piece. -->
+            <Style x:Key="PieceLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            </Style>
+            <Style x:Key="PieceValue" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,2,0,0" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
             <DataTemplate x:Key="ClipTemplate">
                 <views:ClipControl />
             </DataTemplate>
@@ -79,6 +90,7 @@
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -116,7 +128,7 @@
             </Grid>
         </Grid>
 
-        <ScrollViewer x:Name="Scroller" Grid.Row="1" Template="{StaticResource OverMargin}" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-16,0">
+        <ScrollViewer x:Name="Scroller" Grid.Row="2" Template="{StaticResource OverMargin}" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-16,0">
             <Grid MinHeight="{Binding ViewportHeight, ElementName=Scroller}" Margin="0,0,16,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -592,19 +604,46 @@
             </Grid>
         </ScrollViewer>
 
-        <!-- What is happening now, then what has happened. @spec UI-412 -->
-        <Grid x:Name="RightNow" Grid.Row="2">
-            <Border x:Name="RightNowCard" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,14">
+        <!-- What is happening now, in pieces. Above the tracks while there is a step, at the foot otherwise.
+             @spec UI-412, UI-578, UI-583, UI-584 -->
+        <Grid x:Name="RightNow" Grid.Row="3">
+            <Border x:Name="RightNowCard" Margin="0,16,0,0" CornerRadius="10">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                        <Setter Property="BorderThickness" Value="2" />
+                        <Setter Property="Padding" Value="18,14,18,16" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Step}" Value="{x:Null}">
+                                <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+                                <Setter Property="BorderThickness" Value="1" />
+                                <Setter Property="Padding" Value="19,15,19,17" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CurrentStepNeedsAttention}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AttentionTintBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource AttentionBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="RIGHT NOW" AutomationProperties.Name="Right now" />
-                    <TextBlock Margin="0,5,0,0" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Open log" Style="{StaticResource LinkButton}" Foreground="{DynamicResource SecondaryBrush}"
+                                Click="OnOpenLog" />
+                        <TextBlock Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Text="RIGHT NOW" AutomationProperties.Name="Right now" />
+                    </DockPanel>
+                    <TextBlock x:Name="Headline" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Text" Value="{Binding CurrentStepLine, Converter={StaticResource StepWords}}" />
+                                <Setter Property="Text" Value="{Binding Step.Headline}" />
+                                <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+                                <Setter Property="FontSize" Value="24" />
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding CurrentStepLine}" Value="{x:Null}">
+                                    <DataTrigger Binding="{Binding Step}" Value="{x:Null}">
                                         <Setter Property="Text" Value="{Binding StatusText}" />
+                                        <Setter Property="FontSize" Value="15" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding CurrentStepNeedsAttention}" Value="True">
                                         <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
@@ -613,43 +652,62 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <TextBlock Style="{StaticResource Muted}" Margin="0,5,0,0" Text="{Binding ReadSpeedLine, Converter={StaticResource SteadyNumbers}}"
-                               Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
-                    <Border Margin="0,11,0,0" Padding="0,5,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ActivityLines.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <ItemsControl ItemsSource="{Binding ActivityLines}" Focusable="False" AlternationCount="2147483647"
-                                      AutomationProperties.Name="Recent activity">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel x:Name="Line" Margin="0,5,0,0">
-                                        <TextBlock Width="62" FontSize="13" Foreground="{DynamicResource MutedBrush}"
-                                                   Text="{Binding Converter={StaticResource ActivityPart}, ConverterParameter=Time}"
-                                                   Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource PresentToVisibility}}" />
-                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Converter={StaticResource ActivityPart}, ConverterParameter=Words}" />
-                                    </DockPanel>
-                                    <DataTemplate.Triggers>
-                                        <!-- The first line is the read speed line, which stands above. @spec UI-110 -->
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource Self}}" Value="0" />
-                                                <Condition Binding="{Binding DataContext.ReadSpeedLine, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource PresentToVisibility}}"
-                                                           Value="{x:Static Visibility.Visible}" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter TargetName="Line" Property="Visibility" Value="Collapsed" />
-                                        </MultiDataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
+                    <StackPanel DataContext="{Binding Step}" Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding Note}"
+                                   Visibility="{Binding Note, Converter={StaticResource PresentToVisibility}}" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,12,28,0" Visibility="{Binding Where, Converter={StaticResource PresentToVisibility}}">
+                                <TextBlock Style="{StaticResource PieceLabel}" Text="Where" />
+                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding Where}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding TimeSoFar, Converter={StaticResource PresentToVisibility}}">
+                                <TextBlock Style="{StaticResource PieceLabel}" Text="Time so far" />
+                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding TimeSoFar}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <StackPanel Margin="0,12,0,0" DataContext="{Binding Try}"
+                                    Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
+                            <TextBlock Style="{StaticResource PieceLabel}" Text="Try" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding Text, Mode=OneWay}" />
+                                <ItemsControl ItemsSource="{Binding Marks, Mode=OneWay}" Focusable="False" VerticalAlignment="Center" Margin="10,2,0,0"
+                                              AutomationProperties.Name="Tries made">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Rectangle Width="8" Height="12" RadiusX="2" RadiusY="2" Margin="0,0,3,0">
+                                                <Rectangle.Style>
+                                                    <Style TargetType="Rectangle">
+                                                        <Setter Property="Fill" Value="{DynamicResource RingTrackBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding}" Value="True">
+                                                                <Setter Property="Fill" Value="{DynamicResource TextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Rectangle.Style>
+                                            </Rectangle>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                        <Border Margin="0,12,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
+                                Visibility="{Binding Next, Converter={StaticResource PresentToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource PieceLabel}" Text="Next" />
+                                <TextBlock Margin="0,2,0,0" FontSize="14" TextWrapping="Wrap" Text="{Binding Next}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Margin="0,10,0,0" Visibility="{Binding SpeedNote, Converter={StaticResource PresentToVisibility}}">
+                        <TextBlock Style="{StaticResource PieceLabel}" Text="Speed" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding SpeedNote}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>

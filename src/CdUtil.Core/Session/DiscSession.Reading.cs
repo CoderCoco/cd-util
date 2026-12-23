@@ -963,7 +963,6 @@ public sealed partial class DiscSession
 
         // Re-reads and further retries only keep the current step up to date: listed, they would
         // push everything else out of the three lines.
-        // @spec UI-138
         if (activity.Kind is not (ActivityKind.ReReadStarting or ActivityKind.ReadingBySector or ActivityKind.TryingSilenceAgain)
             && !activity.FurtherRetry)
         {

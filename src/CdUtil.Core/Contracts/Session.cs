@@ -724,7 +724,7 @@ public interface IWindowShell
     /// <summary>Plays one sound. Serves UI-072.</summary>
     void PlaySound(SoundKind sound);
 
-    /// <summary>Opens a file for the person (a problem report). Serves UI-060.</summary>
+    /// <summary>Opens a file for the person (a problem report, the log). Serves UI-060, UI-583.</summary>
     void OpenFile(string path);
 
     /// <summary>Opens a web page in the person's browser. Serves UI-346.</summary>

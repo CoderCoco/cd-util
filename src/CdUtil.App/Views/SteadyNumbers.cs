@@ -14,10 +14,7 @@ public sealed partial class SteadyNumbers : OneWayConverter
 
     public static string Pad(string line)
     {
-        line = Speed().Replace(line, m => Widen(m.Value, 2));
-        line = Bytes().Replace(line, m => Widen(m.Value, 3));
         line = OutOf().Replace(line, m => Widen(m.Value, m.Groups["total"].Length));
-        line = ReadAgain().Replace(line, m => Widen(m.Value, 3));
         line = Count().Replace(line, m => Widen(m.Value, 2));
         // At the head of its line, so the room is left behind it rather than indenting the line.
         return Saved().Replace(line, m => m.Value + new string(FigureSpace, Math.Max(0, 2 - m.Groups["count"].Length)));
@@ -28,20 +25,9 @@ public sealed partial class SteadyNumbers : OneWayConverter
 
     private static string Widen(string number, int width) => number.PadLeft(width, FigureSpace);
 
-    /// <summary>The multiple the drive is reading at.</summary>
-    [GeneratedRegex(@"(?<=Reading at )\d+(?=x)")]
-    private static partial Regex Speed();
-
-    /// <summary>The same speed in bytes.</summary>
-    [GeneratedRegex(@"(?<=\()[\d.]+(?= [KM]B/s\))")]
-    private static partial Regex Bytes();
-
     /// <summary>A number counting towards a total.</summary>
     [GeneratedRegex(@"\d+(?= of (?<total>\d+))")]
     private static partial Regex OutOf();
-
-    [GeneratedRegex(@"\d+(?= [KM]B read again)")]
-    private static partial Regex ReadAgain();
 
     /// <summary>Minutes and spots.</summary>
     [GeneratedRegex(@"\d+(?= min\b| spots?\b)")]

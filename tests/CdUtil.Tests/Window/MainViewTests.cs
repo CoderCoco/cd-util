@@ -347,6 +347,20 @@ public class MainViewTests
         Assert.Equal(new[] { @"C:\Users\someone\AppData\Local\CdUtil\logs" }, h.Shell.OpenedFolders);
     }
 
+    // @spec UI-583
+    [Fact]
+    public void The_log_being_written_can_be_opened()
+    {
+        var h = new WindowHarness();
+        h.Diagnostics.LogFolder = @"C:\Users\someone\AppData\Local\CdUtil\logs";
+        h.Show(Views.MainView());
+
+        h.Window.Main.OpenCurrentLog();
+
+        Assert.Equal(new[] { @"C:\Users\someone\AppData\Local\CdUtil\logs\cdutil.log" }, h.Shell.OpenedFiles);
+        Assert.Empty(h.Shell.OpenedFolders);
+    }
+
     // @spec UI-029
     [Fact]
     public void While_a_disc_is_being_read_changing_the_drive_and_save_folder_is_disabled_with_a_reason()

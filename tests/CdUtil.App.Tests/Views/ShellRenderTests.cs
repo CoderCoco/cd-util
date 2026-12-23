@@ -281,7 +281,7 @@ public partial class ViewRenderTests
 
     public static TheoryData<string, string> States => new()
     {
-        { "ripping", "Reading track 5 for the first time" },
+        { "ripping", "Reading for the first time" },
         { "rereading", "Re-read the bad spots" },
         { "repairing", "Salt & Timber" },
         { "naming", "Which album is this?" },
@@ -521,9 +521,9 @@ public partial class ViewRenderTests
         });
     }
 
-    // @spec UI-412, UI-089
+    // @spec UI-412, UI-578, UI-582, UI-583
     [Fact]
-    public void The_right_now_card_gives_the_step_once_or_else_the_status()
+    public void The_right_now_card_gives_the_step_in_pieces_or_else_the_status()
     {
         OnSta(() =>
         {
@@ -531,10 +531,39 @@ public partial class ViewRenderTests
 
             var reading = Card("ripping");
             Assert.Contains("RIGHT NOW", reading);
-            Assert.Contains("Reading track 5 for the first time", reading);
-            Assert.Single(reading, w => w.StartsWith("Reading at", StringComparison.Ordinal));
-            Assert.DoesNotContain(reading, w => w.StartsWith("Right now", StringComparison.Ordinal));
+            Assert.Single(reading, "Reading for the first time");
+            Assert.Contains("Where", reading);
+            Assert.Contains("Track 5", reading);
+            Assert.Contains("The drive is choosing this speed", reading);
+            Assert.DoesNotContain("Next", reading);
+            Assert.DoesNotContain(reading, w => w.StartsWith("Reading at", StringComparison.Ordinal));
             Assert.Contains("Waiting for a disc in drive E:", Card("ejected"));
+
+            var area = Part<DiscArea>(Panel("ripping", 1280, 860), "Disc");
+            Assert.Single(Tree(area).OfType<Button>(), b => Equals(b.Content, "Open log") && Shows(b));
+        });
+    }
+
+    // @spec UI-584
+    [Fact]
+    public void The_right_now_card_stands_on_top_while_there_is_a_step_and_at_the_foot_otherwise()
+    {
+        OnSta(() =>
+        {
+            (double Card, double Tracks, double Headline) Places(string state, string headline)
+            {
+                var area = Part<DiscArea>(Panel(state, 1280, 860), "Disc");
+                double Top(string name) => ((FrameworkElement)area.FindName(name)).TranslatePoint(default, area).Y;
+                var line = (TextBlock)area.FindName(headline);
+                return (Top("RightNow"), Top("Scroller"), line.FontSize);
+            }
+
+            var working = Places("ripping", "Headline");
+            Assert.True(working.Card < working.Tracks);
+            Assert.True(working.Headline >= 22);
+            var idle = Places("ejected", "Headline");
+            Assert.True(idle.Card > idle.Tracks);
+            Assert.True(idle.Headline < 18);
         });
     }
 

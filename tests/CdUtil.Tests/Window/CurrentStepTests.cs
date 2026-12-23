@@ -1,21 +1,22 @@
 using System.Globalization;
 using CdUtil.Core.Contracts;
+using CdUtil.Core.Window;
 using CdUtil.Tests.Window.Fakes;
 
 namespace CdUtil.Tests.Window;
 
-/// <summary>The line saying what the app is doing this moment.</summary>
+/// <summary>The pieces saying what the app is doing this moment.</summary>
 public class CurrentStepTests
 {
     private static readonly DateTimeOffset Since = new(2026, 12, 22, 14, 0, 0, TimeSpan.Zero);
 
-    private static CurrentStep Step(StepKind kind, double seconds = 0, int? attempt = null, int? limit = null) =>
-        new(kind, 3, attempt is null ? null : 13050, attempt, limit, Since, Since.AddSeconds(seconds));
+    private static CurrentStep Step(StepKind kind, double seconds = 0, int? attempt = null, int? limit = null, int? position = null) =>
+        new(kind, 3, position ?? (attempt is null ? null : 13050), attempt, limit, Since, Since.AddSeconds(seconds));
 
-    private static void Show(WindowHarness h, CurrentStep? step, bool beingRead = true) => h.Show(Views.MainView() with
+    private static void Show(WindowHarness h, CurrentStep? step, bool beingRead = true, ReadSpeed? speed = null) => h.Show(Views.MainView() with
     {
         DiscBeingRead = beingRead,
-        Now = Views.Now("Album", Views.Track(3, "Third", ItemDisplayState.Reading, 10)) with { Step = step },
+        Now = Views.Now("Album", Views.Track(3, "Third", ItemDisplayState.Reading, 10)) with { Step = step, Speed = speed },
     });
 
     private static WindowHarness Showing(CurrentStep? step)
@@ -25,43 +26,95 @@ public class CurrentStepTests
         return h;
     }
 
-    // @spec UI-131
+    private static StepCard Card(CurrentStep step) => Showing(step).Window.Main.Step!;
+
+    // @spec UI-131, UI-143, UI-579, UI-580, UI-581
     [Theory]
-    [InlineData(StepKind.FirstRead, "Right now: reading track 3 for the first time")]
-    [InlineData(StepKind.Checking, "Right now: checking track 3 against the first read")]
-    [InlineData(StepKind.WaitingForDrive, "Right now: waiting for the drive to come back")]
-    [InlineData(StepKind.WaitingForSaveDrive, "Right now: waiting for the save drive")]
-    [InlineData(StepKind.WaitingForLocalDisk, "Right now: waiting for room on this computer's disk")]
-    public void Each_step_is_worded(StepKind kind, string line) =>
-        Assert.Equal(line, Showing(Step(kind)).Window.Main.CurrentStepLine);
+    [InlineData(StepKind.FirstRead, "Reading for the first time", null, null)]
+    [InlineData(StepKind.Checking, "Checking against the first read", null, "Anything that differs is read again later.")]
+    [InlineData(StepKind.Retrying, "Waiting for the drive to read a spot", null, null)]
+    [InlineData(StepKind.ReReading, "Re-reading a damaged spot", null,
+        "Stops once reads agree. If they never do, the spot is marked for you to check.")]
+    [InlineData(StepKind.ReadingBySector, "Reading a spot one small piece at a time", null,
+        "A piece it still can't get is left silent and marked for you to check.")]
+    [InlineData(StepKind.TryingSilenceAgain, "Trying again for missing audio", null,
+        "Keeps the audio only if two reads agree; otherwise the silence stays.")]
+    [InlineData(StepKind.Repairing, "Working out a repair", "The drive is not needed for this.", null)]
+    [InlineData(StepKind.WaitingForDrive, "Waiting for the drive to come back", null, "Carries on when the drive answers again.")]
+    [InlineData(StepKind.WaitingForSaveDrive, "Waiting for room on the save drive", null, "Goes ahead once there is room on it.")]
+    [InlineData(StepKind.WaitingForLocalDisk, "Waiting for room on this computer's disk", null,
+        "Carries on by itself once there is room.")]
+    [InlineData(StepKind.WaitingForConversion, "Waiting for conversion to catch up", null, "Carries on by itself once there is room.")]
+    public void Each_step_has_a_headline_and_says_only_what_the_app_does_next(StepKind kind, string headline, string? note, string? next)
+    {
+        var card = Card(Step(kind));
+
+        Assert.Equal((headline, note, next), (card.Headline, card.Note, card.Next));
+    }
 
     // @spec UI-148
     [Theory]
     [InlineData(0)]
     [InlineData(90)]
-    public void Starting_over_is_worded_as_waiting_for_the_drive(double seconds) =>
-        Assert.Equal(
-            "Right now: starting over — waiting for the drive to finish what it is doing",
-            Showing(Step(StepKind.StartingOver, seconds)).Window.Main.CurrentStepLine);
+    public void Starting_over_waits_for_the_drive_and_then_reads_again(double seconds)
+    {
+        var card = Card(Step(StepKind.StartingOver, seconds));
 
-    // @spec UI-131, UI-132
+        Assert.Equal("Starting this disc over", card.Headline);
+        Assert.Equal("Waiting for the drive to finish what it is doing.", card.Note);
+        Assert.Equal("Reads the disc again from the beginning.", card.Next);
+    }
+
+    // @spec UI-578
     [Theory]
-    [InlineData(StepKind.Retrying, "Right now: waiting for the drive to read the spot at 2:54.0 on track 3, try 2 of 9")]
-    [InlineData(StepKind.ReReading, "Right now: re-reading the spot at 2:54.0 on track 3, try 2 of 9")]
-    public void A_retry_or_re_read_says_the_spot_and_the_try(StepKind kind, string line) =>
-        Assert.Equal(line, Showing(Step(kind, 0, 2, 9)).Window.Main.CurrentStepLine);
+    [InlineData(StepKind.FirstRead, null, "Track 3")]
+    [InlineData(StepKind.ReReading, 13050, "Track 3, at 2:54.0")]
+    public void The_place_is_the_track_and_the_position_where_there_is_one(StepKind kind, int? position, string where) =>
+        Assert.Equal(where, Card(Step(kind, position: position)).Where);
+
+    // @spec UI-578
+    [Fact]
+    public void A_step_of_no_track_has_no_place() =>
+        Assert.Null(Card(new CurrentStep(StepKind.Repairing, null, null, null, null, Since, Since)).Where);
+
+    // @spec UI-130
+    [Theory]
+    [InlineData(0, "0:00.0")]
+    [InlineData(7, "0:00.0")]
+    [InlineData(8, "0:00.1")]
+    [InlineData(74, "0:00.9")]
+    [InlineData(75, "0:01.0")]
+    [InlineData(4499, "0:59.9")]
+    [InlineData(4500, "1:00.0")]
+    [InlineData(283500, "63:00.0")]
+    public void A_position_is_minutes_seconds_and_tenths_rounded_down(int sectors, string time) =>
+        Assert.Equal($"Track 3, at {time}", Card(Step(StepKind.ReReading, position: sectors)).Where);
+
+    // @spec UI-132
+    [Theory]
+    [InlineData(StepKind.Retrying)]
+    [InlineData(StepKind.ReReading)]
+    public void A_retry_or_re_read_gives_the_try_in_words_and_marks(StepKind kind)
+    {
+        var made = Card(Step(kind, 0, 4, 8)).Try!;
+
+        Assert.Equal("4 of 8", made.Text);
+        Assert.Equal(new[] { true, true, true, true, false, false, false, false }, made.Marks);
+    }
+
+    // @spec UI-132
+    [Fact]
+    public void Another_step_gives_no_try() => Assert.Null(Card(Step(StepKind.FirstRead)).Try);
 
     // @spec UI-133
     [Theory]
-    [InlineData(2.9, "")]
-    [InlineData(3, " — 3 s so far")]
-    [InlineData(59.9, " — 59 s so far")]
-    [InlineData(60, " — 1 min 0 s so far")]
-    [InlineData(125.5, " — 2 min 5 s so far")]
-    public void The_time_so_far_is_said_from_three_seconds(double seconds, string words) =>
-        Assert.Equal(
-            $"Right now: re-reading the spot at 2:54.0 on track 3{words}, try 4 of 8",
-            Showing(Step(StepKind.ReReading, seconds, 4, 8)).Window.Main.CurrentStepLine);
+    [InlineData(2.9, null)]
+    [InlineData(3, "3 s")]
+    [InlineData(59.9, "59 s")]
+    [InlineData(60, "1 min 0 s")]
+    [InlineData(125.5, "2 min 5 s")]
+    public void The_time_so_far_is_said_from_three_seconds(double seconds, string? words) =>
+        Assert.Equal(words, Card(Step(StepKind.ReReading, seconds, 4, 8)).TimeSoFar);
 
     // @spec UI-134
     [Theory]
@@ -72,9 +125,9 @@ public class CurrentStepTests
     public void A_retry_of_ten_seconds_needs_attention(StepKind kind, double seconds, bool attention) =>
         Assert.Equal(attention, Showing(Step(kind, seconds, 2, 9)).Window.Main.CurrentStepNeedsAttention);
 
-    // @spec UI-131, UI-135
+    // @spec UI-135
     [Fact]
-    public void There_is_no_line_without_a_current_step_and_changes_are_announced()
+    public void There_are_no_pieces_without_a_current_step_and_changes_are_announced()
     {
         var h = Showing(Step(StepKind.Retrying, 12, 2, 9));
         var changed = new List<string?>();
@@ -82,23 +135,23 @@ public class CurrentStepTests
 
         Show(h, null);
 
-        Assert.Null(h.Window.Main.CurrentStepLine);
+        Assert.Null(h.Window.Main.Step);
         Assert.False(h.Window.Main.CurrentStepNeedsAttention);
-        Assert.Contains(nameof(h.Window.Main.CurrentStepLine), changed);
+        Assert.Contains(nameof(h.Window.Main.Step), changed);
         Assert.Contains(nameof(h.Window.Main.CurrentStepNeedsAttention), changed);
     }
 
-    // @spec UI-131
+    // @spec UI-130, UI-131
     [Fact]
-    public void The_line_is_written_the_same_in_every_culture()
+    public void The_pieces_are_written_the_same_in_every_culture()
     {
         var previous = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
         try
         {
-            Assert.Equal(
-                "Right now: re-reading the spot at 2:54.0 on track 3 — 12 s so far, try 2 of 8",
-                Showing(Step(StepKind.ReReading, 12, 2, 8)).Window.Main.CurrentStepLine);
+            var card = Card(Step(StepKind.ReReading, 12, 2, 8));
+
+            Assert.Equal(("Track 3, at 2:54.0", "2 of 8", "12 s"), (card.Where, card.Try!.Text, card.TimeSoFar));
         }
         finally
         {
@@ -120,11 +173,32 @@ public class CurrentStepTests
         Assert.Equal(processing, h.Window.Main.DiscBeingProcessed);
     }
 
-    // @spec UI-143
+    // @spec UI-582
     [Theory]
-    [InlineData(StepKind.WaitingForConversion, "Right now: waiting for conversion to catch up")]
-    [InlineData(StepKind.ReadingBySector, "Right now: reading the spot at 2:54.0 on track 3 one small piece at a time")]
-    [InlineData(StepKind.TryingSilenceAgain, "Right now: trying again for audio the first read could not get at 2:54.0 on track 3")]
-    public void The_longer_silent_steps_are_worded(StepKind kind, string line) =>
-        Assert.Equal(line, Showing(new CurrentStep(kind, 3, 13050, null, null, Since, Since)).Window.Main.CurrentStepLine);
+    [InlineData(SlowReadReason.SlowedAfterReadProblem, "Slowed down after a read problem on this disc")]
+    [InlineData(SlowReadReason.DriveLimitedForDisc, "The drive has limited its speed for this disc")]
+    [InlineData(SlowReadReason.DriveChoosing, "The drive is choosing this speed")]
+    [InlineData(SlowReadReason.RereadingDamagedSpot, null)]
+    [InlineData(SlowReadReason.StrugglingToReadSpot, null)]
+    [InlineData(null, null)]
+    public void Only_a_reason_for_slowness_told_nowhere_else_is_given(SlowReadReason? reason, string? words)
+    {
+        var h = new WindowHarness();
+
+        Show(h, Step(StepKind.FirstRead), speed: new ReadSpeed(4, 48, reason));
+
+        Assert.Equal(words, h.Window.Main.SpeedNote);
+    }
+
+    // @spec UI-582
+    [Fact]
+    public void There_is_no_speed_note_without_a_read_speed()
+    {
+        var h = new WindowHarness();
+        Show(h, null, speed: new ReadSpeed(4, 48, SlowReadReason.DriveChoosing));
+
+        Show(h, null);
+
+        Assert.Null(h.Window.Main.SpeedNote);
+    }
 }

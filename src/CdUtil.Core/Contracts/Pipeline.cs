@@ -22,7 +22,7 @@ public enum ReadSpeedLevel
 /// <summary>
 /// The moments of reading a person watching would want to know about. The rip pipeline reports
 /// those up to <see cref="SpeedChanged"/>; Session adds the rest. Serves RIP-152..158,
-/// SES-155..159, UI-100..107.
+/// SES-155..159.
 /// </summary>
 public enum ActivityKind
 {
@@ -33,17 +33,17 @@ public enum ActivityKind
     UnreadableRetrying,
     RegionSkipped,
 
-    /// <summary>The read speed level stepped down or back up. Serves RIP-158, RIP-182, UI-151.</summary>
+    /// <summary>The read speed level stepped down or back up. Serves RIP-158, RIP-182.</summary>
     SpeedChanged,
     TrackRead,
     TrackSaved,
     DriveStoppedResponding,
     DriveBack,
 
-    /// <summary>A further read of a chunk whose passes differed is starting. Serves RIP-166, UI-138.</summary>
+    /// <summary>A further read of a chunk whose passes differed is starting. Serves RIP-166.</summary>
     ReReadStarting,
 
-    /// <summary>A chunk has been read after one or more attempts failed. Serves RIP-167, UI-137.</summary>
+    /// <summary>A chunk has been read after one or more attempts failed. Serves RIP-167.</summary>
     SpotRead,
 
     /// <summary>A first-pass chunk is being read one sector at a time. Serves RIP-168, SES-178.</summary>
@@ -52,7 +52,7 @@ public enum ActivityKind
     /// <summary>The second pass is trying sectors the first stored as silence. Serves RIP-169, SES-178.</summary>
     TryingSilenceAgain,
 
-    /// <summary>A track matched other rips, so its second read is not needed. Serves RIP-186, UI-188.</summary>
+    /// <summary>A track matched other rips, so its second read is not needed. Serves RIP-186.</summary>
     MatchedOtherRips,
 }
 
@@ -80,7 +80,7 @@ public sealed record Activity(
     bool SteppedUp = false,
     int? Rips = null);
 
-/// <summary>An activity and when it happened. Serves SES-155, UI-099.</summary>
+/// <summary>An activity and when it happened. Serves SES-155.</summary>
 public sealed record TimedActivity(DateTimeOffset Time, Activity Activity);
 
 /// <summary>
@@ -98,7 +98,7 @@ public enum WaitingReason
     WaitingForDisc,
 }
 
-/// <summary>Why audio is arriving slower than the reference speed. Serves RIP-143..145, RIP-160, UI-091.</summary>
+/// <summary>Why audio is arriving slower than the reference speed. Serves RIP-143..145, RIP-160, UI-582.</summary>
 public enum SlowReadReason
 {
     RereadingDamagedSpot,
@@ -106,7 +106,7 @@ public enum SlowReadReason
     DriveChoosing,
     DriveLimitedForDisc,
 
-    /// <summary>Nothing is arriving: the drive cannot get past a spot. Serves SES-174, UI-139.</summary>
+    /// <summary>Nothing is arriving: the drive cannot get past a spot. Serves SES-174.</summary>
     StrugglingToReadSpot,
 }
 
@@ -114,7 +114,7 @@ public enum SlowReadReason
 /// Measured read speed as a multiple of playback speed; the maximum for the loaded disc and the
 /// drive's best read speed likewise, each null when not known; and the reason when the measured
 /// speed is under 90% of the reference speed.
-/// Serves RIP-139..146, RIP-159, RIP-160, SES-140, UI-089..093, UI-109, UI-110.
+/// Serves RIP-139..146, RIP-159, RIP-160, SES-140, UI-582.
 /// </summary>
 public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason, double? DriveBest = null)
 {

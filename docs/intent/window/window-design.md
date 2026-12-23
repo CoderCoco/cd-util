@@ -36,11 +36,11 @@ The step from two areas to three is the dearest, since every area changes at onc
 ├───────────────────────┬──────────────────────────────────────────┬──────────────────────────────┤
 │ [cover] Album    (71%)│ (Finishing 1)(Needs a name 2)… [Filter]  │ This disc     Album · Artist │
 │         Artist        │ ┌──────────────┐ ┌──────────────┐        │ ┌ Disc ring ┐ ┌ Disc map ┐   │
-│ ✔ 01 Track name       │ │ card         │ │ card         │        │ └───────────┘ └──────────┘   │
-│ ◐ 02 Track name   71% │ └──────────────┘ └──────────────┘        │ ┌ Read speed ─────────────┐  │
-│   03 Track name       │ ┌──────────────┐ ┌──────────────┐        │ └─────────────────────────┘  │
-│ ┌ Right now ────────┐ │ │ card         │ │ card         │        │ time · spots · reads · spin  │
-│ └───────────────────┘ │ └──────────────┘ └──────────────┘        │ ┌ Saving ─────────────────┐  │
+│ ┌ Right now ────────┐ │ │ card         │ │ card         │        │ └───────────┘ └──────────┘   │
+│ └───────────────────┘ │ └──────────────┘ └──────────────┘        │ ┌ Read speed ─────────────┐  │
+│ ✔ 01 Track name       │ ┌──────────────┐ ┌──────────────┐        │ └─────────────────────────┘  │
+│ ◐ 02 Track name   71% │ │ card         │ │ card         │        │ time · spots · reads · spin  │
+│   03 Track name       │ └──────────────┘ └──────────────┘        │ ┌ Saving ─────────────────┐  │
 └───────────────────────┴──────────────────────────────────────────┴──────────────────────────────┘
 ```
 
@@ -141,7 +141,7 @@ The window has a bar along its top and up to three areas under it, each with one
 
 The widths of the disc and the figures are fixed and do not depend on whether a disc is being read, so the lists keep their width. In a wide window the middle always has a list open, the Finished list to begin with. Where one area is shown at a time and a list is open, the **This disc** tab takes the needs-attention colour while the disc is asking for a name or to be cleaned, since the question itself is out of sight.
 
-Everything about the disc scrolls together where it does not fit, except the heading that says which disc it is and the *Right now* card. Before anything has to scroll, the track rows give up height, from 38 units down to 24. In a window too short to hold both, the *Right now* card gives its room to the tracks.
+Everything about the disc scrolls together where it does not fit, except the heading that says which disc it is and the *Right now* card, which stands directly under that heading while there is a current step. Before anything has to scroll, the track rows give up height, from 38 units down to 24. In a window too short to hold both, the *Right now* card gives its room to the tracks.
 
 Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate.
 
@@ -149,7 +149,31 @@ A track with many spots to check says how many on its row and lists them when se
 
 ### Current step
 
-The activity strip records what has happened; a person watching a drive grind on one spot for a minute also needs to see that something is happening now. The *Right now* card therefore opens with the current step: what the app is doing this second, how long it has been at it once that passes three seconds, and which try it is on where tries are limited. A retry that has run ten seconds is shown in the needs-attention tone, that being the point at which the pipeline treats the spot as hopeless. Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
+A person watching a drive grind on one spot for a minute needs to see at a glance that something is happening, what it is, and whether it will get past. The *Right now* card answers in pieces and not in a sentence: a short headline naming what the app is doing, then, each under its own label, the place (`Where`: the track and the position in it), the try where tries are limited (`Try`, as `4 of 8` beside a row of marks), how long it has been at it once that passes three seconds (`Time so far`), and what happens next (`Next`). Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
+
+`Next` is given only for what the app does in every case of that step, and is left out otherwise.
+
+| Step | Headline | Beneath it |
+|---|---|---|
+| Hanging on a spot (a re-read or retry in the rounds, quiet for 15 seconds) | Stuck on a damaged spot | Next: Moves on if it can't get through, and comes back later if it has a try left. |
+| Retry | Waiting for the drive to read a spot | |
+| Re-read | Re-reading a damaged spot | Next: Stops once reads agree. If they never do, the spot is marked for you to check. |
+| First read | Reading for the first time | |
+| Second read | Checking against the first read | Next: Anything that differs is read again later. |
+| One sector at a time | Reading a spot one small piece at a time | Next: A piece it still can't get is left silent and marked for you to check. |
+| Silent audio tried again | Trying again for missing audio | Next: Keeps the audio only if two reads agree; otherwise the silence stays. |
+| Repair | Working out a repair | The drive is not needed for this. |
+| Drive away | Waiting for the drive to come back | Next: Carries on when the drive answers again. |
+| Save drive full | Waiting for room on the save drive | Next: Goes ahead once there is room on it. |
+| This computer's disk full | Waiting for room on this computer's disk | Next: Carries on by itself once there is room. |
+| Conversion behind | Waiting for conversion to catch up | Next: Carries on by itself once there is room. |
+| Starting over | Starting this disc over | Waiting for the drive to finish what it is doing. Next: Reads the disc again from the beginning. |
+
+The speedometer card states the speed, the drive's limits and the audio read, so this card does not. It names only why the drive is going slowly where the headline does not already say it (`Speed`): that it was slowed after a read problem, that the drive has limited it for this disc, or that the drive is choosing it.
+
+While there is a step the card stands above the disc's scrolling part, under the heading that names the disc, with an accent edge and its headline in large type. A spot the drive is hanging on, and a retry that has run ten seconds (the point at which the pipeline treats the spot as hopeless), turn the card to the needs-attention tone. With no step the card stands at the foot of the disc's area as a plain card whose headline is the status line.
+
+The card carries `Open log`, which opens the log file being written: the running record of what the app has been doing is read in the program Windows opens such files with. The settings panel's `Open log folder` reaches the earlier files too.
 
 ### Finished discs
 
@@ -244,7 +268,7 @@ The bar and the dividers can be reached with the keyboard; the left and right ar
 
 The speed is what a person checks from across the room, so a wide window shows it as a speedometer above the chart: a needle on an arc, the speed in bytes under it, and the familiar multiple beneath that. The dial and the chart share one scale, so the needle's height and the line's end always agree, and a tick on the arc marks the disc's limit where it is known. The needle glides to each new value in a quarter of a second, so a reading that arrives in steps does not jump. A drive stuck on a spot shows the needle at rest with `stalled on a spot` in the needs-attention tone.
 
-Beside the dial is how much of the disc's audio has been read out of its total. Narrower windows have no dial or chart, so both figures join the read speed line.
+Beside the dial is how much of the disc's audio has been read out of its total. Narrower windows have no dial or chart, and state neither.
 
 Once the first read is over, that figure would sit at the total for the rest of the reading, so it gives way to how much audio has been read again to check it, an amount with no total because nothing says in advance how much the rounds will take. A repair being worked out leaves the drive idle, and the dial rests at zero with `not reading`.
 
@@ -412,10 +436,6 @@ One palette for each look holds every colour, by what it is for: the lists' back
 
 Nothing on the disc changes while a repair is being worked out, and the drive is idle, so without a sign of work the window would look stopped. Two lights, a bright one and a faint one opposite, travel round each disc ring, and a beam sweeps over the small disc map from its middle to the edge of its audio, one turn in 2.4 seconds. They say only that work is going on; how far it has got is in the words inside the ring. They stand still where Windows is set to show no animations, and stop while they are out of sight.
 
-### Activity strip
-
-The *Right now* card at the foot of the disc shows the current step in larger type, the read speed line under it, and then Session's activity list: up to three lines, newest on top, each a time of day and one plain sentence. The sentences avoid the log's vocabulary: a sector is "the spot at 2:54" (minutes and seconds into the track), a pass is a "read", a re-read is an "extra read". The card is not shown when there is nothing to put in it.
-
 ### Start over
 
 An unfinished disc in the drive has a `Start over` button beside it. Because one click would throw away reading that may have taken a long time, the main view asks first: `Start this disc over? Everything read so far will be read again.` with `Start over` and `Cancel`.
@@ -423,18 +443,6 @@ An unfinished disc in the drive has a `Start over` button beside it. Because one
 ### Output format checkboxes
 
 Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be cleared. While a disc is being read they carry the same note as Verify: a change takes effect from the next disc.
-
-### Read speed line
-
-The *Right now* card shows one line built from the read speed Session provides, with speeds rounded to whole multiples and a measured speed under 0.5x written as `under 1x`:
-
-- `Reading at 38x (6.4 MB/s)`, always;
-- then ` · 412 of 702 MB read` while the disc has audio tracks;
-- then ` · this disc up to 40x` when the drive states a maximum for the loaded disc, or the higher speed since measured on it;
-- then ` · drive up to 48x` when the drive's best is known;
-- then ` — ` and the reason when one is given: `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed`.
-
-The line is absent when Session provides no read speed.
 
 ## Settings, setup and the small windows
 

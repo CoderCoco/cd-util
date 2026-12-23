@@ -10,14 +10,14 @@ namespace CdUtil.App.Views;
 /// The disc's area: the disc in the drive, what it asks of the person, its tracks and what is
 /// happening right now; or, with the drive empty, the last disc.
 /// </summary>
-// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416
+// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416, UI-583, UI-584
 public partial class DiscArea : UserControl
 {
     /// <summary>The least and the most a track row is tall, unless its contents need more.</summary>
     public const double LeastRow = 24, MostRow = 38;
 
     /// <summary>Under these heights the Right now card gives its room to the tracks.</summary>
-    private const double RightNowFrom = 560, RightNowBesideQuestionFrom = 780;
+    private const double RightNowFrom = 640, RightNowBesideQuestionFrom = 780;
 
     public static readonly DependencyProperty RowHeightProperty = DependencyProperty.Register(
         nameof(RowHeight), typeof(double), typeof(DiscArea), new PropertyMetadata(MostRow));
@@ -83,7 +83,11 @@ public partial class DiscArea : UserControl
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.Naming) or nameof(MainViewModel.Cleaning))
+        if (e.PropertyName == nameof(MainViewModel.Step))
+        {
+            Place();
+        }
+        else if (e.PropertyName is nameof(MainViewModel.Naming) or nameof(MainViewModel.Cleaning))
         {
             // A question has to be seen, however far down the tracks the person was.
             Scroller.ScrollToTop();
@@ -96,6 +100,8 @@ public partial class DiscArea : UserControl
         var roomy = _size.Width >= DiscHeader.RoomyFrom + 48;
         NextDiscNote.Visibility = roomy ? Visibility.Visible : Visibility.Collapsed;
         NextDiscText.FontSize = roomy ? 18 : 15;
+        // While there is a step the card stands under the heading, above what scrolls. @spec UI-584
+        Grid.SetRow(RightNow, _model?.Step is null ? 3 : 1);
         var asking = _model is { Naming: not null } or { Cleaning: not null };
         RightNow.Visibility = _size.Height < (asking ? RightNowBesideQuestionFrom : RightNowFrom) ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -203,6 +209,9 @@ public partial class DiscArea : UserControl
             await model.ConfirmStopHereAsync();
         }
     }
+
+    // @spec UI-583
+    private void OnOpenLog(object sender, RoutedEventArgs e) => _model?.OpenCurrentLog();
 
     private void OnCancelStartOver(object sender, RoutedEventArgs e) => _model?.CancelStartOver();
 

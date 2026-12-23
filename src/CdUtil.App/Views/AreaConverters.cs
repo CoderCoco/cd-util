@@ -5,24 +5,6 @@ using CdUtil.Core.Window;
 
 namespace CdUtil.App.Views;
 
-/// <summary>The current step under a heading that already says "Right now".</summary>
-// @spec UI-412
-public sealed class StepWordsConverter : OneWayConverter
-{
-    private const string Opening = "Right now: ";
-
-    public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is not string line)
-        {
-            return null;
-        }
-
-        var words = line.StartsWith(Opening, StringComparison.Ordinal) ? line[Opening.Length..] : line;
-        return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
-    }
-}
-
 /// <summary>The lines given that there are, joined into one, their numbers given steady widths.</summary>
 public sealed class JoinedConverter : IMultiValueConverter
 {

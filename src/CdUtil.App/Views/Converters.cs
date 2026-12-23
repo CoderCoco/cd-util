@@ -99,22 +99,6 @@ public sealed class ItemTextConverter : OneWayConverter
         value is ItemView item ? new ItemViewModel(item).StateText : "";
 }
 
-/// <summary>
-/// The time or the words of an activity strip line, so they can stand in two columns. The read
-/// speed line has no time.
-/// </summary>
-public sealed class ActivityPartConverter : OneWayConverter
-{
-    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        var line = value as string ?? "";
-        var timed = line.Length > 10 && line[2] == ':' && line[5] == ':' && line[8] == ' ' && line[9] == ' ';
-        return parameter as string == "Time"
-            ? timed ? line[..8] : ""
-            : timed ? line[10..] : SteadyNumbers.Pad(line);
-    }
-}
-
 // @spec UI-281
 public sealed class CardTitleConverter : OneWayConverter
 {
