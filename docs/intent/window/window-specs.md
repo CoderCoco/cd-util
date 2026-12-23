@@ -290,3 +290,5 @@ Design: `window-design.md`
 - [x] **UI-290**: While a card has no cover to show, because no file is saved, the save drive is not connected, the file has no picture or it cannot be read, the card shall show a plain disc in its place.
 - [x] **UI-291**: The window shall read covers off its own thread, at most one at a time, and only for cards that have been shown, showing the plain disc until the picture arrives.
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
+- [x] **UI-300**: While the window is wide enough for two or more columns of cards at least 560 units wide, the lists shall lay their cards in as many equal columns as fit, filling them from left to right in list order, each card directly under the previous card of its column.
+- [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.

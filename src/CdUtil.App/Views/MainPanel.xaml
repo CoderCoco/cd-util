@@ -2,6 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:CdUtil.App.Views"
+             xmlns:contracts="clr-namespace:CdUtil.Core.Contracts;assembly=CdUtil.Core"
+             xmlns:window="clr-namespace:CdUtil.Core.Window;assembly=CdUtil.Core"
              Background="{DynamicResource WindowBrush}"
              Foreground="{DynamicResource TextBrush}"
              FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True"
@@ -24,6 +26,13 @@
                 <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                 <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
                 <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+                <Setter Property="ItemsPanel">
+                    <Setter.Value>
+                        <ItemsPanelTemplate>
+                            <views:CardColumnsPanel />
+                        </ItemsPanelTemplate>
+                    </Setter.Value>
+                </Setter>
                 <Setter Property="ItemContainerStyle">
                     <Setter.Value>
                         <Style TargetType="ListBoxItem">
@@ -835,52 +844,22 @@
                     </Style>
                 </ScrollViewer.Style>
                 <StackPanel>
-            <ListBox x:Name="ProblemList" Style="{StaticResource CardList}" ItemsSource="{Binding Problems}" AutomationProperties.Name="Problems">
+            <!-- @spec UI-274 -->
+            <WrapPanel Margin="0,0,0,8" Visibility="{Binding ClearedText, Converter={StaticResource PresentToVisibility}}">
+                <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
+            </WrapPanel>
+
+            <ListBox x:Name="ProblemList" Style="{StaticResource CardList}" ItemsSource="{Binding ProblemCards}" AutomationProperties.Name="Problems">
                 <!-- No scroller of its own: the one around it scrolls. -->
                 <ListBox.Template>
                     <ControlTemplate TargetType="ListBox">
                         <ItemsPresenter />
                     </ControlTemplate>
                 </ListBox.Template>
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <!-- @spec UI-280 -->
-                        <Border Style="{StaticResource DiscCard}">
-                            <DockPanel>
-                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
-                                    <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
-                                            Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Content="Details…" Style="{StaticResource QuietButton}" Click="OnProblemDetails" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock x:Name="DiscTitle" Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
-                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
-                                               Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
-                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Time, Converter={StaticResource Moment}}" />
-                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Reason, Converter={StaticResource ProblemTag}}" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
-                                <Setter TargetName="DiscTitle" Property="Text" Value="Unknown disc" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-
-            <!-- @spec UI-274 -->
-            <WrapPanel Margin="0,8,0,0" Visibility="{Binding ClearedText, Converter={StaticResource PresentToVisibility}}">
-                <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
-            </WrapPanel>
-
-            <!-- Discs that finished with tracks that are not right. @spec UI-255 -->
-            <ItemsControl ItemsSource="{Binding DamagedDiscs}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
+                <ListBox.Resources>
+                    <!-- A disc that finished with tracks that are not right. @spec UI-255 -->
+                    <DataTemplate DataType="{x:Type window:DamagedDisc}">
                         <Border Style="{StaticResource DiscCard}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
@@ -920,8 +899,35 @@
                             </StackPanel>
                         </Border>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                    <DataTemplate DataType="{x:Type contracts:ProblemView}">
+                        <!-- @spec UI-280 -->
+                        <Border Style="{StaticResource DiscCard}">
+                            <DockPanel>
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                                    <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
+                                            Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Content="Details…" Style="{StaticResource QuietButton}" Click="OnProblemDetails" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="DiscTitle" Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
+                                               Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Time, Converter={StaticResource Moment}}" />
+                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Reason, Converter={StaticResource ProblemTag}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
+                                <Setter TargetName="DiscTitle" Property="Text" Value="Unknown disc" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.Resources>
+            </ListBox>
+
+
                 </StackPanel>
             </ScrollViewer>
 
@@ -967,11 +973,16 @@
                         </Style.Triggers>
                     </Style>
                 </DockPanel.Style>
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition MaxWidth="560" />
+                    </Grid.ColumnDefinitions>
+                <DockPanel>
                     <Label Content="_Filter:" Target="{Binding ElementName=FilterBox}" Padding="0,2,8,2" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryBrush}" />
                     <TextBox x:Name="FilterBox" AutomationProperties.Name="Filter finished discs by artist or album"
                              Text="{Binding FinishedFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
+                </Grid>
                 <ListBox Style="{StaticResource CardList}" ItemsSource="{Binding FinishedDiscs}" AutomationProperties.Name="Finished">
                     <ListBox.ItemTemplate>
                         <DataTemplate>

@@ -316,6 +316,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ObservableCollection<FinishingEntry> _finishing = new();
     private readonly ObservableCollection<NeedsNameEntry> _needsName = new();
     private readonly ObservableCollection<ProblemView> _problems = new();
+    private readonly ObservableCollection<object> _problemCards = new();
     private readonly ObservableCollection<UnfinishedEntry> _unfinished = new();
     private readonly ObservableCollection<FinishedEntry> _finished = new();
     private readonly ObservableCollection<FinishedDiscViewModel> _finishedDiscs = new();
@@ -497,6 +498,10 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<FinishingEntry> Finishing => _finishing;
     public IReadOnlyList<NeedsNameEntry> NeedsName => _needsName;
     public IReadOnlyList<ProblemView> Problems => _problems;
+
+    /// <summary>The cards of the Problems list: each problem, then each damaged disc.</summary>
+    // @spec UI-300
+    public IReadOnlyList<object> ProblemCards => _problemCards;
     public IReadOnlyList<UnfinishedEntry> Unfinished => _unfinished;
 
     /// <summary>The finished discs that match <see cref="FinishedFilterText"/>.</summary>
@@ -882,6 +887,7 @@ public sealed class MainViewModel : ViewModelBase
         Dashboard.Update(view.Now, view.Run);
         UpdateLists(view);
         UpdateDamaged(view);
+        Sync(_problemCards, _problems.Cast<object>().Concat(_damaged).ToArray());
         UpdateListen(view);
         Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
         UpdateNaming(view);
