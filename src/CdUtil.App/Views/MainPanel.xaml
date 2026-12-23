@@ -879,15 +879,44 @@
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <!-- @spec UI-273 -->
-                                                        <Button DockPanel.Dock="Right" Content="Sounds fine" Style="{StaticResource GoodButton}"
+                                                        <Button DockPanel.Dock="Right" Content="{Binding FineText, Mode=OneWay}" Style="{StaticResource GoodButton}"
                                                                 FontSize="13" Margin="12,0,0,0" Click="OnProblemSoundsFine"
                                                                 Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                                         <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                                     </DockPanel>
-                                                    <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
+                                                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <views:ClipControl />
+                                                                <StackPanel Margin="0,0,16,0">
+                                                                    <views:ClipControl DataContext="{Binding Clip}" />
+                                                                    <!-- @spec UI-297 -->
+                                                                    <WrapPanel Margin="0,4,0,6" Visibility="{Binding CanJudge, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                                        <Button Content="{Binding FineText, Mode=OneWay}" FontSize="12" Click="OnSectionFine">
+                                                                            <Button.Style>
+                                                                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsFine}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource GoodBrush}" />
+                                                                                            <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Button.Style>
+                                                                        </Button>
+                                                                        <Button Content="{Binding NotFineText, Mode=OneWay}" FontSize="12" Click="OnSectionNotFine">
+                                                                            <Button.Style>
+                                                                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsNotFine}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
+                                                                                            <Setter Property="BorderBrush" Value="{DynamicResource ProblemBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Button.Style>
+                                                                        </Button>
+                                                                    </WrapPanel>
+                                                                </StackPanel>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>

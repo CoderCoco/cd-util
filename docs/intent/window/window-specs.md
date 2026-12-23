@@ -93,7 +93,7 @@ Design: `window-design.md`
 - [x] **UI-175**: The window shall draw a spot that is hard to read and awaiting its check in pale blue (#85B7EB), name it `hard to read, check pending` in legends and on the disc map, or `hard to read, not verified` where the disc's Verify mode is off, and leave it out of the counts of UI-156.
 - [x] **UI-176**: The disc map shall draw audio that is read and not verified in the colour of read once and name it `read, not verified`.
 - [x] **UI-189**: Where a disc's Verify mode is off, the legend of its disc ring shall name green `read, not verified` in place of `both reads agreed`.
-- [x] **UI-177**: Wherever the window lists a track's spots, it shall join spots into clips, two spots belonging to the same clip where the later starts less than 10 seconds after the earlier ends, each clip running from 5 seconds before its first spot to 5 seconds after its last, and never beyond the start or end of the track.
+- [x] **UI-177**: Wherever the window lists a track's spots, it shall join spots into clips, two spots belonging to the same clip where the later starts less than 4 seconds after the earlier ends, each clip running from 2 seconds before its first spot to 2 seconds after its last, or from 5 seconds before to 5 seconds after on a rebuilt place, and never beyond the start or end of the track.
 - [x] **UI-178**: The window shall show for each clip a play button worded `▶ M:SS – M:SS`, followed by `· N spots` where the clip holds more than one spot.
 - [x] **UI-179**: When a clip's play button is pressed, the window shall play that stretch of the track's saved file through the default audio output, from the FLAC file where the track has one in the library and otherwise the MP3 file, and shall stop at the clip's end.
 - [x] **UI-180**: While a clip is playing, the window shall show its button as a stop button, shall show how far through the clip playback is with a mark at each spot's place and a playhead drawn over the marks, and shall stop playing when that button is pressed or another clip is started.
@@ -260,6 +260,9 @@ Design: `window-design.md`
 - [x] **UI-273**: While a track listed under Problems is saved and may be said to sound fine (UI-258), the list shall show a `Sounds fine` button under its play buttons, which asks Session to take the track as sounding fine, whether or not its disc is in the drive.
 - [x] **UI-274**: After `Sounds fine` is pressed in the Problems list, the list shall say which disc and track were last so marked, with an `Undo` button that asks Session to take that back.
 - [x] **UI-275**: While the person has said a track sounds fine and its row is selected, in the Now view or in the finished list, the window shall show an `Undo sounds fine` button on the row, which asks Session to take that back.
+- [x] **UI-297**: While a listed track under Problems may be said to sound fine, the list shall show beside each of its clips of spots a `Sounds fine` and a `Not fine` button, which ask Session to record that of the stretch the clip's spots cover, mark the one that was said, and take it back when pressed again.
+- [x] **UI-298**: While a listed track has more than one clip that can be judged, the button for the whole track shall read `All sounds fine`.
+- [x] **UI-299**: When `Sounds fine` on a clip leaves no clip of its track unsettled, the list shall offer the Undo of UI-274, which takes back that clip alone.
 
 ## Asking for a dirty disc to be cleaned
 
