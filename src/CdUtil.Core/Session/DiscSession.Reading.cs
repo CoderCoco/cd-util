@@ -72,6 +72,9 @@ public sealed partial class DiscSession
         /// <summary>Where the stages stand, once the reading has said.</summary>
         public StageProgress? Stage { get; set; }
 
+        /// <summary>When the repair being tried began.</summary>
+        public DateTimeOffset RepairStarted { get; set; }
+
         /// <summary>How far each track read again in the second read has got.</summary>
         public Dictionary<int, double> Again { get; } = new();
 

@@ -1042,6 +1042,9 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     private const int ElapsedSaidFrom = 3;
+
+    /// <summary>Seconds with nothing from a re-read before the drive is said to be hanging.</summary>
+    private const int HangingFrom = 15;
     private const int AttentionFrom = 10;
 
     // @spec UI-134
@@ -1068,8 +1071,12 @@ public sealed class MainViewModel : ViewModelBase
 
         var track = string.Create(CultureInfo.InvariantCulture, $"track {step.TrackNumber}");
         var spot = TimeText.Position(step.PositionSectors ?? 0);
+        // @spec UI-262
+        var hanging = step is { LeftIfStuck: true, Kind: StepKind.ReReading or StepKind.Retrying } && Elapsed(step) >= HangingFrom;
         var line = new StringBuilder("Right now: ").Append(step.Kind switch
         {
+            _ when hanging => $"the drive is hanging on the spot at {spot} on {track} (if it cannot get through, the app moves on and comes back to it later)",
+            StepKind.Repairing => "working out a repair from other copies (the drive is not needed for this)",
             StepKind.FirstRead => $"reading {track} for the first time",
             StepKind.Checking => $"checking {track} against the first read",
             StepKind.Retrying => $"waiting for the drive to read the spot at {spot} on {track}",

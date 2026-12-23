@@ -220,3 +220,4 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-223**: When a track read afresh after cleaning does not match other rips and has more unreadable or skipped audio than before, the rip pipeline shall take up the earlier read of it in its place.
 - [x] **RIP-224**: When a track read afresh after cleaning is kept, the rip pipeline shall discard the earlier reads of its unsettled spots.
 - [x] **RIP-225**: When a disc is started over, the rip pipeline shall forget that cleaning was asked for.
+- [x] **RIP-226**: While a repair is being tried, the rip pipeline shall report with the stage progress how far the try has got.

@@ -175,6 +175,9 @@ public enum StepKind
 
     /// <summary>A disc being started over waits for the read in progress to end. Serves SES-185, UI-148.</summary>
     StartingOver,
+
+    /// <summary>A repair is being worked out, which the drive takes no part in. Serves SES-236, UI-260.</summary>
+    Repairing,
 }
 
 /// <summary>
@@ -189,7 +192,11 @@ public sealed record CurrentStep(
     int? Attempt,
     int? AttemptLimit,
     DateTimeOffset Since,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf)
+{
+    /// <summary>Whether a spot the drive cannot get through is left to be tried again later. Serves SES-237.</summary>
+    public bool LeftIfStuck { get; init; }
+}
 
 /// <summary>
 /// How the disc in the Now view is going in numbers. Time, extra reads and re-reading time

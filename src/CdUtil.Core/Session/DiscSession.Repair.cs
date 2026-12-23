@@ -61,6 +61,11 @@ public sealed partial class DiscSession
             RestartStall(run);
         }
 
+        if (progress.Repairing && run.Stage is not { Repairing: true })
+        {
+            run.RepairStarted = _clock.Now;
+        }
+
         run.Stage = progress;
         Changed();
     });

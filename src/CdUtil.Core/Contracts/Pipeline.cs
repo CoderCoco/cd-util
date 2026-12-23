@@ -221,6 +221,9 @@ public sealed record StageProgress(
     bool Repairing)
 {
     /// <summary>Every unsettled spot left is one whose reads stall the drive. Serves RIP-215.</summary>
+    /// <summary>While a repair is being tried, how far it has got; else null. Serves RIP-226.</summary>
+    public RepairProgress? Trying { get; init; }
+
     public bool OnlyStallingSpots { get; init; }
 }
 
