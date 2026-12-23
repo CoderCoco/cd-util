@@ -311,7 +311,7 @@ public sealed class MainViewModel : ViewModelBase
     private ItemViewModel? _selectedItem;
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private DiscIdentity? _discMapDisc;
-    private DiscMapStatus[]? _discMapBands;
+    private DiscMapStroke[]? _discMapOverview;
     private DiscMark? _discMark;
     private string? _ringPercentText;
     private string? _ringCountText;
@@ -428,11 +428,11 @@ public sealed class MainViewModel : ViewModelBase
     public bool HasDiscMap => _discMapDisc is not null;
 
     /// <summary>
-    /// The bands of the small disc map, inmost first; null where there is no map. The same list
-    /// for as long as no band changes colour.
+    /// What the small disc map draws; null where there is no map. The same list for as long as
+    /// the picture would not change.
     /// </summary>
     // @spec UI-201, UI-202, UI-206
-    public IReadOnlyList<DiscMapStatus>? DiscMapBands => _discMapBands;
+    public IReadOnlyList<DiscMapStroke>? DiscMapOverview => _discMapOverview;
 
     /// <summary>Where the small disc map marks the drive.</summary>
     // @spec UI-237
@@ -868,11 +868,13 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(HasDiscMap));
         }
 
-        var bands = now?.Map is { } map ? DiscMapGeometry.Bands(map, DiscMapGeometry.OverviewBands).ToArray() : null;
-        if (bands is null ? _discMapBands is not null : _discMapBands is null || !_discMapBands.SequenceEqual(bands))
+        var overview = now?.Map is { } map ? DiscMapGeometry.Overview(map).ToArray() : null;
+        if (overview is null
+            ? _discMapOverview is not null
+            : _discMapOverview is null || !_discMapOverview.SequenceEqual(overview))
         {
-            _discMapBands = bands;
-            Raise(nameof(DiscMapBands));
+            _discMapOverview = overview;
+            Raise(nameof(DiscMapOverview));
         }
 
         var mark = now?.Map is { } drawn && DiscMapViewModel.SectorMarked(now, drawn) is { } at

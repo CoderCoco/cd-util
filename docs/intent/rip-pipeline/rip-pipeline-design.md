@@ -68,7 +68,8 @@ what they skip is a spot.
 **Second read.** Read each unproven track start to end, comparing each chunk
 with what is stored. A chunk that differs becomes a spot; nothing is re-read
 yet. Spots left by the first read are attempted again here, under the retry
-rules below.
+rules below. How far a track's second read has got, and its stretches not agreed yet,
+go out with every stage report and are kept in the track's record at each save.
 
 **Rounds.** A round visits each unsettled spot once, in disc order, and reads it
 once. Between two reads of one chunk at least 2 MB is read from elsewhere, which

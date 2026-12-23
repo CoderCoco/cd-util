@@ -38,7 +38,7 @@ public class MiniDiscMarkTests
 
         Assert.Equal(new DiscMark(105_000, 0, 300_000), h.Window.Main.DiscMark);
         Assert.Contains(nameof(MainViewModel.DiscMark), changed);
-        Assert.DoesNotContain(nameof(MainViewModel.DiscMapBands), changed);
+        Assert.DoesNotContain(nameof(MainViewModel.DiscMapOverview), changed);
 
         h.Show(Reading(null));
         Assert.Null(h.Window.Main.DiscMark);

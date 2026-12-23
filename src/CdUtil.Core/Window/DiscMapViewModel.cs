@@ -258,6 +258,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         DiscMapStatus.NotRead => "not read",
         DiscMapStatus.ReadOnce => "read once",
         DiscMapStatus.ReadNotVerified => "read, not verified",
+        DiscMapStatus.Unsettled => "read again, not agreed yet",
         DiscMapStatus.Agreed => RingGeometry.Name(RingArcKind.Fill),
         DiscMapStatus.HardToReadPending when unverified => RingGeometry.UnverifiedName(RingArcKind.HardToReadPending),
         _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),

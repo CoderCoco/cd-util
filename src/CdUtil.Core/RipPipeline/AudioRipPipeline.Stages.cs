@@ -347,6 +347,7 @@ public sealed partial class AudioRipPipeline
             {
                 OnlyStallingSpots = position.OnlyStallingSpots,
                 Trying = _repairing ? _trying : null,
+                SecondReads = position.SecondReads,
             });
         }
 
@@ -372,8 +373,9 @@ public sealed partial class AudioRipPipeline
 
         public async Task StartingAsync(ReadJob job)
         {
-            if (Item(job).State != ItemState.Reading)
-                await _pipeline.UpdateItemAsync(_disc, job.Track.Number, i => i with { State = ItemState.Reading }, _cancellation);
+            if (Item(job) is not { State: ItemState.Reading, SecondRead: null })
+                await _pipeline.UpdateItemAsync(
+                    _disc, job.Track.Number, i => i with { State = ItemState.Reading, SecondRead = null }, _cancellation);
         }
 
         // @spec RIP-046, RIP-080, RIP-185, RIP-186, RIP-241
@@ -497,16 +499,18 @@ public sealed partial class AudioRipPipeline
                 FlaggedRegions = cp.Regions.ToArray(),
                 RegionsSoFar = null,
                 StillChecking = more,
+                SecondRead = DiscReader.SecondReadOf(job) ?? item.SecondRead,
             };
             if (updated.State != item.State || updated.Checked != item.Checked || updated.StillChecking != item.StillChecking
-                || item.RegionsSoFar is not null || !updated.FlaggedRegions.SequenceEqual(item.FlaggedRegions))
+                || item.RegionsSoFar is not null || !updated.FlaggedRegions.SequenceEqual(item.FlaggedRegions)
+                || !Same(updated.SecondRead, item.SecondRead))
             {
                 // Its files may be placed meanwhile, so only a first save says what state it is in.
                 await _pipeline.UpdateItemAsync(_disc, track,
                     i => i with
                     {
                         State = first ? updated.State : i.State, Checked = updated.Checked, FlaggedRegions = updated.FlaggedRegions,
-                        RegionsSoFar = null, StillChecking = updated.StillChecking,
+                        RegionsSoFar = null, StillChecking = updated.StillChecking, SecondRead = updated.SecondRead,
                     },
                     _cancellation);
             }
@@ -527,6 +531,9 @@ public sealed partial class AudioRipPipeline
                 await _pipeline.UpdateItemAsync(_disc, track, i => i with { RegionsSoFar = null }, _cancellation);
             }
         }
+
+        private static bool Same(SecondReadSoFar? one, SecondReadSoFar? other)
+            => one?.Sectors == other?.Sectors && (one?.Unsettled ?? []).SequenceEqual(other?.Unsettled ?? []);
 
         // @spec RIP-187, RIP-198, RIP-200, RIP-243, RIP-244
         public async Task StageEndedAsync(ReadStage stage, int round, IReadOnlyList<ReadJob> jobs)

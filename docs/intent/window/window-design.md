@@ -141,7 +141,7 @@ A finished disc is where a person judges how damaged it was, so it keeps the pic
 
 ### Disc map
 
-The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so the spiral is drawn with 150 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Place along the spiral is true; angle is not, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
+The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so the spiral is drawn with 150 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Audio changes colour as it is read again: the drive's reads of a stretch either agree or they do not yet, and "read once" is kept for audio that has had one read. Place along the spiral is true; angle is not, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
 
 The map is painted as one picture: each pixel of the screen is asked which sector it shows and takes that sector's colour, or none. The cost of a redraw then follows the size of the window, not the length of line in view or the number of runs, so wheeling and dragging stay smooth at every zoom. Track marks and their numbers are drawn over the picture.
 
@@ -151,7 +151,7 @@ Session gives the position a few times a second at most, and the mark would visi
 
 A ring does not look like something to press, so the words `Open disc map` sit with every ring as a link that opens the map, and the ring opens it too.
 
-The dashboard also shows a small disc map, so damage can be seen appearing while the disc is read without opening anything. At that size the turns of the spiral cannot be told apart, so it is drawn as filled bands, a band for each stretch of radius in the worst status found there, placed where the spiral would put it. It has no track lines, numbers, zoom or pointer text; clicking it opens the full map. It costs little to draw: its bands are few, and it is redrawn only when a band changes and no more than once a second. The drive's mark lies over the bands, where the full map would put it, on a layer of its own.
+The dashboard also shows a small disc map, so damage can be seen appearing while the disc is read without opening anything. At that size the turns of the spiral cannot be told apart, so the audio is drawn as rings, each stretch of one status lying between the radii where the spiral puts it, and each spot or stretch not agreed yet is drawn over them as an arc at its own angles, made thick and long enough to see. It is representative of the full map and not exact. It has no track lines, numbers, zoom or pointer text; clicking it opens the full map. It costs little to draw: its rings and arcs are few, places are rounded to 10 degrees of a turn, and it is redrawn only when that changes what it draws and no more than once a second. The drive's mark lies over the map, where the full map would put it, on a layer of its own.
 
 ### Asking for a name
 

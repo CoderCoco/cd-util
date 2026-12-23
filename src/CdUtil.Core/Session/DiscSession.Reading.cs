@@ -598,6 +598,7 @@ public sealed partial class DiscSession
         Checked = false,
         FlaggedRegions = Array.Empty<FlaggedRegion>(),
         RegionsSoFar = null,
+        SecondRead = null,
         RecoveredRegions = Array.Empty<RecoveredRegion>(),
         HardToReadRegions = Array.Empty<HardToReadRegion>(),
         LibraryFilesOutdated = item.LibraryFiles.Count > 0,

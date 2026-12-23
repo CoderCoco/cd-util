@@ -26,6 +26,8 @@ internal sealed record StagePosition(
     ReadStage Stage, int Round, int TracksRead, int TracksTotal, int TracksLeft, int UnsettledSpots, int ReadsDone, int ReadsLeft)
 {
     public bool OnlyStallingSpots { get; init; }
+
+    public IReadOnlyDictionary<int, SecondReadSoFar>? SecondReads { get; init; }
 }
 
 /// <summary>What the pipeline decides and records as the stages go by.</summary>
@@ -179,8 +181,20 @@ internal sealed partial class DiscReader
         {
             OnlyStallingSpots = _stage == ReadStage.Rounds && spots > 0
                 && jobs.All(j => j.Checkpoint?.Spots.All(s => s.SetAside) ?? true),
+            SecondReads = jobs.Select(j => (j.Track.Number, SoFar: SecondReadOf(j)))
+                .Where(x => x.SoFar is not null)
+                .ToDictionary(x => x.Number, x => x.SoFar!),
         });
     }
+
+    /// <summary>How far the track's second read has got; null where none has begun.</summary>
+    // @spec RIP-249
+    internal static SecondReadSoFar? SecondReadOf(ReadJob job)
+        => job is { Verify: true, Checkpoint: { SecondRanges.Count: > 0 } cp }
+            ? new SecondReadSoFar(
+                cp.SecondDone ? job.Track.LengthSectors : cp.Pass == ReadPass.Second ? cp.NextSector : 0,
+                cp.Spots.Select(s => new UnsettledRange(s.Start, s.Length)).OrderBy(r => r.StartSector).ToArray())
+            : null;
 
     /// <summary>Runs a step, waiting out a full local disk and carrying on from the last checkpoint.</summary>
     // @spec RIP-095

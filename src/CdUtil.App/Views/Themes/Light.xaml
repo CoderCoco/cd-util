@@ -16,6 +16,8 @@
     <!-- The disc map: read by one pass only, and not read. -->
     <SolidColorBrush x:Key="ReadOnceBrush" Color="#9FD8C3" />
     <SolidColorBrush x:Key="NotReadBrush" Color="#C9C9C5" />
+    <!-- Read more than once and not agreed yet. -->
+    <SolidColorBrush x:Key="UnsettledBrush" Color="#B83280" />
     <SolidColorBrush x:Key="HoverBrush" Color="#0F000000" />
     <!-- Text in the colour of a kind of spot, readable on the surface. -->
     <SolidColorBrush x:Key="SpotMatchedBrush" Color="#0B7482" />

@@ -145,12 +145,24 @@ public sealed record DiscItem(
 {
     public bool StillChecking { get; init; }
 
+    /// <summary>How far the track's second read has got; null where it has had none. Serves RIP-249.</summary>
+    public SecondReadSoFar? SecondRead { get; init; }
+
     /// <summary>What the library files are marked with as damaged; null where they carry no mark.</summary>
     public DamageMark? Mark { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();
 }
+
+/// <summary>A stretch of a track whose reads have not agreed yet, counted from the track's start.</summary>
+public sealed record UnsettledRange(int StartSector, int LengthSectors);
+
+/// <summary>
+/// The sectors from the track's start that the second read has been over, and the stretches among
+/// them whose reads have not agreed. Serves RIP-249.
+/// </summary>
+public sealed record SecondReadSoFar(int Sectors, IReadOnlyList<UnsettledRange> Unsettled);
 
 /// <summary>
 /// Naming of one part: its status, the applied naming result, the candidates found, and
