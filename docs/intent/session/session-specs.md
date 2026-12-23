@@ -256,3 +256,9 @@ Design: `session-design.md`
 - [x] **SES-267**: Session shall leave a track the person has said sounds fine, and a failed item, out of every count of items needing checking.
 - [x] **SES-268**: While the person has said a track sounds fine, Session shall mark none of its voted, not checked or silence spots in the disc ring.
 - [x] **SES-269**: When asked to take back that a track sounds fine, Session shall have that recorded in the disc record, whether or not the disc is in the drive, and have the track's files marked again as their audio calls for (SES-232).
+
+## Covers of list entries
+
+- [x] **SES-280**: With each entry of the Finishing, Unfinished and Problems lists, Session shall provide the full path of a saved audio file of that disc, a FLAC file where there is one, and none while nothing is saved or the save folder's volume is not attached.
+- [x] **SES-281**: With each Finishing entry, Session shall provide the disc's count of items as well as the count still to finish.
+- [x] **SES-282**: With each entry of the Problems list that has a disc record, Session shall provide the disc's name as the other lists give it.

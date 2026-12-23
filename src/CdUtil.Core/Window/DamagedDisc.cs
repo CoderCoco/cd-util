@@ -5,6 +5,12 @@ namespace CdUtil.Core.Window;
 /// <summary>A finished disc with tracks that are not right, as the Problems list shows it.</summary>
 public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<ListenTrack> Tracks)
 {
+    /// <summary>A saved file to take the cover from; null where there is none to read.</summary>
+    public string? ArtFile { get; init; }
+
+    // @spec UI-284
+    public CardTag Tag => new(Reason, CardTone.Attention);
+
     /// <summary>The disc's entry; null where every track is right.</summary>
     // @spec UI-255
     internal static DamagedDisc? For(FinishedEntry entry, ClipPlayback playback)
@@ -36,7 +42,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         var tracks = damaged.Select(i => TrackOf(entry, i, playback))
             .Where(t => t.Clips.Count > 0 || t.OffersSoundsFine)
             .ToArray();
-        return new DamagedDisc(entry.Name, string.Join(". ", reasons), tracks);
+        return new DamagedDisc(entry.Name, string.Join(". ", reasons), tracks) { ArtFile = CoverStore.FileOf(entry.Items) };
     }
 
     /// <summary>A track's spots to hear, or the whole of it where there is no spot to point at.</summary>
@@ -55,7 +61,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     }
 
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
-        a.Name == b.Name && a.Reason == b.Reason && a.Tracks.Count == b.Tracks.Count
+        a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Tracks.Count == b.Tracks.Count
         && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.OffersSoundsFine == p.Second.OffersSoundsFine
             && p.First.Clips.SequenceEqual(p.Second.Clips));
 

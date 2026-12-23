@@ -176,9 +176,14 @@ public sealed class FinishedDiscViewModel : ViewModelBase
     private string? _totalsText;
     private string? _ripLine;
     private FinishedTrackViewModel? _selectedTrack;
+    private readonly Dictionary<DiscIdentity, bool> _open;
+    private string? _artFile;
+    private CardTag? _tag;
 
-    internal FinishedDiscViewModel(FinishedEntry entry, ClipPlayback playback)
+    /// <param name="open">Which cards are open, kept by the list so a card stays as it was left.</param>
+    internal FinishedDiscViewModel(FinishedEntry entry, ClipPlayback playback, Dictionary<DiscIdentity, bool> open)
     {
+        _open = open;
         _playback = playback;
         _entry = entry;
         Update(entry);
@@ -188,6 +193,27 @@ public sealed class FinishedDiscViewModel : ViewModelBase
     public DiscIdentity Disc => _entry.Disc;
     public string Name => _entry.Name;
     public DateTimeOffset Inserted => _entry.Inserted;
+
+    // @spec UI-281
+    public string Title => CardName.Of(Name).Title;
+    public string? Artist => CardName.Of(Name).Artist;
+
+    /// <summary>The saved file the card's cover is taken from; null where there is none to read.</summary>
+    // @spec UI-289
+    public string? ArtFile => _artFile;
+
+    // @spec UI-284
+    public CardTag? Tag => _tag;
+
+    /// <summary>Whether the card shows more than its head.</summary>
+    // @spec UI-285, UI-286
+    public bool IsOpen => _open.GetValueOrDefault(Disc);
+
+    public void ToggleOpen()
+    {
+        _open[Disc] = !IsOpen;
+        Raise(nameof(IsOpen));
+    }
     public IReadOnlyList<RingArc> RingArcs => _ringArcs;
     public IReadOnlyList<LegendEntry> Legend => _legend;
 
@@ -229,7 +255,12 @@ public sealed class FinishedDiscViewModel : ViewModelBase
         if (old.Name != entry.Name)
         {
             Raise(nameof(Name));
+            Raise(nameof(Title));
+            Raise(nameof(Artist));
         }
+
+        Set(ref _artFile, CoverStore.FileOf(entry.Items), nameof(ArtFile));
+        Set(ref _tag, CardTag.Finished(entry.Items), nameof(Tag));
 
         if (old.Map is null != entry.Map is null)
         {

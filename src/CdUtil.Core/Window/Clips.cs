@@ -99,16 +99,26 @@ public sealed class ClipViewModel : ViewModelBase
     public TimeSpan From => Clip.Time(_clip.FromSector);
     public TimeSpan To => Clip.Time(_clip.ToSector);
 
+    /// <summary>Where the clip is and how many spots it holds, as a play chip says it beside its mark.</summary>
+    // @spec UI-287
+    public string TimesText
+    {
+        get
+        {
+            var text = $"{TimeText.Length(From)} – {TimeText.Length(To)}";
+            return _clip.Spots.Count > 1
+                ? string.Create(CultureInfo.InvariantCulture, $"{text} · {_clip.Spots.Count} spots")
+                : text;
+        }
+    }
+
     /// <summary>The play button's words, or the stop button's while the clip plays.</summary>
     // @spec UI-178, UI-180
     public string ButtonText
     {
         get
         {
-            var text = $"{(_playing ? "■" : "▶")} {TimeText.Length(From)} – {TimeText.Length(To)}";
-            return _clip.Spots.Count > 1
-                ? string.Create(CultureInfo.InvariantCulture, $"{text} · {_clip.Spots.Count} spots")
-                : text;
+            return $"{(_playing ? "■" : "▶")} {TimesText}";
         }
     }
 

@@ -553,12 +553,35 @@ public sealed partial class DiscSession
         };
     }
 
-    private IReadOnlyList<FinishingEntry> Finishing() =>
-        _records.GetWithItemsRead()
-            .Where(e => e.State == DiscState.Read)
+    /// <summary>
+    /// The saved file a list entry's cover is taken from: a lossless one where there is one; null
+    /// while nothing is saved or the save folder's volume is not attached.
+    /// </summary>
+    // @spec SES-280
+    private string? ArtFileOf(DiscRecordEntry entry, IReadOnlyList<AttachedVolume> volumes)
+    {
+        var files = entry.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
+        var file = files.FirstOrDefault(f => f.Tree == LibraryTree.Flac) ?? files.FirstOrDefault();
+        return file is not null && AttachedPath(entry.SaveFolder, volumes) is { } folder
+            ? folder.TrimEnd('\\') + "\\" + file.RelativePath
+            : null;
+    }
+
+    // @spec SES-281
+    private IReadOnlyList<FinishingEntry> Finishing()
+    {
+        var reading = _records.GetWithItemsRead().Where(e => e.State == DiscState.Read).ToList();
+        var volumes = reading.Count > 0 ? _files.ListVolumes() : Array.Empty<AttachedVolume>();
+        return reading
             .OrderBy(e => e.FirstInserted)
-            .Select(e => new FinishingEntry(e.Identity, ListName(e), e.Parts.SelectMany(p => p.Items).Count(i => i.State == ItemState.Read)))
+            .Select(e => new FinishingEntry(
+                e.Identity,
+                ListName(e),
+                e.Parts.SelectMany(p => p.Items).Count(i => i.State == ItemState.Read),
+                e.Parts.Sum(p => p.Items.Count),
+                ArtFileOf(e, volumes)))
             .ToList();
+    }
 
     private IReadOnlyList<NeedsNameEntry> NeedsName() =>
         _records.GetNeedingNameOrAwaitingAnswer()
@@ -570,24 +593,33 @@ public sealed partial class DiscSession
                 e.Identity, p.Kind, p.Items.Count, LengthOf(e, p), e.FirstInserted, _naming.GetSuggestedText(e.Identity, p.Kind))))
             .ToList();
 
-    private IReadOnlyList<UnfinishedEntry> Unfinished() =>
-        _records.GetReading()
+    private IReadOnlyList<UnfinishedEntry> Unfinished()
+    {
+        var unfinished = _records.GetReading()
             .Where(e => !e.SetAside && e.Identity != _reading?.Identity && !(_mediaPresent && e.Identity == _current?.Identity))
             .OrderBy(e => e.FirstInserted)
-            .Select(e => new UnfinishedEntry(e.Identity, ListName(e), e.FirstInserted))
             .ToList();
+        var volumes = unfinished.Count > 0 ? _files.ListVolumes() : Array.Empty<AttachedVolume>();
+        return unfinished.Select(e => new UnfinishedEntry(e.Identity, ListName(e), e.FirstInserted, ArtFileOf(e, volumes))).ToList();
+    }
 
-    private IReadOnlyList<ProblemView> Problems() =>
-        _records.GetWithProblem()
+    private IReadOnlyList<ProblemView> Problems()
+    {
+        var discs = _records.GetWithProblem().ToList();
+        var volumes = discs.Count > 0 ? _files.ListVolumes() : Array.Empty<AttachedVolume>();
+        return discs
             .Select(e => new ProblemView(
                 e.Identity,
                 e.Problem!.Time,
                 e.Problem.Reason,
                 e.Problem.ReportPath,
-                e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Failed))))
+                e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Failed)),
+                ArtFileOf(e, volumes),
+                ListName(e)))
             .Concat(_records.GetProblemEntries().Select(p => new ProblemView(p.Identity, p.Time, p.Reason, p.ReportPath, false)))
             .OrderByDescending(p => p.Time)
             .ToList();
+    }
 
     // @spec SES-105, SES-189
     private IReadOnlyList<FinishedEntry> Finished()
