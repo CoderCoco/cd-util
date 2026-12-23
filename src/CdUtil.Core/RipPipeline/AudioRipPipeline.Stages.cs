@@ -376,7 +376,7 @@ public sealed partial class AudioRipPipeline
                 await _pipeline.UpdateItemAsync(_disc, job.Track.Number, i => i with { State = ItemState.Reading }, _cancellation);
         }
 
-        // @spec RIP-046, RIP-080, RIP-185, RIP-186, RIP-227
+        // @spec RIP-046, RIP-080, RIP-185, RIP-186, RIP-241
         public async Task FirstReadDoneAsync(ReadJob job)
         {
             var cp = job.Checkpoint!;
@@ -528,7 +528,7 @@ public sealed partial class AudioRipPipeline
             }
         }
 
-        // @spec RIP-187, RIP-198, RIP-200, RIP-229, RIP-230
+        // @spec RIP-187, RIP-198, RIP-200, RIP-243, RIP-244
         public async Task StageEndedAsync(ReadStage stage, int round, IReadOnlyList<ReadJob> jobs)
         {
             if (Entry.Stage != stage || Entry.Round != round)

@@ -30,7 +30,7 @@ public class CheckWhileReadingTests
         }
     }
 
-    // @spec RIP-227, RIP-185, RIP-186
+    // @spec RIP-241, RIP-185, RIP-186
     [Fact]
     public async Task The_next_track_is_read_while_the_finished_one_is_compared()
     {
@@ -55,7 +55,7 @@ public class CheckWhileReadingTests
         Assert.Equal(new int?[] { 1, 2, 3 }, rig.Events.Activities.Where(a => a.Kind == ActivityKind.MatchedOtherRips).Select(a => a.TrackNumber));
     }
 
-    // @spec RIP-228, RIP-229
+    // @spec RIP-242, RIP-243
     [Fact]
     public async Task The_second_read_waits_for_every_comparison_and_they_are_made_one_at_a_time()
     {
@@ -81,7 +81,7 @@ public class CheckWhileReadingTests
         Assert.Equal(TrackVerdictKind.Differs, rig.ItemOf(4).Verdict!.Kind);
     }
 
-    // @spec RIP-231
+    // @spec RIP-245
     [Theory]
     [InlineData(1, 1)]
     [InlineData(1, 2)]
@@ -114,7 +114,7 @@ public class CheckWhileReadingTests
         await AssertRightAsync(next, rig);
     }
 
-    // @spec RIP-231
+    // @spec RIP-245
     [Fact]
     public async Task A_disc_ejected_and_put_back_gets_the_verdict_of_the_comparison_that_was_under_way()
     {
@@ -136,7 +136,7 @@ public class CheckWhileReadingTests
         Assert.Single(rig.ReadsCovering(20));
     }
 
-    // @spec RIP-227
+    // @spec RIP-241
     [Theory]
     [InlineData(Length)]
     [InlineData(Length + 10)]
@@ -156,7 +156,7 @@ public class CheckWhileReadingTests
         Assert.Single(rig.ReadsCovering(20));
     }
 
-    // @spec RIP-227, RIP-231
+    // @spec RIP-241, RIP-245
     [Fact]
     public async Task Stopped_at_any_read_with_a_comparison_under_way_it_ends_with_the_same_audio()
     {
@@ -186,7 +186,7 @@ public class CheckWhileReadingTests
         }
     }
 
-    // @spec RIP-230
+    // @spec RIP-244
     [Fact]
     public async Task A_verdict_on_audio_that_has_since_changed_is_dropped()
     {
@@ -198,9 +198,15 @@ public class CheckWhileReadingTests
         var late = Held();
         rig.RipCheck.HoldVerdict = t => t == 1 && rig.RipCheck.Compared.Count(c => c.Track == 1) == 1 ? late.Task : null;
         var second = Held();
-        rig.Drive.Gate = (start, count) => start <= 20 && start + count > 20 && rig.Drive.SectorReadCount(20) == 1 ? second.Task : null;
+        var secondRead = false;
+        rig.Drive.Gate = (start, count) =>
+        {
+            if (start > 20 || start + count <= 20 || rig.Drive.SectorReadCount(20) != 1) return null;
+            secondRead = true;
+            return second.Task;
+        };
         var reading = rig.Read();
-        await rig.Until(() => Read(rig, 3 * Length - 1), "the first read to end");
+        await rig.Until(() => secondRead, "the second read to start");
         rig.RipCheck.Answer(RipLookupOutcome.Found);
         await rig.Until(() => rig.RipCheck.Compared.Count > 0, "the first audio to be compared");
         Assert.NotEqual(RipRig.Truth(0, Length), rig.RipCheck.Compared[0].Audio);
@@ -217,7 +223,7 @@ public class CheckWhileReadingTests
         Assert.Equal(RipRig.Truth(0, Length), rig.RipCheck.Compared.Last(c => c.Track == 1).Audio);
     }
 
-    // @spec RIP-231
+    // @spec RIP-245
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -249,7 +255,7 @@ public class CheckWhileReadingTests
         Assert.DoesNotContain(rig.Events.Activities, a => a.Kind == ActivityKind.MatchedOtherRips);
     }
 
-    // @spec RIP-227, RIP-229
+    // @spec RIP-241, RIP-243
     [Fact]
     public async Task A_comparison_that_fails_leaves_the_track_to_its_second_read()
     {

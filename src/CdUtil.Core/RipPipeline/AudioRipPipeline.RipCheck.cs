@@ -145,7 +145,7 @@ public sealed partial class AudioRipPipeline
         }
     }
 
-    // @spec RIP-186, RIP-230, RIP-231
+    // @spec RIP-186, RIP-244, RIP-245
     private async Task RecordVerdictAsync(Comparing comparing, int track, TrackVerdict verdict, int version)
     {
         var recorded = false;
@@ -169,7 +169,7 @@ public sealed partial class AudioRipPipeline
     /// Has the tracks read so far compared behind the reading, after any comparisons already due.
     /// Nothing that goes wrong there stops the reading: a track without a verdict is read again.
     /// </summary>
-    // @spec RIP-227, RIP-228
+    // @spec RIP-241, RIP-242
     private void CompareBehind(Comparing comparing)
     {
         comparing.Behind = RunAsync(comparing.Behind);
@@ -190,7 +190,7 @@ public sealed partial class AudioRipPipeline
     }
 
     /// <summary>Sees to it that every track read has been compared, as far as it can be.</summary>
-    // @spec RIP-229, RIP-231
+    // @spec RIP-243, RIP-245
     private async Task FinishComparingAsync(Comparing comparing, CancellationToken cancellationToken)
     {
         CompareBehind(comparing);
@@ -201,7 +201,7 @@ public sealed partial class AudioRipPipeline
     /// Keeps the start of the track after this one in memory for comparing this one, reading it where
     /// need be. The file it is read into is taken over when that track's own reading starts.
     /// </summary>
-    // @spec RIP-185, RIP-227
+    // @spec RIP-185, RIP-241
     private async Task KeepNextStartAsync(DiscReader reader, Comparing comparing, TocTrack track)
     {
         var index = comparing.IndexOf(track.Number);
