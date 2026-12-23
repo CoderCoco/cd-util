@@ -61,7 +61,7 @@ public sealed class Notifications
         _sentTexts.Add(request.Text);
         if (state != NotifierState.Enabled || !_notifier.TrySend(request, Title, request.Text))
         {
-            _popups.Show(request.Text, () => Deliver(request));
+            _popups.Show(request.Text, request.Kind, () => Deliver(request));
         }
     }
 

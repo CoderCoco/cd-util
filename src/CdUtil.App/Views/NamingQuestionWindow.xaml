@@ -1,9 +1,9 @@
 <Window x:Class="CdUtil.App.Views.NamingQuestionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="What album is this?" Width="520" Height="640" MinWidth="420" MinHeight="560"
+        Title="What album is this?" Width="576" Height="760" MinWidth="420" MinHeight="560"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        Background="{DynamicResource SideBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
     <Window.Resources>
         <ResourceDictionary>
@@ -12,8 +12,9 @@
             </ResourceDictionary.MergedDictionaries>
 
             <Style x:Key="SpeakButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                <Setter Property="MinWidth" Value="40" />
-                <Setter Property="MinHeight" Value="40" />
+                <Setter Property="MinWidth" Value="36" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
                 <Setter Property="FontSize" Value="16" />
                 <Setter Property="Padding" Value="8,4" />
                 <Setter Property="Margin" Value="8,0,0,0" />
@@ -22,24 +23,22 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <DockPanel Margin="20">
+    <DockPanel Margin="24">
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="{Binding FirstLine, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding FirstLine, Mode=OneWay}" Style="{StaticResource DialogHeading}" />
             <TextBlock Style="{StaticResource Muted}" Text="{Binding Summary, Mode=OneWay}" />
             <TextBlock Text="{Binding WhichPartText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
                        Visibility="{Binding WhichPartText, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
-            <TextBlock Text="{Binding WhyAskedText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0" />
-            <TextBlock Style="{StaticResource Muted}" Text="Possible matches:" Margin="0,16,0,6" />
+            <TextBlock Text="{Binding WhyAskedText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0"
+                       Foreground="{DynamicResource AttentionTextBrush}" />
+            <TextBlock Style="{StaticResource Muted}" FontWeight="SemiBold" Text="Possible matches:" Margin="0,16,0,8" />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock Text="{Binding PickFailedMessage, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
                        AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding PickFailedMessage, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
-            <Button Content="Use this match" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                    IsEnabled="{Binding CanConfirm, Mode=OneWay}" Click="OnConfirm" />
-
-            <TextBlock Style="{StaticResource Muted}" Text="Or type it:" Margin="0,16,0,6" />
+            <TextBlock Style="{StaticResource Muted}" FontWeight="SemiBold" Text="Or type it:" Margin="0,16,0,8" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -55,22 +54,22 @@
                 </Grid.RowDefinitions>
 
                 <Label Foreground="{DynamicResource TextBrush}" Content="Al_bum" Target="{Binding ElementName=AlbumBox}" VerticalAlignment="Center" />
-                <TextBox x:Name="AlbumBox" Grid.Column="1" MinHeight="40" FontSize="15" IsInactiveSelectionHighlightEnabled="True"
+                <TextBox x:Name="AlbumBox" Grid.Column="1" MinHeight="36" IsInactiveSelectionHighlightEnabled="True"
                          AutomationProperties.Name="Album"
                          Text="{Binding AlbumText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button x:Name="AlbumSpeakButton" Grid.Column="2" DataContext="{Binding AlbumSpeak, Mode=OneWay}" Click="OnSpeak"
                         IsEnabled="{Binding IsEnabled, Mode=OneWay}" ToolTip="{Binding DisabledReason, Mode=OneWay}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SpeakButton}">
-                            <Setter Property="Content" Value="🎤" />
+                            <Setter Property="Content" Value="&#xE720;" />
                             <Setter Property="AutomationProperties.Name" Value="Speak the album name" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsListening}" Value="True">
-                                    <Setter Property="Content" Value="⏹" />
+                                    <Setter Property="Content" Value="&#xE71A;" />
                                     <Setter Property="AutomationProperties.Name" Value="Listening for the album name. Stop" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                                    <Setter Property="Content" Value="⏺" />
+                                    <Setter Property="Content" Value="&#xE7C8;" />
                                     <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
                                     <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
                                     <Setter Property="AutomationProperties.Name" Value="Recording the album name. Stop" />
@@ -86,7 +85,7 @@
                            Visibility="{Binding Message, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
 
                 <Label Foreground="{DynamicResource TextBrush}" Grid.Row="2" Content="A_rtist" Target="{Binding ElementName=ArtistBox}" VerticalAlignment="Center" Margin="0,8,0,0" />
-                <TextBox x:Name="ArtistBox" Grid.Row="2" Grid.Column="1" MinHeight="40" FontSize="15" Margin="0,8,0,0" IsInactiveSelectionHighlightEnabled="True"
+                <TextBox x:Name="ArtistBox" Grid.Row="2" Grid.Column="1" MinHeight="36" Margin="0,8,0,0" IsInactiveSelectionHighlightEnabled="True"
                          AutomationProperties.Name="Artist"
                          Text="{Binding ArtistText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Grid Grid.Row="2" Grid.Column="2" Margin="0,8,0,0">
@@ -94,15 +93,15 @@
                             IsEnabled="{Binding IsEnabled, Mode=OneWay}" ToolTip="{Binding DisabledReason, Mode=OneWay}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource SpeakButton}">
-                                <Setter Property="Content" Value="🎤" />
+                                <Setter Property="Content" Value="&#xE720;" />
                                 <Setter Property="AutomationProperties.Name" Value="Speak the artist name" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsListening}" Value="True">
-                                        <Setter Property="Content" Value="⏹" />
+                                        <Setter Property="Content" Value="&#xE71A;" />
                                         <Setter Property="AutomationProperties.Name" Value="Listening for the artist name. Stop" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                                        <Setter Property="Content" Value="⏺" />
+                                        <Setter Property="Content" Value="&#xE7C8;" />
                                         <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
                                         <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
                                         <Setter Property="AutomationProperties.Name" Value="Recording the artist name. Stop" />
@@ -119,53 +118,80 @@
                            Visibility="{Binding Message, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
 
                 <Label Foreground="{DynamicResource TextBrush}" Grid.Row="4" Content="_Disc number" Target="{Binding ElementName=DiscNumberBox}" VerticalAlignment="Center" Margin="0,8,8,0" />
-                <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
-                    <TextBox x:Name="DiscNumberBox" Width="56" MinHeight="40" FontSize="15" VerticalContentAlignment="Center"
+                <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                    <TextBox x:Name="DiscNumberBox" DockPanel.Dock="Left" Width="56" MinHeight="36" VerticalContentAlignment="Center"
                              AutomationProperties.Name="Disc number"
                              Text="{Binding DiscNumberText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Style="{StaticResource Muted}" Text="Only for albums with more than one CD" VerticalAlignment="Center" Margin="8,0,0,0" />
-                </StackPanel>
+                </DockPanel>
             </Grid>
 
             <TextBlock x:Name="SearchStatusText" Text="{Binding SearchStatus, Mode=OneWay}" TextWrapping="Wrap" Margin="0,12,0,0"
                        FontWeight="SemiBold" HorizontalAlignment="Right" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding SearchStatus, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
 
-            <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
+            <WrapPanel HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Content="_Later" Style="{StaticResource QuietButton}" Margin="0,0,8,0" Click="OnLater" IsCancel="True" />
+                <Button Content="_Search" Tag="&#xE721;" ContentTemplate="{StaticResource IconLabel}" Style="{StaticResource ActionButton}"
+                        IsEnabled="{Binding CanSearch, Mode=OneWay}" Click="OnSearch" IsDefault="True" />
                 <Button Content="_Use this name anyway" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanAnswer, Mode=OneWay}" Click="OnUseThisName"
                         Visibility="{Binding CanUseThisNameAnyway, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                <Button Content="_Search" Style="{StaticResource ActionButton}" IsEnabled="{Binding CanSearch, Mode=OneWay}" Click="OnSearch" IsDefault="True" />
-                <Button Content="_Later" Style="{StaticResource ActionButton}" Margin="0" Click="OnLater" IsCancel="True" />
+                <Button Content="Use this match" Style="{StaticResource PrimaryButton}" Margin="0"
+                        IsEnabled="{Binding CanConfirm, Mode=OneWay}" Click="OnConfirm" />
             </WrapPanel>
         </StackPanel>
 
-        <ListBox x:Name="MatchList" MinHeight="60" Padding="4" BorderThickness="1"
-                 Background="{DynamicResource SurfaceBrush}" AutomationProperties.Name="Possible matches"
-                 ItemsSource="{Binding Matches, Mode=OneWay}"
-                 SelectedItem="{Binding SelectedMatch, Mode=TwoWay}"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 KeyDown="OnMatchKeyDown">
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                    <Setter Property="Cursor" Value="Hand" />
-                    <Setter Property="AutomationProperties.Name" Value="{Binding AlbumTitle}" />
-                    <EventSetter Event="MouseDoubleClick" Handler="OnMatchDoubleClick" />
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <WrapPanel Margin="0,2">
-                        <RadioButton IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=OneWay}"
-                                     IsHitTestVisible="False" Focusable="False" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock TextWrapping="Wrap">
-                            <Run Text="{Binding AlbumArtist, Mode=OneWay}" /><Run Text=" – " /><Run Text="{Binding AlbumTitle, Mode=OneWay}" />
-                        </TextBlock>
-                        <TextBlock Text="{Binding Year, StringFormat=' ({0})'}" />
-                        <TextBlock Text="{Binding TrackCount, StringFormat=' · {0} tracks'}" Foreground="{DynamicResource SecondaryBrush}"
-                                   Visibility="{Binding DataContext.ShowingSearchResults, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
-                    </WrapPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <DockPanel VerticalAlignment="Top">
+            <!-- @spec UI-493 -->
+            <RadioButton x:Name="NoneOfThese" DockPanel.Dock="Bottom" Content="None of these" Margin="12,6,0,0"
+                         HorizontalAlignment="Left" VerticalContentAlignment="Center" Click="OnNoneOfThese">
+                <RadioButton.ContentTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Margin="8,0,0,0" />
+                    </DataTemplate>
+                </RadioButton.ContentTemplate>
+                <RadioButton.Style>
+                    <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Matches.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </RadioButton.Style>
+            </RadioButton>
+
+            <ListBox x:Name="MatchList" MinHeight="60" BorderThickness="0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Possible matches"
+                     SelectionChanged="OnMatchSelected"
+                     ItemsSource="{Binding Matches, Mode=OneWay}"
+                     SelectedItem="{Binding SelectedMatch, Mode=TwoWay}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     KeyDown="OnMatchKeyDown">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource ChoiceRow}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AlbumTitle}" />
+                        <EventSetter Event="MouseDoubleClick" Handler="OnMatchDoubleClick" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <!-- @spec UI-492 -->
+                    <DataTemplate>
+                        <DockPanel>
+                            <RadioButton DockPanel.Dock="Left" IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=OneWay}"
+                                         IsHitTestVisible="False" Focusable="False" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding AlbumTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding AlbumArtist}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Year, StringFormat=' · {0}', TargetNullValue=''}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding TrackCount, StringFormat=' · {0} tracks'}"
+                                               Visibility="{Binding DataContext.ShowingSearchResults, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
     </DockPanel>
 </Window>

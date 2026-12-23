@@ -303,8 +303,8 @@ The five lists (Finishing, Needs a name, Problems, Unfinished and Finished) are 
 
 A card's head is the cover, the album, the artist, and a tag that says in words and colour how the disc stands: amber for something to check, red for something that failed, green for good, grey for the rest. The disc's actions sit at the head's right. A list entry's name is shown as album over artist where it has the form `Artist – Album`, and as one line where it does not.
 
-- **Finishing**: how many tracks are still to finish, and a bar of those done.
-- **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button.
+- **Finishing**: how many tracks are still to finish, and a bar of those done with `N of M saved` beside it.
+- **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button. A card of audio tracks has a chevron that opens its disc details under its head.
 - **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are rows of its card, each with its play buttons and its **Sounds fine**.
 - **Unfinished**: when the disc was inserted, and **Forget this disc** as a plain link.
 - **Finished**: the newest disc's card is open, showing its figures, ring, tracks and actions. The others are folded to their head, and each opens and folds with a chevron. A person with hundreds of finished discs looks for one by its cover and name, and wants the figures of that one only.
@@ -367,6 +367,50 @@ The *Right now* card shows one line built from the read speed Session provides, 
 - then ` — ` and the reason when one is given: `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed`.
 
 The line is absent when Session provides no read speed.
+
+## Settings, setup and the small windows
+
+These share one look: a side-coloured surface with rounded edges, a heading in
+the display font, filled text boxes, and the buttons of a row at its right with
+at most one filled.
+
+**Settings** is a panel over the window's top right, headed `Settings`, in three
+named groups, *Reading* (Verify, eject when read), *Save as* (FLAC, MP3) and
+*Other people's rips* (compare, repair), followed by three rows with icons:
+change drive and save folder, open reports folder, open log folder.
+
+**Setup** is a card in the middle of the window. Each drive is a row with its
+letter and model, and `Disc loaded` or `No disc` at the row's end; the chosen row
+is tinted.
+
+**What album is this?** shows each match as a row: the album over the artist and
+year, with the track count among search results. The chosen row is tinted.
+`None of these` under the matches chooses no match, so the name is typed
+instead. `Later`, **Search**, **Use this name anyway** and **Use this match** share
+the bottom row.
+
+**Problem details** heads the reason with a warning mark, with the disc's name,
+where the problem has one, and the time beneath.
+
+**Confirmations** (start over, stop checking and finish) are asked on a card in
+the disc's area, where the button that was pressed stands. The button that
+goes ahead is outlined in the problem colour and stands beside `Cancel` at the
+card's right.
+
+**The app's own pop-up** shows a plain disc, `CD Ripper` and what the
+notification is about (`Finished`, `Needs a name`, `Problem`, `Not finished`),
+then its text, with a border in the attention or problem tone for the two that
+ask for something.
+
+## The disc map window
+
+The map fills the window's left, with zoom out, the zoom as a percentage, zoom
+in and `Whole disc` over its lower corner. A panel 440 wide at the right holds,
+from the top: the disc's cover, album, artist, track count and length (and when
+a finished disc was inserted); *Under the pointer*; *Hear this spot*, once a
+spot has been clicked; *Colors*, the legend; how far from the centre the audio
+ends on the real disc; and how to use the map. In a window narrower than 860 the
+panel stands under the map and scrolls.
 
 ## App icon
 
@@ -483,6 +527,12 @@ The rest of the window:
 | What Look again asks | MusicBrainz only | Asking the CUETools Database again, giving an outcome no track was compared with | The CUETools outcome goes with the comparison of the tracks, which needs the disc |
 | MusicBrainz search address | The table-of-contents page, `cdtoc/attach` | The plain search page, which opens empty | Needs no typed words and can attach the disc ID |
 | Which ISRC | The first audio track only | Every track, a seek each | One quick request identifies the pressing |
+| Where confirmations are asked | On a card in the disc's area | A dialog window | The question stays beside the disc it is about, and the next disc is never blocked |
+| `None of these` in the naming window | A choice that clears the picked match | No such row | Gives a way to take back a pick before typing a name |
+| The tag of a Needs a name card | `Waiting for a name` | `No match found online` | A list entry does not say why it has no name |
+| What the pop-up says of its notification | The kind and the text | A cover and a title of its own | A notification request carries only its text, kind and disc |
+| The disc map in a narrow window | The panel under the map | Keeping it at the side; hiding it | At the side it would leave the map no room, and the legend and the clip are needed |
+| How the zoom buttons zoom | One wheel notch about the middle of the view | A list of fixed steps | One way of zooming, so the buttons and the wheel agree |
 
 ## Open Questions & Future Decisions
 

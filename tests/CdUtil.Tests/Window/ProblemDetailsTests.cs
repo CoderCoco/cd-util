@@ -72,4 +72,17 @@ public class ProblemDetailsTests
         Assert.False(h.Window.ProblemDetails!.CanOpenReport);
         Assert.False(h.Window.ProblemDetails!.CanCopyReport);
     }
+
+    // @spec UI-494
+    [Fact]
+    public void Gives_the_discs_name_where_the_problem_has_one()
+    {
+        var h = new WindowHarness();
+        var named = Problem with { Name = "Glass Orchard" };
+        h.Show(Views.MainView() with { Problems = new[] { named } });
+
+        h.Window.OpenProblemDetails(named);
+
+        Assert.Equal("Glass Orchard", h.Window.ProblemDetails!.Name);
+    }
 }

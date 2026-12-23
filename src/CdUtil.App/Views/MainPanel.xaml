@@ -358,6 +358,7 @@
                     <DataTemplate>
                         <!-- @spec UI-282 -->
                         <Border Style="{StaticResource DiscCard}">
+                            <StackPanel>
                             <DockPanel>
                                 <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
                                 <StackPanel>
@@ -365,10 +366,17 @@
                                     <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
                                                Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
                                     <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding ItemsRemaining, Converter={StaticResource ToFinishTag}}" />
-                                    <ProgressBar Margin="0,8,0,0" Height="6" Maximum="1" Value="{Binding Converter={StaticResource FinishedShare}, Mode=OneWay}"
-                                                 AutomationProperties.Name="{Binding Name}" />
                                 </StackPanel>
                             </DockPanel>
+                            <Rectangle Height="1" Margin="0,14" Fill="{DynamicResource HairlineBrush}" />
+                            <DockPanel>
+                                <!-- @spec UI-503 -->
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                           Text="{Binding Converter={StaticResource SavedCount}, Mode=OneWay}" />
+                                <ProgressBar Height="6" VerticalAlignment="Center" Maximum="1" Value="{Binding Converter={StaticResource FinishedShare}, Mode=OneWay}"
+                                             AutomationProperties.Name="{Binding Name}" />
+                            </DockPanel>
+                            </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -389,19 +397,25 @@
                     <DataTemplate>
                         <!-- @spec UI-283 -->
                         <Border Style="{StaticResource DiscCard}">
+                            <StackPanel>
                             <DockPanel>
                                 <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" />
-                                <Button DockPanel.Dock="Right" Content="Name it…" Style="{StaticResource PrimaryButton}"
+                                <!-- @spec UI-500 -->
+                                <views:DiscDetailsChevron DockPanel.Dock="Right" Margin="6,0,0,0"
+                                                          Model="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                                <Button DockPanel.Dock="Right" Content="Name it…" Style="{StaticResource PrimaryButton}" FontSize="13"
                                         Margin="12,0,0,0" VerticalAlignment="Top" Click="OnAskForName" />
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource CardTitle}" Text="Unknown disc" />
-                                    <TextBlock Style="{StaticResource Muted}">
-                                        <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run x:Name="PartNoun" Text=" items" /><Run Text=" · " /><Run Text="{Binding TotalLength, Mode=OneWay, Converter={StaticResource Length}}" />
+                                    <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap">
+                                        <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run x:Name="PartNoun" Text=" items" /><Run Text=" · " /><Run Text="{Binding TotalLength, Mode=OneWay, Converter={StaticResource Length}}" /><Run Text=" · " /><Run Text="{Binding Inserted, Mode=OneWay, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
                                     </TextBlock>
-                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=Disc inserted {0}}" />
-                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{StaticResource WaitingForName}" />
+                                    <ContentControl Margin="0,7,0,0" Focusable="False" Content="{StaticResource WaitingForName}" />
                                 </StackPanel>
                             </DockPanel>
+                            <!-- @spec UI-501 -->
+                            <views:DiscDetailsPanel Model="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                            </StackPanel>
                         </Border>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding Part}" Value="AudioTracks">
@@ -561,7 +575,7 @@
                         <Border Style="{StaticResource DiscCard}">
                             <DockPanel>
                                 <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
-                                <Button DockPanel.Dock="Right" Content="Forget this disc" Style="{StaticResource QuietButton}"
+                                <Button DockPanel.Dock="Right" Content="Forget this disc" Style="{StaticResource LinkButton}" FontSize="13"
                                         Margin="12,0,0,0" VerticalAlignment="Top" Click="OnForget" />
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
@@ -771,46 +785,7 @@
         </Grid>
 
         <!-- Settings, over what is beneath. -->
-        <Border Grid.Row="1" Grid.RowSpan="2" MaxWidth="420" Margin="12,8,20,12" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource Card}"
-                Padding="0" Background="{DynamicResource SurfaceBrush}"
-                Visibility="{Binding IsChecked, ElementName=SettingsButton, Converter={StaticResource BoolToVisibility}}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="16">
-            <StackPanel>
-                <Button Content="Change drive and save folder…" HorizontalAlignment="Left"
-                        IsEnabled="{Binding CanChangeDriveAndSaveFolder, Mode=OneWay}" Click="OnChangeDriveAndSaveFolder" />
-                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding ChangeDriveAndSaveFolderDisabledReason}"
-                           Visibility="{Binding ChangeDriveAndSaveFolderDisabledReason, Converter={StaticResource PresentToVisibility}}" />
-                <CheckBox Content="_Verify" Margin="0,12,0,0" IsChecked="{Binding Verify, Mode=OneWay}" Click="OnVerify" />
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" Text="{Binding VerifyNote}"
-                           Visibility="{Binding VerifyNote, Converter={StaticResource PresentToVisibility}}" />
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <CheckBox Content="MP3" Margin="0,0,20,0" IsChecked="{Binding Mp3Chosen, Mode=OneWay}"
-                              IsEnabled="{Binding CanChangeMp3, Mode=OneWay}" Click="OnMp3" />
-                    <CheckBox Content="FLAC" IsChecked="{Binding FlacChosen, Mode=OneWay}"
-                              IsEnabled="{Binding CanChangeFlac, Mode=OneWay}" Click="OnFlac" />
-                </StackPanel>
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" Text="{Binding OutputFormatsNote}"
-                           Visibility="{Binding OutputFormatsNote, Converter={StaticResource PresentToVisibility}}" />
-                <CheckBox Content="_Eject when a disc is read" Margin="0,8,0,0"
-                          IsChecked="{Binding EjectWhenRead, Mode=OneWay}" Click="OnEjectWhenRead" />
-                <!-- @spec UI-184 -->
-                <CheckBox Margin="0,8,0,0" IsChecked="{Binding CompareWithOtherRips, Mode=OneWay}" Click="OnCompareWithOtherRips">
-                    <AccessText Text="_Compare with other people's rips (CUETools Database)" TextWrapping="Wrap" />
-                </CheckBox>
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap"
-                           Text="Sends the disc's track layout. No audio is sent or received." />
-                <!-- @spec UI-234 -->
-                <CheckBox Margin="0,8,0,0" IsChecked="{Binding Repair, Mode=OneWay}" Click="OnRepair">
-                    <AccessText Text="_Repair from the CUETools Database" TextWrapping="Wrap" />
-                </CheckBox>
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap" Text="{Binding RepairNote}"
-                           Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
-                <WrapPanel Margin="0,12,0,0">
-                    <Button Content="Open reports folder" Style="{StaticResource ActionButton}" Click="OnOpenReports" />
-                    <Button Content="Open log folder" Style="{StaticResource ActionButton}" Click="OnOpenLogs" />
-                </WrapPanel>
-            </StackPanel>
-            </ScrollViewer>
-        </Border>
+        <views:SettingsPanel x:Name="Settings" Grid.Row="1" Grid.RowSpan="2" Width="420" Margin="12,8,20,12" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Visibility="{Binding IsChecked, ElementName=SettingsButton, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
 </UserControl>

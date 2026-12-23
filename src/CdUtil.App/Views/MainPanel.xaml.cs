@@ -27,6 +27,7 @@ public partial class MainPanel : UserControl
     public MainPanel()
     {
         InitializeComponent();
+        Settings.Left += (_, _) => SettingsButton.IsChecked = false;
         SizeChanged += (_, _) => ApplyLayout();
         DataContextChanged += (_, _) => FollowModel();
         _tick.Tick += (_, _) => Root?.ViewChanged();
@@ -199,62 +200,6 @@ public partial class MainPanel : UserControl
     private static void Refresh(FrameworkElement element, DependencyProperty property) =>
         element.GetBindingExpression(property)?.UpdateTarget();
 
-    private void OnChangeDriveAndSaveFolder(object sender, RoutedEventArgs e)
-    {
-        SettingsButton.IsChecked = false;
-        Model?.ChangeDriveAndSaveFolder();
-    }
-
-    private async void OnVerify(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        if (Model is { } model)
-        {
-            await model.SetVerifyAsync(box.IsChecked == true);
-            Refresh(box, ToggleButton.IsCheckedProperty);
-        }
-    }
-
-    private async void OnMp3(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        if (Model is { } model)
-        {
-            await model.SetMp3Async(box.IsChecked == true);
-            Refresh(box, ToggleButton.IsCheckedProperty);
-        }
-    }
-
-    private async void OnFlac(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        if (Model is { } model)
-        {
-            await model.SetFlacAsync(box.IsChecked == true);
-            Refresh(box, ToggleButton.IsCheckedProperty);
-        }
-    }
-
-    private async void OnCompareWithOtherRips(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        if (Model is { } model)
-        {
-            await model.SetCompareWithOtherRipsAsync(box.IsChecked == true);
-            Refresh(box, ToggleButton.IsCheckedProperty);
-        }
-    }
-
-    private async void OnEjectWhenRead(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        if (Model is { } model)
-        {
-            await model.SetEjectWhenReadAsync(box.IsChecked == true);
-            Refresh(box, ToggleButton.IsCheckedProperty);
-        }
-    }
-
     private void OnFinishedDiscMap(object sender, RoutedEventArgs e)
     {
         if (Entry<FinishedDiscViewModel>(sender) is { } entry)
@@ -262,10 +207,6 @@ public partial class MainPanel : UserControl
             Model?.OpenDiscMap(entry.Disc);
         }
     }
-
-    private void OnOpenReports(object sender, RoutedEventArgs e) => Model?.OpenReportsFolder();
-
-    private void OnOpenLogs(object sender, RoutedEventArgs e) => Model?.OpenLogFolder();
 
     private async void OnSectionFine(object sender, RoutedEventArgs e) => await Hear(sender, true);
 
@@ -292,16 +233,6 @@ public partial class MainPanel : UserControl
         if (Model is { } model)
         {
             await model.UndoClearedAsync();
-        }
-    }
-
-    private async void OnRepair(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        if (Model is { } model)
-        {
-            await model.SetRepairAsync(box.IsChecked == true);
-            Refresh(box, ToggleButton.IsCheckedProperty);
         }
     }
 

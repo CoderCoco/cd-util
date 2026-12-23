@@ -20,6 +20,9 @@ public sealed class ProblemDetailsViewModel
     public string Reason => _problem.Reason;
     public DateTimeOffset Time => _problem.Time;
 
+    // @spec UI-494
+    public string? Name => _problem.Name;
+
     // @spec UI-081
     public bool CanOpenReport => !string.IsNullOrEmpty(_problem.ReportPath);
     public bool CanCopyReport => !string.IsNullOrEmpty(_problem.ReportPath);

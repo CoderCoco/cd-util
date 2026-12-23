@@ -115,4 +115,19 @@ public partial class NamingQuestionWindow : Window
     private async void OnUseThisName(object sender, RoutedEventArgs e) => await _model.UseThisNameAnywayAsync();
 
     private void OnLater(object sender, RoutedEventArgs e) => _model.Later();
+
+    // @spec UI-493
+    private void OnNoneOfThese(object sender, RoutedEventArgs e)
+    {
+        _model.SelectedMatch = null;
+        NoneOfThese.IsChecked = true;
+    }
+
+    private void OnMatchSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (MatchList.SelectedItem is not null)
+        {
+            NoneOfThese.IsChecked = false;
+        }
+    }
 }

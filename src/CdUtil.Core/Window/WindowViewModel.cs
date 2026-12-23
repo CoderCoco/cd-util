@@ -71,7 +71,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     {
         if (!_discMaps.TryGetValue(disc, out var map))
         {
-            map = new DiscMapViewModel(disc, _playback);
+            map = new DiscMapViewModel(disc, _playback) { Covers = Main.Covers };
             map.Update(_session.View);
             if (map.Map is null)
             {

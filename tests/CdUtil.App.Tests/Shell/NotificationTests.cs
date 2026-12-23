@@ -52,6 +52,8 @@ public class NotificationTests
 
         Assert.Empty(_notifier.Sent);
         var popup = Assert.Single(_popups.Shown);
+        // @spec UI-496
+        Assert.Equal(Read.Kind, Assert.Single(_popups.Kinds));
         Assert.Equal(Read.Text, popup.Text);
         Assert.Empty(_clicks);
         popup.Click();
@@ -157,6 +159,12 @@ public class NotificationTests
     {
         public List<(string Text, Action Click)> Shown { get; } = new();
 
-        public void Show(string text, Action clicked) => Shown.Add((text, clicked));
+        public List<NotificationKind> Kinds { get; } = new();
+
+        public void Show(string text, NotificationKind kind, Action clicked)
+        {
+            Kinds.Add(kind);
+            Shown.Add((text, clicked));
+        }
     }
 }

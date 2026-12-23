@@ -413,3 +413,26 @@ Design: `window-design.md`
 - [x] **UI-420**: Where Windows is set to show no animations, the lights and the beam of UI-293 and UI-294 shall be shown standing still.
 - [x] **UI-421**: While a disc ring or small disc map is not visible, its lights or beam shall not be animated.
 - [x] **UI-422**: Every text colour of the light and the dark appearance shall have a contrast of at least 4.5 to 1 with the window's background, the sides and the cards of that appearance.
+
+## Settings, setup and the small windows
+
+- [x] **UI-490**: The settings panel shall be headed `Settings` and show its choices in the groups `Reading` (Verify, eject when read), `Save as` (FLAC, MP3) and `Other people's rips` (compare, repair), followed by change drive and save folder, open reports folder and open log folder.
+- [x] **UI-491**: The setup view shall show each drive as a row with its letter and model at the start and `Disc loaded` or `No disc` at the end.
+- [x] **UI-492**: The naming question window shall show each match as a row with the album's title over its artist and year, and among search results its track count.
+- [x] **UI-493**: While the naming question window shows matches, it shall offer `None of these`, which clears the picked match.
+- [x] **UI-494**: The problem details view shall show the disc's name, where the problem has one, with the time beneath the reason.
+- [x] **UI-495**: While the disc's area asks to confirm starting over or stopping the check, it shall show the button that goes ahead outlined in the problem colour.
+- [x] **UI-496**: The window's own pop-up shall show `CD Ripper` and what its notification is about: `Finished`, `Needs a name`, `Problem` or `Not finished`.
+
+## The disc map window
+
+- [x] **UI-497**: While the disc map window is at least 860 units wide, it shall show a panel 440 units wide to the right of the map, and otherwise the panel under the map, holding the disc's album and artist, what is under the pointer, the clip of the spot clicked, the legend and how far from the centre the audio ends.
+- [x] **UI-498**: The disc map window shall offer zooming out and in by one wheel notch about the middle of the view, shall show the zoom as a percentage, and shall offer showing the whole disc.
+- [x] **UI-499**: The disc map window's panel shall show the disc's cover, its count of tracks and their length, and for a finished disc when it was inserted.
+
+## The list cards
+
+- [x] **UI-500**: A Needs a name card of audio tracks shall show a chevron that asks for its disc details and, while they are given, closes them; a card of files shall show none.
+- [x] **UI-501**: While a Needs a name card's disc details are given, the card shall show them in the groups `Disc IDs`, `On the disc itself`, `Track lengths` and `Where it looked`, with `Copy` on each value that can be copied, `Look again`, `Open MusicBrainz search` and `Copy all details`.
+- [x] **UI-502**: While the disc details say MusicBrainz is being asked again, the card shall disable `Look again` and word it `Looking…`.
+- [x] **UI-503**: A Finishing card shall show `N of M saved` beside its bar, M being the disc's count of items.

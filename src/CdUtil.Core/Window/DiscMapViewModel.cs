@@ -11,7 +11,7 @@ public sealed record DiscMapLegendEntry(DiscMapStatus Status, string Name);
 /// under the pointer. The window paints it.
 /// </summary>
 // @spec UI-001, UI-165
-public sealed class DiscMapViewModel : ViewModelBase
+public sealed partial class DiscMapViewModel : ViewModelBase
 {
     private string _title = "";
     private DiscMap? _map;
@@ -199,6 +199,8 @@ public sealed class DiscMapViewModel : ViewModelBase
 
         Set(ref _title, now?.Name ?? finished!.Name, nameof(Title));
         _items = now?.Items ?? finished!.Items;
+        Set(ref _inserted, finished?.Inserted, nameof(Inserted));
+        Raise(nameof(ArtFile));
         _finished = !_beingProcessed && view.Finished.Any(e => e.Disc == Disc);
         FollowSpot();
         MarkAt(now, map);
@@ -219,6 +221,8 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
 
         Raise(nameof(Map));
+        Raise(nameof(Summary));
+        Raise(nameof(ScaleNote));
         Raise(nameof(Mark));
         Describe();
     }
@@ -228,6 +232,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         if (Set(ref _view, view, nameof(View)))
         {
             Raise(nameof(Mark));
+            Raise(nameof(ZoomText));
             Describe();
         }
     }

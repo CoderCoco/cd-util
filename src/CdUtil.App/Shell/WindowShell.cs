@@ -113,9 +113,9 @@ public sealed class WindowShell : IWindowShell, INotificationPopups
     public void ShowNotification(NotificationRequest request) => _notifications.Show(request);
 
     // @spec UI-083
-    void INotificationPopups.Show(string text, Action clicked)
+    void INotificationPopups.Show(string text, NotificationKind kind, Action clicked)
     {
-        var toast = new ToastWindow(text, clicked);
+        var toast = new ToastWindow(text, clicked, kind);
         _toasts.Add(toast);
         toast.SizeChanged += (_, _) => Arrange();
         toast.Closed += (_, _) =>
