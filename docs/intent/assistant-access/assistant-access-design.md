@@ -112,7 +112,7 @@ and `tools/call`, ignores notifications, answers any other request with
 The helper is published once:
 
 ```powershell
-dotnet publish src\CdUtil.Mcp -c Release -o "$env:LOCALAPPDATA\CdUtil\mcp"
+dotnet publish src\CdUtil.Mcp -c Release -r win-x64 --self-contained -o "$env:LOCALAPPDATA\CdUtil\mcp"
 ```
 
 and registered with Claude Code once:
