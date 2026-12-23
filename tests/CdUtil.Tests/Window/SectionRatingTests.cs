@@ -90,6 +90,81 @@ public class SectionRatingTests
         Assert.Null(track.RatedSections[1].AsRead);
     }
 
+    private static ItemView WithAttempts(int? chosen = null) => Track() with
+    {
+        Attempts = new[]
+        {
+            new AttemptView(1, 30, new[] { new AttemptPlace(new RecoveredRegion(800, 10), "r.wav", "a1.wav") }),
+            new AttemptView(2, 41, new[]
+            {
+                new AttemptPlace(new RecoveredRegion(800, 10), "r.wav", "a2.wav"),
+                new AttemptPlace(new RecoveredRegion(4500, 5), "r2.wav", "b2.wav"),
+            }),
+        },
+        ChosenAttempt = chosen,
+    };
+
+    // @spec UI-519, UI-520
+    [Fact]
+    public async Task A_section_offers_the_attempts_that_change_it_to_be_heard_and_used()
+    {
+        var h = Shown(WithAttempts());
+        var sections = Sections(h);
+
+        Assert.Equal("As read", sections[0].AttemptAsRead!.Label);
+        Assert.Equal(new[] { "Attempt 1 · solved parts", "Attempt 2 · solved and filled" }, sections[0].Attempts.Select(a => a.Clip.Label));
+        Assert.Equal(new[] { "Attempt 2 · solved and filled" }, sections[1].Attempts.Select(a => a.Clip.Label));
+        Assert.All(sections[0].Attempts, a => Assert.True(a.CanUse));
+        Assert.False(sections[0].CanGoBack);
+        Assert.Null(sections[0].Attempts[0].ChosenText);
+        // The clip holds the place with five seconds either side, from the start of its own file.
+        Assert.Equal(TimeSpan.Zero, sections[0].Attempts[0].Clip.From);
+        Assert.Equal(TimeSpan.FromSeconds(760 / 75.0), sections[0].Attempts[0].Clip.To);
+
+        await sections[0].Attempts[1].UseAsync();
+
+        Assert.Equal((Views.Disc, 6, (int?)2), Assert.Single(h.Session.AttemptRequests));
+    }
+
+    // @spec UI-521
+    [Fact]
+    public async Task A_chosen_attempt_is_shown_and_can_be_taken_back()
+    {
+        var h = Shown(WithAttempts(chosen: 2));
+        var section = Sections(h)[0];
+
+        Assert.Equal("Chosen by ear", section.Attempts[1].ChosenText);
+        Assert.False(section.Attempts[1].CanUse);
+        Assert.True(section.Attempts[0].CanUse);
+        Assert.True(section.CanGoBack);
+
+        await section.GoBackAsync();
+
+        Assert.Equal((Views.Disc, 6, (int?)null), Assert.Single(h.Session.AttemptRequests));
+    }
+
+    // @spec UI-520, UI-521
+    [Fact]
+    public void No_attempt_is_offered_for_use_while_the_disc_is_read()
+    {
+        var h = Shown(WithAttempts(chosen: 1), reading: true);
+        var section = Sections(h)[0];
+
+        Assert.Equal(2, section.Attempts.Count);
+        Assert.All(section.Attempts, a => Assert.False(a.CanUse));
+        Assert.False(section.CanGoBack);
+    }
+
+    // @spec UI-519
+    [Fact]
+    public void A_section_no_attempt_changes_offers_none()
+    {
+        var h = Shown(Track());
+
+        Assert.All(Sections(h), s => Assert.Empty(s.Attempts));
+        Assert.All(Sections(h), s => Assert.Null(s.AttemptAsRead));
+    }
+
     // @spec UI-311, UI-312
     [Fact]
     public async Task A_section_is_rated_and_the_rating_taken_back()

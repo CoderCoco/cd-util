@@ -104,6 +104,34 @@
                 </WrapPanel>
                 <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding AsRead.ErrorText}"
                            Visibility="{Binding AsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
+                <!-- @spec UI-519, UI-520, UI-521 -->
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding HasAttempts, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel>
+                        <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Attempts" />
+                        <Button Style="{StaticResource PlayChip}" FontSize="13" DataContext="{Binding AttemptAsRead}" Content="{Binding Label}"
+                                Visibility="{Binding Converter={StaticResource PresentToVisibility}}"
+                                IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="{Binding Label}" Click="OnClip" />
+                        <Button Style="{StaticResource SectionLink}" Content="Go back to as read" Margin="8,0,0,0" Click="OnGoBack"
+                                Visibility="{Binding CanGoBack, Converter={StaticResource BoolToVisibility}}" />
+                    </WrapPanel>
+                    <ItemsControl ItemsSource="{Binding Attempts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button Style="{StaticResource PlayChip}" FontSize="13" DataContext="{Binding Clip}" Content="{Binding Label}"
+                                            IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="{Binding Label}" Click="OnClip" />
+                                    <Button Style="{StaticResource SectionLink}" Content="Use this" Margin="8,0,0,0" Click="OnUseAttempt"
+                                            AutomationProperties.Name="{Binding Clip.Label, StringFormat=Use {0}}"
+                                            Visibility="{Binding CanUse, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Style="{StaticResource SectionTime}" VerticalAlignment="Center" Margin="8,0,0,0" Text="{Binding ChosenText}"
+                                               Visibility="{Binding ChosenText, Converter={StaticResource PresentToVisibility}}" />
+                                </WrapPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding AttemptAsRead.ErrorText}"
+                               Visibility="{Binding AttemptAsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
+                </StackPanel>
             </StackPanel>
         </DataTemplate>
 

@@ -224,6 +224,13 @@ A rating's colour is the same on its button, its name, its piece of the bar and 
 
 A rebuilt place adds `Hear it` with `As read` and `Rebuilt`, each played from its start so that the two can be compared.
 
+A section holding a place that a repair's attempts change adds `Attempts` with `As read` and a clip for each attempt, `Attempt 1 · solved parts` and `Attempt 2 · solved and filled`, played from their starts like the rebuilt pair. Where the section can be rated, each attempt not chosen has `Use this`. A chosen attempt shows `Chosen by ear`, with `Go back to as read` beside it, so the person can hear the choice in the track and take it back.
+
+```
+ Attempts  [▶ As read] [▶ Attempt 1 · solved parts] Use this
+           [▶ Attempt 2 · solved and filled] Chosen by ear  Go back to as read
+```
+
 The bar and the dividers can be reached with the keyboard; the left and right arrows move them by one second.
 
 ### Read speed dial

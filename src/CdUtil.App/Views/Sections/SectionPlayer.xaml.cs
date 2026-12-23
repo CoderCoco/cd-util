@@ -45,6 +45,22 @@ public partial class SectionPlayer : UserControl
         }
     }
 
+    private async void OnUseAttempt(object sender, RoutedEventArgs e)
+    {
+        if (Of<AttemptChoice>(sender) is { } attempt)
+        {
+            await attempt.UseAsync();
+        }
+    }
+
+    private async void OnGoBack(object sender, RoutedEventArgs e)
+    {
+        if (Section is { } section)
+        {
+            await section.GoBackAsync();
+        }
+    }
+
     private void OnSplit(object sender, RoutedEventArgs e) => Section?.OpenSplit();
 
     private void OnDone(object sender, RoutedEventArgs e) => Section?.CloseSplit();

@@ -308,6 +308,62 @@ internal sealed class ClipPlayback
         }
     }
 
+    /// <summary>
+    /// The kept clips of the attempts that change a place in a stretch of a track: the first such
+    /// place as read, and each attempt's own first place there. None where its audio is not told.
+    /// </summary>
+    // @spec UI-519
+    public (ClipViewModel? AsRead, IReadOnlyList<(AttemptView Attempt, ClipViewModel Clip)> Attempts) AttemptClips(
+        DiscIdentity disc, ItemView item, TrackStretch stretch)
+    {
+        var found = new List<(AttemptView, ClipViewModel)>();
+        if (item is not { Audio: { } audio, TrackNumber: { } track })
+        {
+            return (null, found);
+        }
+
+        ClipViewModel? asRead = null;
+        foreach (var attempt in item.Attempts)
+        {
+            if (attempt.Places.FirstOrDefault(p => p.Attempt.Length > 0
+                    && p.Place.StartSector < stretch.EndSector && p.Place.StartSector + p.Place.LengthSectors > stretch.StartSector) is not { } place)
+            {
+                continue;
+            }
+
+            if (asRead is null && place.AsRead.Length > 0)
+            {
+                asRead = Kept(place, "As read", place.AsRead);
+            }
+
+            found.Add((attempt, Kept(place, AttemptName(attempt.Number), place.Attempt)));
+        }
+
+        return (asRead, found);
+
+        ClipViewModel Kept(AttemptPlace place, string label, string file)
+        {
+            var spot = new ClipSpot(place.Place.StartSector, place.Place.LengthSectors);
+            var around = Clip.Group(new[] { spot }, audio.LengthSectors, AsReadClips.ContextSectors)[0];
+            var clip = new Clip(0, around.ToSector - around.FromSector, new[] { spot with { StartSector = spot.StartSector - around.FromSector } });
+            var key = (disc, track, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots), $"{label} {file}");
+            if (_clips.TryGetValue(key, out var known))
+            {
+                known.Offer(audio);
+                return known;
+            }
+
+            return _clips[key] = new ClipViewModel(this, clip, audio, label, file);
+        }
+    }
+
+    private static string AttemptName(int number) => number switch
+    {
+        1 => "Attempt 1 · solved parts",
+        2 => "Attempt 2 · solved and filled",
+        _ => $"Attempt {number}",
+    };
+
     /// <summary>The one clip of a whole track; none where its saved audio is not told.</summary>
     // @spec UI-272
     public IReadOnlyList<ClipViewModel> WholeTrack(DiscIdentity disc, ItemView item)

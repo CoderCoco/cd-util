@@ -107,6 +107,14 @@ internal sealed class SectionBook
         return player;
     }
 
+    internal (ClipViewModel? AsRead, IReadOnlyList<(AttemptView Attempt, ClipViewModel Clip)> Attempts) AttemptClips(
+        DiscIdentity disc, ItemView item, TrackStretch stretch) => _playback.AttemptClips(disc, item, stretch);
+
+    /// <summary>Has an attempt put into a track, or with none the track put back as read.</summary>
+    // @spec UI-520, UI-521
+    public Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt) =>
+        Session?.UseAttemptAsync(disc, track, attempt, CancellationToken.None) ?? Task.CompletedTask;
+
     public ClipViewModel PieceClip(DiscIdentity disc, ItemView item, TrackStretch piece, IEnumerable<TrackStretch> spots) =>
         _playback.Piece(disc, item, piece, spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)).ToArray());
 

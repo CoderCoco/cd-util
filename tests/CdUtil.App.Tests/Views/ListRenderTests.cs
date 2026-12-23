@@ -102,6 +102,42 @@ public partial class ViewRenderTests
         Listing(Judged(), null, $"lists-last-{look}", width, height);
     });
 
+    // @spec UI-519, UI-520, UI-521
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_section_offers_its_attempts_to_hear_and_use(bool dark) => OnSta(() =>
+    {
+        AppTheme.Dark = dark;
+        var view = Judged();
+        var entry = view.Finished[0];
+        var items = entry.Items.ToArray();
+        items[5] = items[5] with
+        {
+            Attempts = new[]
+            {
+                new AttemptView(1, 30, new[] { new AttemptPlace(new RecoveredRegion(11_780, 20), @"C:\work\r.wav", @"C:\work\a1.wav") }),
+                new AttemptView(2, 41, new[] { new AttemptPlace(new RecoveredRegion(11_780, 20), @"C:\work\r.wav", @"C:\work\a2.wav") }),
+            },
+            ChosenAttempt = 2,
+        };
+        entry = entry with { Items = items };
+        view = view with { LastDisc = view.LastDisc! with { Entry = entry }, Finished = view.Finished.Skip(1).Prepend(entry).ToArray() };
+
+        var panel = Listing(view, MainList.Finished, $"lists-attempts-{(dark ? "dark" : "light")}", 1280, 2400);
+        var tracks = ((MainViewModel)panel.DataContext).FinishedDiscs[0].Tracks;
+        if (!Tree(RowOf(panel, 6)).OfType<SectionPlayer>().Any(Shows)) tracks[5].ToggleOpen();
+        Paint($"lists-attempts-{(dark ? "dark" : "light")}", panel, 1280, 2400);
+
+        var words = Words(RowOf(panel, 6));
+        Assert.Contains("Attempts", words);
+        Assert.Contains("Attempt 1 · solved parts", words);
+        Assert.Contains("Attempt 2 · solved and filled", words);
+        Assert.Contains("Chosen by ear", words);
+        Assert.Contains("Go back to as read", words);
+        Assert.Single(Tree(RowOf(panel, 6)).OfType<Button>().Where(b => Equals(b.Content, "Use this") && Shows(b)));
+    });
+
     // @spec UI-510
     [Fact]
     public void Pressing_a_row_opens_and_folds_it() => OnSta(() =>

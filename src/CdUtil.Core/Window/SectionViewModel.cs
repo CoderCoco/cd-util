@@ -72,6 +72,9 @@ public sealed partial class SectionViewModel : RatedStretch
     private IReadOnlyList<ClipMark> _marks = Array.Empty<ClipMark>();
     private IReadOnlyList<BarTime> _times = Array.Empty<BarTime>();
     private ClipViewModel? _asRead;
+    private ClipViewModel? _attemptAsRead;
+    private IReadOnlyList<AttemptChoice> _attempts = Array.Empty<AttemptChoice>();
+    private bool _canGoBack;
     private bool _splitting;
     private bool _dragging;
     private bool _canSplit;
@@ -103,6 +106,20 @@ public sealed partial class SectionViewModel : RatedStretch
 
     /// <summary>A rebuilt place as it was read; null for any other section, or once that audio is gone.</summary>
     public ClipViewModel? AsRead => _asRead;
+
+    /// <summary>The place an attempt changes in the section, as read; null where none does.</summary>
+    public ClipViewModel? AttemptAsRead => _attemptAsRead;
+
+    /// <summary>The attempts that change the section, each to be heard and used. Serves UI-519.</summary>
+    public IReadOnlyList<AttemptChoice> Attempts => _attempts;
+
+    public bool HasAttempts => _attempts.Count > 0;
+
+    /// <summary>Whether `Go back to as read` is offered. Serves UI-521.</summary>
+    public bool CanGoBack => _canGoBack;
+
+    // @spec UI-521
+    public Task GoBackAsync() => _canGoBack ? Book.UseAttemptAsync(Disc, TrackNumber, null) : Task.CompletedTask;
 
     /// <summary>The spots on the bar, as shares of it.</summary>
     public IReadOnlyList<ClipMark> Marks => _marks;
@@ -227,6 +244,25 @@ public sealed partial class SectionViewModel : RatedStretch
     private bool HasRoom(int sector) => Edges().All(e => Math.Abs(e - sector) >= ShortestPiece)
         && sector > _stretch.StartSector && sector < _stretch.EndSector;
 
+    // @spec UI-519, UI-520, UI-521
+    private void TakeAttempts(ItemView item, bool canRate)
+    {
+        var (asRead, found) = Book.AttemptClips(Disc, item, _stretch);
+        var attempts = found
+            .Select(f => new AttemptChoice(Book, Disc, TrackNumber, f.Attempt.Number, f.Clip,
+                isChosen: item.ChosenAttempt == f.Attempt.Number, canUse: canRate && item.ChosenAttempt != f.Attempt.Number))
+            .ToList();
+        Set(ref _attemptAsRead, asRead, nameof(AttemptAsRead));
+        if (!_attempts.SequenceEqual(attempts))
+        {
+            _attempts = attempts;
+            Raise(nameof(Attempts));
+            Raise(nameof(HasAttempts));
+        }
+
+        Set(ref _canGoBack, canRate && attempts.Count > 0 && item.ChosenAttempt is not null, nameof(CanGoBack));
+    }
+
     /// <summary>Takes what is now known of the section. A divider being dragged stays under the pointer.</summary>
     internal void Take(
         TrackStretch stretch, IReadOnlyList<TrackStretch> spots, ClipViewModel clip, ClipViewModel? asRead,
@@ -251,6 +287,7 @@ public sealed partial class SectionViewModel : RatedStretch
 
         TakeClip(clip);
         Set(ref _asRead, asRead, nameof(AsRead));
+        TakeAttempts(item, canRate);
 
         var could = CanSplitAtPlayhead;
         Set(ref _canSplit, canRate && stretch.LengthSectors >= 2 * ShortestPiece, nameof(CanSplit));
@@ -395,4 +432,35 @@ public sealed partial class SectionViewModel : RatedStretch
         var sector = heard.StartSector + (int)(clip.Progress * heard.LengthSectors);
         MovePlayhead(sector);
     }
+}
+
+/// <summary>An attempt a section offers: its clip, whether it is the one chosen, and whether it can be used. Serves UI-519..521.</summary>
+public sealed class AttemptChoice : IEquatable<AttemptChoice>
+{
+    private readonly SectionBook _book;
+    private readonly DiscIdentity _disc;
+    private readonly int _track;
+
+    internal AttemptChoice(SectionBook book, DiscIdentity disc, int track, int number, ClipViewModel clip, bool isChosen, bool canUse)
+    {
+        (_book, _disc, _track) = (book, disc, track);
+        (Number, Clip, IsChosen, CanUse) = (number, clip, isChosen, canUse);
+    }
+
+    public int Number { get; }
+    public ClipViewModel Clip { get; }
+    public bool IsChosen { get; }
+    public bool CanUse { get; }
+
+    /// <summary>`Chosen by ear` beside the chosen attempt; null beside any other.</summary>
+    public string? ChosenText => IsChosen ? "Chosen by ear" : null;
+
+    // @spec UI-520
+    public Task UseAsync() => CanUse ? _book.UseAttemptAsync(_disc, _track, Number) : Task.CompletedTask;
+
+    public bool Equals(AttemptChoice? other) => other is not null
+        && other.Number == Number && other.Clip == Clip && other.IsChosen == IsChosen && other.CanUse == CanUse;
+
+    public override bool Equals(object? obj) => Equals(obj as AttemptChoice);
+    public override int GetHashCode() => HashCode.Combine(Number, Clip, IsChosen, CanUse);
 }
