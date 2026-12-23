@@ -170,6 +170,10 @@ public sealed partial class DiscSession
                 case DiscReadEnd.Problem:
                     await ListProblemAsync(new Problem(result.ProblemReason ?? "The disc could not be processed", disc, true, null, Holding(disc)));
                     break;
+                // @spec SES-228
+                case DiscReadEnd.SetAsideToClean:
+                    await SetAsideToCleanAsync(disc, _records.Get(disc)!.Cleaning!);
+                    break;
                 case DiscReadEnd.GaveUp:
                     _gaveUp = disc;
                     var reason = result.ProblemReason is null ? GaveUpReason : $"{GaveUpReason}; {result.ProblemReason}";

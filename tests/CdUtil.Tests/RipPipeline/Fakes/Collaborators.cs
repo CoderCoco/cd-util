@@ -234,6 +234,10 @@ public sealed class FakeMp3Encoder : IMp3Encoder
 
 public sealed class RecordingEvents : IPipelineEvents
 {
+    public List<DiscIdentity> CleaningOffers { get; } = new();
+
+    public void CleaningOffered(DiscIdentity disc) => CleaningOffers.Add(disc);
+
     public List<StageProgress> Stages { get; } = new();
 
     public void StageChanged(DiscIdentity disc, StageProgress progress)

@@ -68,6 +68,17 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
 
     public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt) => Array.Empty<string>();
 
+    /// <summary>The discs set aside to be cleaned, and what each is said to need.</summary>
+    public List<DiscIdentity> SetAside { get; } = new();
+
+    public CleaningAsk Ask { get; set; } = new(true, new[] { 2 }, Array.Empty<int>());
+
+    public Task<CleaningAsk> SetAsideToCleanAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        SetAside.Add(disc);
+        return Task.FromResult(Ask);
+    }
+
     public Task EndReadingEarlyAsync(DiscIdentity disc)
     {
         EndedEarly.Add(disc);

@@ -232,6 +232,22 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnEjectToClean(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.EjectToCleanAsync();
+        }
+    }
+
+    private async void OnCarryOnWithoutCleaning(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+        {
+            await model.CarryOnWithoutCleaningAsync();
+        }
+    }
+
     private void OnStopHere(object sender, RoutedEventArgs e) => Model?.AskStopHere();
 
     private void OnCancelStopHere(object sender, RoutedEventArgs e) => Model?.CancelStopHere();

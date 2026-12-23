@@ -227,3 +227,11 @@ Design: `session-design.md`
 - [x] **SES-219**: While a disc's first read has ended and its reading has not, Session shall offer Stop here and keep what I have.
 - [x] **SES-220**: When the reading of a disc is ended early, Session shall treat it as reading completing under SES-060 and SES-061.
 - [x] **SES-221**: Session shall treat a rebuilt track as not needing checking.
+
+## Asking for a dirty disc to be cleaned
+
+- [x] **SES-225**: When the rip pipeline offers cleaning, Session shall ask for the Problem sound and a notification saying that the disc is struggling and cleaning it may help.
+- [x] **SES-226**: While a disc being read has an offer to clean it that is not answered, Session shall provide that cleaning is offered.
+- [x] **SES-227**: When the person takes up the offer, Session shall stop the reading, have the rip pipeline set the disc aside, and go on as SES-228.
+- [x] **SES-228**: When a disc is set aside to be cleaned, Session shall provide its name, the tracks saved and what was wrong until a disc is put in, ask for the NeedsName sound and a notification asking for the disc to be cleaned and put back, and eject it whether or not ejecting when read is on.
+- [x] **SES-229**: When the person turns the offer down, Session shall record the request as answered and go on reading.
