@@ -305,31 +305,50 @@ library writes for that format.
 
 ## Marking damaged tracks
 
-A track the app had to guess at says so to whoever plays it. Only tracks are
-marked; album titles, artist names and folders never are.
+A track the app had to guess at, or the person rated badly, says so to whoever
+plays it. Only tracks are marked; album titles, artist names and folders never
+are. The label follows the song name in the title tag and the file name, which
+is what car players show.
 
-**What counts** is audio that was voted on (the reads disagreed and the most
-common was kept) or left silent because it could not be read. Audio read once and
-never compared is not known to be wrong and does not count. A track that matches
-other rips, one rebuilt from the repair database included, has correct audio and
-counts nothing, as does a track the person has said sounds fine. A section of a
-track rated 1 counts nothing either, while one rated 2 to 5, or not rated, counts
-in full. A section split into pieces counts in full until every piece is rated 1.
+**Ratings come first.** The worst rating among a track's sections and pieces
+decides:
+
+| Ratings | Label | Comment tag |
+|---|---|---|
+| Worst is 3 | ` (FLAWED)` | `Damaged rip: rated 3 of 5 (flawed), where 5 is the worst.` |
+| Worst is 4 | ` (DAMAGED)` | the same, for 4 (damaged) |
+| Worst is 5 | ` (RUINED)` | the same, for 5 (ruined) |
+| Every section rated, worst is 1 or 2 | None | None |
+
+A rating of 3 or more applies at once. A rating of 1 or 2 takes nothing off while
+any section or piece is still not rated: the track is then treated as not rated.
+
+**A track not rated** goes by its audio. What counts is audio that was voted on
+(the reads disagreed and the most common was kept) or left silent because it
+could not be read. Audio read once and never compared is not known to be wrong
+and does not count. A track that matches other rips, one rebuilt from the repair
+database included, has correct audio and counts nothing, as does a track the
+person has said sounds fine.
 
 | Damaged audio in the track | Marking |
 |---|---|
 | None | None |
 | Under 10 seconds | A note in the comment tag |
-| 10 seconds or more | The note, and ` (SONG DAMAGED)` after the song title and the file name |
+| 10 seconds or more | The note, and ` (SCRATCHED)` after the song name |
 
 The note reads `Damaged rip: about 36 s of this track is guessed or missing, so
 it may click or skip.`, in minutes from one minute up.
 
+The label words are in one place (`Damage`). Only the app's own labels are ever
+taken off: label words that are part of a song's real title stay. Files labelled
+` (SONG DAMAGED)` are recognised and moved to the label they now call for.
+
 A disc's tracks are marked once its reading has finished, never while tracks are
 still being checked. Marking is brought up to date when a disc finishes, when the
-person says a track sounds fine, when the app starts and when a save folder
-returns, so it also covers discs ripped earlier and takes a mark off a track that
-has since improved.
+person rates a section, when the app starts and when a save folder returns, so it
+also covers discs ripped and rated earlier. A track whose files cannot be changed
+then, for being in use or for a name already taken, stays pending and does not
+hold up the others.
 
 The disc record holds, for each track, what its files are marked with, so names
 given later (a rename, a re-read) carry the mark until it is brought up to date.
@@ -338,6 +357,11 @@ and leaves every other tag as it is, so taking the mark off restores the file.
 
 `LabelDamagedTracks` in `settings.json`, true unless set otherwise, turns marking
 off: set to false, the app takes every mark off at its next start.
+
+| Decision | Choice | Alternatives considered and why not |
+|---|---|---|
+| Labels | One word each, after the song name | Before the name, which sorts and reads badly; longer phrases, which car screens cut off |
+| Partial ratings | A bad rating counts at once, a good one only when all are rated | Waiting for every section, which hides a known bad song; trusting a single good section, which unlabels unheard damage |
 
 ## Online etiquette
 

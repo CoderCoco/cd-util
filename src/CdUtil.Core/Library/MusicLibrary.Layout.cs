@@ -103,9 +103,7 @@ public sealed partial class MusicLibrary
             : FormatTarget(naming.AlbumArtist, naming.AlbumTitle, naming.FolderNumber(), trackNumber, title, extension);
 
         // @spec LIB-083
-        return Item(entry, trackNumber)?.Mark is { } mark && Damage.Renames(mark.Sectors)
-            ? target with { Suffix = Damage.Suffix }
-            : target;
+        return target with { Suffix = Damage.SuffixOf(Item(entry, trackNumber)?.Mark) };
     }
 
     private static DiscItem? Item(DiscRecordEntry entry, int trackNumber) => entry.Parts
@@ -541,16 +539,41 @@ public sealed partial class MusicLibrary
         await RemoveEmptyFoldersAsync(root, disc, emptied, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>A file of a track under its name with the damage marker or without, in its folder.</summary>
-    private static string MarkedPath(string root, string relativePath, bool damaged)
+    /// <summary>
+    /// A file of a track under its name with the given label, in its folder. A name with no room for
+    /// the label and some of the title goes without it.
+    /// </summary>
+    private static string MarkedPath(string root, string relativePath, string suffix, string title)
     {
         var slash = relativePath.LastIndexOf('\\');
         var folder = relativePath[..slash];
         var extension = Path.GetExtension(relativePath);
-        var stem = Damage.Marked(relativePath[(slash + 1)..^extension.Length], false);
-        var suffix = damaged ? Damage.Suffix : "";
+        var stem = Damage.Marked(relativePath[(slash + 1)..^extension.Length], "", title);
         var room = Math.Min(SafeNames.MaxName, SafeNames.MaxPath - (root.Length + 1 + folder.Length + 1 + extension.Length));
+        if (room - suffix.Length < Math.Min(stem.Length, SafeNames.MinShortened))
+        {
+            suffix = "";
+        }
+
         return folder + "\\" + SafeNames.Cut(stem, Math.Max(room - suffix.Length, 0)) + suffix + extension;
+    }
+
+    // A stop between renaming a file and recording it leaves it under another label's name.
+    private void PutBackStray(string root, string relativePath, string title)
+    {
+        var recorded = root + "\\" + relativePath;
+        if (_fileSystem.FileExists(recorded))
+        {
+            return;
+        }
+
+        var stray = Damage.Suffixes.Append("")
+            .Select(s => root + "\\" + MarkedPath(root, relativePath, s, title))
+            .FirstOrDefault(p => !Same(p, recorded) && _fileSystem.FileExists(p));
+        if (stray is not null)
+        {
+            _fileSystem.MoveFile(stray, recorded, replace: false);
+        }
     }
 
     /// <summary>Moves one library file and records where it now is.</summary>

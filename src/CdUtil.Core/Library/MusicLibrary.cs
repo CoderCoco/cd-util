@@ -182,7 +182,8 @@ public sealed partial class MusicLibrary : ILibrary
     }
 
     // @spec LIB-036, LIB-037, LIB-074, LIB-082
-    public async Task<LibraryError?> MarkTrackAsync(DiscIdentity disc, int trackNumber, bool damaged, CancellationToken cancellationToken)
+    public async Task<LibraryError?> MarkTrackAsync(
+        DiscIdentity disc, int trackNumber, string suffix, string title, CancellationToken cancellationToken)
     {
         var events = new List<Action>();
         var gate = DiscLock(disc);
@@ -204,8 +205,14 @@ public sealed partial class MusicLibrary : ILibrary
             {
                 foreach (var file in Item(entry, trackNumber)?.LibraryFiles ?? Array.Empty<LibraryFile>())
                 {
-                    var path = MarkedPath(found.Root, file.RelativePath, damaged);
-                    if (Same(path, file.RelativePath) || !Owns(entry, OwnedUnit(file.RelativePath)))
+                    if (!Owns(entry, OwnedUnit(file.RelativePath)))
+                    {
+                        continue;
+                    }
+
+                    PutBackStray(found.Root, file.RelativePath, title);
+                    var path = MarkedPath(found.Root, file.RelativePath, suffix, title);
+                    if (Same(path, file.RelativePath))
                     {
                         continue;
                     }

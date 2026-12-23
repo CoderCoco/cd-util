@@ -304,7 +304,7 @@ public sealed partial class NamingService
         byte[]? cover,
         TagWriteMode mode,
         CancellationToken cancellationToken,
-        bool damagedTitle = false)
+        string titleSuffix = "")
     {
         // The copy ends in .part, so the format is told from the library path.
         var scaled = await ScaledAsync(disc, cover, TagPlan.CoverLimit(relativePath), cancellationToken);
@@ -314,7 +314,7 @@ public sealed partial class NamingService
             var error = await library.RewriteFileAsync(
                 disc,
                 relativePath,
-                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode, damagedTitle), token),
+                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode, titleSuffix), token),
                 cancellationToken);
             if (error is not null)
             {

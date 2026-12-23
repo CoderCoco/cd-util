@@ -317,7 +317,7 @@ Design: `window-design.md`
 ## What a listed track says
 
 - [x] **UI-330**: A listed track shall say `repaired: N places · matches M other rips` where it is rebuilt, `does not match other rips · no spot to point at` where it has no section but the whole track, the seconds of guessed audio where it has one section, with damaged audio and not rated 1, and otherwise how many sections are still to hear, being those with a part not rated, or that all are rated.
-- [x] **UI-331**: While a listed track's files carry a damage mark, it shall say so and that rating every section 1 takes it off, and give the track's title as it is marked.
+- [x] **UI-331**: While a listed track's files carry a damage mark, it shall say so and that rating every section 1 takes it off, and give the track's title with its label.
 
 ## Asking for a dirty disc to be cleaned
 

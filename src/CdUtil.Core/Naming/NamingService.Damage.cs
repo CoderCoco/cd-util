@@ -5,7 +5,7 @@ namespace CdUtil.Core.Naming;
 // Marking the library files of tracks with damaged audio.
 public sealed partial class NamingService
 {
-    // @spec NAME-131, NAME-132, NAME-133, NAME-134, NAME-135, NAME-138, NAME-140, NAME-141
+    // @spec NAME-131, NAME-132, NAME-133, NAME-134, NAME-135, NAME-138, NAME-142, NAME-145
     public async Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken)
     {
         var turn = TurnOf(disc);
@@ -26,16 +26,16 @@ public sealed partial class NamingService
                     continue;
                 }
 
-                var sectors = mark ? Damage.Sectors(SectionRatings.Unsettled(item.FlaggedRegions, item.Heard, item.Splits), item.Verdict, item.SoundsFine) : 0;
-                if (sectors == (item.Mark?.Sectors ?? 0) && item.Mark?.Pending != true)
+                var target = mark ? Damage.Of(item) : new DamageMark(0, false, "");
+                if (target.Sectors == (item.Mark?.Sectors ?? 0)
+                    && Damage.SuffixOf(target) == Damage.SuffixOf(item.Mark)
+                    && item.Mark?.Pending != true)
                 {
                     continue;
                 }
 
-                if (!await MarkTrackAsync(disc, item, sectors, cancellationToken))
-                {
-                    return;
-                }
+                // A track whose files cannot be changed now does not hold up the others.
+                await MarkTrackAsync(disc, item, target, cancellationToken);
             }
         }
         finally
@@ -44,8 +44,8 @@ public sealed partial class NamingService
         }
     }
 
-    // False when it could not be finished, and stays pending.
-    private async Task<bool> MarkTrackAsync(DiscIdentity disc, DiscItem item, int sectors, CancellationToken cancellationToken)
+    // Left pending when it cannot be finished.
+    private async Task MarkTrackAsync(DiscIdentity disc, DiscItem item, DamageMark target, CancellationToken cancellationToken)
     {
         var number = item.TrackNumber!.Value;
         Task Record(DamageMark? mark) => UpdatePartAsync(disc, PartKind.AudioTracks, _ => true, p => p with
@@ -54,40 +54,41 @@ public sealed partial class NamingService
         });
 
         // Recorded first, so that a stop part way is taken up again.
-        await Record(new DamageMark(sectors, true));
-        Decide(disc, $"marking track {number}: {sectors} damaged sectors");
+        await Record(target with { Pending = true });
+        var suffix = Damage.SuffixOf(target);
+        Decide(disc, $"marking track {number}: {target.Sectors} damaged sectors, label '{suffix.Trim()}'");
 
-        var damaged = Damage.Renames(sectors);
-        var error = await library.MarkTrackAsync(disc, number, damaged, cancellationToken);
+        var title = PartOf(records.Get(disc), PartKind.AudioTracks)!.Naming.AppliedResult?.Tracks
+            .FirstOrDefault(t => t.Number == number)?.Title ?? TagPlan.PlaceholderTitle(number);
+        var error = await library.MarkTrackAsync(disc, number, suffix, title, cancellationToken);
         if (error is not null)
         {
             diagnostics.Log(LogLevel.Warning, Component, disc, $"track {number} not marked: {error.Kind}: {error.Detail}");
-            return false;
+            return;
         }
 
-        var fields = new TagFields(null, null, null, null, null, null, null, null, null, false,
-            sectors > 0 ? Damage.Comment(sectors) : null);
+        var note = Damage.NoteOf(target);
+        var fields = new TagFields(title, null, null, null, null, null, null, null, null, false, note);
         var files = PartOf(records.Get(disc), PartKind.AudioTracks)!.Items.First(i => i.TrackNumber == number).LibraryFiles;
         foreach (var file in files)
         {
-            if (!await RewriteAsync(disc, item, file.RelativePath, fields, null, TagWriteMode.DamageMarkOnly, cancellationToken, damaged))
+            if (!await RewriteAsync(disc, item, file.RelativePath, fields, null, TagWriteMode.DamageMarkOnly, cancellationToken, suffix))
             {
-                return false;
+                return;
             }
         }
 
-        await Record(sectors > 0 ? new DamageMark(sectors, false) : null);
-        return true;
+        await Record(note is null && suffix.Length == 0 ? null : target);
     }
 
     /// <summary>A ripped track's tags, with the mark its files are recorded as carrying.</summary>
     // @spec NAME-137
     private static TagFields Marked(TagFields fields, DiscItem? item) =>
-        item?.Mark is not { Sectors: > 0 } mark
+        item?.Mark is not { } mark
             ? fields
             : fields with
             {
-                Title = fields.Title is { } title ? Damage.Marked(title, Damage.Renames(mark.Sectors)) : null,
-                Comment = Damage.Comment(mark.Sectors),
+                Title = fields.Title is { } title ? title + Damage.SuffixOf(mark) : null,
+                Comment = Damage.NoteOf(mark),
             };
 }
