@@ -351,7 +351,7 @@ Design: `window-design.md`
 - [x] **UI-287**: The window shall show each play button as a rounded chip with a round play mark, a stop mark while its clip plays, and the chips of a track shall wrap side by side.
 - [x] **UI-288**: Each count button that opens a list shall show the list's count in a badge beside its name.
 - [x] **UI-289**: A card's cover shall be the front picture embedded in a saved file of the disc, a FLAC file where there is one and an MP3 file otherwise.
-- [x] **UI-290**: While a card has no cover to show, because no file is saved, the save drive is not connected, the file has no picture or it cannot be read, the card shall show a plain disc in its place.
+- [x] **UI-290**: While a card has no cover to show, because no file is saved, the save drive is not connected, the file has no picture or it cannot be read, the card shall show a plain disc in its place, except where UI-553 or UI-554 gives it the cover.
 - [x] **UI-291**: The window shall read covers off its own thread, at most one at a time, and only for cards that have been shown, showing the plain disc until the picture arrives.
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
 - [x] **UI-300**: The lists shall lay their cards in as many equal columns as fit at 560 units each, one where fewer fit, 20 units apart and none wider than 720 units, filling them from left to right in list order, each card directly under the previous card of its column.
@@ -369,6 +369,11 @@ Design: `window-design.md`
 - [x] **UI-356**: When the person presses `Use this cover`, the window shall ask Session to use the selected picture for the disc, and shall say so where it could not be used.
 - [x] **UI-357**: When the person presses `Later`, the window shall close the search and stop a search under way.
 - [x] **UI-358**: When the disc in the drive changes or gets a cover, the window shall close the cover search, and on a change of disc shall forget its text and pictures.
+- [x] **UI-550**: While a disc on a Finished card, a Problems card or the last disc has no cover found, the window shall offer `Search for a cover…` there.
+- [x] **UI-551**: When the person asks there, the window shall open on that card the search of UI-353 to UI-357 for that disc, whether or not the disc is in the drive.
+- [x] **UI-552**: While that search is open and the disc's save folder's volume is not attached, the window shall say that the files cannot be reached and that the cover chosen is kept and added when the save drive is back.
+- [x] **UI-553**: While a disc's cover is still to be written into its files, the window shall show that cover on the disc's cards and say `The cover is not in the files yet`, adding `It will be added when the save drive is connected again` where the save folder's volume is not attached.
+- [x] **UI-554**: When a cover the person chose is used for a disc, the window shall show it on that disc's cards without waiting for its files to be read again.
 ## The last disc
 
 - [x] **UI-370**: While Session provides a last disc, the window shall keep its name, cover, tracks, ring, disc map, figures and dashboard available to show, until Session provides none.

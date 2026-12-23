@@ -16,6 +16,12 @@ public enum CoverState
 /// </summary>
 public sealed record DiscCover(CoverState State, int? Percent, byte[]? Image, string Album, string? Artist);
 
+/// <summary>
+/// The cover standing of a disc in a list: whether its save folder's volume is away, and whether
+/// a found cover is still waiting to be written into its files. Serves SES-327, UI-550..553.
+/// </summary>
+public sealed record ListCover(DiscCover Cover, bool FilesAway, bool Waiting);
+
 /// <summary>A picture a cover search offers, with its size in pixels. Serves NAME-163.</summary>
 public sealed record CoverChoice(byte[] Image, int Width, int Height);
 

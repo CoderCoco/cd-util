@@ -20,7 +20,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <views:CoverView x:Name="Cover" CornerRadius="8" File="{Binding Disc.ArtFile, Mode=OneWay}" />
+                <views:CoverView x:Name="Cover" CornerRadius="8" File="{Binding Disc.ArtFile, Mode=OneWay}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                 <StackPanel Grid.Column="1" Margin="16,0,12,0">
                     <TextBlock x:Name="Album" Text="{Binding Disc.Title, Mode=OneWay}" ToolTip="{Binding Disc.Name, Mode=OneWay}"
                                FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
@@ -74,6 +74,8 @@
                                VerticalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap" />
                 </WrapPanel>
             </Grid>
+
+            <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc.Disc, Mode=OneWay}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
 
             <ItemsControl x:Name="Tiles" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource FactTile}" Focusable="False" Margin="-4,12,-4,0">
                 <ItemsControl.ItemsPanel>

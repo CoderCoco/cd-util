@@ -367,7 +367,11 @@ public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOff
 
 /// <summary>One problem as listed. Serves SES-081, SES-104, UI-060.</summary>
 public sealed record ProblemView(
-    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null, string? Name = null);
+    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null, string? Name = null)
+{
+    /// <summary>Null where there is nothing to say of a cover. Serves SES-327.</summary>
+    public ListCover? Cover { get; init; }
+}
 
 /// <summary>
 /// What processing a finished disc took, with the average read speed where a speed was measured.
@@ -391,7 +395,11 @@ public sealed record FinishedEntry(
     long Mp3Bytes = 0,
     long FlacBytes = 0,
     DiscMap? Map = null,
-    RipLookupResult? RipLookup = null);
+    RipLookupResult? RipLookup = null)
+{
+    /// <summary>Null where there is nothing to say of a cover. Serves SES-327.</summary>
+    public ListCover? Cover { get; init; }
+}
 
 /// <summary>
 /// The disc that left the drive last, shown until another goes in: it as a finished disc is

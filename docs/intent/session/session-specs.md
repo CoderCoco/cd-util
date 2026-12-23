@@ -284,6 +284,9 @@ Design: `session-design.md`
 - [x] **SES-310**: With the Now view, Session shall provide the cover standing Naming gives for its disc.
 - [x] **SES-311**: When a cover standing changes, Session shall tell the Window the view has changed.
 - [x] **SES-312**: When asked to search for a cover or to use a picture for a disc, Session shall pass that to Naming and shall leave the reading as it is.
+- [x] **SES-327**: With each Finished entry, the last disc and each Problems entry that has a disc record, Session shall provide the cover standing Naming gives for the disc, whether its save folder's volume is not attached, and whether a found cover is still waiting to be written into its files.
+- [x] **SES-328**: While a naming result is waiting to be written into a disc's files, Session shall ask Library every 10 seconds whether that disc's save folder is reachable.
+- [x] **SES-329**: When the pending renames and retags are completed after a save folder has become reachable, Session shall tell the Window the view has changed.
 ## The last disc
 
 - [x] **SES-320**: While no disc is in the selected drive and none is being read, Session shall provide the last disc that left the drive, where it has a record and is not set aside: its identity, name, items, ring, rip figures, format sizes, disc map and lookup outcome.

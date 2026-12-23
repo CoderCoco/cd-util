@@ -308,6 +308,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly IDiagnostics _diagnostics;
     private readonly IWindowShell _shell;
     private readonly ClipPlayback _playback;
+    private readonly IPictureChooser? _pictures;
 
     private readonly ObservableCollection<ItemViewModel> _items = new();
     private readonly ObservableCollection<string> _messages = new();
@@ -369,7 +370,8 @@ public sealed partial class MainViewModel : ViewModelBase
         IPictureChooser? pictures = null)
     {
         Covers = new CoverStore(covers);
-        DiscCover = new CoverViewModel(session as ICoverRequests, pictures, () => Covers.ForgetMissing());
+        _pictures = pictures;
+        DiscCover = new CoverViewModel(session as ICoverRequests, pictures, CoverUsed);
         _playback = playback;
         _playback.Sections.Settled += (text, undo) => SetCleared((default, 0, text, undo));
         _session = session;
@@ -874,6 +876,7 @@ public sealed partial class MainViewModel : ViewModelBase
     internal void Update(SessionView view)
     {
         DiscCover.Update(view.Now);
+        UpdateAlbumCovers(view);
         Set(ref _statusText, view.Status.Text, nameof(StatusText));
         Set(ref _statusTone, view.Status.Tone, nameof(StatusTone));
         Set(ref _saveDriveBanner, view.SaveDriveMessage?.Text, nameof(SaveDriveBanner));
@@ -1414,7 +1417,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private static bool SameFinished(FinishedEntry a, FinishedEntry b) =>
         a.Disc == b.Disc && a.Name == b.Name && a.Inserted == b.Inserted
-        && a.Items.Count == b.Items.Count && a.RipLookup == b.RipLookup
+        && a.Items.Count == b.Items.Count && a.RipLookup == b.RipLookup && a.Cover == b.Cover
         && a.Items.Zip(b.Items).All(p =>
             p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict && p.First.SoundsFine == p.Second.SoundsFine
             && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions)

@@ -27,7 +27,7 @@ public sealed class CoverView : Border
     // @spec UI-408
     public static readonly DependencyProperty PictureProperty = DependencyProperty.Register(
         nameof(Picture), typeof(object), typeof(CoverView),
-        new PropertyMetadata(null, (d, e) => ((CoverView)d).Show(e.NewValue as byte[])));
+        new PropertyMetadata(null, (d, e) => ((CoverView)d).Take(e.NewValue as byte[])));
 
     private readonly Grid _disc = new();
     private readonly Ellipse _ring = new() { StrokeThickness = 1.5 };
@@ -98,6 +98,17 @@ public sealed class CoverView : Border
     public static CoverStore? GetStore(DependencyObject element) => (CoverStore?)element.GetValue(StoreProperty);
 
     public static void SetStore(DependencyObject element, CoverStore? value) => element.SetValue(StoreProperty, value);
+
+    // Without a picture at hand, the file's is shown again.
+    private void Take(byte[]? picture)
+    {
+        Show(picture);
+        if (picture is null)
+        {
+            _asked = null;
+            Load();
+        }
+    }
 
     private async void Load()
     {
