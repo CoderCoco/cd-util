@@ -242,4 +242,9 @@ Design: `window-design.md`
 - [x] **UI-254**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
 - [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
 
-- [x] **UI-256**: While a flagged track has damaged audio, is not still being checked and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
+## Asking for a dirty disc to be cleaned
+
+- [x] **UI-256**: While cleaning is offered, the window shall show above the tracks that the disc is struggling and how to wipe it, with `Eject to clean it` and `Carry on without cleaning`.
+- [x] **UI-257**: While a disc waits to be cleaned, the window shall ask for it to be cleaned and put back, say how many tracks are saved, which would not read and which do not match, how to wipe it, and that putting it straight back carries on.
+
+- [x] **UI-258**: While a flagged track has damaged audio, is not still being checked and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.

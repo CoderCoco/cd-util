@@ -64,7 +64,7 @@ public class RepairedTests
         Assert.All(h.Records.Get(Disc.Id)!.Parts[0].Items, i => Assert.False(i.SoundsFine));
     }
 
-    // @spec SES-226, SES-225
+    // @spec SES-231, SES-230
     [Fact]
     public void A_damaged_track_can_be_taken_as_sounding_fine_and_is_marked_again()
     {
@@ -77,7 +77,7 @@ public class RepairedTests
         Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
     }
 
-    // @spec SES-225
+    // @spec SES-230
     [Fact]
     public void Finished_discs_are_marked_at_start()
     {

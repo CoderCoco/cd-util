@@ -131,6 +131,8 @@ public sealed partial class AudioRipPipeline
 
         public Task StageEndedAsync(ReadStage stage, int round, IReadOnlyList<ReadJob> jobs) => Task.CompletedTask;
 
+        public Task ChunkReadAsync(IReadOnlyList<ReadJob> jobs) => Task.CompletedTask;
+
         public void Progress(StagePosition position) { }
     }
 
@@ -159,6 +161,7 @@ public sealed partial class AudioRipPipeline
             if (item.State == ItemState.Pending) DeleteIfExists(state);
 
             var unfinished = item.State is ItemState.Pending or ItemState.Reading
+                || _fs.FileExists(state + Before)
                 || (entry.Stage is not null && _fs.FileExists(state));
             if (!unfinished && !(trackByTrack && item.State is ItemState.Placed or ItemState.Read)) continue;
 
@@ -283,6 +286,7 @@ public sealed partial class AudioRipPipeline
             if (item.State is ItemState.Reading or ItemState.Pending || item.ReadingAgain is not null) continue;
             if (item.State == ItemState.Unreadable) DeleteTrackFiles(disc, PcmPath(disc, track));
             DeleteIfExists(state);
+            DeleteBefore(disc, track);
             if (item.FlaggedRegions.Count > 0 && jobs.Any(j => j.Track.Number == track)) _events.ItemFlagged(Ref(disc, track));
         }
 
@@ -304,6 +308,7 @@ public sealed partial class AudioRipPipeline
         private RepairStatus _repair = RepairStatus.NotNeeded;
         private StagePosition? _position;
         private bool _repairing;
+        private bool _firstRead;
 
         public DiscStages(
             AudioRipPipeline pipeline, DiscReader reader, Comparing? comparing, DiscIdentity disc,
@@ -376,8 +381,63 @@ public sealed partial class AudioRipPipeline
             // A match found now can save the second read.
             if (job.Verify && _comparing is not null && !cp.Regions.Any(r => r.Kind == FlaggedRegionKind.Unreadable))
                 await CompareAsync(job);
+            await KeepBetterAsync(job);
+            cp = job.Checkpoint!;
+            _firstRead = true;
             if (cp.AnyRead) await SaveTrackAsync(job);
             await _pipeline.CompareReadyAsync(_comparing);
+        }
+
+        /// <summary>After cleaning, keeps the earlier read of a track where the new one lost more of it.</summary>
+        // @spec RIP-223
+        private async Task KeepBetterAsync(ReadJob job)
+        {
+            var track = job.Track.Number;
+            if (_pipeline.LoadCheckpoint(_disc, job.State + Before) is not { } before) return;
+            if (!Proven(job) && LostSectors(job.Checkpoint!) > LostSectors(before))
+            {
+                _pipeline.CopyFile(job.Pcm + Before, job.Pcm);
+                before.Changed = true;
+                job.Checkpoint = before;
+                await _reader.SaveAsync(job);
+                _comparing?.SetNothingRead(track, !before.AnyRead);
+                if (job.Verify && _comparing is not null) await CompareAsync(job);
+            }
+            else
+            {
+                // Its reads of the unsettled spots are of the dirty disc.
+                foreach (var spot in before.Spots)
+                    _pipeline.DeleteIfExists(_pipeline.TrackPath(_disc, track, $".spot{spot.Start}.reads"));
+            }
+            _pipeline.DeleteBefore(_disc, track);
+        }
+
+        private bool MayAsk => _pipeline.AsksToClean && Entry.Cleaning is not { Answered: true };
+
+        // @spec RIP-219
+        public async Task ChunkReadAsync(IReadOnlyList<ReadJob> jobs)
+        {
+            if (!MayAsk || Entry.Cleaning is not null) return;
+            var checkpoints = jobs.Select(j => j.Checkpoint).OfType<TrackCheckpoint>().ToList();
+            var lost = checkpoints.SelectMany(c => c.Regions).Where(Lost).ToList();
+            var drops = checkpoints.Select(c => c.DropCounts.Values.Sum()).DefaultIfEmpty().Max();
+            if (lost.Count < StrugglingPlaces && lost.Sum(r => r.LengthSectors) < StrugglingSectors && drops < StrugglingDrops)
+                return;
+
+            await _pipeline._record.UpdateAsync(
+                _disc, e => e with { Cleaning = new CleaningAsk(false, Array.Empty<int>(), Array.Empty<int>()) }, _cancellation);
+            _pipeline._events.CleaningOffered(_disc);
+        }
+
+        /// <summary>With every track saved, stops for a damaged disc to be cleaned.</summary>
+        // @spec RIP-220, RIP-221
+        private async Task AskToCleanAsync()
+        {
+            if (!_firstRead || !MayAsk) return;
+            var (unreadable, differing) = _pipeline.Damage(_disc);
+            if (unreadable.Count == 0 && differing.Count < 2) return;
+            await _pipeline.SetAsideToCleanAsync(_disc, _cancellation);
+            throw new ReadingStoppedException(PartReadEnd.SetAsideToClean);
         }
 
         private async Task CompareAsync(ReadJob job)
@@ -473,6 +533,8 @@ public sealed partial class AudioRipPipeline
                 again = true;
             }
             if (again) await _pipeline.CompareReadyAsync(_comparing);
+
+            if (stage == ReadStage.FirstRead) await AskToCleanAsync();
 
             // Before the second read only damage already known is worth a try.
             // @spec RIP-216

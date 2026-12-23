@@ -319,7 +319,7 @@ public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, T
 
 /// <summary>
 /// What makes a ripped track damaged and what it is then marked with.
-/// Serves NAME-120..123, LIB-082, LIB-083, UI-256, SES-226.
+/// Serves NAME-120..123, LIB-082, LIB-083, UI-258, SES-231.
 /// </summary>
 public static class Damage
 {

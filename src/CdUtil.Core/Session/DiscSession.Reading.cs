@@ -170,6 +170,10 @@ public sealed partial class DiscSession
                 case DiscReadEnd.Problem:
                     await ListProblemAsync(new Problem(result.ProblemReason ?? "The disc could not be processed", disc, true, null, Holding(disc)));
                     break;
+                // @spec SES-228
+                case DiscReadEnd.SetAsideToClean:
+                    await SetAsideToCleanAsync(disc, _records.Get(disc)!.Cleaning!);
+                    break;
                 case DiscReadEnd.GaveUp:
                     _gaveUp = disc;
                     var reason = result.ProblemReason is null ? GaveUpReason : $"{GaveUpReason}; {result.ProblemReason}";
@@ -423,11 +427,11 @@ public sealed partial class DiscSession
         MarkDamage(disc);
     }
 
-    // @spec SES-226
+    // @spec SES-231
     private static bool HasDamage(DiscItem item) =>
         !item.StillChecking && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
 
-    // @spec SES-225
+    // @spec SES-230
     private void MarkDamage(DiscIdentity disc) =>
         Fire(_naming.MarkDamageAsync(disc, _settings.LabelDamagedTracks, _closing.Token));
 

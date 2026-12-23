@@ -305,6 +305,7 @@ public sealed class MainViewModel : ViewModelBase
     private int _unfinishedCount;
     private int _finishedCount;
     private ListenCard? _listen;
+    private CleaningCard? _cleaning;
     private IReadOnlyList<DamagedDisc> _damaged = Array.Empty<DamagedDisc>();
     private DiscIdentity? _lastShown;
     private MainList? _openedList;
@@ -684,6 +685,13 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-187
     public string? RipLine => _ripLine;
 
+    /// <summary>The request to clean the disc; null when there is none.</summary>
+    public CleaningCard? Cleaning => _cleaning;
+
+    public Task EjectToCleanAsync() => _session.EjectToCleanAsync(CancellationToken.None);
+
+    public Task CarryOnWithoutCleaningAsync() => _session.CarryOnWithoutCleaningAsync(CancellationToken.None);
+
     public Task SetCompareWithOtherRipsAsync(bool compare) =>
         _session.SetCompareWithOtherRipsAsync(compare, CancellationToken.None);
 
@@ -758,6 +766,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateLists(view);
         UpdateDamaged(view);
         UpdateListen(view);
+        Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
         Set(ref _verify, view.Verify, nameof(Verify));

@@ -247,7 +247,17 @@ public sealed record DiscRecordEntry(
     public bool RepairOn { get; init; } = true;
     public ReadStage? Stage { get; init; }
     public int Round { get; init; }
+
+    /// <summary>The one request to clean the disc; null while none has been made.</summary>
+    public CleaningAsk? Cleaning { get; init; }
 }
+
+/// <summary>
+/// The request to clean a disc. <see cref="Answered"/> once the disc has been set aside for it or
+/// the person has chosen to carry on; the tracks are those that would not read, and those that
+/// differ from other rips while other tracks match. Serves RIP-218..225, SES-225..229.
+/// </summary>
+public sealed record CleaningAsk(bool Answered, IReadOnlyList<int> Unreadable, IReadOnlyList<int> Differing);
 
 /// <summary>What repair changed in a track.</summary>
 public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead);

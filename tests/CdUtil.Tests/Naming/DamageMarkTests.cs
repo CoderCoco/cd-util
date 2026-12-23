@@ -166,6 +166,21 @@ public class DamageMarkTests
 
     // @spec NAME-127
     [Fact]
+    public async Task A_name_that_arrives_late_keeps_the_mark()
+    {
+        var h = Disc(DiscState.Finished, (n, i) => n == 1 ? i with { Mark = new DamageMark(900, false) } : i);
+
+        await h.UseAnyway("Late Album", "Late Artist");
+
+        var first = h.TagWriter.Calls.Where(c => c.Request.Fields.TrackNumber == 1).ToList();
+        Assert.Equal(2, first.Count);
+        Assert.All(first, c => Assert.Equal("Track 01 (SONG DAMAGED)", c.Request.Fields.Title));
+        Assert.All(first, c => Assert.Equal(Damage.Comment(900), c.Request.Fields.Comment));
+        Assert.All(first, c => Assert.Equal("Late Album", c.Request.Fields.Album));
+    }
+
+    // @spec NAME-127
+    [Fact]
     public async Task A_full_tag_write_of_a_marked_track_carries_the_mark()
     {
         var h = Disc(DiscState.Finished, (n, i) => n == 1 ? i with { Mark = new DamageMark(900, false) } : i);

@@ -43,6 +43,9 @@ internal interface IStageHooks
 
     Task StageEndedAsync(ReadStage stage, int round, IReadOnlyList<ReadJob> jobs);
 
+    /// <summary>A chunk of the first read has been read or given up.</summary>
+    Task ChunkReadAsync(IReadOnlyList<ReadJob> jobs);
+
     /// <summary>The person has asked to stop here.</summary>
     bool EndRequested { get; }
 
@@ -267,12 +270,14 @@ internal sealed partial class DiscReader
         catch (DriveDropException drop)
         {
             await HandleDropAsync(drop.Kind);
+            if (_stage == ReadStage.FirstRead) await hooks.ChunkReadAsync(jobs);
             return;
         }
 
         _readsDone++;
         ReportProgress();
         Tell(jobs, hooks);
+        if (_stage == ReadStage.FirstRead) await hooks.ChunkReadAsync(jobs);
         // @spec RIP-061
         var newHard = hard != _checkpoint.HardRegions.Count;
         if (newHard || !regions.SequenceEqual(_checkpoint.Regions)) await SaveCheckpointAsync();

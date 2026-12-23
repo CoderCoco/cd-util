@@ -39,7 +39,7 @@ public class RepairedTests
         Assert.Equal(new[] { null, "verified against other rips" }, h.Window.Main.Items.Select(r => r.VerifiedText));
     }
 
-    // @spec UI-256
+    // @spec UI-258
     [Fact]
     public void Sounds_fine_is_offered_only_where_there_is_damaged_audio_to_take_off()
     {

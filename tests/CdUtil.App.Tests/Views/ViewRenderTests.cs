@@ -1037,6 +1037,43 @@ public class ViewRenderTests
         Assert.Contains("11  Lonely Grill", shown);
     }
 
+    // @spec UI-257
+    [Fact]
+    public void A_disc_waiting_to_be_cleaned_is_asked_for()
+    {
+        Exception? failure = null;
+        var shown = new List<string>();
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                AppTheme.Dark = false;
+                var view = MidRead() with
+                {
+                    Now = null,
+                    ToClean = new CleanRequest("Lonestar – Lonely Grill", 12, 12, new[] { 12 }, new[] { 7, 8, 10, 11 }),
+                };
+                var panel = new MainPanel { DataContext = Model(view).Main };
+                Paint("clean-the-disc", panel, 620, 720);
+                shown = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Contains("Please clean this disc and put it back in", shown);
+    }
+
     // @spec UI-254, UI-255
     [Fact]
     public void Damaged_discs_are_listed_under_problems_and_finished_tracks_offer_their_spots()

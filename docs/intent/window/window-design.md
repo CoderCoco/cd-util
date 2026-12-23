@@ -315,3 +315,9 @@ and no pop-up replaces them.
 - `docs/high-level-design.md`
 - `docs/intent/session/session-design.md`
 - `docs/intent/speech/speech-design.md`
+
+## Asking for a dirty disc to be cleaned
+
+One card above the tracks serves both moments: the offer, with its two buttons,
+and, once the disc is out, what was wrong and how to wipe it (a soft dry cloth,
+straight lines from the center out).

@@ -151,6 +151,9 @@ public sealed record NowView(
 {
     public StageProgress? Stage { get; init; }
     public bool CanStopHere { get; init; }
+
+    /// <summary>The disc is struggling, and can be ejected to be cleaned. Serves SES-226.</summary>
+    public bool CleaningOffered { get; init; }
 }
 
 /// <summary>What the app is doing with the disc this moment. Serves SES-176, UI-131.</summary>
@@ -430,7 +433,13 @@ public sealed record SessionView(
     bool CompareWithOtherRips = true)
 {
     public bool Repair { get; init; } = true;
+
+    /// <summary>The disc that is waiting to be cleaned and put back. Serves SES-228.</summary>
+    public CleanRequest? ToClean { get; init; }
 }
+
+/// <summary>A disc set aside to be cleaned. Serves SES-228.</summary>
+public sealed record CleanRequest(string Name, int Saved, int Total, IReadOnlyList<int> Unreadable, IReadOnlyList<int> Differing);
 
 /// <summary>
 /// What Session asks of the Window. The Window raises a notification or plays a sound only
@@ -501,6 +510,12 @@ public interface ISession
 
     /// <summary>Stop here and keep what I have.</summary>
     Task StopHereAsync(CancellationToken cancellationToken);
+
+    /// <summary>Takes up the offer to clean the disc being read: it stops and ejects. Serves SES-227.</summary>
+    Task EjectToCleanAsync(CancellationToken cancellationToken);
+
+    /// <summary>Turns the offer down; the disc is not asked about again. Serves SES-229.</summary>
+    Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken);
 
     /// <summary>Serves SES-012.</summary>
     Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken);

@@ -82,6 +82,10 @@ internal sealed class FakeSession : ISession
 
     public int StopHereCalls { get; private set; }
 
+    public Task EjectToCleanAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     public Task StopHereAsync(CancellationToken cancellationToken)
     {
         StopHereCalls++;

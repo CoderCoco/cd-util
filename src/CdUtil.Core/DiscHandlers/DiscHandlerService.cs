@@ -104,6 +104,9 @@ public sealed class DiscHandlerService : IDiscHandlers
                 case PartReadEnd.GaveUp:
                     stopped = DiscReadEnd.GaveUp;
                     break;
+                case PartReadEnd.SetAsideToClean:
+                    stopped = DiscReadEnd.SetAsideToClean;
+                    break;
             }
         }
 

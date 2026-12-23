@@ -200,7 +200,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Rebuilt = null,
             }, cancellationToken);
         }
-        await _record.UpdateAsync(disc, e => e.Stage is null ? e : e with { Stage = null, Round = 0 }, cancellationToken);
+        await _record.UpdateAsync(
+            disc, e => e.Stage is null && e.Cleaning is null ? e : e with { Stage = null, Round = 0, Cleaning = null }, cancellationToken);
     }
 
     private void DeleteClips(DiscIdentity disc)

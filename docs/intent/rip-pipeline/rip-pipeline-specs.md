@@ -208,3 +208,14 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-207**: When a disc continued under RIP-205 has a flagged placed track, the rip pipeline shall count its flagged regions as spots already voted, which repair may correct and no round reads again.
 - [ ] **RIP-208**: When asked to read again tracks of a disc that already has library files, and Disc repair has data for the disc and a re-read track is not proven, the rip pipeline shall read the disc's other tracks once into working audio and try repair.
 - [x] **RIP-209**: The rip pipeline shall keep the as-read clips of a disc until the disc is ripped again or started over, and shall then delete them.
+
+## Asking for a dirty disc to be cleaned
+
+- [x] **RIP-218**: The rip pipeline shall treat a disc as damaged when a track of it has audio that is unreadable or skipped, or when two or more tracks differ from other rips while another track matches one.
+- [x] **RIP-219**: While the first read is under way, when the disc has three or more places that are unreadable or skipped, or 750 or more such sectors, or three or more drive drop-outs, the rip pipeline shall offer cleaning, once per disc.
+- [x] **RIP-220**: When the first read has read every track of a damaged disc, the rip pipeline shall set the disc aside to be cleaned before any repair or second read.
+- [x] **RIP-221**: While the request to clean a disc has been answered, the rip pipeline shall not ask for it again.
+- [x] **RIP-222**: When a disc is set aside to be cleaned, the rip pipeline shall keep what was read of each damaged track, record the request as answered, and read those tracks afresh when the disc is back, carrying the other tracks on from where they were.
+- [x] **RIP-223**: When a track read afresh after cleaning does not match other rips and has more unreadable or skipped audio than before, the rip pipeline shall take up the earlier read of it in its place.
+- [x] **RIP-224**: When a track read afresh after cleaning is kept, the rip pipeline shall discard the earlier reads of its unsettled spots.
+- [x] **RIP-225**: When a disc is started over, the rip pipeline shall forget that cleaning was asked for.
