@@ -15,7 +15,7 @@ public class SpeedChartElementTests
     private const int Height = 102;
     private static readonly DateTimeOffset TakenAt = new(2026, 12, 22, 14, 0, 0, TimeSpan.Zero);
 
-    private static SpeedChart Chart(bool live, params SpeedEntry[] entries) => new(entries, TakenAt, 8, null, null, live);
+    private static SpeedChart Chart(bool live, params SpeedEntry[] entries) => new(entries, TakenAt, 8, null, live);
 
     private static void OnUiThread(Action body)
     {

@@ -36,7 +36,7 @@ Design: `window-design.md`
 - [x] **UI-117**: While Session provides no disc ring, the main view shall show no ring and no count.
 - [x] **UI-118**: While the main view is at least 1,100 pixels wide and Session provides disc figures, the main view shall show everything it shows at narrower widths in a left column of 40% of the width and a dashboard in the remaining width; otherwise it shall show no dashboard and the track list at full width.
 - [x] **UI-119**: The dashboard shall show the disc ring again at least 160 pixels across, with the overall percentage and the count inside it.
-- [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot, and shall state the latest speed as `now Nx`.
+- [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot. The latest speed is stated once, by the speedometer of UI-212.
 - [x] **UI-121**: The dashboard shall show the time spent on the disc as `h:mm:ss` and, where Session provides an estimate, `about N min left`, N rounded up to a whole minute.
 - [x] **UI-122**: The dashboard shall show the number of trouble spots, being the disc's spots of all kinds, with their counts by kind in the form of UI-156 without its first part.
 - [x] **UI-123**: The dashboard shall show the number of extra reads with `N min spent re-reading`, N rounded to a whole minute, or `under a minute spent re-reading`.
