@@ -27,6 +27,9 @@ Design: `data-versions-design.md`
 - [ ] **DATA-041**: When the app starts with the labelling of damaged tracks set differently from when it last marked, it shall record every ripped track of every finished disc as pending.
 - [ ] **DATA-042**: When the app starts, it shall log how many discs have a marking pending and how many of those hold the label ` (SONG DAMAGED)`.
 
+- [ ] **DATA-043**: When the app starts, it shall change the save folder only to finish work recorded as pending and to remove the temporary files of its own writes.
+- [ ] **DATA-044**: If a file recorded for a track with pending marking is not in its reachable save folder, then the app shall mark the track's other files and shall not keep the marking pending for that file.
+
 ## Newer and retired data
 
 - [ ] **DATA-020**: If the settings file has a higher data version than the app's, then the app shall use the settings it understands and shall not write the file.

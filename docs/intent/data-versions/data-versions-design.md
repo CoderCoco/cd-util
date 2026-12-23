@@ -81,6 +81,13 @@ fine", a verdict, a disc finishing) records the track as pending in the same
 write as the change. Turning damage labels on or off marks every finished
 disc's tracks pending, once.
 
+This holds for every later change to what saved files are called or carry: a
+step marks the affected work pending, and start never sweeps finished discs
+looking for it. The save folder may be a removable drive; renaming and
+retagging happen on it like on any other. A recorded file that is no longer in a
+reachable save folder is skipped, so nothing stays pending for it. Copies the
+person made elsewhere are not touched.
+
 A label an older build gave files is recognised until no record holds it as
 pending, which the start log shows.
 
