@@ -47,8 +47,8 @@ public class DiscCardTests
         var tags = h.Window.Main.FinishedDiscs.Select(d => d.Tag).ToArray();
 
         Assert.Equal(new CardTag("Verified", CardTone.Good), tags[0]);
-        Assert.Equal(new CardTag("1 track does not match other rips", CardTone.Attention), tags[1]);
-        Assert.Null(tags[2]);
+        Assert.Equal(new CardTag("Scratched", CardTone.Attention), tags[1]);
+        Assert.Equal(new CardTag("Verified", CardTone.Good), tags[2]);
         Assert.Null(tags[3]);
     }
 

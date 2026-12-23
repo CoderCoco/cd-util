@@ -24,13 +24,16 @@ public sealed class CoverChoiceViewModel : ViewModelBase
 }
 
 /// <summary>
-/// The cover in the header of the disc in the drive, and the search for one where none was found.
+/// A disc's cover and the search for one where none was found: of the disc in the drive, in its
+/// header, or of a disc on a list card.
 /// </summary>
 public sealed class CoverViewModel : ViewModelBase
 {
     private readonly ICoverRequests? _requests;
     private readonly IPictureChooser? _pictures;
-    private readonly Action _used;
+    private readonly Action<DiscIdentity> _used;
+    private readonly bool _ofAlbum;
+    private bool _filesAway;
     private readonly ObservableCollection<CoverChoiceViewModel> _choices = new();
 
     private DiscIdentity? _disc;
@@ -45,8 +48,9 @@ public sealed class CoverViewModel : ViewModelBase
     private string? _searchStatus;
     private string? _problem;
 
-    internal CoverViewModel(ICoverRequests? requests, IPictureChooser? pictures, Action used)
+    internal CoverViewModel(ICoverRequests? requests, IPictureChooser? pictures, Action<DiscIdentity> used, bool ofAlbum = false)
     {
+        _ofAlbum = ofAlbum;
         _requests = requests;
         _pictures = pictures;
         _used = used;
@@ -94,6 +98,12 @@ public sealed class CoverViewModel : ViewModelBase
     public bool CanOfferSearch => IsNotFound && _requests is not null && !_open;
 
     public bool IsSearchOpen => _open;
+
+    /// <summary>What the search says of where the chosen cover goes.</summary>
+    // @spec UI-552
+    public string Note => !_ofAlbum ? "Reading carries on while you look. The cover is added to the files when they are saved."
+        : _filesAway ? "The album's files can't be reached just now. The cover you choose is kept and added to them when the save drive is back."
+        : "The cover is added to the album's saved files.";
 
     public string SearchText
     {
@@ -234,7 +244,7 @@ public sealed class CoverViewModel : ViewModelBase
         SetUsing(false);
         if (used)
         {
-            _used();
+            _used(disc);
         }
         else if (_disc == disc)
         {
@@ -258,10 +268,11 @@ public sealed class CoverViewModel : ViewModelBase
     }
 
     // @spec UI-358
-    internal void Update(NowView? now)
+    internal void Update(NowView? now) => Update(now?.Disc, now?.Cover);
+
+    internal void Update(DiscIdentity? disc, DiscCover? cover, bool filesAway = false)
     {
-        var cover = now?.Cover;
-        var disc = now?.Disc;
+        Set(ref _filesAway, filesAway, nameof(Note));
         var changedDisc = disc != _disc;
         var old = _cover;
         if (changedDisc)

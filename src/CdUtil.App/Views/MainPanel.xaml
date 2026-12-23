@@ -444,6 +444,8 @@
                     <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
                 </WrapPanel>
+                <!-- The list scrolls; the help card stays where it is. -->
+                <views:PinnedGuidePanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel>
             <ListBox x:Name="ProblemList" Style="{StaticResource CardList}" ItemsSource="{Binding ProblemCards}" AutomationProperties.Name="Problems">
@@ -459,31 +461,29 @@
                         <Border Style="{StaticResource DiscCard}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
-                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
                                                    Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
                                         <WrapPanel Margin="0,2,0,0">
+                                            <!-- @spec UI-540 -->
+                                            <ContentControl Margin="0,4,8,0" Focusable="False" Content="{Binding Status, Mode=OneWay}"
+                                                            Visibility="{Binding Status, Converter={StaticResource PresentToVisibility}}" />
                                             <ContentControl Margin="0,4,8,0" Focusable="False" Content="{Binding Tag, Mode=OneWay}" />
                                             <ContentControl Margin="0,4,0,0" Focusable="False" Content="{Binding RepairedTag, Mode=OneWay}"
                                                             Visibility="{Binding RepairedTag, Converter={StaticResource PresentToVisibility}}" />
                                         </WrapPanel>
                                     </StackPanel>
                                 </DockPanel>
+                                <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
                                 <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
                                                     Margin="0,12,0,0" Padding="0,12,0,0">
-                                                <StackPanel>
-                                                    <views:ListenTrackView />
-                                                    <!-- @spec UI-273 -->
-                                                    <Button Content="Sounds fine" Style="{StaticResource GoodButton}" HorizontalAlignment="Left"
-                                                            FontSize="13" Margin="0,10,0,0" Click="OnProblemSoundsFine"
-                                                            Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                </StackPanel>
+                                                <views:ListenTrackView />
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -491,15 +491,12 @@
                             </StackPanel>
                         </Border>
                     </DataTemplate>
-                    <!-- What the ratings mean. @spec UI-469 -->
-                    <DataTemplate DataType="{x:Type window:RatingGuideViewModel}">
-                        <views:RatingGuideCard Margin="0,0,0,16" />
-                    </DataTemplate>
                     <DataTemplate DataType="{x:Type contracts:ProblemView}">
                         <!-- @spec UI-280 -->
                         <Border Style="{StaticResource DiscCard}">
+                            <StackPanel>
                             <DockPanel>
-                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
                                     <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
                                             Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
@@ -513,6 +510,8 @@
                                     <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Reason, Converter={StaticResource ProblemTag}}" />
                                 </StackPanel>
                             </DockPanel>
+                            <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
+                            </StackPanel>
                         </Border>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
@@ -526,6 +525,12 @@
 
                     </StackPanel>
                 </ScrollViewer>
+                <!-- What the ratings mean, while there is something to rate. @spec UI-469, UI-538, UI-539 -->
+                <ScrollViewer x:Name="PinnedGuide" VerticalScrollBarVisibility="Auto" Focusable="False"
+                              Visibility="{Binding ShowsRatingGuide, Converter={StaticResource BoolToVisibility}}">
+                    <views:RatingGuideCard DataContext="{Binding RatingGuide}" />
+                </ScrollViewer>
+                </views:PinnedGuidePanel>
             </DockPanel>
 
             <ListBox x:Name="UnfinishedList" ItemsSource="{Binding Unfinished}" AutomationProperties.Name="Unfinished">
@@ -576,7 +581,7 @@
                             <Border Style="{StaticResource DiscCard}">
                             <StackPanel>
                                 <DockPanel>
-                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" Picture="{Binding Album.Picture, ElementName=CoverOffer}" />
                                     <Button DockPanel.Dock="Right" VerticalAlignment="Top" Click="OnToggleCard" FontSize="11"
                                             FontFamily="{StaticResource IconFont}">
                                         <Button.Style>
@@ -601,6 +606,7 @@
                                                         Visibility="{Binding Tag, Converter={StaticResource PresentToVisibility}}" />
                                     </views:SteadyStack>
                                 </DockPanel>
+                                <views:CoverOffer x:Name="CoverOffer" Disc="{Binding Disc}" Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
 
                                 <Border Margin="0,14,0,0" Padding="0,4,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
                                         Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">

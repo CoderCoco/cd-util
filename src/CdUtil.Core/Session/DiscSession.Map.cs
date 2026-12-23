@@ -42,7 +42,7 @@ public sealed partial class DiscSession
                 var progress = live ? LiveProgress(reference, item) : null;
                 AddTrack(
                     entry, item, track.StartSector, track.LengthSectors, progress, SecondReadOf(entry, item, live),
-                    SpotsOf(entry, item, live), Add);
+                    ShownSpots(entry, item, track.LengthSectors, live), Add);
             }
 
             next = track.StartSector + track.LengthSectors;
@@ -147,14 +147,23 @@ public sealed partial class DiscSession
             {
                 if (spot.StartSector <= edge && edge < spot.StartSector + spot.LengthSectors)
                 {
-                    var kind = DiscMapStatus.HardToReadPending + (int)spot.Kind;
-                    status = status >= DiscMapStatus.HardToReadPending && status > kind ? status : kind;
+                    // @spec SES-327
+                    var kind = spot.Rating switch
+                    {
+                        null => DiscMapStatus.HardToReadPending + (int)spot.Kind,
+                        1 => DiscMapStatus.SoundsFine,
+                        var rating => DiscMapStatus.Rated2 + (rating.Value - 2),
+                    };
+                    // A spot that reading has something against is not hidden by one said to sound fine.
+                    status = status >= DiscMapStatus.HardToReadPending && (Worse(status) >= Worse(kind)) ? status : kind;
                 }
             }
 
             add(start + edge, status);
         }
     }
+
+    private static int Worse(DiscMapStatus status) => status == DiscMapStatus.SoundsFine ? 0 : (int)status;
 
     private static DiscMapStatus NotVerified(DiscMapStatus status) =>
         status is DiscMapStatus.ReadOnce or DiscMapStatus.Agreed ? DiscMapStatus.ReadNotVerified : status;

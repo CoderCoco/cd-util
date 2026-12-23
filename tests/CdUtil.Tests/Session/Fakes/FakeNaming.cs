@@ -127,11 +127,13 @@ internal sealed partial class FakeNaming : INaming
 
     public Task FillInAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    public TaskCompletionSource? HoldCompletePending { get; set; }
+
     public Task CompletePendingAsync(CancellationToken cancellationToken)
     {
         _log.Add("Naming.CompletePending");
         CompletePendingCalls++;
-        return Task.CompletedTask;
+        return HoldCompletePending?.Task ?? Task.CompletedTask;
     }
 
     public void RaiseNamingChanged(DiscIdentity disc, PartKind part, NamingStatus status) =>

@@ -270,6 +270,28 @@ public class CoverTests
         Assert.Equal(CoverState.Found, h.Naming.CoverOf(Harness.Disc)!.State);
     }
 
+    // @spec NAME-165, NAME-060, NAME-063
+    [Fact]
+    public async Task A_picture_used_with_the_save_drive_away_is_kept_and_written_when_it_is_back()
+    {
+        var h = new Harness();
+        h.PutDisc(parts: h.PlacedAudioPart(Named()));
+        h.Library.Reachable = false;
+
+        var used = await h.Naming.UseCoverAsync(Harness.Disc, Picture, CancellationToken.None);
+
+        Assert.True(used);
+        Assert.Equal(FakeImageScaler.Output(Picture, 1200, 1200), h.Applied().FrontCover);
+        Assert.NotNull(h.Records.Part(Harness.Disc, PartKind.AudioTracks).PendingOperation);
+        Assert.Empty(h.TagWriter.Calls);
+
+        h.Library.Reachable = true;
+        await h.Naming.CompletePendingAsync(CancellationToken.None);
+
+        Assert.Null(h.Records.Part(Harness.Disc, PartKind.AudioTracks).PendingOperation);
+        Assert.Equal(6, h.TagWriter.Calls.Count);
+    }
+
     // @spec NAME-166
     [Fact]
     public async Task A_disc_with_no_naming_result_takes_no_picture()

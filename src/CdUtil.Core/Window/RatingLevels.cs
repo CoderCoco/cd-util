@@ -13,6 +13,10 @@ public sealed record RatingLevel(int Number, string Name, string Text)
     // @spec UI-459
     public CardTone Tone => Number <= 2 ? CardTone.Good : Number <= 4 ? CardTone.Attention : CardTone.Problem;
 
+    /// <summary>The number again, under the name the colours are picked by.</summary>
+    // @spec UI-530
+    public int Rating => Number;
+
     public static IReadOnlyList<RatingLevel> All { get; } = new RatingLevel[]
     {
         new(1, "Sounds fine", "You cannot hear anything wrong, even on headphones. Clears the damage note."),
@@ -36,7 +40,9 @@ public sealed record RatingChoice(RatingLevel Level, bool IsChosen)
 // @spec UI-317
 public sealed class RatingGuideViewModel : ViewModelBase
 {
-    private bool _open = true;
+    private bool _openInColumn = true;
+    private bool _openPinned;
+    private bool _pinned;
 
     public string Title => "What to listen for";
 
@@ -45,7 +51,36 @@ public sealed class RatingGuideViewModel : ViewModelBase
 
     public IReadOnlyList<RatingLevel> Levels => RatingLevel.All;
 
-    public bool IsOpen => _open;
+    /// <summary>
+    /// Whether it stands above a narrow list, where it is folded until asked for, and not in a
+    /// column of its own, where it is open. Each place remembers what the person chose.
+    /// </summary>
+    // @spec UI-538, UI-539
+    public bool IsPinned
+    {
+        get => _pinned;
+        set
+        {
+            if (Set(ref _pinned, value))
+            {
+                Raise(nameof(IsOpen));
+            }
+        }
+    }
 
-    public void ToggleOpen() => Set(ref _open, !_open, nameof(IsOpen));
+    public bool IsOpen => _pinned ? _openPinned : _openInColumn;
+
+    public void ToggleOpen()
+    {
+        if (_pinned)
+        {
+            _openPinned = !_openPinned;
+        }
+        else
+        {
+            _openInColumn = !_openInColumn;
+        }
+
+        Raise(nameof(IsOpen));
+    }
 }

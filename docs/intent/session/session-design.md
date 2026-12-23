@@ -105,9 +105,11 @@ read has less flagged audio in total.
 
 ### Tracks said to sound fine
 
-The person can say that a saved track with a flagged region or a verdict of differs **sounds fine**, with or without the disc. This settles it: it needs no checking, Try all again does not read it, its ring shows no voted, unchecked or silent spot, and its files carry no damage label. The verdict and regions stay in the disc record, so the app still knows the track differs from other rips. Taking it back marks the files again.
+The person can say that a saved track with a flagged region or a verdict of differs **sounds fine**, with or without the disc. This settles it: it needs no checking, Try all again does not read it, its ring shows no voted, unchecked, silent or rebuilt spot, and its files carry no damage label. The verdict and regions stay in the disc record, so the app still knows the track differs from other rips. Taking it back marks the files again.
 
 The person can also rate a section of a saved track from 1 to 5, where a section is a stretch of flagged spots, a rebuilt place, or the whole of a track that differs from other rips with no spot to point at. A rating of 1 says it sounds fine; 2 to 5 say how bad it is, and are kept for a later repair. The disc record keeps the stretch by its sectors, so it holds however the window groups spots into clips. A region inside a stretch said to sound fine counts as no damaged audio for the track's label, and once every flagged region is inside one the track sounds fine as a whole. Reading the track afresh drops what was said.
+
+What the ring, the disc map, the spot lists and the counts show of a rated sector is its rating, worked out from the record each time: a sector rated 1 is shown as sounding fine and left out of the counts, one rated 2 to 5 is shown by that number, and one not rated by how it was read. The regions and spots in the record are never rewritten, so a rating taken back restores the picture, and later repair work can still tell what was judged by ear from what matched other rips. A track said to sound fine shows all its spots as rated 1.
 
 A section can be split into pieces, each rated on its own. Until every piece is rated 1, the whole section counts as damaged: a spot may lie across a divider, and a piece with no spot in it may still have been heard to be bad. A piece keeps its rating when a divider is moved; dividing a piece gives both parts its rating; joining two pieces keeps the rating they share and otherwise leaves the joined piece unrated. Splitting alone therefore never settles a track or unsettles it.
 
@@ -119,7 +121,7 @@ A failed item needs only its save, which uses the kept working files, so it is l
 
 A flagged track whose verdict is matches is **repaired**: the app could not settle it alone, and other people's rips say the audio is right. It does not need checking. It is left out of every "need checking" count, Try those again does not read it, and a disc with no other flagged, unreadable or failed item counts as having none.
 
-It stays marked repaired until the person has listened and says so. **Sounds fine** on the track clears the mark for good and needs neither the disc nor the drive. The app does not try to tell whether a clip was played. Reading the track afresh and keeping the new audio clears what was said, along with the old regions and verdict.
+It stays marked repaired until the person has listened and says so. Rating each of its sections 1, or **Sounds fine** where the window offers it, clears the mark for good and needs neither the disc nor the drive. The app does not try to tell whether a clip was played. Reading the track afresh and keeping the new audio clears what was said, along with the old regions and verdict.
 
 ## When reading completes
 
@@ -428,6 +430,13 @@ The Now view carries the cover standing Naming gives for its disc, and is renewe
 whenever that standing changes. A search for a cover, and the use of a picture,
 go from the Window through Session to Naming, naming the disc. Neither stops,
 slows or restarts the reading.
+
+Finished entries, the last disc and problem entries of a recorded disc carry the
+cover standing too, with whether the save folder's volume is away and whether a
+found cover is still to be written into the files. While any naming result waits
+to be written, Session looks every 10 seconds at whether those discs' save
+folders are reachable, a finished disc's included, so that Library notices one
+coming back and the writing is completed without restarting the app.
 
 ## Disc details
 

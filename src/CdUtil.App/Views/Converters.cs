@@ -74,22 +74,14 @@ public sealed class ArcBrushConverter : OneWayConverter
         value is RingArcKind kind and not RingArcKind.Track ? DiscRingElement.BrushFor(kind) : AppTheme.Brush("RingTrackBrush");
 }
 
-/// <summary>A moment as a time of day, with the date when it is not today.</summary>
+/// <summary>A moment as its date and time of day.</summary>
+// @spec UI-546
 public sealed class MomentConverter : OneWayConverter
 {
-    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is not DateTimeOffset moment)
-        {
-            return "";
-        }
+    public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.Now;
 
-        var local = moment.ToLocalTime();
-        var time = local.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant();
-        return local.Date == DateTime.Today
-            ? time
-            : $"{local.ToString("d MMM yyyy", CultureInfo.CurrentCulture)}, {time}";
-    }
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is DateTimeOffset moment ? TimeText.Moment(moment.ToLocalTime(), Now()) : "";
 }
 
 /// <summary>A length as minutes and seconds.</summary>

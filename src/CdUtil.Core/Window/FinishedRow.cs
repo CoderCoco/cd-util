@@ -90,7 +90,8 @@ public sealed partial class FinishedTrackViewModel
 
     public bool CanReadAgain => _readAgainHint is null;
 
-    internal bool CanSayFine => TrackNumber is not null && RipWords.OffersSoundsFine(_item);
+    internal bool CanSayFine => TrackNumber is not null && RipWords.OffersSoundsFine(_item)
+        && !SectionBook.HasSomethingToRate(_item);
 
     internal bool CanUndoFine => TrackNumber is not null && _item.SoundsFine;
 
@@ -182,15 +183,32 @@ public sealed partial class FinishedTrackViewModel
         nameof(SpotsLinkText), nameof(SpotsListed), nameof(OffersSoundsFine), nameof(OffersUndoSoundsFine),
     };
 
-    // @spec UI-512
-    private CardTag StatusOf() =>
-        _item.StillChecking ? new CardTag("Still checking", CardTone.Plain)
-        : RipWords.IsTakenAsFine(_item) ? new CardTag("Sounds fine", CardTone.Good)
-        : ShowsRepaired || State == ItemDisplayState.Repaired ? new CardTag("Repaired", CardTone.Good)
-        : _item.Verdict?.Kind == TrackVerdictKind.Matches && (RipWords.IsPlaced(_item.State) || _item.State == ItemDisplayState.Flagged)
-            ? new CardTag("Verified", CardTone.Good)
-        : RipDiffers ? new CardTag("Does not match", CardTone.Attention)
-        : State switch
+    // @spec UI-512, UI-542
+    private CardTag StatusOf()
+    {
+        if (_item.StillChecking)
+        {
+            return new CardTag("Still checking", CardTone.Plain);
+        }
+
+        var standing = Standings.Of(_item);
+        if (standing is Standing.BarelyThere or Standing.Scratched or Standing.Flawed or Standing.Damaged or Standing.Ruined)
+        {
+            return Standings.Tag(standing)!;
+        }
+
+        // What the person checked by ear counts as much as a match with other rips.
+        if (ShowsRepaired || State == ItemDisplayState.Repaired)
+        {
+            return new CardTag("Repaired", CardTone.Good);
+        }
+
+        if (standing == Standing.Verified)
+        {
+            return new CardTag("Verified", CardTone.Good);
+        }
+
+        return State switch
         {
             ItemDisplayState.PlacedChecked => new CardTag("Checked", CardTone.Good),
             ItemDisplayState.PlacedNotChecked => new CardTag("Not checked", CardTone.Plain),
@@ -199,6 +217,7 @@ public sealed partial class FinishedTrackViewModel
             ItemDisplayState.Failed => new CardTag("Failed", CardTone.Problem),
             _ => new CardTag(char.ToUpperInvariant(StateText[0]) + StateText[1..], CardTone.Plain),
         };
+    }
 }
 
 /// <summary>The Finished card's list of tracks and what is asked of the disc in the drive.</summary>
