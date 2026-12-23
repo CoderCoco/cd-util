@@ -148,7 +148,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                     var flagged = item.FlaggedRegions.Count > 0 || item.State == ItemState.Unreadable;
                     var repaired = item is { FlaggedRegions.Count: > 0, Verdict.Kind: TrackVerdictKind.Matches };
                     // Nor one said to sound fine, nor one whose newer audio is still to be saved.
-                    // @spec RIP-247
+                    // @spec RIP-251
                     if (context.Mode == ReadMode.TryThoseAgain
                         && (!flagged || repaired || item.SoundsFine || AwaitsSave(disc, item))) continue;
                     if (item.ReadingAgain is not null) await ForgetReadingAgainAsync(disc, track.Number, cancellationToken);
@@ -450,7 +450,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     public Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         SaveFailedAsync(disc, _ => true, cancellationToken);
 
-    // @spec RIP-246
+    // @spec RIP-250
     public Task TryFailedTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         SaveFailedAsync(disc, i => i.TrackNumber == trackNumber, cancellationToken);
 

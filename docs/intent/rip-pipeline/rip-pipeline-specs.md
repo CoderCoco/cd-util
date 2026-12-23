@@ -149,8 +149,8 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-089**: If encoding or placing an audio track fails for a reason other than the save folder being unreachable or full, then the rip pipeline shall retry the step that failed twice, and if it still fails, mark the track failed and keep its working audio.
 - [x] **RIP-093**: If one of an audio track's files has been placed in the library when the track is marked failed, then the rip pipeline shall leave the placed file in the library.
 - [x] **RIP-094**: When asked to try a failed audio track again, the rip pipeline shall encode and place from the kept working audio every file called for by the disc's output formats, replacing any the track already has, and shall still do so after a restart that comes before they are placed.
-- [x] **RIP-246**: When asked to try one failed audio track again, the rip pipeline shall do so as in RIP-094 for that track alone.
-- [x] **RIP-247**: While trying flagged tracks again, the rip pipeline shall not read a track the person has said sounds fine, a track whose files are still to be made, or a failed track whose working audio is kept.
+- [x] **RIP-250**: When asked to try one failed audio track again, the rip pipeline shall do so as in RIP-094 for that track alone.
+- [x] **RIP-251**: While trying flagged tracks again, the rip pipeline shall not read a track the person has said sounds fine, a track whose files are still to be made, or a failed track whose working audio is kept.
 - [x] **RIP-095**: If writing an audio track's working files to the local disk fails for a reason other than low free space, then the rip pipeline shall stop reading the disc with its last checkpoint kept and report an error it cannot continue past.
 - [x] **RIP-090**: When the reading of a disc has ended, every audio track of it being read or marked unreadable, the rip pipeline shall report its part read.
 - [x] **RIP-091**: When every audio track of a disc is placed, unreadable or failed, the rip pipeline shall report its part complete.

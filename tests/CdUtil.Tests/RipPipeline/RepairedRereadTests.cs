@@ -44,7 +44,7 @@ public class RepairedRereadTests
         Assert.False(rig.ItemOf(2).SoundsFine);
     }
 
-    // @spec RIP-247
+    // @spec RIP-251
     [Fact]
     public async Task Trying_those_again_leaves_a_track_said_to_sound_fine_alone()
     {

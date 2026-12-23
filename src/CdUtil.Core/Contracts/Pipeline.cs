@@ -246,7 +246,7 @@ public interface IRipPipeline
     /// <summary>Tries a disc's failed tracks again from the kept working audio. Serves RIP-094, SES-082.</summary>
     Task TryFailedAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
-    /// <summary>Tries again the save of one failed track. Serves RIP-246.</summary>
+    /// <summary>Tries again the save of one failed track. Serves RIP-250.</summary>
     Task TryFailedTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
 
     /// <summary>

@@ -303,7 +303,7 @@ public class EncodingTests
         Assert.False(rig.ItemOf(1).LibraryFilesOutdated);
     }
 
-    // @spec RIP-246
+    // @spec RIP-250
     [Fact]
     public async Task Trying_one_track_again_leaves_the_other_failed_ones()
     {
