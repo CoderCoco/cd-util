@@ -276,7 +276,14 @@ public sealed record RingMark(double Start, double Length, RingMarkKind Kind);
 /// One track or file in the disc ring: its weight in bytes, the share of its work done, its
 /// marked spots and whether it is unreadable. Serves SES-161..163.
 /// </summary>
-public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingMark> Marks, bool Unreadable);
+public sealed record RingSegment(long Weight, double Filled, IReadOnlyList<RingMark> Marks, bool Unreadable)
+{
+    /// <summary>
+    /// For a track read and now being read again to check it, how far that has got; else null.
+    /// Serves SES-234.
+    /// </summary>
+    public double? Again { get; init; }
+}
 
 /// <summary>
 /// The disc as a progress ring: one segment per item, the overall percentage, and how many of

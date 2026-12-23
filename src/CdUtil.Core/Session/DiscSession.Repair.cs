@@ -35,6 +35,12 @@ public sealed partial class DiscSession
             return;
         }
 
+        // @spec SES-235
+        if (progress.Stage == ReadStage.Rounds)
+        {
+            run.RoundShare = Math.Max(run.RoundShare, Math.Max(0, progress.Round - 1) / 8.0);
+        }
+
         if (run.Stage?.Stage != progress.Stage)
         {
             run.StageStarted = _clock.Now;

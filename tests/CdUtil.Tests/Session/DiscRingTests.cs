@@ -51,20 +51,20 @@ public class DiscRingTests
 
     // @spec SES-162
     [Fact]
-    public void Placed_and_unreadable_items_are_full_and_read_and_failed_ones_nine_tenths()
+    public void Placed_unreadable_and_read_tracks_are_full_and_failed_ones_nine_tenths()
     {
         var disc = TestDisc.AudioCd("disc-B", tracks: 5);
         var h = With(disc, ItemState.Placed, ItemState.Unreadable, ItemState.Read, ItemState.Failed, ItemState.Pending);
 
-        Assert.Equal(new[] { 1, 1, 0.9, 0.9, 0 }, Filled(h));
+        Assert.Equal(new[] { 1, 1, 1, 0.9, 0 }, Filled(h));
     }
 
     // @spec SES-162
     [Theory]
-    [InlineData(true, ReadPass.First, 50, 0.225)]
-    [InlineData(true, ReadPass.First, 100, 0.45)]
-    [InlineData(true, ReadPass.Second, 50, 0.675)]
-    [InlineData(false, ReadPass.First, 50, 0.45)]
+    [InlineData(true, ReadPass.First, 50, 0.5)]
+    [InlineData(true, ReadPass.First, 100, 1)]
+    [InlineData(true, ReadPass.Second, 50, 1)]
+    [InlineData(false, ReadPass.First, 50, 0.5)]
     public void A_track_being_read_fills_through_its_passes(bool verify, ReadPass pass, double percent, double expected)
     {
         var h = With(Disc, ItemState.Reading, ItemState.Pending, ItemState.Pending);
@@ -131,7 +131,7 @@ public class DiscRingTests
     {
         var h = With(Disc, ItemState.Placed, ItemState.Read, ItemState.Pending);
 
-        Assert.Equal(63, Ring(h).Percent); // (1 + 0.9 + 0) / 3
+        Assert.Equal(66, Ring(h).Percent); // (1 + 1 + 0) / 3
     }
 
     // @spec SES-164
@@ -148,7 +148,8 @@ public class DiscRingTests
     // @spec SES-164
     [Theory]
     [InlineData(ItemState.Placed, 100)]
-    [InlineData(ItemState.Read, 90)]
+    [InlineData(ItemState.Read, 100)]
+    [InlineData(ItemState.Failed, 90)]
     public void Whole_shares_are_not_lost_to_rounding(ItemState state, int expected)
     {
         var disc = TestDisc.AudioCd("disc-B", tracks: 17);

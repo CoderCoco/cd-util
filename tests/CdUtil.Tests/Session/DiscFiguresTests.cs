@@ -83,18 +83,18 @@ public class DiscFiguresTests
         var h = SessionHarness.Reading(Disc);
         h.Advance(Seconds(120));
 
-        // Half of one of three tracks, first of two passes: 0.225 / 3 = 7.5%.
+        // Half of one of three tracks in the first read: a sixth of the disc.
         Progress(h, Disc, 1, 50);
 
-        Assert.Equal(120 * (1 - 0.075) / 0.075, Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+        Assert.Equal(120 * (1 - (1 / 6.0)) / (1 / 6.0), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
     }
 
     // @spec SES-167
     [Theory]
     [InlineData(14, 50, false)] // under 15 seconds since reading started
     [InlineData(15, 50, true)]
-    [InlineData(15, 13, false)] // risen by 1.95 points
-    [InlineData(15, 14, true)] // risen by 2.1 points
+    [InlineData(15, 5.85, false)] // risen by 1.95 points
+    [InlineData(15, 6.3, true)] // risen by 2.1 points
     [InlineData(1000, 14, false)] // the estimate would be over 3 hours
     public void Time_left_waits_for_enough_to_divide_by(int seconds, double percent, bool given)
     {
@@ -119,7 +119,7 @@ public class DiscFiguresTests
         Progress(h, Disc, 1, 50);
 
         // 15 seconds have passed, of which 5 were spent reading; the estimate is worked from the 5.
-        Assert.Equal(5 * (1 - 0.075) / 0.075, Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+        Assert.Equal(5 * (1 - (1 / 6.0)) / (1 / 6.0), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
     }
 
     // @spec SES-167
@@ -143,13 +143,13 @@ public class DiscFiguresTests
         h.Records.Put(Disc.Record().Items(PartKind.AudioTracks, ItemState.Placed, ItemState.Reading, ItemState.Pending));
         h.Start();
         h.Insert(Disc);
-        // Resumed half way through the second track: (1 + 0.225) / 3 is where this reading starts.
+        // Resumed half way through the second track: (1 + 0.5) / 3 is where this reading starts.
         Progress(h, Disc, 2, 50);
         h.Advance(Seconds(200));
 
-        Progress(h, Disc, 2, 100); // (1 + 0.45) / 3
+        Progress(h, Disc, 2, 100); // (1 + 1) / 3
 
-        Assert.Equal(200 * (1 - 1.45 / 3) / (0.225 / 3), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
+        Assert.Equal(200 * (1 - (2 / 3.0)) / (0.5 / 3), Figures(h).TimeLeft!.Value.TotalSeconds, 3);
     }
 
     // @spec SES-168

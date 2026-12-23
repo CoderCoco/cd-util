@@ -72,6 +72,12 @@ public sealed partial class DiscSession
         /// <summary>Where the stages stand, once the reading has said.</summary>
         public StageProgress? Stage { get; set; }
 
+        /// <summary>How far each track read again in the second read has got.</summary>
+        public Dictionary<int, double> Again { get; } = new();
+
+        /// <summary>How far through the rounds the unsettled spots are; it never falls.</summary>
+        public double RoundShare { get; set; }
+
         public DateTimeOffset StageStarted { get; set; }
 
         /// <summary>The reads the stage has made since it was first reported.</summary>
@@ -798,6 +804,11 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == item.Disc)
         {
             run.Progress = (item, pass, percent);
+            if (pass == ReadPass.Second && item.TrackNumber is { } again)
+            {
+                run.Again[again] = Math.Max(run.Again.GetValueOrDefault(again), Math.Clamp(percent / 100, 0, 1));
+            }
+
             NoteProgressStep(run, item, pass);
             NoteBaseline(item.Disc);
             Changed();

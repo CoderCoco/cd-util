@@ -29,6 +29,7 @@ Design: `window-design.md`
 - [x] **UI-110**: While Session provides a read speed, the main view shall show the read speed line again as the first line of the activity strip, above the activity entries.
 - [x] **UI-111**: While Session provides a disc ring, the main view shall draw it as a ring of arcs, one per segment, clockwise from the top in order, each arc's sweep its weight's share of the ring less a gap of 1.5 degrees or half the share, whichever is smaller, with no gap for a ring of one segment.
 - [x] **UI-112**: The main view shall fill each arc of the disc ring from its start through its filled share, in the colour for reading going well, over a track of the neutral colour.
+- [x] **UI-259**: The main view shall draw the arc of a segment being read again in faint pink, filled from its start in pink through how far that has got, in place of the neutral track and the colour for reading going well.
 - [x] **UI-113**: The main view shall draw each mark of a ring segment whose item is not unreadable over the arc at its position, in its kind's colour, no narrower than 3 degrees and never beyond its arc, a mark of a kind later in the order of SES-188 over one earlier.
 - [x] **UI-114**: The main view shall draw the whole arc of an unreadable item in the problem colour, with no marks on it.
 - [x] **UI-115**: The main view shall show the disc's overall progress in the middle of the disc ring as `N%`.

@@ -15,6 +15,8 @@ public enum RingArcKind
     Silence,
     Rebuilt,
     Unreadable,
+    AgainWaiting,
+    Again,
 }
 
 /// <summary>One arc to draw: angles in degrees, 0 at the top, clockwise.</summary>
@@ -62,10 +64,22 @@ public static class RingGeometry
                 continue;
             }
 
-            arcs.Add(new RingArc(start, sweep, RingArcKind.Track));
-            if (segment.Filled > 0)
+            // @spec UI-259
+            if (segment.Again is { } again)
             {
-                arcs.Add(new RingArc(start, sweep * Math.Min(segment.Filled, 1), RingArcKind.Fill));
+                arcs.Add(new RingArc(start, sweep, RingArcKind.AgainWaiting));
+                if (again > 0)
+                {
+                    arcs.Add(new RingArc(start, sweep * Math.Min(again, 1), RingArcKind.Again));
+                }
+            }
+            else
+            {
+                arcs.Add(new RingArc(start, sweep, RingArcKind.Track));
+                if (segment.Filled > 0)
+                {
+                    arcs.Add(new RingArc(start, sweep * Math.Min(segment.Filled, 1), RingArcKind.Fill));
+                }
             }
 
             foreach (var mark in segment.Marks.OrderBy(m => m.Kind))
@@ -101,6 +115,7 @@ public static class RingGeometry
         RingArcKind.NotChecked => "not checked",
         RingArcKind.Rebuilt => "rebuilt",
         RingArcKind.Silence or RingArcKind.Unreadable => "silence",
+        RingArcKind.Again or RingArcKind.AgainWaiting => "being read again",
         _ => "both reads agreed",
     };
 
@@ -124,14 +139,19 @@ public static class RingGeometry
     // @spec UI-153, UI-175, UI-189
     public static IReadOnlyList<LegendEntry> Legend(IReadOnlyList<RingArc> arcs, bool unverified = false)
     {
-        var present = arcs.Select(a => a.Kind == RingArcKind.Unreadable ? RingArcKind.Silence : a.Kind).ToHashSet();
+        var present = arcs.Select(a => a.Kind switch
+        {
+            RingArcKind.Unreadable => RingArcKind.Silence,
+            RingArcKind.AgainWaiting => RingArcKind.Again,
+            var kind => kind,
+        }).ToHashSet();
         var spots = new[]
         {
             RingArcKind.HardToReadPending, RingArcKind.MatchedOnReread, RingArcKind.ThreeReads, RingArcKind.Voted,
             RingArcKind.NotChecked, RingArcKind.Silence, RingArcKind.Rebuilt,
         };
         return spots.Any(present.Contains)
-            ? spots.Prepend(RingArcKind.Fill).Where(present.Contains)
+            ? spots.Prepend(RingArcKind.Again).Prepend(RingArcKind.Fill).Where(present.Contains)
                 .Select(k => new LegendEntry(k, unverified ? UnverifiedName(k) : Name(k)))
                 .ToArray()
             : Array.Empty<LegendEntry>();

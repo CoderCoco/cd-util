@@ -321,3 +321,11 @@ and no pop-up replaces them.
 One card above the tracks serves both moments: the offer, with its two buttons,
 and, once the disc is out, what was wrong and how to wipe it (a soft dry cloth,
 straight lines from the center out).
+
+## The ring through the stages
+
+In the first read each track fills green as it is read, so the ring and its
+percentage are how much of that read is done. Afterwards a track that is done
+stays green, and only one still being read again changes: faint pink while it
+waits, filling pink as it is read, and then as the rounds are used up. A ring
+never falls back within a stage and never jumps when a track matches.

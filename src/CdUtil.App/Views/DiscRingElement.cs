@@ -20,6 +20,18 @@ public sealed class DiscRingElement : FrameworkElement
     private static readonly Brush Silence = Frozen(0xD6, 0x33, 0x3A);
     private static readonly Brush Rebuilt = Frozen(0x8E, 0x5B, 0xD9);
 
+    private static readonly Brush Again = Frozen(0xD4, 0x54, 0x9B);
+
+    /// <summary>The same, faint, for a track waiting to be read again.</summary>
+    private static readonly Brush AgainWaiting = Faint(0xD4, 0x54, 0x9B);
+
+    private static Brush Faint(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(0x55, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     /// <summary>The colour of a kind of arc, also used to name it in a legend.</summary>
     // @spec UI-152, UI-233
     public static Brush BrushFor(RingArcKind kind) => kind switch
@@ -32,6 +44,8 @@ public sealed class DiscRingElement : FrameworkElement
         RingArcKind.NotChecked => NotChecked,
         RingArcKind.Silence or RingArcKind.Unreadable => Silence,
         RingArcKind.Rebuilt => Rebuilt,
+        RingArcKind.Again => Again,
+        RingArcKind.AgainWaiting => AgainWaiting,
         _ => Track,
     };
 
