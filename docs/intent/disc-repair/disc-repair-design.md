@@ -110,7 +110,9 @@ from the entry's are considered: a track that matches holds no wrong word.
   exactly from the column's syndromes. For a set up to 2 words larger (3 where
   the graphics card is used), the extra words are guessed from what the sound
   calls for, nearest first, and the rest follow. Every word a set would change
-  must come out a likely distance from what the sound calls for. A column's
+  must come out within the likely distance of what the sound calls for: 60
+  times the middle distance between that stretch's words and what their own
+  sound calls for, plus 20. A column's
   answer is taken only when it is clearly more likely than the next best.
 - **Rounds.** Words taken as wrong are mended, the sound is predicted again
   from the mended audio, and the columns still open are tried again, up to 4
@@ -145,7 +147,7 @@ and no package is added. The shaders are compiled when first needed.
 The card gives exactly the answers the processor gives: the arithmetic is the
 same integer arithmetic, and the comparisons are made on whole numbers. Where no
 card can be had (none with Direct3D 11 compute, only Windows' software
-renderer), or the card fails, is lost or takes too long during a try, the try
+renderer), or the card fails, is lost or takes longer than 2 seconds over one piece of work during a try, the try
 carries on, from where it was, on the processor, and says so once in the log.
 The card with the most memory of its own is used, so a separate card is chosen
 over one built into the processor.

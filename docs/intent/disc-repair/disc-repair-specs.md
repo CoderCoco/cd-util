@@ -15,9 +15,32 @@ Design: `disc-repair-design.md`
 - [x] **REPAIR-010**: Disc repair shall take the audio as 16-bit words in rows of 11,760, each column a Reed-Solomon code over GF(2^16) with polynomial 0x1100B, generator 2 and roots starting at 2^0, covering from 10 sectors into the first audio track to 10 plus (audio sectors modulo 10) sectors before the end of the last.
 - [x] **REPAIR-011**: Where the disc has a data track after its audio tracks, Disc repair shall take the audio as ending 11,400 sectors before the data track.
 - [x] **REPAIR-012**: Disc repair shall use the offset a matching track has shown for an entry, and where none has shall try every offset from −5879 to +5879 samples on the first column and take the one needing the fewest corrections.
-- [x] **REPAIR-013**: If any column holds more wrong words than half the levels fetched, then Disc repair shall correct nothing at that level.
+- [x] **REPAIR-013**: If any column holds more wrong words than half the levels fetched, then Disc repair shall correct nothing at that level without suspect words.
 - [x] **REPAIR-014**: Disc repair shall answer repaired only where the CRC-32 of the corrected covered audio equals the entry's `crc32` and every corrected track's checksum equals the entry's track CRC.
 - [x] **REPAIR-015**: Disc repair shall answer already matches, too damaged or not available as its design defines them, and shall write no audio.
 - [x] **REPAIR-016**: Where repair is off for a disc, Disc repair shall make no request and answer not available.
 - [ ] **REPAIR-017**: Disc repair shall try an 80-minute disc at 16 levels, with data already held, in under 60 seconds on one processor core.
 - [x] **REPAIR-018**: While a try is under way, the disc repair shall report which candidate entry it is on, out of how many, and the share of the try done, which shall never fall.
+
+## Suspect words
+
+- [ ] **REPAIR-030**: When some column holds more wrong words than half the strongest levels an entry has, Disc repair shall try that entry again with suspect words before going on to the next entry.
+- [ ] **REPAIR-031**: Disc repair shall take as a suspect only a word of a track whose checksum differs from the entry's, that lies within 1 of the value halfway between the words either side of it in its channel, or that repeats the word before it in its channel where the next word in its channel is such a suspect or repeats it too.
+- [ ] **REPAIR-032**: When solving a column with suspects, Disc repair shall change only suspects, and shall take an answer only where every word it changes lands within the likely distance of what the 24 words either side of it in its channel call for, and the answer is clearly more likely than the next best.
+- [ ] **REPAIR-033**: When solving a column with suspects, Disc repair shall change at most as many words as the levels fetched plus 2, or plus 3 where the graphics card is used.
+- [ ] **REPAIR-034**: Disc repair shall weigh suspects by how far each lies from what the sound around it calls for, by how many suspects lie near it, and by whether the words at the distances a scratch spreads across are wrong too, as learnt on the same try from the columns already solved.
+- [ ] **REPAIR-035**: After each round of solving columns with suspects, Disc repair shall mend the words taken as wrong, predict the sound again from the mended audio and try again the columns still open, for at most 4 rounds and 2 minutes in all.
+- [ ] **REPAIR-036**: Disc repair shall answer repaired from a try with suspects only as REPAIR-014 says.
+
+## Attempts
+
+- [ ] **REPAIR-040**: When a try with suspects ends without a repair and has solved at least one column, Disc repair shall answer too damaged with up to two attempts from the entry with the most columns solved: the corrections of its solved columns, and those with every suspect of its open columns set to what the sound around it calls for.
+- [ ] **REPAIR-041**: Disc repair shall offer an attempt only where it changes at least one word and changes only tracks whose checksum differs from the entry's.
+- [ ] **REPAIR-042**: Disc repair shall give each correction of an attempt with the word's value as read.
+
+## The graphics card
+
+- [ ] **REPAIR-050**: Where the graphics card is allowed, Disc repair shall work out syndromes, root searches, suspects and guesses on the Direct3D 11 hardware adapter with the most memory of its own, other than Windows' software renderer.
+- [ ] **REPAIR-051**: Disc repair shall give, for the same work, exactly the answers on the graphics card that it gives on the processor.
+- [ ] **REPAIR-052**: If no graphics card can be used, or the card fails, is lost or takes longer than 2 seconds over one piece of work during a try, then Disc repair shall carry on with the try on the processor from where it was, and shall log that once for the try.
+- [ ] **REPAIR-053**: Where the graphics card is not allowed, Disc repair shall make no use of it.

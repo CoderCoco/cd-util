@@ -233,6 +233,7 @@ Design: `session-design.md`
 ## Stages and repair
 
 - [x] **SES-216**: Session shall remember the repair setting between runs, on by default, and shall store the setting in effect when it starts a disc as that disc's.
+- [ ] **SES-283**: Session shall remember between runs whether repairs may use the graphics card, on by default, and shall have each repair tried with the setting in effect when the try starts.
 - [x] **SES-217**: While a disc is being read, Session shall provide its stage and what is left of it: tracks read of the total in the first read, tracks left in the second read, unsettled spots and the round of 8 in the rounds, and repairing or saving in the finish.
 - [x] **SES-218**: Session shall provide the outcome of the last repair try for the disc: not needed, rebuilt, not yet possible, or not available.
 - [x] **SES-219**: While a disc's first read has ended and its reading has not, Session shall offer Stop here and keep what I have.
