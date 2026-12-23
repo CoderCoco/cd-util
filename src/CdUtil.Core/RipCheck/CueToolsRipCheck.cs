@@ -206,6 +206,10 @@ public sealed class CueToolsRipCheck : IRipCheck
     private static TrackComparison Verdict(TrackVerdictKind kind, int rips = 0)
         => new(new TrackVerdict(kind, rips), Array.Empty<SectorRange>());
 
+    // @spec CHECK-012
+    private static TrackComparison Differs(int compared)
+        => new(new TrackVerdict(TrackVerdictKind.Differs) { Compared = compared }, Array.Empty<SectorRange>());
+
     // @spec CHECK-007, CHECK-008
     private TrackComparison Compare(RipLookup lookup, int trackNumber, IDiscAudio audio, CancellationToken cancellationToken)
     {
@@ -259,7 +263,8 @@ public sealed class CueToolsRipCheck : IRipCheck
 
         var comparison = matched.Count > 0
             ? Verdict(TrackVerdictKind.Matches, matched.Sum(i => lookup.Entries[i].Confidence))
-            : Verdict(known.Count > 0 ? TrackVerdictKind.Differs : TrackVerdictKind.CannotCompare);
+            : known.Count > 0 ? Differs(lookup.Entries.Sum(e => e.Confidence))
+            : Verdict(TrackVerdictKind.CannotCompare);
         _diagnostics.Log(LogLevel.Info, Component, null,
             $"track {trackNumber}: {comparison.Verdict!.Kind}"
             + (matched.Count > 0 ? $" {comparison.Verdict.Rips} rips at offset {string.Join(", ", matched.Select(i => lookup.Offsets[i]).Distinct())}" : ""));

@@ -880,9 +880,88 @@ public partial class ViewRenderTests
 
         foreach (var text in new[]
                  {
-                     "at most 5 min left", "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.", "5 of 12 tracks saved so far", "repaired: 1 spot", "saved, still checking",
-                     "matches 7 other rips", "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
+                     "at most 5 min left", "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.", "5 of 12 tracks saved so far", "repaired: 1 spot", "will read again",
+                     "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
                  })
+        {
+            Assert.Contains(text, shown);
+        }
+    }
+
+    // @spec UI-230, UI-570, UI-571, UI-576, UI-577
+    [Theory]
+    [InlineData(ReadStage.FirstRead)]
+    [InlineData(ReadStage.SecondRead)]
+    public void The_rows_of_a_disc_being_read_carry_one_status_each(ReadStage at)
+    {
+        var shown = new List<string>();
+        OnSta(() =>
+        {
+            AppTheme.Dark = true;
+            string[] titles = { "Dangerous Man", "Ladies Love Country Boys", "I Came Here to Live", "Swing", "Ain't No Woman Like You", "Southern Hallelujah", "I Wanna Feel Something" };
+            var first = at == ReadStage.FirstRead;
+            var items = titles.Select((title, i) => new ItemView(
+                PartKind.AudioTracks, i + 1, title,
+                i == 3 ? ItemDisplayState.PlacedChecked
+                    : i < 4 || (!first && i < 7) ? ItemDisplayState.PlacedNotChecked
+                    : i == 4 ? ItemDisplayState.Reading : ItemDisplayState.NotStarted,
+                i == 4 && first ? 74 : null,
+                i == 2 ? new[] { new FlaggedRegion(FlaggedRegionKind.Disagreement, 75 * 60, 75, false) } : Array.Empty<FlaggedRegion>(),
+                Verdict: i == 3 ? new TrackVerdict(TrackVerdictKind.Matches, 236)
+                    : i == 1 ? new TrackVerdict(TrackVerdictKind.Matches, 1)
+                    : i < 4 || !first ? new TrackVerdict(TrackVerdictKind.Differs) { Compared = 240 } : null)
+            {
+                StillChecking = i != 3 && (i < 3 || !first),
+                Audio = new TrackAudio(1000, Array.Empty<LibraryFile>(), null),
+            }).ToArray();
+            var stage = new StageProgress(at, 0, first ? 4 : 7, 7, 3, 1, RepairStatus.NotNeeded, 1, 9, Repairing: false)
+            {
+                SecondReads = first ? null : new Dictionary<int, SecondReadSoFar>
+                {
+                    [1] = new(1000, Array.Empty<UnsettledRange>()),
+                    [5] = new(740, Array.Empty<UnsettledRange>()),
+                },
+            };
+            var view = MidRead();
+            var root = Model(view with
+            {
+                Now = view.Now! with
+                {
+                    Items = items, Stage = stage, Messages = Array.Empty<string>(),
+                    RipLookup = new RipLookupResult(RipLookupOutcome.Found),
+                    Step = new CurrentStep(first ? StepKind.FirstRead : StepKind.Checking, 5, null, null, null, Now, Now),
+                },
+            });
+            var panel = new MainPanel { DataContext = root.Main };
+            var name = first ? "rows-first-read" : "rows-second-read";
+            Paint(name, panel, 620, 1500);
+            var card = (FrameworkElement)((DiscArea)Tree(panel).First(e => e is DiscArea)).FindName("TracksCard");
+            var size = new Size(card.ActualWidth, card.ActualHeight);
+            var picture = new DrawingVisual();
+            using (var drawing = picture.RenderOpen())
+            {
+                drawing.DrawRectangle(card.TryFindResource("WindowBrush") as Brush ?? Brushes.Black, null, new Rect(size));
+                drawing.DrawRectangle(new VisualBrush(card), null, new Rect(size));
+            }
+
+            var bitmap = new RenderTargetBitmap((int)(size.Width * 1.5), (int)(size.Height * 1.5), 144, 144, PixelFormats.Pbgra32);
+            bitmap.Render(picture);
+            if (Environment.GetEnvironmentVariable("CDUTIL_RENDER_DIR") is { Length: > 0 } folder)
+            {
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                using var file = File.Create(Path.Combine(folder, name + "-list.png"));
+                encoder.Save(file);
+            }
+
+            shown.AddRange(Tree(card).OfType<TextBlock>().Where(Shows).Select(t => t.Text));
+        });
+
+        Assert.DoesNotContain("differs from other rips", shown);
+        Assert.Contains("matched", shown);
+        foreach (var text in at == ReadStage.FirstRead
+                     ? new[] { "4 of 7 read · 1 matched · 3 to read again", "will read again", "matched 1 rip, will read again", "reading" }
+                     : new[] { "7 of 7 read · 1 matched · 5 to read again", "read twice", "reading again", "74%" })
         {
             Assert.Contains(text, shown);
         }

@@ -84,7 +84,8 @@ the whole disc, and every other track is compared at that shift only.
 - **Matches N** — the track's checksum equals that of one or more usable
   entries at their offsets; N is the sum of their confidences.
 - **Differs** — at least one entry's offset is known from another track, and
-  the track matches no entry.
+  the track matches no entry. It carries the number of rips compared with, the
+  sum of all the entries' confidences.
 - **Cannot be compared** — the disc is not in the database, the lookup got no
   answer, or no track of the disc has matched any entry.
 

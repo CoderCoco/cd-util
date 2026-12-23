@@ -60,6 +60,13 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
 
     public bool ShowsRepaired => new ItemViewModel(_item).ShowsRepaired;
 
+    public RowTone Tone => new ItemViewModel(_item).Tone;
+
+    // @spec UI-575
+    public string? Hover => new ItemViewModel(_item).Hover;
+
+    public string MarkHover => Hover ?? StateText;
+
     // @spec UI-220
     // @spec UI-537
     public bool ShowSoundsFine => _selected && CanSayFine;
@@ -68,7 +75,7 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
     public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
 
     // @spec UI-185
-    public string? RipText => RipWords.Row(_item);
+    public string? RipText => _item.StillChecking ? null : RipWords.Row(_item);
 
     /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
     // @spec UI-231
@@ -147,6 +154,13 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(RipText));
             Raise(nameof(RipDiffers));
             Raise(nameof(CountsText));
+        }
+
+        if (old != item)
+        {
+            Raise(nameof(Tone));
+            Raise(nameof(Hover));
+            Raise(nameof(MarkHover));
         }
 
         // @spec UI-544
