@@ -93,7 +93,9 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
     /// <summary>
     /// GF(2^16) with polynomial 0x1100B, two 16-bit words to a uint. D multiplies both by 2, H by
     /// 2^-1. Syn carries every column's 16 syndromes on through Rows rows; Roots evaluates two
-    /// locators a thread at 2^-r for each r below Rows and keeps the first 8 zeros of each.
+    /// locators a thread at 2^-r for each r below Rows and keeps the first 8 zeros of each. Guess
+    /// tries, a thread to each guess of the second and third words of one of Rows sets, every guess
+    /// of the first, as GuessSets lays them out.
     /// </summary>
     private const string Shaders = """
         cbuffer C : register(b0) { uint Rows; uint3 Unused; }
@@ -126,6 +128,41 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
             }
             Out[p * 20] = a; Out[p * 20 + 1] = b;
         }
+        uint M(uint a, uint b)
+        {
+            uint r = 0;
+            [loop] for (uint k = 0; k < 16; k++) { if (b & 1) r ^= a; b >>= 1; a <<= 1; if (a & 0x10000) a ^= 0x1100B; }
+            return r;
+        }
+        int Signed(uint v) { return ((int)(v << 16)) >> 16; }
+        [numthreads(64, 1, 1)] void Guess(uint3 id : SV_DispatchThreadID)
+        {
+            uint set = id.x / 5625; if (set >= Rows) return;
+            uint cell = id.x % 5625; uint s = set * 120; uint o = set * 16875 + 3 * cell;
+            int db = (int)(cell / 75) - 37, dc = (int)(cell % 75) - 37;
+            uint eb = (In[s + 115] ^ (uint)((int)In[s + 116] + db)) & 0xFFFF;
+            uint ec = (In[s + 117] ^ (uint)((int)In[s + 118] + dc)) & 0xFFFF;
+            if (eb == 0 || ec == 0) { Out[o] = 0; Out[o + 1] = 0xFFFFFFFF; Out[o + 2] = 0; return; }
+            uint n = In[s]; uint d[16]; uint i;
+            [loop] for (i = 0; i < n; i++) d[i] = In[s + 1 + 7 * i] ^ M(In[s + 3 + 7 * i], eb) ^ M(In[s + 4 + 7 * i], ec);
+            uint fits = 0, best = 0xFFFFFFFF, at = 0;
+            [loop] for (int da = -37; da <= 37; da++)
+            {
+                uint ea = (In[s + 113] ^ (uint)((int)In[s + 114] + da)) & 0xFFFF;
+                if (ea == 0) continue;
+                uint sum = (uint)(abs(da) + abs(db) + abs(dc)); bool ok = true;
+                [loop] for (i = 0; i < n && ok; i++)
+                {
+                    uint x = d[i] ^ M(In[s + 2 + 7 * i], ea);
+                    int off = abs(Signed(In[s + 5 + 7 * i] ^ x) - (int)In[s + 6 + 7 * i]);
+                    if (x == 0 || off > (int)In[s + 7 + 7 * i]) ok = false; else sum += (uint)off;
+                }
+                if (!ok) continue;
+                fits++;
+                if (sum < best) { best = sum; at = (uint)(da + 37) * 5625 + cell; }
+            }
+            Out[o] = fits; Out[o + 1] = best; Out[o + 2] = at;
+        }
         """;
 
     private sealed class Card : IRepairCard
@@ -137,6 +174,8 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
         private const int Groups = (Pairs + 63) / 64;
         private const uint StateBytes = 16 * RowBytes;
         private const uint RootBytes = Pairs * 20 * 4;
+        private const int SetsAtOnce = 32;
+        private const uint GuessBytes = SetsAtOnce * GuessSets.ResultSize * 4;
 
         private void* _device;
         private void* _context;
@@ -150,6 +189,9 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
         private void* _foundView;
         private void* _back;
         private void* _constants;
+        private void* _guess;
+        private void* _guessed;
+        private void* _guessedView;
 
         public Card(void* adapter, string name)
         {
@@ -165,13 +207,16 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
                 _context = context;
                 _syn = Shader("Syn");
                 _roots = Shader("Roots");
+                _guess = Shader("Guess");
+                _guessed = Buffer(GuessBytes, 0, 0x80, 0, 0x40, 4);
+                _guessedView = View(_guessed, 8);
                 _input = Buffer(RowsAtOnce * RowBytes, 2, 8, 0x10000, 0x40, 4);
                 _inputView = View(_input, 7);
                 _state = Buffer(StateBytes, 0, 0x80, 0, 0x40, 4);
                 _stateView = View(_state, 8);
                 _found = Buffer(RootBytes, 0, 0x80, 0, 0x40, 4);
                 _foundView = View(_found, 8);
-                _back = Buffer(Math.Max(StateBytes, RootBytes), 3, 0, 0x20000, 0, 0);
+                _back = Buffer(Math.Max(Math.Max(StateBytes, RootBytes), GuessBytes), 3, 0, 0x20000, 0, 0);
                 _constants = Buffer(16, 2, 4, 0x10000, 0, 0);
             }
             catch
@@ -239,7 +284,7 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
 
         private void Unmap(void* resource) => ((delegate* unmanaged[Stdcall]<void*, void*, uint, void>)Method(_context, 15))(_context, resource, 0);
 
-        private void Run(void* shader, void* output, uint rows)
+        private void Run(void* shader, void* output, uint rows, uint groups = Groups)
         {
             var constants = Map(_constants, 4);
             *(uint*)constants.Data = rows;
@@ -250,7 +295,7 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
             ((delegate* unmanaged[Stdcall]<void*, uint, uint, void**, uint*, void>)Method(_context, 68))(_context, 0, 1, &output, null);
             ((delegate* unmanaged[Stdcall]<void*, void*, void*, uint, void>)Method(_context, 69))(_context, shader, null, 0);
             ((delegate* unmanaged[Stdcall]<void*, uint, uint, void**, void>)Method(_context, 71))(_context, 0, 1, &buffer);
-            ((delegate* unmanaged[Stdcall]<void*, uint, uint, uint, void>)Method(_context, 41))(_context, Groups, 1, 1);
+            ((delegate* unmanaged[Stdcall]<void*, uint, uint, uint, void>)Method(_context, 41))(_context, groups, 1, 1);
         }
 
         private void Back(void* from, uint bytes, Span<byte> into)
@@ -334,14 +379,36 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
             return found;
         }
 
+        public void Guess(ReadOnlySpan<uint> sets, Span<uint> results)
+        {
+            var count = sets.Length / GuessSets.SetSize;
+            for (var at = 0; at < count; at += SetsAtOnce)
+            {
+                var n = Math.Min(SetsAtOnce, count - at);
+                var mapped = Map(_input, 4);
+                try
+                {
+                    sets.Slice(at * GuessSets.SetSize, n * GuessSets.SetSize).CopyTo(new Span<uint>(mapped.Data, n * GuessSets.SetSize));
+                }
+                finally
+                {
+                    Unmap(_input);
+                }
+
+                Run(_guess, _guessedView, (uint)n, (uint)((n * GuessSets.Cells + 63) / 64));
+                var size = n * GuessSets.ResultSize;
+                Back(_guessed, (uint)size * 4, MemoryMarshal.AsBytes(results.Slice(at * GuessSets.ResultSize, size)));
+            }
+        }
+
         public void Dispose()
         {
-            foreach (var resource in new[] { _constants, _back, _foundView, _found, _stateView, _state, _inputView, _input, _roots, _syn })
+            foreach (var resource in new[] { _guessedView, _guessed, _guess, _constants, _back, _foundView, _found, _stateView, _state, _inputView, _input, _roots, _syn })
                 Release(resource);
             if (_context != null) ((delegate* unmanaged[Stdcall]<void*, void>)Method(_context, 111))(_context);
             Release(_context);
             Release(_device);
-            _constants = _back = _foundView = _found = _stateView = _state = _inputView = _input = _roots = _syn = _context = _device = null;
+            _guessedView = _guessed = _guess = _constants = _back = _foundView = _found = _stateView = _state = _inputView = _input = _roots = _syn = _context = _device = null;
         }
     }
 }

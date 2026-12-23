@@ -53,6 +53,47 @@ public interface IRepairCard : IDisposable
     /// powers than its degree.
     /// </summary>
     int[]?[] Roots(IReadOnlyList<ushort[]> locators, int rows);
+
+    /// <summary>
+    /// Tries every guess of three words of each set, as <see cref="GuessSets"/> lays them out, and gives for
+    /// each guess of the second and third how many guesses of the first fit and the best of them.
+    /// </summary>
+    void Guess(ReadOnlySpan<uint> sets, Span<uint> results);
+}
+
+/// <summary>
+/// The layout of the sets of words whose values are guessed, three at a time, on the card or the
+/// processor. Serves REPAIR-033.
+/// </summary>
+public static class GuessSets
+{
+    /// <summary>How far each guess goes either side of what the sound calls for.</summary>
+    public const int Reach = 37;
+
+    /// <summary>The guesses of one word: <see cref="Reach"/> either side and the value itself.</summary>
+    public const int Span = 2 * Reach + 1;
+
+    /// <summary>The guesses of the second and third words together, each with its own result.</summary>
+    public const int Cells = Span * Span;
+
+    /// <summary>
+    /// The uints of one set. [0]: n, the words worked out from the others, at most 16. Then for each i
+    /// below 16, at 1 + 7i: its value with the three guessed words unchanged (A), what each guessed
+    /// word's change adds to it for each unit (B0, B1, B2, as field words), the word as read, what the
+    /// sound calls for (a whole number, two's complement) and the most it may lie from that. Then at
+    /// 113 + 2f, for each guessed word f, the word as read and what the sound calls for.
+    /// </summary>
+    public const int SetSize = 120;
+
+    /// <summary>
+    /// The uints of one set's results: for each cell (second word's guess × Span + third's), three:
+    /// how many guesses of the first fit, the smallest sum of distances, and the index of that guess
+    /// (first word's guess × Cells + cell). A guess fits where no word worked out is zero or further
+    /// than its most from what the sound calls for; its sum is the distances of every word from what
+    /// the sound calls for, the guessed ones included. Cells whose guessed words would not change are
+    /// none fit and a sum of 0xFFFFFFFF.
+    /// </summary>
+    public const int ResultSize = 3 * Cells;
 }
 
 /// <summary>Opens the graphics card for one try at a repair. Serves REPAIR-050.</summary>

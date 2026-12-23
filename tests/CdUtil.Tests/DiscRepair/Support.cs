@@ -77,11 +77,28 @@ internal sealed class RepairRig : IDiscAudio
     public const int Sectors = 203;
     public static readonly string Folder = @"C:\data\work\disc";
 
-    public RepairRig(int offset = 0, int confidence = 5, int npar = 16, string? address = Database.Address, IRepairCards? cards = null)
+    /// <param name="tuneful">Audio like music, a few tones and a little hiss, in place of noise.</param>
+    public RepairRig(
+        int offset = 0, int confidence = 5, int npar = 16, string? address = Database.Address, IRepairCards? cards = null, bool tuneful = false)
     {
         Offset = offset;
         Truth = new byte[Sectors * 2352];
-        new Random(7).NextBytes(Truth);
+        var random = new Random(7);
+        if (tuneful)
+        {
+            for (var w = 0; w < Truth.Length / 2; w++)
+            {
+                double t = w / 2, ch = w & 1;
+                var v = 6000 * Math.Sin(2 * Math.PI * 231.7 * t / 44100 + ch) + 3000 * Math.Sin(2 * Math.PI * 1377.3 * t / 44100)
+                    + 1500 * Math.Sin(2 * Math.PI * 3121.9 * t / 44100 + 2 * ch) + random.Next(-12, 13);
+                BinaryPrimitives.WriteInt16LittleEndian(Truth.AsSpan(w * 2), (short)Math.Round(v));
+            }
+        }
+        else
+        {
+            random.NextBytes(Truth);
+        }
+
         Audio = (byte[])Truth.Clone();
         Data = Database.Syndromes(Truth, offset);
         var first = new byte[npar * 2];
@@ -128,6 +145,21 @@ internal sealed class RepairRig : IDiscAudio
     public RepairRig Spoil(int sector, int count = 1)
     {
         for (var i = sector * 2352; i < (sector + count) * 2352; i++) Audio[i] ^= 0x5A;
+        return this;
+    }
+
+    /// <summary>The word at a row and column of the covered audio, counted in words.</summary>
+    public int WordAt(int row, int column) => Database.Window(Sectors, Offset).From + row * Database.Stride + column;
+
+    /// <summary>Puts in each word what a drive fills in for one it could not read: halfway between those either side in its channel.</summary>
+    public RepairRig Smooth(IEnumerable<int> words)
+    {
+        foreach (var w in words)
+        {
+            var halfway = (BinaryPrimitives.ReadInt16LittleEndian(Truth.AsSpan((w - 2) * 2)) + BinaryPrimitives.ReadInt16LittleEndian(Truth.AsSpan((w + 2) * 2))) / 2;
+            BinaryPrimitives.WriteInt16LittleEndian(Audio.AsSpan(w * 2), (short)halfway);
+        }
+
         return this;
     }
 

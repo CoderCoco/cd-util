@@ -106,6 +106,31 @@ internal sealed class RepairMath : IDisposable
         return ProcessorMath.Roots(locators, rows);
     }
 
+    /// <summary>Every guess of each set's three words.</summary>
+    public void Guess(ReadOnlySpan<uint> sets, Span<uint> results)
+    {
+        if (sets.Length == 0) return;
+        lock (_gate)
+        {
+            if (_card is { } card)
+            {
+                var watch = Stopwatch.StartNew();
+                try
+                {
+                    card.Guess(sets, results);
+                    TooLong(watch);
+                    return;
+                }
+                catch (Exception error)
+                {
+                    Failed(error);
+                }
+            }
+        }
+
+        ProcessorMath.Guess(sets, results);
+    }
+
     private void TooLong(Stopwatch watch)
     {
         if (watch.Elapsed <= PieceLimit) return;

@@ -1,4 +1,5 @@
 using CdUtil.App.Platform;
+using CdUtil.Core.Contracts;
 using CdUtil.Core.DiscRepair;
 
 namespace CdUtil.App.Tests.Platform;
@@ -52,6 +53,52 @@ public class Direct3DRepairCardTests
         }
 
         Assert.Equal(ProcessorMath.Roots(locators, 36000), card.Roots(locators, 36000));
+    }
+
+    // @spec REPAIR-051
+    [Fact]
+    public void Guesses_on_this_machine_s_card_are_the_processor_s()
+    {
+        using var card = new Direct3DRepairCards().Open();
+        if (card is null) return; // No card here: nothing to compare.
+
+        var random = new Random(9);
+        const int Count = 40;
+        var sets = new uint[Count * GuessSets.SetSize];
+        for (var s = 0; s < Count; s++)
+        {
+            var set = sets.AsSpan(s * GuessSets.SetSize, GuessSets.SetSize);
+            var n = 1 + s % 16;
+            set[0] = (uint)n;
+            // Values near the sound for most, so that some guesses fit and some do not.
+            for (var i = 0; i < n; i++)
+            {
+                var now = (ushort)random.Next(65536);
+                var guess = random.Next(-30000, 30000);
+                set[1 + 7 * i] = (uint)(now ^ (ushort)(short)(guess + random.Next(-40, 40)));
+                set[2 + 7 * i] = (uint)(s % 3 == 0 ? 0 : random.Next(65536));
+                set[3 + 7 * i] = (uint)(s % 5 == 0 ? 0 : random.Next(65536));
+                set[4 + 7 * i] = (uint)(s % 7 == 0 ? 0 : random.Next(65536));
+                set[5 + 7 * i] = now;
+                set[6 + 7 * i] = (uint)guess;
+                set[7 + 7 * i] = (uint)(s % 2 == 0 ? 65535 : random.Next(20, 400));
+            }
+
+            for (var f = 0; f < 3; f++)
+            {
+                var guess = random.Next(-30000, 30000);
+                set[114 + 2 * f] = (uint)guess;
+                // Now and then the value as read is a guess, so that its change is none.
+                set[113 + 2 * f] = (uint)(ushort)(short)(guess + (s % 4 == 3 ? 5 : random.Next(-900, 900)));
+            }
+        }
+
+        var expected = new uint[Count * GuessSets.ResultSize];
+        var got = new uint[Count * GuessSets.ResultSize];
+        ProcessorMath.Guess(sets, expected);
+        card.Guess(sets, got);
+        Assert.Equal(expected, got);
+        Assert.Contains(expected.Where((_, i) => i % 3 == 0), fits => fits > 0);
     }
 
     /// <summary>The locator with its roots at 2^-p for each place p: the product of (1 + 2^p·z).</summary>

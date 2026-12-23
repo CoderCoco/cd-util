@@ -125,6 +125,15 @@ public class CardTests
             }
         }
 
+        void IRepairCard.Guess(ReadOnlySpan<uint> sets, Span<uint> results)
+        {
+            Call();
+            Guesses++;
+            CdUtil.Core.DiscRepair.ProcessorMath.Guess(sets, results);
+        }
+
+        public int Guesses { get; private set; }
+
         int[]?[] IRepairCard.Roots(IReadOnlyList<ushort[]> locators, int rows)
         {
             Call();

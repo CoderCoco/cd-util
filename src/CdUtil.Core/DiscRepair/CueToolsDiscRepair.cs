@@ -31,6 +31,9 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     private static readonly int[] Steps = { 4, 8, 16 };
     private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(60);
 
+    /// <summary>The most one try with suspect words may take.</summary>
+    private static readonly TimeSpan SuspectLimit = TimeSpan.FromMinutes(2);
+
     private readonly IHttpTransport _transport;
     private readonly IFileSystem _files;
     private readonly IClock _clock;
@@ -500,8 +503,17 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             }
 
             checkedData = true;
-            var changes = Solve(disc, audio, math, read, data, levels, offset, cancellationToken);
-            if (changes is null || changes.Count == 0 || !Matches(entry, read, changes)) continue;
+            var (columns, errors) = Columns(disc, math, read, data, levels, offset, cancellationToken);
+            if (columns.Any(c => c is null))
+            {
+                // @spec REPAIR-030
+                if (levels < strength && Steps.Any(s => s > levels)) continue;
+                columns = WithSuspects(disc, audio, math, entry, read, columns, errors, levels, offset, cancellationToken);
+                if (columns is null) return (null, checkedData);
+            }
+
+            var changes = Changes(disc, audio, columns!);
+            if (changes.Count == 0 || !Matches(entry, read, changes)) continue;
 
             _diagnostics.Log(LogLevel.Info, Component, null,
                 $"repaired {changes.Count} words with {levels} levels, matching {entry.Confidence} rips at offset {offset}");
@@ -514,6 +526,38 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         return (null, checkedData);
     }
 
+    /// <summary>
+    /// Every column's corrections, with the columns beyond the plain calculation solved with suspect
+    /// words where they can be; null where some column stays open.
+    /// </summary>
+    // @spec REPAIR-030, REPAIR-031, REPAIR-036
+    private IReadOnlyList<(long Word, ushort Error)>?[]? WithSuspects(
+        Layout disc, IDiscAudio audio, RepairMath math, RipEntry entry, Pass read,
+        IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, CancellationToken cancellationToken)
+    {
+        var shift = 2L * offset;
+        var differing = new List<(long From, long To)>();
+        for (var i = 0; i < disc.Tracks.Count; i++)
+            if (read.TrackCrcs[i] != entry.TrackCrcs[i]) differing.Add((disc.Tracks[i].From + shift, disc.Tracks[i].To + shift));
+        if (differing.Count == 0) return null;
+
+        var firstSector = (int)Math.Max(0, FloorDiv(differing.Min(w => w.From), WordsPerSector) - 1);
+        var lastSector = (int)(FloorDiv(differing.Max(w => w.To) - 1, WordsPerSector) + 2);
+        var bytes = new byte[(lastSector - firstSector) * SectorBytes];
+        Fill(disc, audio, firstSector, bytes);
+        var words = new ushort[bytes.Length / 2];
+        for (var i = 0; i < words.Length; i++) words[i] = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(i * 2));
+
+        var open = columns.Count(c => c is null);
+        var problem = new Suspects.Problem(disc.From + shift, disc.Rows, levels, errors);
+        var answers = Suspects.Solve(problem, columns, (long)firstSector * WordsPerSector, words, differing, math, SuspectLimit, cancellationToken);
+        var solved = columns.Select((c, i) => c ?? answers[i]?.Fixes).ToArray();
+        var left = solved.Count(c => c is null);
+        _diagnostics.Log(LogLevel.Info, Component, null,
+            $"suspect words solved {open - left} of {open} columns beyond {levels} levels at offset {offset}");
+        return left == 0 ? solved : null;
+    }
+
     private static bool FirstColumnIs(byte[] data, ushort[] syndrome, int levels)
     {
         for (var x = 0; x < Math.Min(levels, syndrome.Length); x++)
@@ -522,12 +566,16 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         return true;
     }
 
-    /// <summary>The words to change, or null when some column is beyond these levels.</summary>
-    private static List<Change>? Solve(
-        Layout disc, IDiscAudio audio, RepairMath math, Pass read, byte[] data, int levels, int offset, CancellationToken cancellationToken)
+    /// <summary>
+    /// Each column's corrections at these levels, null where the column is beyond them, and the
+    /// syndromes of the errors, level by level.
+    /// </summary>
+    private static (IReadOnlyList<(long Word, ushort Error)>?[] Columns, ushort[] Errors) Columns(
+        Layout disc, RepairMath math, Pass read, byte[] data, int levels, int offset, CancellationToken cancellationToken)
     {
-        var wrong = new List<(long Word, ushort Error)>();
         var from = disc.From + 2L * offset;
+        var all = new ushort[levels * Stride];
+        var found = new IReadOnlyList<(long Word, ushort Error)>?[Stride];
         var columns = new List<(int Column, ushort[] Errors, ushort[] Locator)>();
         for (var column = 0; column < Stride; column++)
         {
@@ -537,26 +585,35 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             {
                 errors[x] = (ushort)(read.Syndromes[x * Stride + column]
                     ^ BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(x * LevelBytes + column * 2)));
+                all[x * Stride + column] = errors[x];
                 any |= errors[x] != 0;
             }
 
-            if (!any) continue;
             if ((column & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (Galois.Locator(errors) is not { } locator) return null;
-            columns.Add((column, errors, locator));
+            if (!any) found[column] = Array.Empty<(long, ushort)>();
+            else if (Galois.Locator(errors) is { } locator) columns.Add((column, errors, locator));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         var roots = math.Roots(columns.Select(c => c.Locator).ToList(), disc.Rows);
         for (var i = 0; i < columns.Count; i++)
         {
-            if (roots[i] is not { } powers) return null;
+            if (roots[i] is not { } powers) continue;
             var (column, errors, locator) = columns[i];
             var values = Galois.Values(errors, locator, powers);
+            var fixes = new (long Word, ushort Error)[powers.Length];
             for (var k = 0; k < powers.Length; k++)
-                wrong.Add((from + (long)(disc.Rows - 1 - powers[k]) * Stride + column, values[k]));
+                fixes[k] = (from + (long)(disc.Rows - 1 - powers[k]) * Stride + column, values[k]);
+            found[column] = fixes;
         }
 
+        return (found, all);
+    }
+
+    /// <summary>The words to change for every column's corrections.</summary>
+    private static List<Change> Changes(Layout disc, IDiscAudio audio, IReadOnlyList<(long Word, ushort Error)>?[] columns)
+    {
+        var wrong = columns.Where(c => c is not null).SelectMany(c => c!).ToList();
         wrong.Sort((a, b) => a.Word.CompareTo(b.Word));
         var changes = new List<Change>(wrong.Count);
         var sector = new byte[SectorBytes];

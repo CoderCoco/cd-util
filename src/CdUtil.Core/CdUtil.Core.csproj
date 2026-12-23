@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CdUtil.App.Tests" />
+    <InternalsVisibleTo Include="CdUtil.Tests" />
   </ItemGroup>
 
 </Project>
