@@ -259,7 +259,8 @@ public class StageTests
         var attempts = rig.ItemOf(2).Attempts!;
         Assert.Equal(new[] { 1, 2 }, attempts.Select(a => a.Number));
         Assert.Equal(new[] { new RecoveredRegion(1, 1) }, attempts[0].Places);
-        Assert.Equal(new[] { new RecoveredRegion(1, 1), new RecoveredRegion(3, 1) }, attempts[1].Places);
+        // Sectors less than ten seconds apart are one place.
+        Assert.Equal(new[] { new RecoveredRegion(1, 3) }, attempts[1].Places);
         Assert.Equal(2, attempts[1].WordsChanged);
         Assert.Null(rig.ItemOf(1).Attempts);
         Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
@@ -269,7 +270,7 @@ public class StageTests
         Assert.Equal(44 + Length * RipRig.Sector, asRead.Length);
         Assert.Equal(RipRig.Truth(Length, Length), asRead[44..]);
         Assert.Equal(new byte[] { 0x34, 0x12 }, tried[(44 + RipRig.Sector + 4)..(44 + RipRig.Sector + 6)]);
-        Assert.Equal("", rig.Pipeline.AttemptClip(RipRig.Disc, 2, 1, new RecoveredRegion(3, 1)));
+        Assert.NotEqual("", rig.Pipeline.AttemptClip(RipRig.Disc, 2, 2, new RecoveredRegion(1, 3)));
     }
 
     // @spec RIP-254

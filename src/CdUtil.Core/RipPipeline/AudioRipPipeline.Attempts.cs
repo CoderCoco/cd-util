@@ -151,14 +151,17 @@ public sealed partial class AudioRipPipeline
         .OrderBy(w => w.Sector).ThenBy(w => w.Byte)
         .ToList();
 
-    /// <summary>The runs of sectors, from the track's start, that hold the words.</summary>
+    /// <summary>
+    /// The places, from the track's start, that hold the words: changed sectors less than ten seconds
+    /// apart are one place, so that no two places' clips overlap.
+    /// </summary>
     private static List<RecoveredRegion> PlacesOf(TocTrack track, IReadOnlyList<AttemptWord> words)
     {
         var places = new List<RecoveredRegion>();
         foreach (var sector in words.Select(w => w.Sector - track.StartSector).Distinct())
         {
-            if (places.Count > 0 && places[^1].StartSector + places[^1].LengthSectors == sector)
-                places[^1] = places[^1] with { LengthSectors = places[^1].LengthSectors + 1 };
+            if (places.Count > 0 && sector - (places[^1].StartSector + places[^1].LengthSectors) < 2 * AsReadClips.ContextSectors)
+                places[^1] = places[^1] with { LengthSectors = sector + 1 - places[^1].StartSector };
             else places.Add(new RecoveredRegion(sector, 1));
         }
         return places;
