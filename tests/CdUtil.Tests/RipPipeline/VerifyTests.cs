@@ -76,8 +76,9 @@ public class VerifyTests
         // The second read ends far beyond both spots, and each re-read is far enough from the last.
         var reads = rig.Drive.Reads;
         var lastOfSecondRead = reads.FindLastIndex(r => r.Start + r.Count == Long);
+        // Each spot with its short run-up and the little read past it, and nothing else.
         Assert.Equal(
-            new[] { BadChunk, BadChunk + Chunk },
+            new[] { BadChunk - 8, BadChunk, BadChunk + Chunk, BadChunk + Chunk - 8, BadChunk + Chunk, BadChunk + 2 * Chunk },
             reads.Skip(lastOfSecondRead + 1).Select(r => r.Start).ToArray());
     }
 

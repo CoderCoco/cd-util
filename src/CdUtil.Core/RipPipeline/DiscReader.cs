@@ -36,6 +36,8 @@ internal sealed partial class DiscReader
     private const int Retries = 8;
     private const int SectorAttempts = 2;
     private const int ElsewherePlaces = 3;
+    private static readonly int[] RunUpLeads = { 8, 26, 45, 60, 75 };
+    private static readonly int[] RunUpTails = { 8, 14, 20, 26 };
     private const int ElsewhereSectors = (2_000_000 + SectorBytes - 1) / SectorBytes;
     private const int StretchSectors = 750;
     private const int DropsBeforeSkip = 3;

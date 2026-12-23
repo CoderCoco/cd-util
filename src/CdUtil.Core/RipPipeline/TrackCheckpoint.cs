@@ -171,4 +171,7 @@ internal sealed class Spot
 
     /// <summary>A read of it dropped the drive or failed slowly: it waits until the other spots are done.</summary>
     public bool SetAside { get; set; }
+
+    /// <summary>A read of it, or of the audio around it, has failed: it is read alone from then on.</summary>
+    public bool NoRunUp { get; set; }
 }
