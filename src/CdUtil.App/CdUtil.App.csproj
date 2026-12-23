@@ -27,6 +27,8 @@
   <PropertyGroup>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     <OutputType>WinExe</OutputType>
+    <!-- The disc map icon, for the program file and, through it, every window and the taskbar. @spec UI-249 -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <!-- The Windows App SDK is native code carried with the app, so one architecture is named; the

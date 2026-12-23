@@ -197,6 +197,10 @@ Design: `window-design.md`
 - [x] **UI-061**: When Copy report is chosen, the window shall place the full text of the problem report, obtained from Session, on the clipboard.
 - [x] **UI-081**: While a problem has no report path, the problem details view shall disable Open report and Copy report.
 
+## App icon
+
+- [x] **UI-249**: The app's program file shall carry the disc map icon, for Windows to show on the file, the app's windows and its taskbar button.
+
 ## Notifications and sounds
 
 - [x] **UI-070**: The window shall raise one Windows notification each time Session asks for one, and none of its own accord.

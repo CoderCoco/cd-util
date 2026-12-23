@@ -236,6 +236,10 @@ The same line is repeated as the first line of the activity strip, where the eye
 
 The line is absent when Session provides no read speed.
 
+## App icon
+
+The app's icon is a disc map: a ring mostly read in green, with a stretch in amber and a stretch not yet read, on a dark rounded tile. Windows shows it for the program file, its windows, its taskbar button and on its notifications. The tile has a light rim and the colours are brighter than the window's own, so that the icon stands out on a dark taskbar as well as a light one.
+
 ## Notifications and sounds
 
 Windows notifications are raised for: a disc read, a disc that needs a name, a
@@ -290,7 +294,7 @@ and no pop-up replaces them.
 ## Open Questions & Future Decisions
 
 ### Deferred
-1. Visual styling beyond layout: colours, fonts, icon.
+1. Visual styling beyond layout: colours and fonts.
 2. A tray icon for running minimised.
 
 ## References
