@@ -40,7 +40,7 @@ public sealed class MiniDiscMapElement : FrameworkElement
         new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).DrawRepair()));
 
     /// <summary>How far a repair being tried has got, shown as a circle spreading outwards; null for none.</summary>
-    // @spec UI-270
+    // @spec UI-294
     public double? RepairShare
     {
         get => (double?)GetValue(RepairShareProperty);

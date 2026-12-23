@@ -27,7 +27,7 @@ public class RepairShownTests
         StillChecking = true,
     };
 
-    // @spec UI-269
+    // @spec UI-293
     [Fact]
     public void How_far_a_repair_has_got_is_given_only_while_one_is_tried()
     {
@@ -35,7 +35,7 @@ public class RepairShownTests
         Assert.Null(Show(Stage(false), Differing()).RepairShare);
     }
 
-    // @spec UI-271
+    // @spec UI-295
     [Fact]
     public void A_repair_that_worked_is_what_the_ring_says()
     {
@@ -48,7 +48,7 @@ public class RepairShownTests
         Assert.Null(main.RingCountText);
     }
 
-    // @spec UI-272
+    // @spec UI-296
     [Fact]
     public void A_track_a_repair_could_not_mend_says_it_was_not_changed()
     {

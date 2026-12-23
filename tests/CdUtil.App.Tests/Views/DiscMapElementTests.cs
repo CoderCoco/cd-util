@@ -9,6 +9,8 @@ using CdUtil.Core.Window;
 namespace CdUtil.App.Tests.Views;
 
 /// <summary>What the disc map paints, looked at pixel by pixel, and how long that takes.</summary>
+// The appearance is one setting for the whole process, and these classes set it or check colours that follow it.
+[Collection("Appearance")]
 public class DiscMapElementTests
 {
     private const int Size = 800;

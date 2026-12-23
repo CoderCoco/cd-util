@@ -59,7 +59,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     public MapPoint? Mark => _marked is { } sector ? PointOfSector(sector) : null;
 
     /// <summary>How far a repair being tried on this disc has got, from 0 to 1; null while none is.</summary>
-    // @spec UI-270
+    // @spec UI-294
     public double? RepairShare => _repairShare;
 
     private double? _repairShare;

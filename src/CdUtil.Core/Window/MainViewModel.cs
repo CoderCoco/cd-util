@@ -182,7 +182,7 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
-    // @spec UI-272
+    // @spec UI-296
     public string? RipText => _notChanged && RipDiffers ? RipWords.Row(_item) + ", not changed" : RipWords.Row(_item);
 
     private bool _notChanged;
@@ -441,7 +441,7 @@ public sealed class MainViewModel : ViewModelBase
     public string? RingPercentText => _ringPercentText;
 
     /// <summary>How far a repair being tried has got, from 0 to 1; null while none is.</summary>
-    // @spec UI-269
+    // @spec UI-293
     public double? RepairShare => _repairShare;
 
     /// <summary>Whether the middle of the ring holds words, which are written smaller than a figure.</summary>
@@ -1020,7 +1020,7 @@ public sealed class MainViewModel : ViewModelBase
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
         // A repair that worked is what the ring says, until another disc is shown.
-        // @spec UI-271
+        // @spec UI-295
         var repaired = _repairShare is null ? items.Count(i => i.Rebuilt is not null) : 0;
         Set(ref _ringPercentText, ring is null ? null
             : repaired > 0 ? string.Create(CultureInfo.InvariantCulture, $"Repaired\n{repaired} {(repaired == 1 ? "track" : "tracks")}")

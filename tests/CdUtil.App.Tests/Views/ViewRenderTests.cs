@@ -19,6 +19,8 @@ namespace CdUtil.App.Tests.Views;
 /// Every view loads and paints something, light and dark, over a hand-built view. Set
 /// CDUTIL_RENDER_DIR to also write what was painted as PNG files.
 /// </summary>
+// The appearance is one setting for the whole process, and these classes set it or check colours that follow it.
+[Collection("Appearance")]
 public class ViewRenderTests
 {
     /// <summary>Answers View and Question as told; everything else does nothing.</summary>
@@ -1095,7 +1097,7 @@ public class ViewRenderTests
         Assert.Contains("11  Lonely Grill", shown);
     }
 
-    // @spec UI-269, UI-270
+    // @spec UI-293, UI-294
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

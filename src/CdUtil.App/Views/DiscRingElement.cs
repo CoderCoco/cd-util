@@ -86,7 +86,7 @@ public sealed class DiscRingElement : FrameworkElement
         nameof(RepairShare), typeof(double?), typeof(DiscRingElement),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    // @spec UI-269
+    // @spec UI-293
     public double? RepairShare
     {
         get => (double?)GetValue(RepairShareProperty);
