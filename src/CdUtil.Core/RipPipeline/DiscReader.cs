@@ -148,7 +148,7 @@ internal sealed partial class DiscReader
 
     private bool _retriesLimited;
 
-    // @spec RIP-227, RIP-228
+    // @spec RIP-228, RIP-229
     public async Task LimitDriveRetriesAsync(int? retries)
     {
         _retryLimit = retries;
@@ -157,10 +157,10 @@ internal sealed partial class DiscReader
     }
 
     /// <summary>A drive that has been away may have forgotten what it was set to.</summary>
-    // @spec RIP-230
+    // @spec RIP-231
     private Task LimitDriveRetriesAgainAsync() => LimitDriveRetriesAsync(_retryLimit);
 
-    // @spec RIP-229
+    // @spec RIP-230
     public async Task RestoreDriveRetriesAsync()
     {
         // Not cancelled with the reading: stopping is one of the times it is put back.
@@ -782,7 +782,7 @@ internal sealed partial class DiscReader
     private async Task<byte[]?> ReadAsync(int start, int count) => (await ReadTimedAsync(start, count)).Data;
 
     /// <summary>As <see cref="ReadAsync"/>, also saying whether an unreadable answer was a slow failure.</summary>
-    // @spec RIP-050, RIP-126
+    // @spec RIP-050, RIP-126, RIP-232
     private async Task<(byte[]? Data, bool Slow)> ReadTimedAsync(int start, int count)
     {
         _cancellation.ThrowIfCancellationRequested();

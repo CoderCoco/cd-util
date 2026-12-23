@@ -57,6 +57,29 @@ public class RepairTests
         Assert.Empty(result.Corrections);
     }
 
+    private sealed class Reports : IProgress<RepairProgress>
+    {
+        public List<RepairProgress> All { get; } = new();
+
+        public void Report(RepairProgress value) => All.Add(value);
+    }
+
+    // @spec REPAIR-018
+    [Fact]
+    public async Task A_try_says_how_far_it_has_got_and_never_falls_back()
+    {
+        var rig = new RepairRig().Spoil(40, 3);
+        var reports = new Reports();
+
+        var task = rig.Repair.TryAsync(rig.Lookup(false), rig, RepairRig.Folder, true, reports, CancellationToken.None);
+        await rig.Clock.RunUntilAsync(task, TimeSpan.FromMinutes(5));
+
+        Assert.NotEmpty(reports.All);
+        Assert.All(reports.All, r => Assert.InRange(r.Share, 0, 1));
+        Assert.Equal(reports.All.Select(r => r.Share).Order(), reports.All.Select(r => r.Share));
+        Assert.All(reports.All, r => Assert.InRange(r.Copy, 1, r.Copies));
+    }
+
     // @spec REPAIR-012
     [Theory]
     [InlineData(6, true)]
@@ -80,7 +103,7 @@ public class RepairTests
         var rig = new RepairRig().Spoil(40);
         var lying = rig.Entry with { Crc32 = rig.Entry.Crc32 ^ 1 };
 
-        var result = await rig.Repair.TryAsync(rig.Lookup(true, lying), rig, RepairRig.Folder, true, CancellationToken.None);
+        var result = await rig.Repair.TryAsync(rig.Lookup(true, lying), rig, RepairRig.Folder, true, null, CancellationToken.None);
 
         Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
         Assert.Empty(result.Corrections);
@@ -143,7 +166,7 @@ public class RepairTests
         var rig = new RepairRig().Spoil(40);
         var other = rig.Entry with { Syndrome = Convert.ToBase64String(new byte[32]) };
 
-        var result = await rig.Repair.TryAsync(rig.Lookup(true, other), rig, RepairRig.Folder, true, CancellationToken.None);
+        var result = await rig.Repair.TryAsync(rig.Lookup(true, other), rig, RepairRig.Folder, true, null, CancellationToken.None);
 
         Assert.Equal(RepairOutcome.NotAvailable, result.Outcome);
     }

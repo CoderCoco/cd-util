@@ -9,7 +9,7 @@ public class DriveRetryTests
 {
     private const int Bad = 790;
 
-    // @spec RIP-227
+    // @spec RIP-228
     [Fact]
     public async Task With_no_limit_named_the_drive_is_never_asked()
     {
@@ -20,7 +20,7 @@ public class DriveRetryTests
         Assert.Empty(rig.Drive.RetryRequests);
     }
 
-    // @spec RIP-228, RIP-229
+    // @spec RIP-229, RIP-230
     [Fact]
     public async Task A_named_limit_is_set_before_the_first_read_and_given_up_after_the_last()
     {
@@ -33,7 +33,7 @@ public class DriveRetryTests
         Assert.True(rig.Drive.RetryRequests[1].Seq > rig.Drive.Reads[^1].Seq);
     }
 
-    // @spec RIP-229
+    // @spec RIP-230
     [Fact]
     public async Task The_drive_is_given_its_count_back_when_reading_stops_for_good()
     {
@@ -46,7 +46,7 @@ public class DriveRetryTests
         Assert.Null(rig.Drive.RetryRequests[^1].Retries);
     }
 
-    // @spec RIP-230
+    // @spec RIP-231
     [Fact]
     public async Task The_limit_is_asked_for_again_when_the_disc_is_back_after_a_drop()
     {
@@ -58,7 +58,7 @@ public class DriveRetryTests
         Assert.Equal(new int?[] { 1, 1, null }, rig.Drive.RetryRequests.Select(r => r.Retries));
     }
 
-    // @spec RIP-231
+    // @spec RIP-232
     [Theory]
     [InlineData(1, true, 3_000, false)]
     [InlineData(1, true, 2_900, true)]

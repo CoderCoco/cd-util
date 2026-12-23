@@ -20,3 +20,4 @@ Design: `disc-repair-design.md`
 - [x] **REPAIR-015**: Disc repair shall answer already matches, too damaged or not available as its design defines them, and shall write no audio.
 - [x] **REPAIR-016**: Where repair is off for a disc, Disc repair shall make no request and answer not available.
 - [ ] **REPAIR-017**: Disc repair shall try an 80-minute disc at 16 levels, with data already held, in under 60 seconds on one processor core.
+- [x] **REPAIR-018**: While a try is under way, the disc repair shall report which candidate entry it is on, out of how many, and the share of the try done, which shall never fall.

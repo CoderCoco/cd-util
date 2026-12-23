@@ -133,7 +133,7 @@ internal sealed class RepairRig : IDiscAudio
 
     public async Task<RepairResult> Try(bool offsetKnown = true, bool enabled = true)
     {
-        var task = Repair.TryAsync(Lookup(offsetKnown), this, Folder, enabled, CancellationToken.None);
+        var task = Repair.TryAsync(Lookup(offsetKnown), this, Folder, enabled, null, CancellationToken.None);
         await Clock.RunUntilAsync(task, TimeSpan.FromMinutes(5));
         return await task;
     }

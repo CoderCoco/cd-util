@@ -18,7 +18,8 @@ public sealed class FakeDiscRepair : IDiscRepair
     public Func<int, IDiscAudio, RepairResult> Answer { get; set; } =
         (_, _) => new RepairResult(RepairOutcome.NotAvailable, Array.Empty<Correction>());
 
-    public Task<RepairResult> TryAsync(RipLookup lookup, IDiscAudio audio, string folder, bool enabled, CancellationToken cancellationToken)
+    public Task<RepairResult> TryAsync(RipLookup lookup, IDiscAudio audio, string folder, bool enabled, IProgress<RepairProgress>? progress,
+        CancellationToken cancellationToken)
     {
         lock (_gate)
         {

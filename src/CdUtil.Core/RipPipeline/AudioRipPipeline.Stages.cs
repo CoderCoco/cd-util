@@ -306,6 +306,7 @@ public sealed partial class AudioRipPipeline
         private readonly Reading _reading;
         private readonly CancellationToken _cancellation;
         private RepairStatus _repair = RepairStatus.NotNeeded;
+        private RepairProgress? _trying;
         private StagePosition? _position;
         private bool _repairing;
         private bool _firstRead;
@@ -344,6 +345,7 @@ public sealed partial class AudioRipPipeline
                 position.UnsettledSpots, _repair, position.ReadsDone, position.ReadsLeft, _repairing)
             {
                 OnlyStallingSpots = position.OnlyStallingSpots,
+                Trying = _repairing ? _trying : null,
             });
         }
 
@@ -562,11 +564,19 @@ public sealed partial class AudioRipPipeline
                 return;
 
             _repairing = true;
+            _trying = null;
             if (_position is { } at) Progress(at);
             try
             {
                 var result = await _pipeline._discRepair.TryAsync(
-                    lookup, new WorkingAudio(_pipeline, _comparing, -1, "", whole: true), _pipeline._working.GetDiscFolder(_disc), Entry.RepairOn, _cancellation);
+                    lookup, new WorkingAudio(_pipeline, _comparing, -1, "", whole: true), _pipeline._working.GetDiscFolder(_disc), Entry.RepairOn,
+                    // @spec RIP-227
+                    new Report(progress =>
+                    {
+                        _trying = progress;
+                        if (_position is { } now) Progress(now);
+                    }),
+                    _cancellation);
                 _repair = result.Outcome switch
                 {
                     RepairOutcome.Repaired => RepairStatus.Rebuilt,
@@ -587,6 +597,12 @@ public sealed partial class AudioRipPipeline
                 _repairing = false;
                 if (_position is { } after) Progress(after);
             }
+        }
+
+        /// <summary>Hands each report straight on, on the thread it was made on.</summary>
+        private sealed class Report(Action<RepairProgress> to) : IProgress<RepairProgress>
+        {
+            void IProgress<RepairProgress>.Report(RepairProgress value) => to(value);
         }
 
         // @spec RIP-199, RIP-209

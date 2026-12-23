@@ -48,9 +48,10 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         _userAgent = OnlineGate.UserAgentFor(systemInfo);
     }
 
-    // @spec REPAIR-001, REPAIR-015, REPAIR-016
+    // @spec REPAIR-001, REPAIR-015, REPAIR-016, REPAIR-018
     public Task<RepairResult> TryAsync(
-        RipLookup lookup, IDiscAudio audio, string folder, bool enabled, CancellationToken cancellationToken)
+        RipLookup lookup, IDiscAudio audio, string folder, bool enabled, IProgress<RepairProgress>? progress,
+        CancellationToken cancellationToken)
     {
         if (!enabled || lookup.Result.Outcome != RipLookupOutcome.Found)
             return Task.FromResult(Nothing(RepairOutcome.NotAvailable));
@@ -65,7 +66,52 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             return Task.FromResult(Nothing(RepairOutcome.NotAvailable));
 
         // The arithmetic takes seconds on a whole disc, so it is kept off the caller's thread.
-        return Task.Run(() => Try(lookup, candidates, tracks, audio, folder, cancellationToken), cancellationToken);
+        return Task.Run(
+            () => Try(lookup, candidates, tracks, audio, folder, new Meter(progress), cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// How far the try has got. The copies share it evenly, and each long stretch of work on one copy
+    /// covers half of what is left of that copy's share, so that it moves on and never falls.
+    /// </summary>
+    private sealed class Meter
+    {
+        private readonly IProgress<RepairProgress>? _to;
+        private int _copy;
+        private int _copies = 1;
+        private double _within;
+        private int _said = -1;
+
+        public Meter(IProgress<RepairProgress>? to) => _to = to;
+
+        public void Next(int copies)
+        {
+            _copy++;
+            _copies = copies;
+            _within = 0;
+            Say(0);
+        }
+
+        /// <summary>Reports one stretch of work, taken from none of it to all of it.</summary>
+        public Action<double> Part()
+        {
+            var from = _within;
+            return share =>
+            {
+                _within = Math.Max(_within, from + (1 - from) * 0.5 * share);
+                Say(_within);
+            };
+        }
+
+        private void Say(double within)
+        {
+            if (_to is null || _copy == 0) return;
+            var share = (_copy - 1 + within) / _copies;
+            var percent = (int)(share * 100);
+            if (percent == _said && within > 0) return;
+            _said = percent;
+            _to.Report(new RepairProgress(_copy, _copies, share));
+        }
     }
 
     private static RepairResult Nothing(RepairOutcome outcome) => new(outcome, Array.Empty<Correction>());
@@ -89,6 +135,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         List<TocTrack> tracks,
         IDiscAudio audio,
         string folder,
+        Meter meter,
         CancellationToken cancellationToken)
     {
         var disc = Layout.Of(lookup.TableOfContents, tracks);
@@ -98,13 +145,19 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         Pass PassAt(int offset)
         {
             if (!passes.TryGetValue(offset, out var pass))
-                passes[offset] = pass = Read(disc, audio, offset, levels, cancellationToken);
+                {
+                var part = meter.Part();
+                passes[offset] = pass = Read(disc, audio, offset, levels, part, cancellationToken);
+                part(1);
+            }
+
             return pass;
         }
 
         var tried = false;
         foreach (var (entry, index) in candidates)
         {
+            meter.Next(candidates.Count);
             var syndrome = Column(entry.Syndrome);
             int offset;
             if (lookup.Offsets.TryGetValue(index, out var known))
@@ -115,7 +168,8 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             {
                 if (syndrome is null) continue;
                 // @spec REPAIR-012
-                if (FindOffset(disc, audio, PassAt(0), syndrome, cancellationToken) is not { } found)
+                var unmoved = PassAt(0);
+                if (FindOffset(disc, audio, unmoved, syndrome, meter.Part(), cancellationToken) is not { } found)
                 {
                     tried = true;
                     continue;
@@ -230,7 +284,8 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         return BinaryPrimitives.ReadUInt16LittleEndian(sector.AsSpan((int)(word % WordsPerSector) * 2));
     }
 
-    private static Pass Read(Layout disc, IDiscAudio audio, int offset, int levels, CancellationToken cancellationToken)
+    private static Pass Read(
+        Layout disc, IDiscAudio audio, int offset, int levels, Action<double> done, CancellationToken cancellationToken)
     {
         var shift = 2L * offset;
         var from = disc.From + shift;
@@ -249,9 +304,11 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         const int Sectors = 10;
         var buffer = new byte[Sectors * SectorBytes];
         var endSector = (int)((last - 1) / WordsPerSector);
-        for (var sector = (int)(first / WordsPerSector); sector <= endSector; sector += Sectors)
+        var startSector = (int)(first / WordsPerSector);
+        for (var sector = startSector; sector <= endSector; sector += Sectors)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            done((sector - startSector) / (double)(endSector - startSector + 1));
             var count = Math.Min(Sectors, endSector - sector + 1);
             var bytes = buffer.AsSpan(0, count * SectorBytes);
             Fill(disc, audio, sector, bytes);
@@ -306,7 +363,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     /// negative offset, so one pass over the audio serves every offset.
     /// </summary>
     private static int? FindOffset(
-        Layout disc, IDiscAudio audio, Pass unmoved, ushort[] theirs, CancellationToken cancellationToken)
+        Layout disc, IDiscAudio audio, Pass unmoved, ushort[] theirs, Action<double> done, CancellationToken cancellationToken)
     {
         var levels = Math.Min(theirs.Length, unmoved.Levels);
         var earlier = Words(disc, audio, disc.From - 2L * MaxShift, 2 * MaxShift);
@@ -333,9 +390,11 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             if (Galois.Locator(errors) is { } locator) found.Add((locator.Length - 1, offset, locator));
         }
 
+        var tried = 0;
         foreach (var (_, offset, locator) in found.OrderBy(f => f.Degree))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            done(tried++ / (double)found.Count);
             if (Galois.Roots(locator, disc.Rows) is not null) return offset;
         }
 
