@@ -1499,6 +1499,7 @@ public class ViewRenderTests
     {
         var names = new[] { "Low Tide Radio", "Glasshouse", "Porch Light Hymns" };
         Dictionary<string, Point>? normal = null, wide = null;
+        Dictionary<string, Point>? problems = null;
         var lists = new[] { MainList.Problems, MainList.Finished };
         OnSta(() =>
         {
@@ -1525,6 +1526,10 @@ public class ViewRenderTests
                 {
                     wide = Titles(other, names);
                 }
+                else
+                {
+                    problems = Titles(other, "Paper Kites", "Porch Light Hymns");
+                }
             }
         });
 
@@ -1534,6 +1539,8 @@ public class ViewRenderTests
         Assert.Equal(wide["Low Tide Radio"].Y, wide["Porch Light Hymns"].Y);
         Assert.True(wide["Low Tide Radio"].X < wide["Glasshouse"].X);
         Assert.True(wide["Glasshouse"].X < wide["Porch Light Hymns"].X);
+        Assert.Equal(problems!["Paper Kites"].Y, problems["Porch Light Hymns"].Y);
+        Assert.True(problems["Paper Kites"].X < problems["Porch Light Hymns"].X);
     }
 
     // With a disc being read, a wide window gives the lists a column beside the dashboard.
