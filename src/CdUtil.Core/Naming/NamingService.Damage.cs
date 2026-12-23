@@ -5,7 +5,7 @@ namespace CdUtil.Core.Naming;
 // Marking the library files of tracks with damaged audio.
 public sealed partial class NamingService
 {
-    // @spec NAME-121, NAME-122, NAME-123, NAME-124, NAME-125, NAME-128
+    // @spec NAME-131, NAME-132, NAME-133, NAME-134, NAME-135, NAME-138
     public async Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken)
     {
         var turn = TurnOf(disc);
@@ -81,7 +81,7 @@ public sealed partial class NamingService
     }
 
     /// <summary>A ripped track's tags, with the mark its files are recorded as carrying.</summary>
-    // @spec NAME-127
+    // @spec NAME-137
     private static TagFields Marked(TagFields fields, DiscItem? item) =>
         item?.Mark is not { Sectors: > 0 } mark
             ? fields

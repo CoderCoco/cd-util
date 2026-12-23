@@ -92,6 +92,7 @@ public enum RetryTrigger
     AppStart,
     DiscInserted,
     OtherRequestSucceeded,
+    QuestionOpened,
 }
 
 /// <summary>
@@ -179,7 +180,7 @@ public interface INaming
 
     /// <summary>
     /// Brings the damage marks of a finished disc's library files up to date; with
-    /// <paramref name="mark"/> false, takes every mark off. Serves NAME-121..128.
+    /// <paramref name="mark"/> false, takes every mark off. Serves NAME-131..138.
     /// </summary>
     Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -319,7 +320,7 @@ public sealed record TagWriteRequest(TagFields Fields, byte[]? FrontCoverJpeg, T
 
 /// <summary>
 /// What makes a ripped track damaged and what it is then marked with.
-/// Serves NAME-120..123, LIB-082, LIB-083, UI-258, SES-231.
+/// Serves NAME-130..133, LIB-082, LIB-083, UI-258, SES-233.
 /// </summary>
 public static class Damage
 {
@@ -330,7 +331,7 @@ public static class Damage
 
     private const string CommentStart = "Damaged rip:";
 
-    // @spec NAME-120
+    // @spec NAME-130
     public static int Sectors(IReadOnlyList<FlaggedRegion> regions, TrackVerdict? verdict, bool soundsFine)
     {
         if (soundsFine || verdict is { Kind: TrackVerdictKind.Matches })
@@ -352,7 +353,7 @@ public static class Damage
 
     public static bool Renames(int sectors) => sectors >= RenameSectors;
 
-    // @spec NAME-121
+    // @spec NAME-131
     public static string Comment(int sectors)
     {
         var seconds = (int)Math.Ceiling(sectors / 75.0);

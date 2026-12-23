@@ -171,7 +171,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
         "Couldn't get that album's details. Check the internet connection and pick it again.";
 
     private readonly ISession _session;
-    private readonly NamingQuestion _question;
+    private NamingQuestion _question;
     private readonly ObservableCollection<NamingCandidate> _matches;
     private IReadOnlyList<NamingCandidate> _candidates;
     private bool _showingSearchResults;
@@ -506,11 +506,13 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     internal void Update(NamingQuestion question)
     {
         if (question.Disc != _question.Disc || question.Part != _question.Part
-            || _candidates.SequenceEqual(question.Candidates))
+            || (_candidates.SequenceEqual(question.Candidates) && question.CouldNotLookUp == _question.CouldNotLookUp))
         {
             return;
         }
 
+        _question = question;
+        Raise(nameof(WhyAskedText));
         _candidates = question.Candidates;
         if (!_showingSearchResults)
         {

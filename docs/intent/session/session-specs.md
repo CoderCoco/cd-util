@@ -90,6 +90,8 @@ Design: `session-design.md`
 - [x] **SES-070**: When the person chooses Later on a naming question, Session shall close the question and leave the disc in the needs-a-name list.
 - [x] **SES-071**: While a naming question is open, Session shall accept and start the next disc inserted.
 - [x] **SES-072**: When a retried lookup identifies a disc confidently while that disc's naming question is unanswered, Session shall have the name applied, withdraw the question, and remove the disc from the needs-a-name list.
+- [x] **SES-230**: When the person opens the naming question for an audio-track part that is awaiting an answer, Session shall ask Naming to retry that disc's lookup.
+- [x] **SES-231**: When a retried lookup finds that the disc of an open question saying no answer was received needs a name, Session shall show the candidates found in that question and stop saying no answer was received.
 - [x] **SES-073**: While a disc that is known to need a name is still being read, Session shall show "This disc will need a name when it finishes".
 - [x] **SES-074**: If the tray does not open when Session asks, then Session shall ask once more after 2 seconds, and if it still does not open, show "Open the tray and take the disc out" in the notification and the main view, and continue.
 - [x] **SES-075**: While eject-when-read is off and a disc whose reading is complete remains in the drive, Session shall show it as "Read — can be removed".
@@ -236,5 +238,5 @@ Design: `session-design.md`
 
 ## Marking damaged tracks
 
-- [x] **SES-230**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, when a name is applied to it, and every finished disc's tracks at start and when a save folder becomes reachable.
-- [x] **SES-231**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.
+- [x] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, when a name is applied to it, and every finished disc's tracks at start and when a save folder becomes reachable.
+- [x] **SES-233**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.

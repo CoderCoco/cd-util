@@ -105,7 +105,7 @@ public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions
 
 /// <summary>
 /// The damaged audio a track's files are marked as having, in sectors. <see cref="Pending"/> says
-/// the files may not all carry it yet. Serves REC-057, NAME-125.
+/// the files may not all carry it yet. Serves REC-057, NAME-135.
 /// </summary>
 public sealed record DamageMark(int Sectors, bool Pending);
 

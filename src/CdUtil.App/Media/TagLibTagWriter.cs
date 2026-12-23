@@ -8,7 +8,7 @@ namespace CdUtil.App.Media;
 /// Writes tags into a local file or a <c>.part</c> copy. Returns false, leaving the file as it
 /// was, when the format's tags cannot be written.
 /// </summary>
-// @spec NAME-126, NAME-127, NAME-059, NAME-070, NAME-071, NAME-072, NAME-073, NAME-074, NAME-077, NAME-078, NAME-079
+// @spec NAME-136, NAME-137, NAME-059, NAME-070, NAME-071, NAME-072, NAME-073, NAME-074, NAME-077, NAME-078, NAME-079
 public sealed class TagLibTagWriter : ITagWriter
 {
     private const byte CarStereoVersion = 3;

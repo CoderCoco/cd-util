@@ -30,7 +30,9 @@ Design: `naming-design.md`
 - [x] **NAME-093**: When a MusicBrainz disc-ID lookup returns an exact disc ID match listing both a release of exactly one disc and a release of more than one disc, and the two have the same album artist and the same track titles in the same order for the matched disc after normalisation, Naming shall leave that multi-disc release out before deciding whether the result is confident and before choosing candidates.
 - [x] **NAME-094**: When a multi-disc release in an exact disc ID match differs from every single-disc release listed in album artist or in any track title of the matched disc after normalisation, Naming shall keep that multi-disc release in the comparison.
 - [x] **NAME-095**: When an exact disc ID match lists no release of exactly one disc, Naming shall leave no release out on account of its number of discs.
-- [x] **NAME-023**: When a MusicBrainz disc-ID lookup returns only approximate table-of-contents matches, Naming shall treat the result as not confident and offer each as a candidate.
+- [x] **NAME-023**: When a MusicBrainz disc-ID lookup returns only approximate table-of-contents matches and NAME-120 does not apply, Naming shall treat the result as not confident and offer each as a candidate.
+- [x] **NAME-120**: When a MusicBrainz disc-ID lookup returns only approximate table-of-contents matches, and at least one release has a disc with as many tracks as the audio CD and every track length within 2 seconds of the corresponding audio CD track, and all such releases have the same album title and album artist after normalisation, Naming shall treat the result as confident and choose among them as NAME-026 does.
+- [x] **NAME-121**: When Naming names a disc under NAME-120, it shall log the decision as matched by track length, with the release used.
 - [x] **NAME-024**: When a MusicBrainz disc-ID lookup returns no matches, Naming shall treat the result as not confident with no candidates.
 - [x] **NAME-025**: When comparing album titles or artists for equality, Naming shall first normalise both: fold letter case, remove diacritics, replace `&` with `and`, remove a leading "the" as a whole word, then delete every character that is not a letter or digit, including all whitespace and punctuation; this applies to album titles and to artists alike.
 - [x] **NAME-026**: When several releases agree in a confident disc-ID lookup, Naming shall use the earliest-dated release among those that have cover art, or if none has cover art the earliest-dated release, treating undated releases as latest, and shall take both the year and the cover from that one release.
@@ -56,13 +58,15 @@ Design: `naming-design.md`
 ## No answer yet
 
 - [x] **NAME-040**: If an online naming request fails or does not complete within 10 seconds, then Naming shall record the disc as awaiting an answer, keep its placeholder name, and mark it for retry.
-- [x] **NAME-089**: If an online request is answered with HTTP status 503 or 429, then Naming shall send the same request again after waiting 2 seconds, then 4 seconds, then 8 seconds, stopping at the first answer with any other status.
-- [x] **NAME-090**: If an online request is still answered with HTTP status 503 or 429 on its third repeat, then Naming shall treat the request as failed.
-- [x] **NAME-091**: While Naming is waiting to repeat a request answered with HTTP status 503 or 429, Naming shall send no other online request.
+- [x] **NAME-089**: If an online request is answered with HTTP status 500, 503 or 429, then Naming shall send the same request again after waiting 2 seconds, then 4 seconds, then 8 seconds, stopping at the first answer with any other status.
+- [x] **NAME-090**: If an online request is still answered with HTTP status 500, 503 or 429 on its third repeat, then Naming shall treat the request as failed.
+- [x] **NAME-091**: While Naming is waiting to repeat a request answered with HTTP status 500, 503 or 429, Naming shall send no other online request.
 - [x] **NAME-092**: Naming shall not send an online request while an earlier online request has not yet had its final answer, failed or timed out.
 - [x] **NAME-041**: Naming shall not treat a failed or timed-out online request as a lookup that found no match.
 - [x] **NAME-042**: When the app starts, when a disc awaiting an answer is inserted again, and after any online request succeeds, Naming shall retry the lookup for discs awaiting an answer.
-- [x] **NAME-043**: Naming shall retry the lookup for a given disc awaiting an answer at most once per run of the app.
+- [x] **NAME-043**: Naming shall retry the lookup for a given disc awaiting an answer on the occasions of NAME-042 at most once per run of the app.
+- [x] **NAME-122**: When a disc-ID lookup for names gets no answer, Naming shall retry it 30 seconds later, then 2 minutes after that, then 10 minutes after that, while the part's status is still awaiting an answer, making one such series per disc per run of the app.
+- [x] **NAME-123**: When the naming question for a disc awaiting an answer is opened, Naming shall retry its lookup even if that disc's lookup has already been retried in this run of the app.
 - [x] **NAME-044**: When a retried lookup for a disc part whose status is still awaiting an answer is confident, Naming shall apply the result.
 - [x] **NAME-046**: When a disc awaiting an answer is inserted again, Naming shall retry its lookup even if that disc's lookup has already been retried once in this run of the app.
 - [x] **NAME-045**: When a retried lookup for a disc awaiting an answer is not confident, Naming shall report that the disc needs a name.
@@ -131,16 +135,16 @@ Design: `naming-design.md`
 - [x] **NAME-114**: When a text search answer gives every disc of a release fewer tracks than are needed, Naming shall not request that release's tracks.
 - [x] **NAME-115**: When two or more releases whose tracks a search needs share a release group, Naming shall request them by listing that group's releases with their tracks, up to 100 to a request.
 - [x] **NAME-116**: When a release group's list runs past one request, Naming shall request the next part only while the last part supplied at least two needed releases and at least two are still missing, and shall request each release still missing by its identifier.
-- [x] **NAME-117**: When an online request is answered with HTTP status 503 or 429 and the answer says why, Naming shall log that explanation with the request.
+- [x] **NAME-117**: When an online request is answered with HTTP status 500, 503 or 429 and the answer says why, Naming shall log that explanation with the request.
 
 ## Marking damaged tracks
 
-- [x] **NAME-120**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
-- [x] **NAME-121**: When asked to mark a disc's tracks, Naming shall give each ripped track of a finished disc that has damaged audio a comment tag saying how much of it is guessed or missing, in seconds under one minute and in minutes from one minute, on every library file of the track.
-- [x] **NAME-122**: When asked to mark a disc's tracks and a track has 750 sectors or more of damaged audio, Naming shall also end its title tag and each of its file names with ` (SONG DAMAGED)`, and shall leave the album title, artist names and folder names unchanged.
-- [x] **NAME-123**: When asked to mark a disc's tracks and a marked track calls for less marking than it has, Naming shall take off what it no longer calls for.
-- [x] **NAME-124**: Naming shall not mark or unmark the tracks of a disc whose state is not `finished`, whose save folder is not reachable, or that has a pending rename or retag.
-- [x] **NAME-125**: When marking a track is interrupted, Naming shall complete it the next time it is asked to mark that disc's tracks.
-- [x] **NAME-126**: When Naming marks or unmarks a library file, it shall change only the title tag's ending and the app's own `Damaged rip:` comment, and shall leave every other tag and picture as it was.
-- [x] **NAME-127**: When Naming writes all the tags of a ripped track that is marked, it shall include the track's mark.
-- [x] **NAME-128**: When asked to mark a disc's tracks with marking turned off, Naming shall take off every mark.
+- [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
+- [x] **NAME-131**: When asked to mark a disc's tracks, Naming shall give each ripped track of a finished disc that has damaged audio a comment tag saying how much of it is guessed or missing, in seconds under one minute and in minutes from one minute, on every library file of the track.
+- [x] **NAME-132**: When asked to mark a disc's tracks and a track has 750 sectors or more of damaged audio, Naming shall also end its title tag and each of its file names with ` (SONG DAMAGED)`, and shall leave the album title, artist names and folder names unchanged.
+- [x] **NAME-133**: When asked to mark a disc's tracks and a marked track calls for less marking than it has, Naming shall take off what it no longer calls for.
+- [x] **NAME-134**: Naming shall not mark or unmark the tracks of a disc whose state is not `finished`, whose save folder is not reachable, or that has a pending rename or retag.
+- [x] **NAME-135**: When marking a track is interrupted, Naming shall complete it the next time it is asked to mark that disc's tracks.
+- [x] **NAME-136**: When Naming marks or unmarks a library file, it shall change only the title tag's ending and the app's own `Damaged rip:` comment, and shall leave every other tag and picture as it was.
+- [x] **NAME-137**: When Naming writes all the tags of a ripped track that is marked, it shall include the track's mark.
+- [x] **NAME-138**: When asked to mark a disc's tracks with marking turned off, Naming shall take off every mark.

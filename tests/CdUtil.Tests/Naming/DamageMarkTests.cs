@@ -23,7 +23,7 @@ public class DamageMarkTests
 
     private static DiscItem Track(Harness h, int number = 1) => h.Records.Part(Harness.Disc, PartKind.AudioTracks).Items[number - 1];
 
-    // @spec NAME-120
+    // @spec NAME-130
     [Fact]
     public void Damaged_audio_is_the_voted_and_silent_sectors_counted_once()
     {
@@ -40,7 +40,7 @@ public class DamageMarkTests
         Assert.Equal(0, Damage.Sectors(regions, null, true));
     }
 
-    // @spec NAME-121
+    // @spec NAME-131
     [Theory]
     [InlineData(1, "about 1 s")]
     [InlineData(2700, "about 36 s")]
@@ -48,7 +48,7 @@ public class DamageMarkTests
     public void The_note_says_how_much(int sectors, string amount) =>
         Assert.Equal($"Damaged rip: {amount} of this track is guessed or missing, so it may click or skip.", Damage.Comment(sectors));
 
-    // @spec NAME-121, NAME-126
+    // @spec NAME-131, NAME-136
     [Fact]
     public async Task A_little_damage_gets_a_note_on_every_file_and_no_rename()
     {
@@ -68,7 +68,7 @@ public class DamageMarkTests
         Assert.Null(Track(h, 2).Mark);
     }
 
-    // @spec NAME-122
+    // @spec NAME-132
     [Fact]
     public async Task Ten_seconds_of_damage_also_renames_the_track()
     {
@@ -82,7 +82,7 @@ public class DamageMarkTests
         Assert.All(Track(h).LibraryFiles, f => Assert.Contains(Harness.PlaceholderAlbum + @"\", f.RelativePath));
     }
 
-    // @spec NAME-123
+    // @spec NAME-133
     [Fact]
     public async Task A_track_said_to_sound_fine_loses_its_mark()
     {
@@ -103,7 +103,7 @@ public class DamageMarkTests
         Assert.All(Track(h).LibraryFiles, f => Assert.DoesNotContain("DAMAGED", f.RelativePath));
     }
 
-    // @spec NAME-128
+    // @spec NAME-138
     [Fact]
     public async Task With_marking_off_every_mark_comes_off()
     {
@@ -116,7 +116,7 @@ public class DamageMarkTests
         Assert.All(Track(h).LibraryFiles, f => Assert.DoesNotContain("DAMAGED", f.RelativePath));
     }
 
-    // @spec NAME-124
+    // @spec NAME-134
     [Theory]
     [InlineData(DiscState.Reading, true)]
     [InlineData(DiscState.Read, true)]
@@ -133,7 +133,7 @@ public class DamageMarkTests
         Assert.Null(Track(h).Mark);
     }
 
-    // @spec NAME-125
+    // @spec NAME-135
     [Fact]
     public async Task An_interrupted_marking_is_completed_next_time()
     {
@@ -150,7 +150,7 @@ public class DamageMarkTests
         Assert.Equal(2, h.TagWriter.Calls.Count);
     }
 
-    // @spec NAME-125
+    // @spec NAME-135
     [Fact]
     public async Task A_track_already_marked_is_left_alone()
     {
@@ -164,7 +164,7 @@ public class DamageMarkTests
         Assert.Single(h.Library.Marks);
     }
 
-    // @spec NAME-127
+    // @spec NAME-137
     [Fact]
     public async Task A_name_that_arrives_late_keeps_the_mark()
     {
@@ -179,7 +179,7 @@ public class DamageMarkTests
         Assert.All(first, c => Assert.Equal("Late Album", c.Request.Fields.Album));
     }
 
-    // @spec NAME-127
+    // @spec NAME-137
     [Fact]
     public async Task A_full_tag_write_of_a_marked_track_carries_the_mark()
     {

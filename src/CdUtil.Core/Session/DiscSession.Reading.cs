@@ -427,11 +427,11 @@ public sealed partial class DiscSession
         MarkDamage(disc);
     }
 
-    // @spec SES-231
+    // @spec SES-233
     private static bool HasDamage(DiscItem item) =>
         !item.StillChecking && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
 
-    // @spec SES-230
+    // @spec SES-232
     private void MarkDamage(DiscIdentity disc) =>
         Fire(_naming.MarkDamageAsync(disc, _settings.LabelDamagedTracks, _closing.Token));
 

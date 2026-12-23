@@ -313,7 +313,7 @@ public sealed class TagTests : IDisposable
         Assert.Equal(FileFailureKind.Other, failure.Kind);
     }
 
-    // @spec NAME-126
+    // @spec NAME-136
     [Theory]
     [InlineData("mp3")]
     [InlineData("flac")]
@@ -345,7 +345,7 @@ public sealed class TagTests : IDisposable
         Assert.Single(cleared.Tag.Pictures);
     }
 
-    // @spec NAME-127
+    // @spec NAME-137
     [Theory]
     [InlineData("mp3")]
     [InlineData("flac")]

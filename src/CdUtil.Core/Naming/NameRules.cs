@@ -10,6 +10,7 @@ internal static class NameRules
     public const string VariousArtists = "Various Artists";
     public const string UnknownArtist = "Unknown Artist";
     private static readonly TimeSpan Tolerance = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan CloseTolerance = TimeSpan.FromSeconds(2);
 
     // @spec NAME-025
     public static string Normalise(string? name)
@@ -53,10 +54,23 @@ internal static class NameRules
     /// <summary>True when the medium has these tracks: same count, each length within 5 seconds.</summary>
     // @spec NAME-030, NAME-055
     public static bool Fits(MbMedium medium, IReadOnlyList<TimeSpan?> lengths)
+        => Fits(medium, lengths, Tolerance);
+
+    /// <summary>
+    /// The disc of a release whose every track is within 2 seconds of these, close enough to
+    /// name a disc with nothing else to go on; null when none is, or a length is unknown.
+    /// </summary>
+    // @spec NAME-120
+    public static MbMedium? CloseMedium(MbRelease release, IReadOnlyList<TimeSpan?> lengths)
+        => lengths.Count == 0 || lengths.Any(l => l is null)
+            ? null
+            : release.Media.FirstOrDefault(m => Fits(m, lengths, CloseTolerance));
+
+    private static bool Fits(MbMedium medium, IReadOnlyList<TimeSpan?> lengths, TimeSpan tolerance)
         => medium.Tracks.Count == lengths.Count
            && medium.Tracks.Zip(lengths).All(pair =>
                pair.Second is not { } ours
-               || (pair.First.Length is { } theirs && (theirs - ours).Duration() <= Tolerance));
+               || (pair.First.Length is { } theirs && (theirs - ours).Duration() <= tolerance));
 
     /// <summary>The medium of a release that is this disc, as nearly as can be told.</summary>
     public static MbMedium? MediumFor(MbRelease release, IReadOnlyList<TimeSpan?> lengths)

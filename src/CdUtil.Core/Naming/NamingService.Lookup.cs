@@ -53,7 +53,7 @@ public sealed partial class NamingService
 
     // The disc-ID lookup for names. Nothing is stored unless the part still has the status it
     // had when the lookup was asked for.
-    // @spec NAME-005, NAME-020, NAME-021, NAME-022, NAME-023, NAME-024, NAME-027, NAME-028, NAME-040, NAME-041, NAME-044, NAME-045, NAME-109
+    // @spec NAME-005, NAME-020, NAME-021, NAME-022, NAME-023, NAME-024, NAME-027, NAME-028, NAME-040, NAME-041, NAME-044, NAME-045, NAME-109, NAME-120
     private async Task LookUpNamesAsync(DiscIdentity disc, NamingStatus expected)
     {
         var entry = records.Get(disc);
@@ -78,6 +78,7 @@ public sealed partial class NamingService
             Decide(disc, "no answer to the disc ID lookup, awaiting an answer: " + reply.Error);
             await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting,
                 n => n with { Status = NamingStatus.AwaitingAnswer, RetryDue = true, Failure = reply.Failure });
+            RetryLater(disc);
             return;
         }
 
@@ -85,15 +86,23 @@ public sealed partial class NamingService
         var lengths = AudioLengths(entry.Description);
         var compared = Compared(disc, lookup);
         var albums = Albums(compared);
-        if (lookup.Match == MbDiscMatch.Exact && albums.Count == 1)
+        // With no disc ID on record, the track lengths alone may single out one album.
+        var close = lookup.Match == MbDiscMatch.Approximate
+            ? Albums(compared.Where(r => NameRules.CloseMedium(r, lengths) is not null).ToList())
+            : new List<List<MbRelease>>();
+        if ((lookup.Match == MbDiscMatch.Exact && albums.Count == 1) || close.Count == 1)
         {
-            var release = NameRules.Preferred(albums[0]);
+            var byLength = close.Count == 1;
+            var release = NameRules.Preferred(byLength ? close[0] : albums[0]);
             var (cover, coverFailed) = await CoverAsync(release, CancellationToken.None);
-            var medium = NameRules.MediumFor(release, lengths);
+            var medium = byLength ? NameRules.CloseMedium(release, lengths) : NameRules.MediumFor(release, lengths);
             var result = new NamingResult(
                 NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), medium?.Position, release.Media.Count,
                 ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id);
-            Decide(disc, $"exact disc ID match and {compared.Count} release(s) agree: confident, using {release.Id}");
+            // @spec NAME-121
+            Decide(disc, byLength
+                ? $"only one album of the approximate matches fits every track within 2 seconds: matched by track length, using {release.Id}"
+                : $"exact disc ID match and {compared.Count} release(s) agree: confident, using {release.Id}");
             await ApplyAsync(disc, PartKind.AudioTracks, StillWaiting,
                 n => n with { Status = NamingStatus.Confident, AppliedResult = result, Candidates = Array.Empty<NamingCandidate>(), RetryDue = coverFailed },
                 PendingOperationKind.Rename);
@@ -120,6 +129,44 @@ public sealed partial class NamingService
         }
 
         Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
+    }
+
+    // Asks again by itself, since no other request may come along to set off a retry.
+    // @spec NAME-122
+    private void RetryLater(DiscIdentity disc)
+    {
+        lock (gate)
+        {
+            if (!timed.Add(disc))
+            {
+                return;
+            }
+        }
+
+        _ = Run();
+
+        async Task Run()
+        {
+            try
+            {
+                foreach (var wait in RetryWaits)
+                {
+                    await clock.DelayAsync(wait, CancellationToken.None);
+                    if (PartOf(records.Get(disc), PartKind.AudioTracks)?.Naming.Status != NamingStatus.AwaitingAnswer)
+                    {
+                        return;
+                    }
+
+                    var work = Exclusive((disc, PartKind.AudioTracks), () => RetryPartAsync(disc, PartKind.AudioTracks));
+                    Track(work);
+                    await work;
+                }
+            }
+            catch (Exception error)
+            {
+                diagnostics.Log(LogLevel.Error, Component, disc, "timed retry failed: " + error);
+            }
+        }
     }
 
     // For a disc named from its own text: the year, the cover and its place in a set only.
@@ -233,11 +280,13 @@ public sealed partial class NamingService
         Track(RetryDueAsync(RetryTrigger.OtherRequestSucceeded, null, disc));
     }
 
-    // @spec NAME-042, NAME-043, NAME-046, NAME-088
+    // @spec NAME-042, NAME-043, NAME-046, NAME-088, NAME-123
     private async Task RetryDueAsync(RetryTrigger trigger, DiscIdentity? inserted, DiscIdentity? exclude)
     {
         IEnumerable<DiscRecordEntry> entries;
-        if (trigger == RetryTrigger.DiscInserted)
+        // Something done with this one disc: it is retried whether or not it has been before.
+        var asked = trigger is RetryTrigger.DiscInserted or RetryTrigger.QuestionOpened;
+        if (asked)
         {
             entries = inserted is { } id && records.Get(id) is { } one ? new[] { one } : Array.Empty<DiscRecordEntry>();
         }
@@ -265,7 +314,7 @@ public sealed partial class NamingService
                 lock (gate)
                 {
                     inFlight.TryGetValue(key, out running);
-                    if (running is null && !retried.Add(key) && trigger != RetryTrigger.DiscInserted)
+                    if (running is null && !retried.Add(key) && !asked)
                     {
                         continue;
                     }
@@ -275,9 +324,9 @@ public sealed partial class NamingService
                 {
                     await Exclusive(key, () => RetryPartAsync(entry.Identity, key.Kind));
                 }
-                else if (trigger == RetryTrigger.DiscInserted)
+                else if (asked)
                 {
-                    // Only an insert waits: a retry set off by running work must not wait on it.
+                    // Only an insert or an opened question waits: a retry set off by running work must not wait on it.
                     await running;
                 }
             }
