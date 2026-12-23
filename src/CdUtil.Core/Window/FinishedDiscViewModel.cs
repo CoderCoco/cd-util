@@ -73,7 +73,11 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
     /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
     // @spec UI-231
     public string? RebuiltText => _selected ? RipWords.RebuiltText(_item) : null;
-    public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
+    // @spec UI-543
+    public bool RipDiffers => RipWords.WarnsOfDifference(_item);
+
+    // @spec UI-544
+    public bool IsSlight => RipWords.IsSlight(_item);
 
     /// <summary>What the row says of the track's spots; null when it has none.</summary>
     // @spec UI-156
@@ -143,6 +147,15 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(RipText));
             Raise(nameof(RipDiffers));
             Raise(nameof(CountsText));
+        }
+
+        // @spec UI-544
+        if (RipWords.IsSlight(old) != RipWords.IsSlight(item))
+        {
+            Raise(nameof(IsSlight));
+            Raise(nameof(StateText));
+            Raise(nameof(RipText));
+            Raise(nameof(RipDiffers));
         }
 
         if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking || old.Audio != item.Audio)

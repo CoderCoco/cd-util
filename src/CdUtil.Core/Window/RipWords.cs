@@ -48,9 +48,23 @@ internal static class RipWords
 
     /// <summary>A rebuilt track is shown to be right by the rips its database entry counts.</summary>
     // @spec UI-231
-    public static string? Row(ItemView item) => item.Rebuilt is { } rebuilt
-        ? Row(new TrackVerdict(TrackVerdictKind.Matches, rebuilt.Rips))
+    public static string? Row(ItemView item) =>
+        item.Rebuilt is { } rebuilt ? Row(new TrackVerdict(TrackVerdictKind.Matches, rebuilt.Rips))
+        // @spec UI-543
+        : item.Verdict?.Kind == TrackVerdictKind.Differs && (item.SoundsFine || IsSlight(item)) ? "checked by ear · " + Row(item.Verdict)
         : Row(item.Verdict);
+
+    /// <summary>Whether a track has been rated all through and has a 2 at worst.</summary>
+    // @spec UI-544
+    public static bool IsSlight(ItemView item) =>
+        item is { SoundsFine: false, StillChecking: false }
+        && item.Heard?.Max(h => h.Rating) == 2
+        && SectionRatings.NothingMajor(SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt), item.Heard, item.Splits);
+
+    /// <summary>Whether a track's difference from other rips is still something to look at.</summary>
+    // @spec UI-185, UI-543
+    public static bool WarnsOfDifference(ItemView item) =>
+        item is { SoundsFine: false, Verdict.Kind: TrackVerdictKind.Differs } && !IsSlight(item);
 
     public static bool IsPlaced(ItemDisplayState state) =>
         state is ItemDisplayState.PlacedChecked or ItemDisplayState.PlacedNotChecked;

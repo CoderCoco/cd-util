@@ -468,6 +468,9 @@
                                                    Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
                                         <WrapPanel Margin="0,2,0,0">
+                                            <!-- @spec UI-540 -->
+                                            <ContentControl Margin="0,4,8,0" Focusable="False" Content="{Binding Status, Mode=OneWay}"
+                                                            Visibility="{Binding Status, Converter={StaticResource PresentToVisibility}}" />
                                             <ContentControl Margin="0,4,8,0" Focusable="False" Content="{Binding Tag, Mode=OneWay}" />
                                             <ContentControl Margin="0,4,0,0" Focusable="False" Content="{Binding RepairedTag, Mode=OneWay}"
                                                             Visibility="{Binding RepairedTag, Converter={StaticResource PresentToVisibility}}" />

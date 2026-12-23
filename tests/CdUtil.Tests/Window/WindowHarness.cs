@@ -14,9 +14,9 @@ internal sealed class WindowHarness
     public FakeAudioPlayer Player { get; } = new();
     public WindowViewModel Window { get; }
 
-    public WindowHarness()
+    public WindowHarness(IClock? clock = null)
     {
-        Window = new WindowViewModel(Session, Speech, Diagnostics, Shell, Player);
+        Window = new WindowViewModel(Session, Speech, Diagnostics, Shell, Player, clock: clock);
         Session.Events = Window;
     }
 

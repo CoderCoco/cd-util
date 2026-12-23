@@ -20,6 +20,17 @@ public sealed class TrackMarkElement : FrameworkElement
         nameof(IsUnsettled), typeof(bool), typeof(TrackMarkElement),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Whether the track was rated all through with a 2 at worst, drawn as a dot in that rating's colour.</summary>
+    public static readonly DependencyProperty IsSlightProperty = DependencyProperty.Register(
+        nameof(IsSlight), typeof(bool), typeof(TrackMarkElement),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public bool IsSlight
+    {
+        get => (bool)GetValue(IsSlightProperty);
+        set => SetValue(IsSlightProperty, value);
+    }
+
     public ItemDisplayState State
     {
         get => (ItemDisplayState)GetValue(StateProperty);
@@ -43,6 +54,13 @@ public sealed class TrackMarkElement : FrameworkElement
         if (IsUnsettled)
         {
             Turning("UnsettledTextBrush");
+            return;
+        }
+
+        // @spec UI-544
+        if (IsSlight)
+        {
+            drawingContext.DrawEllipse(AppTheme.Brush("Rating2TextBrush"), null, new Point(9, 9), 5, 5);
             return;
         }
 

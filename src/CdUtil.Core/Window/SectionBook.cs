@@ -130,11 +130,11 @@ internal sealed class SectionBook
         }
 
         var (disc, track, at, before) = (stretch.Disc, stretch.TrackNumber, stretch.Recorded, stretch.Said);
-        if (rating == 1 && _tracks.TryGetValue((disc, track), out var known)
-            && known.Sections.SelectMany(s => s.Rated).All(r => r == stretch || r.Rating == 1))
+        if (rating <= 2 && _tracks.TryGetValue((disc, track), out var known)
+            && known.Sections.SelectMany(s => s.Rated).All(r => r == stretch || r.Rating <= 2))
         {
             Settled?.Invoke(
-                $"{known.Album}, track {track}, {stretch.TimesText} rated 1 · {RatingLevel.NameOf(1)}",
+                $"{known.Album}, track {track}, {stretch.TimesText} rated {rating} · {RatingLevel.NameOf(rating)}",
                 () => SayAsync(disc, track, at, before));
         }
 

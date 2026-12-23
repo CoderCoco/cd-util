@@ -553,7 +553,8 @@ public partial class ViewRenderTests
                 Assert.Contains("Half Past Harvest", words);
                 Assert.Contains("Corwin Addy", words);
                 Assert.Contains(words, w => w.StartsWith("Came out at", StringComparison.Ordinal));
-                Assert.Contains("Tracks 6 and 7 do not match other rips", words);
+                // @spec UI-372
+                Assert.Contains("Scratched", words);
                 Assert.Contains("100%", words);
                 Assert.Contains(words, w => w.Contains("0:09:12", StringComparison.Ordinal));
                 Assert.Contains(words, w => w.Contains("640", StringComparison.Ordinal));

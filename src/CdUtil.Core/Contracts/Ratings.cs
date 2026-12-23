@@ -112,6 +112,15 @@ public static class SectionRatings
             heard?.Any(h => h.Rating is not null && h.Holds(stretch.StartSector, stretch.LengthSectors)) == true;
     }
 
+    /// <summary>
+    /// Whether every section of a track is rated and none worse than 2: there is a slight defect at
+    /// most, and nothing left to do about it.
+    /// </summary>
+    // @spec SES-292, UI-255
+    public static bool NothingMajor(
+        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits) =>
+        heard?.Max(h => h.Rating) <= 2 && AllRated(spots, heard, splits);
+
     /// <summary>Whether a spot of this kind is one the person judges: audio not shown right by reading.</summary>
     public static bool IsJudged(RingMarkKind kind) =>
         kind is RingMarkKind.Voted or RingMarkKind.NotChecked or RingMarkKind.Silence or RingMarkKind.Rebuilt;

@@ -13,6 +13,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
 {
     private readonly ISession _session;
     private readonly ISpeechToText _speech;
+    private readonly IClock? _clock;
     private readonly IWindowShell _shell;
     private readonly ClipPlayback _playback;
 
@@ -23,9 +24,10 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
 
     public WindowViewModel(
         ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell, IAudioPlayer player,
-        ICoverReader? covers = null, IPictureChooser? pictures = null)
+        ICoverReader? covers = null, IPictureChooser? pictures = null, IClock? clock = null)
     {
         _session = session;
+        _clock = clock;
         _speech = speech;
         _shell = shell;
         _playback = new ClipPlayback(player);
@@ -158,7 +160,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     public void PlaySound(SoundKind sound) => _shell.PlaySound(sound);
 
     public void OpenNamingQuestion(NamingQuestion question) =>
-        ShowQuestion(new NamingQuestionViewModel(_session, _speech, question));
+        ShowQuestion(new NamingQuestionViewModel(_session, _speech, question, _clock));
 
     public void CloseNamingQuestion() => ShowQuestion(null);
 

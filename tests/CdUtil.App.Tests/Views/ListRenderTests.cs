@@ -84,7 +84,7 @@ public partial class ViewRenderTests
 
         var finished = Listing(Judged(), MainList.Finished, $"lists-finished-{look}", width, height);
         Assert.Contains("Verified", Words(RowOf(finished, 1)));
-        Assert.Contains("Sounds fine", Words(RowOf(finished, 9)));
+        Assert.Contains("Verified", Words(RowOf(finished, 9)));
         Assert.True(Tree(RowOf(finished, 3)).OfType<SectionPlayer>().Count(Shows) == 2);
         Assert.DoesNotContain(Tree(RowOf(finished, 1)).OfType<SectionPlayer>(), Shows);
 

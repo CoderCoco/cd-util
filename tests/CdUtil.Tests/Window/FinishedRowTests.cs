@@ -103,7 +103,7 @@ public class FinishedRowTests
         Assert.Equal(
             new (string, CardTone)?[]
             {
-                ("Verified", CardTone.Good), ("Sounds fine", CardTone.Good), ("Does not match", CardTone.Attention),
+                ("Verified", CardTone.Good), ("Verified", CardTone.Good), ("Scratched", CardTone.Attention),
                 ("Checked", CardTone.Good), ("Not checked", CardTone.Plain), ("Still checking", CardTone.Plain),
             },
             disc.Tracks.Select(t => t.Status is { } s ? (s.Text, s.Tone) : ((string, CardTone)?)null));

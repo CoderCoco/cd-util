@@ -63,6 +63,10 @@
                          Value="verified against other rips">
                 <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
             </DataTrigger>
+            <!-- @spec UI-544 -->
+            <DataTrigger Binding="{Binding DataContext.IsSlight, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 

@@ -383,6 +383,10 @@
                                                                 <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                 </DataTrigger>
+                                                                <!-- @spec UI-544 -->
+                                                                <DataTrigger Binding="{Binding IsSlight, Mode=OneWay}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
                                                                 <DataTrigger Binding="{Binding StateText}" Value="saved, still checking">
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                     <Setter Property="Foreground" Value="{DynamicResource UnsettledTextBrush}" />
@@ -451,6 +455,11 @@
                                             <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
                                             <Setter TargetName="State" Property="Foreground" Value="{DynamicResource UnsettledTextBrush}" />
                                         </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSlight, Mode=OneWay}" Value="True">
+                                            <Setter TargetName="Mark" Property="IsSlight" Value="True" />
+                                            <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                            <Setter TargetName="State" Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+                                        </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -481,7 +490,7 @@
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
-                                                <views:TrackMarkElement State="{Binding State, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                <views:TrackMarkElement State="{Binding State, Mode=OneWay}" IsSlight="{Binding IsSlight, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center"
                                                                         AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding StateText}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}" Foreground="{DynamicResource MutedBrush}"
                                                            VerticalAlignment="Center" />
@@ -491,6 +500,10 @@
                                                                Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
                                                     <TextBlock Text="{Binding StateText, Mode=OneWay}" Style="{StaticResource RowWords}"
                                                                Visibility="{Binding ShowsRepaired, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                    <!-- @spec UI-544 -->
+                                                    <TextBlock Text="{Binding StateText, Mode=OneWay}" Style="{StaticResource RowWords}" Margin="12,0,0,0"
+                                                               Foreground="{DynamicResource Rating2TextBrush}"
+                                                               Visibility="{Binding IsSlight, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                                 </WrapPanel>
                                                 <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2"
                                                             Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BoolToVisibility}}">

@@ -70,7 +70,7 @@ The window's thread does two things: draw, and answer the person. It holds no wo
 ```
 ┌ What album is this? ───────────────────────────┐
 │ The disc that just came out                    │
-│ 15 tracks · 58:12 · inserted 3:42 pm           │
+│ 15 tracks · 58:12 · inserted Dec 23, 3:42 pm   │
 │                                                │
 │ Possible matches:                              │
 │   ( ) Artist A – Album One (1998)              │
@@ -323,7 +323,11 @@ The five lists (Finishing, Needs a name, Problems, Unfinished and Finished) are 
 └──────────────────────────────────────────────────────┘
 ```
 
-A card's head is the cover, the album, the artist, and a tag that says in words and colour how the disc stands: amber for something to check, red for something that failed, green for good, grey for the rest. The disc's actions sit at the head's right. A list entry's name is shown as album over artist where it has the form `Artist – Album`, and as one line where it does not.
+A card's head is the cover, the album, the artist, and a tag that says in words and colour how the disc stands: amber for something to check, red for something that failed, green for good, grey for the rest.
+
+A finished disc stands as its worst track does, in the words the songs' labels use: `Ruined`, `Damaged`, `Flawed`, `Scratched` for something not yet rated, and `Barely there` for a 2, each rating in its own colour.
+
+A 2 is a slight defect and nothing major. Once every section of a track is rated and none worse than 2, there is nothing left to do about it: it leaves Problems and the counts of tracks to check, and the song's name is unchanged, with a note of slight defects in its files. It is not called verified either. It reads `Barely there` in the colour of rating 2 wherever it is listed, and stays under Finished, where the rating can be changed or taken back. Since the track leaves Problems on that press, the same line with `Undo` follows it as follows a 1. It is `Verified` once every track is shown right by other rips or by the person's ear, whether that was said by rating every section 1 or with the earlier `Sounds fine`. What the person has checked by ear is not shown as a warning: that it differs from other rips stays as a quiet detail. The status is worked out from the record each time it is shown, so a rating taken back changes it at once and a disc rated long ago stands the same as one rated today. The disc's actions sit at the head's right. A list entry's name is shown as album over artist where it has the form `Artist – Album`, and as one line where it does not.
 
 - **Finishing**: how many tracks are still to finish, and a bar of those done with `N of M saved` beside it.
 - **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button. A card of audio tracks has a chevron that opens its disc details under its head.

@@ -233,7 +233,11 @@ public class SectionPlayingTests
         Assert.Equal(new CardTag("20 s of guessed audio", CardTone.Problem), Listed(Rated(3)).SummaryTag);
         Assert.Equal(new CardTag("2 sections to hear", CardTone.Attention), Listed(Two()).SummaryTag);
         Assert.Equal(new CardTag("all sections rated", CardTone.Problem) { Rating = 5 }, Listed(Two(1, 5)).SummaryTag);
-        Assert.Equal(new CardTag("all sections rated", CardTone.Good) { Rating = 2 }, Listed(Two(1, 2)).SummaryTag);
+        // Rated all through with a 2 at worst, a track is under Finished alone.
+        // @spec UI-547
+        var slight = Shown(Two(1, 2)).Window.Main.FinishedDiscs[0].Tracks[0];
+        slight.ToggleOpen();
+        Assert.Equal(new CardTag("Barely there", CardTone.Good) { Rating = 2 }, slight.Block!.SummaryTag);
         Assert.Null(Listed(Track() with { FlaggedRegions = Array.Empty<FlaggedRegion>(), State = ItemDisplayState.PlacedChecked }).SummaryTag);
     }
 }

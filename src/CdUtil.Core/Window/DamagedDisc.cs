@@ -13,6 +13,10 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     // @spec UI-284
     public CardTag Tag => new(Reason, CardTone.Attention);
 
+    /// <summary>How the disc stands, as its Finished card says it.</summary>
+    // @spec UI-540
+    public CardTag? Status { get; init; }
+
     /// <summary>The disc's rebuilt tracks that are listed too, as a second tag; null where there is none.</summary>
     // @spec UI-451
     public CardTag? RepairedTag { get; init; }
@@ -25,7 +29,9 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         // settled: neither is a problem.
         var damaged = entry.Items
             .Where(i => !i.SoundsFine && i.Verdict?.Kind != TrackVerdictKind.Matches
-                && (i.Verdict?.Kind == TrackVerdictKind.Differs || i.State == ItemDisplayState.Flagged))
+                && (i.Verdict?.Kind == TrackVerdictKind.Differs || i.State == ItemDisplayState.Flagged)
+                // Rated all through with a 2 at worst leaves nothing to do here.
+                && !RipWords.IsSlight(i))
             .ToArray();
         if (damaged.Length == 0)
         {
@@ -48,7 +54,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         // What was mended is worth hearing while the disc's other tracks are.
         // @spec UI-450
         var repaired = entry.Items
-            .Where(i => i is { SoundsFine: false, Rebuilt.Places.Count: > 0, Verdict.Kind: TrackVerdictKind.Matches })
+            .Where(i => i is { SoundsFine: false, Rebuilt.Places.Count: > 0, Verdict.Kind: TrackVerdictKind.Matches } && !RipWords.IsSlight(i))
             .Except(damaged)
             .ToArray();
         var tracks = entry.Items.Where(i => damaged.Contains(i) || repaired.Contains(i)).Select(i => TrackOf(entry, i, playback))
@@ -56,6 +62,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
             .ToArray();
         return new DamagedDisc(entry.Name, string.Join(". ", reasons), tracks)
         {
+            Status = CardTag.Finished(entry.Items),
             Inserted = entry.Inserted,
             ArtFile = CoverStore.FileOf(entry.Items),
             RepairedTag = repaired.Length == 0 ? null : new CardTag($"{Tracked(repaired)} repaired", CardTone.Good),
@@ -74,7 +81,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     }
 
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
-        a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Inserted == b.Inserted && a.RepairedTag == b.RepairedTag && a.Tracks.Count == b.Tracks.Count
+        a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Inserted == b.Inserted && a.RepairedTag == b.RepairedTag && a.Status == b.Status && a.Tracks.Count == b.Tracks.Count
         && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading
             && p.First.Clips.SequenceEqual(p.Second.Clips)
             && ListenWords.SameSections(p.First, p.Second));

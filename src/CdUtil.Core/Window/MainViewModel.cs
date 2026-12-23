@@ -85,7 +85,10 @@ public sealed class ItemViewModel : ViewModelBase
         : _item.Rebuilt is { } rebuilt && RipWords.IsPlaced(State)
             ? string.Create(CultureInfo.InvariantCulture, $"repaired: {rebuilt.Places.Count} {(rebuilt.Places.Count == 1 ? "spot" : "spots")}")
         : RipWords.IsVerified(_item) ? "verified"
-        : RipWords.IsTakenAsFine(_item) ? "sounds fine"
+        // @spec UI-542
+        : RipWords.IsTakenAsFine(_item) ? "verified"
+        // @spec UI-544
+        : RipWords.IsSlight(_item) ? "barely there"
         : State switch
     {
         ItemDisplayState.NotStarted => "not started",
@@ -232,7 +235,11 @@ public sealed class ItemViewModel : ViewModelBase
     public string? RebuiltText => _selected ? RipWords.RebuiltText(_item) : null;
 
     /// <summary>Whether <see cref="RipText"/> is to be shown in the warning colour.</summary>
-    public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
+    // @spec UI-543
+    public bool RipDiffers => RipWords.WarnsOfDifference(_item);
+
+    // @spec UI-544
+    public bool IsSlight => RipWords.IsSlight(_item);
 
     /// <summary>Said of a flagged track that matches other rips, before what the row says of its spots.</summary>
     // @spec UI-186
@@ -289,6 +296,15 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(RipDiffers));
             Raise(nameof(VerifiedText));
             Raise(nameof(SpotsText));
+        }
+
+        // @spec UI-544
+        if (RipWords.IsSlight(old) != RipWords.IsSlight(item))
+        {
+            Raise(nameof(IsSlight));
+            Raise(nameof(StateText));
+            Raise(nameof(RipText));
+            Raise(nameof(RipDiffers));
         }
 
         if (old.StillChecking != item.StillChecking || old.Rebuilt != item.Rebuilt)

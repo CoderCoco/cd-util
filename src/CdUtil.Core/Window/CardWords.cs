@@ -1,4 +1,3 @@
-using System.Globalization;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
@@ -42,19 +41,5 @@ public sealed record CardTag
     public int? Rating { get; init; }
 
     // @spec UI-284
-    public static CardTag? Finished(IEnumerable<ItemView> items)
-    {
-        var tracks = items.Where(i => i.Part == PartKind.AudioTracks).ToArray();
-        var differ = tracks.Count(i => i.Verdict?.Kind == TrackVerdictKind.Differs && !i.SoundsFine);
-        if (differ > 0)
-        {
-            var words = differ == 1 ? "track does" : "tracks do";
-            return new CardTag(
-                string.Create(CultureInfo.InvariantCulture, $"{differ} {words} not match other rips"), CardTone.Attention);
-        }
-
-        return tracks.Length > 0 && tracks.All(i => i.Verdict?.Kind == TrackVerdictKind.Matches)
-            ? new CardTag("Verified", CardTone.Good)
-            : null;
-    }
+    public static CardTag? Finished(IEnumerable<ItemView> items) => Standings.Disc(items);
 }

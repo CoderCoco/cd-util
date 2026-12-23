@@ -196,4 +196,42 @@ public partial class ViewRenderTests
             Assert.True(at.Y + guide.ActualHeight <= scroller.TranslatePoint(new Point(), panel).Y + 1);
         }
     });
+
+    // @spec UI-284, UI-540
+    [Fact]
+    public void Album_cards_show_how_each_disc_stands() => OnSta(() =>
+    {
+        AppTheme.Dark = true;
+        var files = new[] { new LibraryFile(LibraryTree.Flac, "track.flac") };
+        ItemView Differs(int number, params int[] ratings) => new(
+            PartKind.AudioTracks, number, "Song", ItemDisplayState.Flagged, null,
+            new[] { new FlaggedRegion(FlaggedRegionKind.Disagreement, 750, 75, false) },
+            Audio: new TrackAudio(OneTrack, files, @"I:\"), Verdict: new TrackVerdict(TrackVerdictKind.Differs, 4))
+        {
+            Heard = ratings.Select(r => HeardSection.Rated(750, 75, r)).ToArray(),
+            SoundsFine = ratings is [1],
+        };
+        var albums = new (string Name, ItemView Track, string Status)[]
+        {
+            ("Checked By Ear", Differs(1, 1), "Verified"), ("Faint Ticks", Differs(1, 2), "Barely there"),
+            ("Not Heard Yet", Differs(1), "Scratched"), ("A Few Clicks", Differs(1, 3), "Flawed"),
+            ("Stutters", Differs(1, 4), "Damaged"), ("Garbled", Differs(1, 5), "Ruined"),
+        };
+        var finished = albums.Select((a, i) => new FinishedEntry(
+            new DiscIdentity("album" + i), "The Low Lanterns – " + a.Name, Now.AddMinutes(-i), new[] { a.Track })).ToArray();
+        var root = Model(MidRead() with
+        {
+            Now = null, Finished = finished, Problems = Array.Empty<ProblemView>(), SaveDriveMessage = null,
+            Activities = null, Status = MidRead().Status with { Text = "Ready for a disc" },
+        });
+        root.Main.OpenList(MainList.Finished);
+        root.Main.FinishedDiscs[0].ToggleOpen();
+        var panel = new MainPanel { DataContext = root.Main };
+        Settle(panel, 760, 1150);
+        Save("album-badges", panel, 760, 1150);
+
+        Assert.Equal(albums.Select(a => a.Status), root.Main.FinishedDiscs.Select(d => d.Tag?.Text));
+        var words = Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
+        Assert.All(albums, a => Assert.Contains(a.Status, words));
+    });
 }

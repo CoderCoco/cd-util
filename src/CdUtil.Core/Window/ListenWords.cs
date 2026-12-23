@@ -51,9 +51,14 @@ internal static class ListenWords
     }
 
     /// <summary>The summary as a tag; null where it is words of their own colour.</summary>
-    // @spec UI-468
+    // @spec UI-468, UI-547
     private static CardTag? TagOf(ItemView item, IReadOnlyList<SectionViewModel> sections)
     {
+        if (sections.Count > 0 && RipWords.IsSlight(item))
+        {
+            return Standings.Tag(Standing.BarelyThere);
+        }
+
         if (item.Rebuilt is not null || sections.Count == 0 || sections[0].Kind == SectionKind.WholeTrack)
         {
             return null;
@@ -83,6 +88,9 @@ internal static class ListenWords
 
     // @spec UI-331
     public static string? DamageNote(DamageMark? mark) => Damage.NoteOf(mark) is null ? null
+        // @spec UI-545
+        : mark is { Slight: true }
+            ? "A note of slight defects, nothing major, is on this song's files, and its name is unchanged. Rating every section 1 takes it off."
         : Damage.SuffixOf(mark) is { Length: > 0 } suffix
             ? $"A damage note and \"{suffix.Trim()}\" are on this song's files. Rating every section 1 takes them off."
             : "A damage note is on this song's files. Rating every section 1 takes it off.";

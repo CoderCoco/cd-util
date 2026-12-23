@@ -258,7 +258,11 @@ public sealed partial class DiscSession
     private static int ToCheck(DiscRecordEntry entry) =>
         entry.Parts.SelectMany(p => p.Items)
             .Count(i => i.State != ItemState.Failed
-                && ((i.FlaggedRegions.Count > 0 && !i.SoundsFine && !Repaired(i)) || i.State == ItemState.Unreadable));
+                && ((i.FlaggedRegions.Count > 0 && !i.SoundsFine && !Repaired(i) && !NothingMajor(i)) || i.State == ItemState.Unreadable));
+
+    // @spec SES-292
+    private static bool NothingMajor(DiscItem item) =>
+        SectionRatings.NothingMajor(SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt), item.Heard, item.Splits);
 
     /// <summary>A flagged track that other people's rips show to be right.</summary>
     private static bool Repaired(DiscItem item) =>

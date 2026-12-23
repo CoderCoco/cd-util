@@ -246,7 +246,9 @@ public sealed class AssistantResponder
     }
 
     private static bool InTrouble(ItemView item) =>
-        item.State is ItemDisplayState.Flagged or ItemDisplayState.Unreadable or ItemDisplayState.Failed && !item.SoundsFine;
+        item.State is ItemDisplayState.Flagged or ItemDisplayState.Unreadable or ItemDisplayState.Failed && !item.SoundsFine
+        && !(item.State == ItemDisplayState.Flagged
+            && SectionRatings.NothingMajor(SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt), item.Heard, item.Splits));
 
     private static JsonObject Finishing(FinishingEntry e) => new()
     {

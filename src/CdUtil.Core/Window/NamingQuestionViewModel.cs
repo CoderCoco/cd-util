@@ -172,6 +172,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
 
     private readonly ISession _session;
     private NamingQuestion _question;
+    private readonly IClock? _clock;
     private readonly ObservableCollection<NamingCandidate> _matches;
     private IReadOnlyList<NamingCandidate> _candidates;
     private bool _showingSearchResults;
@@ -186,8 +187,9 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     private string? _pickFailedMessage;
     private bool _closed;
 
-    public NamingQuestionViewModel(ISession session, ISpeechToText speech, NamingQuestion question)
+    public NamingQuestionViewModel(ISession session, ISpeechToText speech, NamingQuestion question, IClock? clock = null)
     {
+        _clock = clock;
         _session = session;
         _question = question;
         _candidates = question.Candidates;
@@ -219,7 +221,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
     // @spec UI-040
     public string FirstLine => _question.Origin == NamingQuestionOrigin.DiscJustCameOut
         ? JustCameOutLine
-        : $"The disc inserted at {TimeText.TimeOfDay(_question.Inserted)}";
+        : $"The disc inserted {TimeText.Moment(_question.Inserted, _clock?.Now)}";
 
     /// <summary>The count and total length of the part asked about.</summary>
     // @spec UI-041
@@ -233,7 +235,7 @@ public sealed class NamingQuestionViewModel : ViewModelBase
 
             // When the first line does not give the insert time, it goes here.
             return _question.Origin == NamingQuestionOrigin.DiscJustCameOut
-                ? $"{summary} · inserted {TimeText.TimeOfDay(_question.Inserted)}"
+                ? $"{summary} · inserted {TimeText.Moment(_question.Inserted, _clock?.Now)}"
                 : summary;
         }
     }

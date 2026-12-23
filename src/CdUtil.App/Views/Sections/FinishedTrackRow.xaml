@@ -207,6 +207,18 @@
                                                 <DataTrigger Binding="{Binding Status.Tone}" Value="Problem">
                                                     <Setter Property="Fill" Value="{DynamicResource ProblemBrush}" />
                                                 </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="2">
+                                                    <Setter Property="Fill" Value="{DynamicResource Rating2Brush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="3">
+                                                    <Setter Property="Fill" Value="{DynamicResource Rating3Brush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="4">
+                                                    <Setter Property="Fill" Value="{DynamicResource Rating4Brush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="5">
+                                                    <Setter Property="Fill" Value="{DynamicResource Rating5Brush}" />
+                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Ellipse.Style>
@@ -224,6 +236,18 @@
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Status.Tone}" Value="Problem">
                                                     <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="2">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="3">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Rating3TextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="4">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Rating4TextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status.Rating}" Value="5">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Rating5TextBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>

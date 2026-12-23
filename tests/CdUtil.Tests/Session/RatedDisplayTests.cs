@@ -117,18 +117,18 @@ public class RatedDisplayTests
         Assert.Equal(0, SpotCounts.Of(First(h).Spots).Voted);
     }
 
-    // @spec SES-292, SES-327
+    // @spec SES-292
     [Fact]
-    public void A_track_rated_all_2s_stays_flagged_and_keeps_the_colour_of_2()
+    public void A_track_rated_2_at_worst_needs_no_checking_but_does_not_sound_fine()
     {
         var h = Finished();
 
         Rate(h, 1000, 100, 2);
-        Rate(h, 5000, 100, 2);
+        h.Insert(Disc);
+        Assert.Contains(DiscAction.TryThoseAgain, h.OfferedActions);
 
-        Assert.False(First(h).SoundsFine);
-        Assert.Equal(ItemDisplayState.Flagged, First(h).State);
-        Assert.Equal(new[] { RingMarkKind.Rated2, RingMarkKind.Rated2 }, Marks(h));
-        Assert.Equal("", CdUtil.Core.Contracts.Damage.SuffixOf(CdUtil.Core.Contracts.Damage.Of(h.Records.Get(Disc.Id)!.Parts[0].Items[0])));
+        Rate(h, 5000, 100, 1);
+        Assert.DoesNotContain(DiscAction.TryThoseAgain, h.OfferedActions);
+        Assert.False(h.Records.Get(Disc.Id)!.Parts[0].Items[0].SoundsFine);
     }
 }
