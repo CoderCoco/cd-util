@@ -85,6 +85,28 @@ internal sealed class SectionBook
         return sections;
     }
 
+    /// <summary>What plays the whole of a saved track that has no section; null where there is nothing to play.</summary>
+    // @spec UI-513
+    public SectionViewModel? PlayerFor(DiscIdentity disc, ItemView item)
+    {
+        if (item is not { TrackNumber: { } track, Audio: { } audio }
+            || !(item.State == ItemDisplayState.Flagged || RipWords.IsPlaced(item.State)))
+        {
+            return null;
+        }
+
+        var key = (disc, track, SectionKind.Song, 0, audio.LengthSectors);
+        if (!_sections.TryGetValue(key, out var player))
+        {
+            _sections[key] = player = new SectionViewModel(this, disc, track, SectionKind.Song);
+        }
+
+        player.Take(
+            new TrackStretch(0, audio.LengthSectors), Array.Empty<TrackStretch>(), _playback.WholeTrack(disc, item)[0], null,
+            item with { Splits = null, Heard = null }, canRate: false);
+        return player;
+    }
+
     public ClipViewModel PieceClip(DiscIdentity disc, ItemView item, TrackStretch piece, IEnumerable<TrackStretch> spots) =>
         _playback.Piece(disc, item, piece, spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)).ToArray());
 

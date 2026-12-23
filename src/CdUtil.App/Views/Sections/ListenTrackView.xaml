@@ -11,26 +11,7 @@
                 <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
                            Text="{Binding Title, Mode=OneTime}" />
             </DockPanel>
-            <Grid>
-                <ContentPresenter Content="{Binding SummaryTag, Mode=OneTime}" />
-                <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding SummaryText, Mode=OneTime}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SummaryTag}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsRebuilt}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource SpotRebuiltBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
+            <views:TrackSummary />
         </views:RowPanel>
         <ItemsControl ItemsSource="{Binding RatedSections, Mode=OneTime}" Focusable="False">
             <ItemsControl.ItemTemplate>

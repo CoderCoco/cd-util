@@ -64,10 +64,11 @@ internal static class ListenWords
             sections.Count == 1 && GuessedOf(item) > 0 ? CardTone.Problem
             : LeftOf(sections) > 0 ? CardTone.Attention
             // The colour of the worst rating.
-            : sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating ?? 3)!.Tone);
+            : sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating)!.Tone);
     }
 
-    private static int LeftOf(IReadOnlyList<SectionViewModel> sections) => sections.Count(s => s.Rated.Any(r => r.Said is null));
+    // @spec UI-470
+    private static int LeftOf(IReadOnlyList<SectionViewModel> sections) => sections.Count(s => s.Rated.Any(r => r.Rating is null));
 
     private static int GuessedOf(ItemView item) => Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
 

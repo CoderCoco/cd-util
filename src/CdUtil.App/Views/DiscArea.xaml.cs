@@ -22,13 +22,23 @@ public partial class DiscArea : UserControl
     public static readonly DependencyProperty RowHeightProperty = DependencyProperty.Register(
         nameof(RowHeight), typeof(double), typeof(DiscArea), new PropertyMetadata(MostRow));
 
+    public static readonly DependencyProperty WordsWidthProperty = DependencyProperty.Register(
+        nameof(WordsWidth), typeof(double), typeof(DiscArea), new PropertyMetadata(MostWords));
+
+    /// <summary>The most a track row's words take beside its title, and what they and the row's edges leave the title.</summary>
+    private const double MostWords = 345, LeastWords = 165, BesideWords = 255;
+
     private MainViewModel? _model;
 
     public DiscArea()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Follow();
-        SizeChanged += (_, _) => Place();
+        SizeChanged += (_, _) =>
+        {
+            WordsWidth = Math.Clamp(ActualWidth - BesideWords, LeastWords, MostWords);
+            Place();
+        };
         LayoutUpdated += (_, _) => FitRows();
     }
 
@@ -37,6 +47,14 @@ public partial class DiscArea : UserControl
     {
         get => (double)GetValue(RowHeightProperty);
         set => SetValue(RowHeightProperty, value);
+    }
+
+    /// <summary>How wide a track row's words may be before they go onto a further line, so that the title keeps its room.</summary>
+    // @spec UI-518
+    public double WordsWidth
+    {
+        get => (double)GetValue(WordsWidthProperty);
+        set => SetValue(WordsWidthProperty, value);
     }
 
     private void Follow()

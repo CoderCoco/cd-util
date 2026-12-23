@@ -36,6 +36,8 @@
     <SolidColorBrush x:Key="UnsettledBrush" Color="#B83280" />
     <SolidColorBrush x:Key="UnsettledTintBrush" Color="#F8E1EC" />
     <SolidColorBrush x:Key="UnsettledTextBrush" Color="#9C2468" />
+    <!-- The line at the place being played. -->
+    <SolidColorBrush x:Key="PlayheadBrush" Color="#1B1B1A" />
     <SolidColorBrush x:Key="HoverBrush" Color="#0F000000" />
     <!-- Text in the colour of a kind of spot, readable on the surface. -->
     <SolidColorBrush x:Key="SpotMatchedBrush" Color="#0B7482" />

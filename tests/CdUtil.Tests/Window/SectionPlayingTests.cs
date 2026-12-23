@@ -171,7 +171,7 @@ public class SectionPlayingTests
         Assert.Equal(new[] { 1200, 1680 }, Assert.Single(h.Session.SplitRequests).Split.Dividers);
     }
 
-    // @spec UI-456, UI-459
+    // @spec UI-456, UI-470, UI-459
     [Fact]
     public void A_split_section_says_how_many_of_its_pieces_are_rated()
     {
@@ -182,7 +182,7 @@ public class SectionPlayingTests
             Heard = new[] { HeardSection.Rated(600, 450, 5), new HeardSection(1050, 630, false) },
         }));
 
-        Assert.Equal("In 3 pieces · 2 rated", section.PiecesText);
+        Assert.Equal("In 3 pieces · 1 rated", section.PiecesText);
         Assert.Equal(new[] { CardTone.Problem, CardTone.Attention, CardTone.Plain }, section.Pieces.Select(p => p.Tone));
         Assert.Equal(
             new[] { CardTone.Good, CardTone.Good, CardTone.Attention, CardTone.Attention, CardTone.Problem },

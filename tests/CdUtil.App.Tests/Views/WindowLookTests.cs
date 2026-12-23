@@ -123,7 +123,7 @@ public partial class ViewRenderTests
         });
     }
 
-    // @spec UI-497, UI-498, UI-499
+    // @spec UI-471, UI-474, UI-475, UI-497
     [Fact]
     public void The_disc_maps_panel_stands_beside_a_wide_map_and_under_a_narrow_one()
     {
@@ -150,8 +150,8 @@ public partial class ViewRenderTests
                 var words = Words(view);
                 Assert.Contains("Under the pointer", words);
                 Assert.Contains("Colors", words);
-                Assert.Contains(model.Summary, words);
-                Assert.Contains(model.ScaleNote, words);
+                Assert.Contains(model.TracksText, words);
+                Assert.Contains(model.EndText, words);
                 Assert.Contains("100%", words);
 
                 Press(view, "+");

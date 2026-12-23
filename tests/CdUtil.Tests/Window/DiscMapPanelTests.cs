@@ -33,28 +33,28 @@ public class DiscMapPanelTests
         return asked;
     }
 
-    // @spec UI-499
+    // @spec UI-471
     [Fact]
     public void The_panel_is_given_the_tracks_their_length_and_when_a_finished_disc_was_inserted()
     {
         var finished = Opened(finished: true);
-        Assert.Equal("2 tracks · 10:00", finished.Summary);
+        Assert.Equal("2 tracks · 10:00", finished.TracksText);
         Assert.Equal(Inserted, finished.Inserted);
 
         Assert.Null(Opened(finished: false).Inserted);
     }
 
-    // @spec UI-497
+    // @spec UI-475
     [Fact]
     public void The_panel_says_how_far_from_the_centre_the_audio_ends()
     {
         // 25 mm out, and 45,000 sectors of 0.00883 square mm beyond that.
-        Assert.Contains("ends 32 mm from the centre", Opened(finished: true).ScaleNote);
+        Assert.Contains("ends 32 mm from the center", Opened(finished: true).EndText);
     }
 
-    // @spec UI-498
+    // @spec UI-474
     [Fact]
-    public void The_buttons_zoom_by_one_notch_about_the_middle_and_show_the_percentage()
+    public void The_buttons_zoom_about_the_middle_and_stop_at_the_whole_disc()
     {
         var model = Opened(finished: true);
         var changed = new List<string?>();

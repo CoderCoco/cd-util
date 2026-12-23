@@ -13,8 +13,6 @@ namespace CdUtil.Core.Window;
 // @spec UI-370
 public sealed class LastDiscViewModel : ViewModelBase
 {
-    private const string PutBack = "Put it back in to rip it again";
-
     private readonly ClipPlayback _playback;
     private readonly ObservableCollection<ListenTrack> _hardSpots = new();
     private readonly ObservableCollection<DashboardTile> _tiles = new();
@@ -52,7 +50,7 @@ public sealed class LastDiscViewModel : ViewModelBase
 
     /// <summary>Why Rip again cannot be pressed: the disc is out of the drive.</summary>
     // @spec UI-376
-    public string RipAgainHint => PutBack;
+    public string RipAgainHint => FinishedDiscViewModel.PutBack;
 
     public DashboardViewModel Dashboard { get; } = new() { AtRest = true };
 

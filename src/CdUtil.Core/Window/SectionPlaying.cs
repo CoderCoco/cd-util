@@ -22,7 +22,7 @@ public sealed partial class SectionViewModel
     public string PlayLabel => $"{(_playing ? "Pause" : "Play")} {Text}";
 
     /// <summary>"In 4 pieces · 3 rated"; null while the section is whole.</summary>
-    // @spec UI-456
+    // @spec UI-456, UI-470
     public string? PiecesText => _piecesText;
 
     /// <summary>The play button was pressed.</summary>
@@ -136,7 +136,7 @@ public sealed partial class SectionViewModel
     private void TakePiecesText() => Set(
         ref _piecesText,
         IsSplit
-            ? string.Create(CultureInfo.InvariantCulture, $"In {_pieces.Count} pieces · {_pieces.Count(p => p.Said is not null)} rated")
+            ? string.Create(CultureInfo.InvariantCulture, $"In {_pieces.Count} pieces · {_pieces.Count(p => p.Rating is not null)} rated")
             : null,
         nameof(PiecesText));
 }
