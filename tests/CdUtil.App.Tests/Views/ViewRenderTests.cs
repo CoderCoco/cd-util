@@ -1127,7 +1127,7 @@ public class ViewRenderTests
         Assert.Contains("Please clean this disc and put it back in", shown);
     }
 
-    // @spec UI-254, UI-255
+    // @spec UI-267, UI-255
     [Fact]
     public void Damaged_discs_are_listed_under_problems_and_finished_tracks_offer_their_spots()
     {

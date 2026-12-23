@@ -244,9 +244,9 @@ Design: `window-design.md`
 - [x] **UI-251**: While every unsettled spot of the disc being read is set aside, the checking panel's current step shall read `Trying the spots that stall the drive: N left`, with no round number and no bar.
 - [x] **UI-252**: While no disc is shown, no list is open and the disc last shown is a finished disc with an unsettled or rebuilt spot, the main view shall show its name and, under each such track, the play buttons of UI-178 for those spots; before any disc has been shown since the app started, it shall do so for the newest finished disc that has such spots.
 - [x] **UI-253**: Where a track row shows both a list of its spots and their play buttons, the window shall put the play buttons above the list.
-- [x] **UI-254**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
+- [x] **UI-267**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
 - [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
-- [x] **UI-259**: While a clip plays, the saved file it was taken from shall stay free to be replaced.
+- [x] **UI-268**: While a clip plays, the saved file it was taken from shall stay free to be replaced.
 
 ## Asking for a dirty disc to be cleaned
 

@@ -83,7 +83,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     /// The play buttons under the row: of its unsettled and rebuilt spots, and of every spot while
     /// it is selected.
     /// </summary>
-    // @spec UI-177, UI-178, UI-254
+    // @spec UI-177, UI-178, UI-267
     public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : _unsettled;
 
     internal void Hear(DiscIdentity disc, ClipPlayback playback)

@@ -57,7 +57,7 @@ public class DamagedDiscTests
         Assert.Equal(0, h.Window.Main.ProblemsCount);
     }
 
-    // @spec UI-254
+    // @spec UI-267
     [Fact]
     public void A_finished_row_offers_its_unsettled_spots_without_being_clicked()
     {
