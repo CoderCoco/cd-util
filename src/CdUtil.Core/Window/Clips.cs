@@ -186,10 +186,14 @@ public sealed class ClipViewModel : ViewModelBase
         }
     }
 
-    internal void Started()
+    /// <summary>Plays it from this share of it, whether or not it is playing.</summary>
+    // @spec UI-452, UI-453
+    internal void PlayFrom(double share) => _playback.Play(this, share);
+
+    internal void Started(double share)
     {
         SetError(null);
-        SetProgress(0);
+        SetProgress(share);
         SetPlaying(true);
     }
 
@@ -326,9 +330,9 @@ internal sealed class ClipPlayback
         };
     }
 
-    /// <summary>Plays a clip from its start, stopping whatever plays; does nothing where there is nothing to play.</summary>
+    /// <summary>Plays a clip from its start, or from a share of it, stopping whatever plays; does nothing where there is nothing to play.</summary>
     // @spec UI-179, UI-180
-    public void Play(ClipViewModel clip)
+    public void Play(ClipViewModel clip, double share = 0)
     {
         if (clip.DisabledReason is not null || clip.Path is not { } path)
         {
@@ -337,8 +341,8 @@ internal sealed class ClipPlayback
 
         Stop();
         _current = clip;
-        clip.Started();
-        _player.Play(path, clip.From, clip.To);
+        clip.Started(share);
+        _player.Play(path, clip.From + share * (clip.To - clip.From), clip.To);
     }
 
     // @spec UI-180

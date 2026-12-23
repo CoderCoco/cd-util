@@ -277,7 +277,7 @@ Design: `window-design.md`
 - [x] **UI-316**: When a rating of 1 leaves every section of a track rated 1, the window shall say `<album>, track N, <times> rated 1 · Sounds fine` in the line of UI-274, whose Undo shall restore what was said of that section before.
 - [x] **UI-317**: The window shall provide the help card `What to listen for`, with its introduction and the name and description of each of the five ratings, open at first and foldable.
 - [x] **UI-318**: A section shall give its times with its count of spots, `rebuilt` for a rebuilt place, or `Whole track` before the times of a whole track.
-- [x] **UI-319**: A section shall give the place last played in it as a share of its length and as `elapsed / length`, keeping it when playing stops.
+- [x] **UI-319**: A section shall give the place last played in it, or chosen on its bar (UI-452), as a share of its length and as `elapsed / length`, keeping it when playing stops.
 
 ## Splitting a section
 
@@ -289,9 +289,31 @@ Design: `window-design.md`
 - [x] **UI-325**: A section shall provide the times to write under its bar: its start, and round times within it.
 - [x] **UI-326**: Sections of one track shall not overlap: where the audio heard around two of them does, each shall end half way between their spots.
 
+## The section player
+
+- [x] **UI-450**: The Problems list shall show on a damaged disc's card, in track order with the tracks of UI-255, each rebuilt track of the disc that matches other rips and that the person has not said sounds fine, with a section for each of its rebuilt places; a disc with no track of UI-255 shall not be listed for its rebuilt tracks.
+- [x] **UI-451**: While a damaged disc's card lists rebuilt tracks under UI-450, it shall show beside its tag a second tag in the good tone, `Track N repaired`, or `Tracks N and M repaired` for more than one.
+- [x] **UI-452**: When the person presses or drags on a section's bar, the section's playhead shall follow; when it is let go while a clip of the section is playing, playing shall carry on from the playhead, in the same clip or, where a piece was playing and the playhead is in another, in that piece, and shall stop where less than half a second of it is left.
+- [x] **UI-453**: When a section's or a piece's play button is pressed while nothing of the section is playing, the window shall play that section or piece from the playhead where the playhead is within it and at least half a second before its end, and otherwise from its start.
+- [x] **UI-454**: When the play button of a section is pressed while a clip of that section is playing, or that of a piece while the piece is playing, the window shall stop playing and leave the playhead where it is.
+- [x] **UI-455**: While a section's bar has the keyboard focus, the left and right arrow keys shall move the playhead by one second, and while a divider has it, they shall move the divider by one second; letting the key go shall do what letting the pointer go does (UI-452, UI-322).
+- [x] **UI-456**: While a section is split and its editor is closed, the section shall say `In N pieces · M rated` in place of its rating buttons.
+- [x] **UI-457**: The section player shall draw the playhead over the spot marks, the pieces and the dividers.
+- [x] **UI-458**: While a clip of a section is playing, the section's play button shall show a pause mark and the section shall be shown raised.
+- [x] **UI-459**: The section player shall show the rating chosen on its button and by its name in the colour of the rating: the good colour for 1 and 2, the attention colour for 3, 4 and `Not fine`, and the problem colour for 5.
+- [x] **UI-460**: The section player shall show `Undo` beside a rating that can be taken back, for a section and for a piece.
+- [x] **UI-461**: While a section's split editor is open, the section player shall show in place of the section its bar, with each piece in the colour of its rating and a neutral colour while it has none, its dividers, its times, `Split at playhead`, `Done`, and a row for each piece with its play button, times, count of spots, rating buttons and, except on the last, `Join with next`.
+- [x] **UI-462**: When the bar of an open split editor is double-clicked, the window shall add a divider there (UI-321), and when a divider is dragged, it shall move as in UI-322.
+- [x] **UI-463**: The section player of a rebuilt place whose audio as read is kept shall offer `As read` and `Rebuilt`, each played from its start.
+- [x] **UI-464**: While a section cannot be played, the section player shall disable its play buttons and give the reason (UI-181), and after a try that failed it shall show why (UI-183).
+- [x] **UI-465**: Where the section player is too narrow for a row's parts, it shall wrap them onto a further line.
+- [x] **UI-466**: The card `What to listen for` shall show each rating's number and name in the rating's colour, and while folded shall show its title alone.
+- [x] **UI-467**: The section player shall name its bar, its dividers and its play and rating buttons for assistive technology, giving the bar's position as a percentage and telling which rating is chosen.
+- [x] **UI-468**: A listed track's block shall show the track's number and title, what it says of itself (UI-330), in a tag in the problem tone for guessed audio, the attention tone while a section is left to hear, and the colour of the worst rating (UI-459) once all are rated, a section player for each of its sections, and its damage note (UI-331).
+
 ## What a listed track says
 
-- [x] **UI-330**: A listed track shall say `repaired: N places · matches M other rips` where it is rebuilt, `does not match other rips · no spot to point at` where it has no section but the whole track, the seconds of guessed audio where it has one unrated section with damaged audio, and otherwise how many sections are still to hear, or that all are rated.
+- [x] **UI-330**: A listed track shall say `repaired: N places · matches M other rips` where it is rebuilt, `does not match other rips · no spot to point at` where it has no section but the whole track, the seconds of guessed audio where it has one section, with damaged audio and not rated 1, and otherwise how many sections are still to hear, or that all are rated.
 - [x] **UI-331**: While a listed track's files carry a damage mark, it shall say so and that rating every section 1 takes it off, and give the track's title as it is marked.
 
 ## Asking for a dirty disc to be cleaned

@@ -9,6 +9,10 @@ public sealed record RatingLevel(int Number, string Name, string Text)
     /// <summary>What the rating's button is called where it cannot be seen: "1, Sounds fine".</summary>
     public string AccessibleName => string.Create(CultureInfo.InvariantCulture, $"{Number}, {Name}");
 
+    /// <summary>The colour of the rating: good for 1 and 2, attention for 3 and 4, problem for 5.</summary>
+    // @spec UI-459
+    public CardTone Tone => Number <= 2 ? CardTone.Good : Number <= 4 ? CardTone.Attention : CardTone.Problem;
+
     public static IReadOnlyList<RatingLevel> All { get; } = new RatingLevel[]
     {
         new(1, "Sounds fine", "You cannot hear anything wrong, even on headphones. Clears the damage note."),

@@ -16,6 +16,8 @@ internal static class ListenWords
             Title = item.Mark is { } mark ? Damage.Marked(item.Title, Damage.Renames(mark.Sectors)) : item.Title,
             RatedSections = sections,
             SummaryText = Summary(item, sections),
+            SummaryTag = TagOf(item, sections),
+            IsRebuilt = item.Rebuilt is not null,
             DamageText = DamageNote(item.Mark),
         };
     }
@@ -40,13 +42,34 @@ internal static class ListenWords
             return "does not match other rips · no spot to point at";
         }
 
-        var left = sections.Count(s => s.Rated.Any(r => r.Said is null));
-        var guessed = Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
-        return left == 0 ? (sections.Count == 1 ? "rated" : "all sections rated")
-            : sections.Count == 1 && guessed > 0
+        var left = LeftOf(sections);
+        var guessed = GuessedOf(item);
+        return sections.Count == 1 && guessed > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Ceiling(guessed / 75.0)} s of guessed audio")
+            : left == 0 ? (sections.Count == 1 ? "rated" : "all sections rated")
             : string.Create(CultureInfo.InvariantCulture, $"{left} {(left == 1 ? "section" : "sections")} to hear");
     }
+
+    /// <summary>The summary as a tag; null where it is words of their own colour.</summary>
+    // @spec UI-468
+    private static CardTag? TagOf(ItemView item, IReadOnlyList<SectionViewModel> sections)
+    {
+        if (item.Rebuilt is not null || sections.Count == 0 || sections[0].Kind == SectionKind.WholeTrack)
+        {
+            return null;
+        }
+
+        return new CardTag(
+            Summary(item, sections)!,
+            sections.Count == 1 && GuessedOf(item) > 0 ? CardTone.Problem
+            : LeftOf(sections) > 0 ? CardTone.Attention
+            // The colour of the worst rating.
+            : sections.SelectMany(s => s.Rated).MaxBy(r => r.Rating ?? 3)!.Tone);
+    }
+
+    private static int LeftOf(IReadOnlyList<SectionViewModel> sections) => sections.Count(s => s.Rated.Any(r => r.Said is null));
+
+    private static int GuessedOf(ItemView item) => Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
 
     // @spec UI-331
     public static string? DamageNote(DamageMark? mark) => mark is not { Sectors: > 0 } ? null
@@ -56,6 +79,6 @@ internal static class ListenWords
 
     /// <summary>Whether two listed tracks say the same of their sections.</summary>
     public static bool SameSections(ListenTrack a, ListenTrack b) =>
-        a.Title == b.Title && a.SummaryText == b.SummaryText && a.DamageText == b.DamageText
+        a.Title == b.Title && a.SummaryText == b.SummaryText && a.SummaryTag == b.SummaryTag && a.DamageText == b.DamageText
         && a.RatedSections.SequenceEqual(b.RatedSections);
 }
