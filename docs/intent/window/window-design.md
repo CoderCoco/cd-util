@@ -258,6 +258,8 @@ A card's head is the cover, the album, the artist, and a tag that says in words 
 
 Play buttons are rounded chips with a round play mark, wrapping side by side under their track. The same chips are used wherever a clip is offered. The count buttons that open the lists carry their count in a badge.
 
+A wide window holds the cards in columns, as many as fit at 560 units each, so that no card is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view.
+
 ### Covers
 
 A cover is the front picture embedded in the disc's saved audio, the same one a music player shows, so the window keeps no store of art and shows a changed cover once the files are rewritten. A card with no picture to show (the disc has none, nothing is saved yet, the save drive is away, the file cannot be read) shows a plain disc.

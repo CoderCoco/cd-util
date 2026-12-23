@@ -1487,4 +1487,107 @@ public class ViewRenderTests
         Assert.Equal(3, covers[MainList.Finished]);
         Assert.Equal(2, opened.Count(t => t == "Time on disc"));
     }
+
+    /// <summary>Where the titles of the finished cards sit, by disc.</summary>
+    private static Dictionary<string, Point> Titles(FrameworkElement panel, params string[] names) =>
+        Tree(panel).OfType<TextBlock>().Where(t => Shows(t) && names.Contains(t.Text))
+            .ToDictionary(t => t.Text, t => t.TranslatePoint(new Point(), panel));
+
+    // @spec UI-300
+    [Fact]
+    public void Cards_sit_side_by_side_once_the_window_is_wide_enough()
+    {
+        var names = new[] { "Low Tide Radio", "Glasshouse", "Porch Light Hymns" };
+        Dictionary<string, Point>? normal = null, wide = null;
+        var lists = new[] { MainList.Problems, MainList.Finished };
+        OnSta(() =>
+        {
+            foreach (var list in lists)
+            {
+                var root = new WindowViewModel(
+                    Make<ISession>(("get_View", Listed())), Make<ISpeechToText>(),
+                    Make<IDiagnostics>(), Make<IWindowShell>(), Make<IAudioPlayer>(), new Art());
+                root.ViewChanged();
+                root.Main.OpenList(list);
+                var panel = new MainPanel { DataContext = root.Main };
+                Paint($"wide-{list}-normal", panel, 760, 900);
+                if (list == MainList.Finished)
+                {
+                    normal = Titles(panel, names);
+                }
+
+                var other = new MainPanel { DataContext = root.Main };
+                Paint($"wide-{list}-wide", other, 2520, 1100);
+                Thread.Sleep(200);
+                other.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Paint($"wide-{list}-wide", other, 2520, 1100);
+                if (list == MainList.Finished)
+                {
+                    wide = Titles(other, names);
+                }
+            }
+        });
+
+        Assert.Equal(normal!["Low Tide Radio"].X, normal["Glasshouse"].X);
+        Assert.True(normal["Glasshouse"].Y > normal["Low Tide Radio"].Y);
+        Assert.Equal(wide!["Low Tide Radio"].Y, wide["Glasshouse"].Y);
+        Assert.Equal(wide["Low Tide Radio"].Y, wide["Porch Light Hymns"].Y);
+        Assert.True(wide["Low Tide Radio"].X < wide["Glasshouse"].X);
+        Assert.True(wide["Glasshouse"].X < wide["Porch Light Hymns"].X);
+    }
+
+    // With a disc being read, a wide window gives the lists a column beside the dashboard.
+    // @spec UI-300, UI-118
+    [Fact]
+    public void Beside_the_dashboard_the_cards_follow_the_width_the_list_has()
+    {
+        var names = new[] { "Low Tide Radio", "Glasshouse" };
+        Dictionary<string, Point>? titles = null;
+        OnSta(() =>
+        {
+            var root = Model(Listed() with { Now = Full().Now });
+            root.Main.OpenList(MainList.Finished);
+            var panel = new MainPanel { DataContext = root.Main };
+            Paint("wide-ripping", panel, 2520, 1300);
+            titles = Titles(panel, names);
+        });
+
+        Assert.Equal(titles!["Low Tide Radio"].X, titles["Glasshouse"].X);
+    }
+
+    // @spec UI-301
+    [Fact]
+    public void A_long_list_builds_only_the_cards_near_the_view()
+    {
+        var built = 0;
+        var last = false;
+        var early = true;
+        OnSta(() =>
+        {
+            var view = Listed();
+            var one = view.Finished[1];
+            view = view with
+            {
+                Finished = Enumerable.Range(0, 300)
+                    .Select(i => one with { Disc = new DiscIdentity($"d{i}"), Name = $"Band – Album {i}", Inserted = Now.AddDays(-i) })
+                    .ToArray(),
+            };
+            var root = Model(view);
+            root.Main.OpenList(MainList.Finished);
+            var panel = new MainPanel { DataContext = root.Main };
+            Paint("long-list", panel, 760, 900);
+            built = Tree(panel).OfType<CoverView>().Count();
+            var cards = Tree(panel).OfType<CardColumnsPanel>().Single(p => p.ScrollOwner is not null && p.IsMeasureValid && Shows(p));
+            cards.ScrollOwner!.ScrollToEnd();
+            Paint("long-list-end", panel, 760, 900);
+            Paint("long-list-end", panel, 760, 900);
+            var shown = Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
+            last = shown.Contains("Album 299");
+            early = shown.Contains("Album 0");
+        });
+
+        Assert.InRange(built, 1, 40);
+        Assert.True(last);
+        Assert.False(early);
+    }
 }
