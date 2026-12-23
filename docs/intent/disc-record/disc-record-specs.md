@@ -9,7 +9,6 @@ Design: `disc-record-design.md`
 - [x] **REC-003**: When a disc's entry changes, the disc record shall write the new content to a temporary file in the same folder, flush it, and rename it over the previous file.
 - [x] **REC-004**: The disc record shall ensure that a record file on disk is always either the previous version or the new version in full, including when the app or the computer stops mid-write.
 - [x] **REC-005**: The disc record shall write a schema version in every record file.
-- [D] **REC-006**: When a record file with an older schema version is read, the disc record shall upgrade it to the current schema.
 - [x] **REC-007**: When the app starts, the disc record shall load every disc's entry into memory.
 - [x] **REC-037**: If a temporary file left over from a write is found while loading, then the disc record shall delete it and ignore its content.
 
@@ -50,7 +49,6 @@ Design: `disc-record-design.md`
 - [x] **REC-041**: The disc record shall keep, for each audio-file item, the track number and title a naming result gave it, and shall return them unchanged after the app restarts.
 - [x] **REC-042**: The disc record shall keep, for each audio-file item, whether the file lacked names when it was read, and shall return it unchanged after the app restarts.
 - [x] **REC-043**: The disc record shall keep, for each disc, the album folder actually used when a numeric suffix was added to it, and shall return it unchanged after the app restarts.
-- [x] **REC-044**: When an entry read from storage holds no output formats, the disc record shall return it with both MP3 and FLAC as its output formats.
 - [x] **REC-045**: The disc record shall keep, for each item, whether its library files come from a read that was started over and have not yet been replaced, and shall return it unchanged after the app restarts.
 - [x] **REC-046**: The disc record shall keep, for each item, its recovered regions, each a position and length in sectors from the start of the track, and shall return them unchanged after the app restarts, with none for an item stored without them.
 - [x] **REC-047**: The disc record shall keep, for each item, its hard-to-read regions, each a position and length in sectors from the start of the track, and shall return them unchanged after the app restarts, with none for an item stored without them.
@@ -67,7 +65,7 @@ Design: `disc-record-design.md`
 
 ## Stages and repair
 
-- [x] **REC-054**: The disc record shall keep, for each disc, its stage and round, and whether repair was on when it was started, reading as on for an entry stored without it.
+- [x] **REC-054**: The disc record shall keep, for each disc, its stage and round, and whether repair was on when it was started.
 - [x] **REC-055**: The disc record shall keep, for each item, whether it is still being checked, and for a rebuilt item the number of rips matched, the number of samples changed, the positions changed and the share of the track left as read, and shall return them unchanged after the app restarts.
 
 - [x] **REC-057**: The disc record shall keep for each audio track what its library files are marked with, the label included, and whether that marking is still being written, and shall return it unchanged after the app restarts.
@@ -80,6 +78,5 @@ Design: `disc-record-design.md`
 ## Ratings and pieces
 
 - [x] **REC-060**: The disc record shall keep, for each stretch of a track the person has rated, its start and length in sectors from the start of the track and its rating from 1 to 5, and shall return them unchanged after the app restarts.
-- [x] **REC-061**: When a record holds a stretch marked as sounding fine without a rating, the disc record shall return it with a rating of 1.
 - [x] **REC-062**: When a record holds a stretch marked as not sounding fine without a rating, the disc record shall return it as not fine with no rating.
 - [x] **REC-063**: The disc record shall keep, for each section of a track split into pieces, the section's start and length and the position of each divider, in sectors from the start of the track, and shall return them unchanged after the app restarts, with none for an item stored without them.

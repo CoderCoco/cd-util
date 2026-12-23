@@ -147,6 +147,10 @@ internal sealed class FakeLibrary : ILibrary
             {
                 error = new LibraryError(LibraryErrorKind.SaveGone, "save folder gone");
             }
+            else if (Removed.Contains(relativePath))
+            {
+                error = new LibraryError(LibraryErrorKind.Missing, "not in the save folder: " + relativePath);
+            }
             else if (original is null)
             {
                 error = new LibraryError(LibraryErrorKind.Other, "no such file: " + relativePath);
@@ -168,6 +172,9 @@ internal sealed class FakeLibrary : ILibrary
         await changeCopy(copyPath, cancellationToken);
         return null;
     }
+
+    /// <summary>Recorded files the person has removed from the save folder.</summary>
+    public HashSet<string> Removed { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public List<(int Track, string Suffix)> Marks { get; } = new();
 

@@ -55,6 +55,22 @@ public class RatedDamageTests
             f => Assert.Contains("01 - Track 01" + label + ".", f.RelativePath));
     }
 
+    // @spec DATA-044
+    [Fact]
+    public async Task A_recorded_file_that_is_gone_does_not_keep_the_marking_pending()
+    {
+        var h = Disc(new[] { First(4), Second(4) });
+        var files = h.Records.Part(Harness.Disc, PartKind.AudioTracks).Items[0].LibraryFiles;
+        var gone = files[0].RelativePath;
+        // Named as it will be once the track's files are renamed.
+        h.Library.Removed.Add(Damage.Marked(Path.ChangeExtension(gone, null), Damage.Damaged, "Track 01") + Path.GetExtension(gone));
+
+        var mark = await Marked(h);
+
+        Assert.False(mark!.Pending);
+        Assert.Equal(files.Count - 1, h.TagWriter.Calls.Count);
+    }
+
     // @spec NAME-143
     [Fact]
     public void The_note_says_the_rating() => Assert.Equal(

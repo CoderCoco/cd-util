@@ -1,10 +1,19 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.FileDiscCopy;
 
 /// <summary>Where a byte position, and what is counted against a file, is remembered across restarts.</summary>
-internal sealed record CopyCheckpoint(long Position, string? PrefixHash, int Drops, int Mismatches);
+internal sealed record CopyCheckpoint(long Position, string? PrefixHash, int Drops, int Mismatches)
+{
+    // @spec DATA-001, DATA-003
+    [JsonPropertyName(DataVersions.DataVersion.PropertyName)]
+    public int SchemaVersion { get; init; } = DataVersions.DataVersion.Current;
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; init; }
+}
 
 /// <summary>
 /// The files of one copy of one disc file: the bytes and their checkpoint. Working files mirror

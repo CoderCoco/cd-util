@@ -102,7 +102,7 @@ public class StartOverTests
         var rig = new RipRig().Tracks(260, 260);
         rig.PutRecord(false, Item(1, ItemState.Pending), Item(2, ItemState.Reading));
         rig.Fs.Seed(Pcm(2), new byte[260 * Sector]);
-        rig.Fs.Seed(State(2), System.Text.Encoding.UTF8.GetBytes("{\"NextSector\":130,\"SpeedReduced\":true}"));
+        rig.Fs.Seed(State(2), System.Text.Encoding.UTF8.GetBytes("{\"NextSector\":130,\"SpeedLevel\":2}"));
 
         await rig.ReadToEnd(rig.Context(ReadMode.StartOver));
 

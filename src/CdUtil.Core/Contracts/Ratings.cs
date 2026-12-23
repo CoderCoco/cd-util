@@ -6,7 +6,7 @@ namespace CdUtil.Core.Contracts;
 /// without a rating. Serves REC-060..062, SES-283, SES-290.
 /// </summary>
 // @spec REC-060, REC-061, REC-062
-public sealed record HeardSection(int StartSector, int LengthSectors, bool Fine, int? Rating = null)
+public sealed record HeardSection(int StartSector, int LengthSectors, bool Fine, int? Rating = null) : Kept
 {
     /// <summary>1 exactly where the stretch is fine; null where it is not fine and no rating was given.</summary>
     public int? Rating { get; } = Fine ? 1 : Rating is >= 2 and <= 5 ? Rating : null;
@@ -36,7 +36,7 @@ public readonly record struct TrackStretch(int StartSector, int LengthSectors)
 /// the sectors its dividers are at, all within the track. Each divider is the first sector of a piece.
 /// Serves REC-063, SES-293..295.
 /// </summary>
-public sealed record SectionSplit(int StartSector, int LengthSectors, IReadOnlyList<int> Dividers)
+public sealed record SectionSplit(int StartSector, int LengthSectors, IReadOnlyList<int> Dividers) : Kept
 {
     public IReadOnlyList<int> Dividers { get; } = Dividers ?? Array.Empty<int>();
 

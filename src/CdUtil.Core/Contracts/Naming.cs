@@ -9,7 +9,7 @@ public enum NamingSource
 }
 
 /// <summary>One track of a naming result. Serves NAME-003, NAME-033.</summary>
-public sealed record NamedTrack(int Number, string Title, string? Artist);
+public sealed record NamedTrack(int Number, string Title, string? Artist) : Kept;
 
 /// <summary>
 /// Naming result for one part of a disc: album artist, album title, year, disc number and
@@ -26,7 +26,7 @@ public sealed record NamingResult(
     IReadOnlyList<NamedTrack> Tracks,
     byte[]? FrontCover,
     NamingSource Source,
-    string? ReleaseId);
+    string? ReleaseId) : Kept;
 
 /// <summary>Which disc of a set a naming result is for. Serves LIB-004, SES-079.</summary>
 public static class DiscOfSet
@@ -50,7 +50,7 @@ public static class DiscOfSet
 /// with artist, album, year and track count. Serves NAME-022, NAME-023, NAME-027, NAME-030,
 /// REC-011, UI-043, UI-044.
 /// </summary>
-public sealed record NamingCandidate(string ReleaseId, string AlbumArtist, string AlbumTitle, int? Year, int TrackCount);
+public sealed record NamingCandidate(string ReleaseId, string AlbumArtist, string AlbumTitle, int? Year, int TrackCount) : Kept;
 
 /// <summary>
 /// Album title and album artist held by incomplete on-disc text, offered as suggested text for
@@ -67,7 +67,7 @@ public enum LookupFailureCause
 }
 
 /// <summary>The cause, with the HTTP status when the site answered with an error. Serves NAME-109.</summary>
-public sealed record LookupFailure(LookupFailureCause Cause, int? HttpStatus = null);
+public sealed record LookupFailure(LookupFailureCause Cause, int? HttpStatus = null) : Kept;
 
 /// <summary>
 /// Which attempt at a request is being made, of how many allowed. A number of 1 after a larger

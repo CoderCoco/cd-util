@@ -73,7 +73,7 @@ public sealed partial class NamingService
         var files = PartOf(records.Get(disc), PartKind.AudioTracks)!.Items.First(i => i.TrackNumber == number).LibraryFiles;
         foreach (var file in files)
         {
-            if (!await RewriteAsync(disc, item, file.RelativePath, fields, null, TagWriteMode.DamageMarkOnly, cancellationToken, suffix))
+            if (!await RewriteAsync(disc, item, file.RelativePath, fields, null, TagWriteMode.DamageMarkOnly, cancellationToken, suffix, missingIsDone: true))
             {
                 return;
             }

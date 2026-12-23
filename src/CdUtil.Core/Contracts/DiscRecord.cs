@@ -51,19 +51,19 @@ public enum FlaggedRegionKind
 /// VotedReads is the number of reads voted on; otherwise 0.
 /// Serves RIP-045, RIP-075..077, RIP-164, REC-012, UI-024, UI-129.
 /// </summary>
-public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops, int VotedReads = 0);
+public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops, int VotedReads = 0) : Kept;
 
 /// <summary>
 /// A spot of a track where the two passes differed and re-reading produced two identical reads:
 /// its start offset within the track and its length, both in sectors. Serves RIP-161, REC-046.
 /// </summary>
-public sealed record RecoveredRegion(int StartSector, int LengthSectors);
+public sealed record RecoveredRegion(int StartSector, int LengthSectors) : Kept;
 
 /// <summary>
 /// A chunk the drive first reported unreadable and then delivered in the first pass, by its start
 /// offset within the track and its length, both in sectors. Serves RIP-170, REC-047.
 /// </summary>
-public sealed record HardToReadRegion(int StartSector, int LengthSectors);
+public sealed record HardToReadRegion(int StartSector, int LengthSectors) : Kept;
 
 /// <summary>The four trees of the library. Serves LIB-002, LIB-003, LIB-007.</summary>
 public enum LibraryTree
@@ -79,13 +79,13 @@ public enum LibraryTree
 /// folder. A ripped track has up to two (MP3 and FLAC); a copied file has one.
 /// Serves REC-012, LIB-010, RIP-093, RIP-094, LIB-054.
 /// </summary>
-public sealed record LibraryFile(LibraryTree Tree, string RelativePath);
+public sealed record LibraryFile(LibraryTree Tree, string RelativePath) : Kept;
 
 /// <summary>
 /// The track number and title a naming result gave an audio file, kept so that a file placed
 /// later still goes where the name says. Serves REC-041, NAME-097, COPY-062.
 /// </summary>
-public sealed record GivenName(int? TrackNumber, string Title);
+public sealed record GivenName(int? TrackNumber, string Title) : Kept;
 
 /// <summary>
 /// Says that one audio track is being read again while its earlier library files stand.
@@ -98,10 +98,10 @@ public sealed record TrackReadAgain(
     IReadOnlyList<RecoveredRegion> RecoveredRegions,
     IReadOnlyList<HardToReadRegion> HardToReadRegions,
     bool Started = false,
-    ReadAgainResult? Result = null);
+    ReadAgainResult? Result = null) : Kept;
 
 /// <summary>What the new read of a track read again found. Serves RIP-177.</summary>
-public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked, TrackVerdict? Verdict = null);
+public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked, TrackVerdict? Verdict = null) : Kept;
 
 /// <summary>
 /// The damaged audio a track's files are marked as having, in sectors, and the label their names end
@@ -109,7 +109,7 @@ public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions
 /// not all carry it yet. <see cref="Slight"/> says the person rated the track as having slight defects only.
 /// Serves REC-057, NAME-135.
 /// </summary>
-public sealed record DamageMark(int Sectors, bool Pending, string? Label = null, bool Slight = false);
+public sealed record DamageMark(int Sectors, bool Pending, string? Label = null, bool Slight = false) : Kept;
 
 /// <summary>
 /// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and
@@ -144,7 +144,7 @@ public sealed record DiscItem(
     TrackVerdict? Verdict = null,
     bool SoundsFine = false,
     IReadOnlyList<FlaggedRegion>? RegionsSoFar = null,
-    IReadOnlyList<HeardSection>? Heard = null)
+    IReadOnlyList<HeardSection>? Heard = null) : Kept
 {
     public bool StillChecking { get; init; }
 
@@ -162,13 +162,13 @@ public sealed record DiscItem(
 }
 
 /// <summary>A stretch of a track whose reads have not agreed yet, counted from the track's start.</summary>
-public sealed record UnsettledRange(int StartSector, int LengthSectors);
+public sealed record UnsettledRange(int StartSector, int LengthSectors) : Kept;
 
 /// <summary>
 /// The sectors from the track's start that the second read has been over, and the stretches among
 /// them whose reads have not agreed. Serves RIP-249.
 /// </summary>
-public sealed record SecondReadSoFar(int Sectors, IReadOnlyList<UnsettledRange> Unsettled);
+public sealed record SecondReadSoFar(int Sectors, IReadOnlyList<UnsettledRange> Unsettled) : Kept;
 
 /// <summary>
 /// Naming of one part: its status, the applied naming result, the candidates found, and
@@ -179,7 +179,7 @@ public sealed record PartNaming(
     NamingResult? AppliedResult,
     IReadOnlyList<NamingCandidate> Candidates,
     bool RetryDue,
-    LookupFailure? Failure = null)
+    LookupFailure? Failure = null) : Kept
 {
     /// <summary>What the last disc-ID lookup answered; null where none has been recorded. Serves REC-070.</summary>
     public DiscIdAnswer? DiscIdAnswer { get; init; }
@@ -201,25 +201,25 @@ public enum PendingOperationKind
 public sealed record PendingOperation(
     PendingOperationKind Kind,
     NamingResult Result,
-    IReadOnlyList<string> RemainingLibraryPaths);
+    IReadOnlyList<string> RemainingLibraryPaths) : Kept;
 
 /// <summary>
 /// One part of a disc's entry: its kind, its items, its naming, and any pending operation. An
 /// entry has at most one part of each kind. Serves REC-011, REC-028, REC-035.
 /// </summary>
-public sealed record DiscPart(PartKind Kind, IReadOnlyList<DiscItem> Items, PartNaming Naming, PendingOperation? PendingOperation);
+public sealed record DiscPart(PartKind Kind, IReadOnlyList<DiscItem> Items, PartNaming Naming, PendingOperation? PendingOperation) : Kept;
 
 /// <summary>
 /// A save folder as it is remembered: its path together with the serial number of the volume
 /// it is on. Serves LIB-070, REC-010, SES-011, SES-012.
 /// </summary>
-public sealed record SaveFolder(string Path, uint VolumeSerialNumber);
+public sealed record SaveFolder(string Path, uint VolumeSerialNumber) : Kept;
 
 /// <summary>
 /// A problem carried by a disc that has a record: its reason, time and report path.
 /// Serves REC-010, REC-013, SES-090, SES-104.
 /// </summary>
-public sealed record DiscProblem(string Reason, DateTimeOffset Time, string? ReportPath);
+public sealed record DiscProblem(string Reason, DateTimeOffset Time, string? ReportPath) : Kept;
 
 /// <summary>
 /// What processing a disc took, added up over every run of the app: the time spent, the part of it
@@ -232,7 +232,7 @@ public sealed record RipFigures(
     int ExtraReads,
     int DropOuts,
     double SpeedSum,
-    int SpeedSeconds)
+    int SpeedSeconds) : Kept
 {
     /// <summary>These figures with more added to them.</summary>
     public RipFigures Plus(RipFigures more) => new(
@@ -264,7 +264,7 @@ public sealed record DiscRecordEntry(
     OutputFormats OutputFormats = OutputFormats.Both,
     RipFigures? RipFigures = null,
     bool CompareOn = true,
-    RipLookupResult? RipLookup = null)
+    RipLookupResult? RipLookup = null) : Kept
 {
     public bool RepairOn { get; init; } = true;
 
@@ -285,16 +285,16 @@ public sealed record DiscRecordEntry(
 /// the person has chosen to carry on; the tracks are those that would not read, and those that
 /// differ from other rips while other tracks match. Serves RIP-218..225, SES-225..229.
 /// </summary>
-public sealed record CleaningAsk(bool Answered, IReadOnlyList<int> Unreadable, IReadOnlyList<int> Differing);
+public sealed record CleaningAsk(bool Answered, IReadOnlyList<int> Unreadable, IReadOnlyList<int> Differing) : Kept;
 
 /// <summary>What repair changed in a track.</summary>
-public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead);
+public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead) : Kept;
 
 /// <summary>
 /// A problem entry for a disc that has no record of its own (no identity, no claiming handler,
 /// or a record from a newer version of the app). Serves REC-029, REC-024, SES-104.
 /// </summary>
-public sealed record ProblemEntry(DateTimeOffset Time, string Reason, string? ReportPath, DiscIdentity? Identity);
+public sealed record ProblemEntry(DateTimeOffset Time, string Reason, string? ReportPath, DiscIdentity? Identity) : Kept;
 
 /// <summary>One item of a part being created; exactly one member is set. Serves REC-028.</summary>
 public sealed record NewDiscItem(int? TrackNumber, string? DiscPath);
@@ -339,6 +339,9 @@ public interface IDiscRecordStore
     /// so the disc must not be processed. Serves REC-032, REC-033, SES-038.
     /// </summary>
     bool IsFromNewerVersion(DiscIdentity identity);
+
+    /// <summary>Whether the disc's record is still at an older data version, and so is not loaded. Serves DATA-016.</summary>
+    bool IsNotUpgraded(DiscIdentity identity) => false;
 
     /// <summary>
     /// Creates the entry in state reading with every item pending; throws

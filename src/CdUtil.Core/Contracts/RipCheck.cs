@@ -12,7 +12,7 @@ public enum RipLookupOutcome
 /// The outcome of a disc's lookup, with its cause where it got no answer.
 /// Serves CHECK-006, REC-051, SES-194, UI-187.
 /// </summary>
-public sealed record RipLookupResult(RipLookupOutcome Outcome, LookupFailure? Failure = null);
+public sealed record RipLookupResult(RipLookupOutcome Outcome, LookupFailure? Failure = null) : Kept;
 
 /// <summary>One usable entry of the database: the rips it stands for and its checksums. Serves CHECK-004.</summary>
 public sealed record RipEntry(int Confidence, uint Crc32, int Stride, IReadOnlyList<uint> TrackCrcs)
@@ -68,7 +68,7 @@ public enum TrackVerdictKind
 }
 
 /// <summary>A track's verdict, with the number of rips matched. Serves CHECK-011, REC-051, UI-185.</summary>
-public sealed record TrackVerdict(TrackVerdictKind Kind, int Rips = 0);
+public sealed record TrackVerdict(TrackVerdictKind Kind, int Rips = 0) : Kept;
 
 /// <summary>A run of sectors of the disc.</summary>
 public sealed record SectorRange(int StartSector, int SectorCount);

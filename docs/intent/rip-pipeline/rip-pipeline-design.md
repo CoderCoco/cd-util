@@ -293,22 +293,6 @@ cannot continue past.
 Tracks already read, placed or unreadable are not read again; a track that was
 being read continues from its checkpoint.
 
-### A disc begun under per-track reading
-
-A disc whose checkpoint names a pass of a track, and no stage, carries on in
-stages without being started over:
-
-- A placed track keeps its files. Its FLAC, which reproduces the audio exactly,
-  is decoded back into working audio; a track with no FLAC is read once again,
-  into a candidate that only repair or a match can put in place of its files.
-- A track part-way through its second read keeps its first read. Chunks already
-  compared stay settled; the rest are read in stage 2.
-- A pending track starts at stage 1.
-
-A placed track that is proven is left alone. A flagged one counts its flagged
-regions as spots already voted: repair can correct them, and rounds do not read
-them again.
-
 ## Reading a disc again
 
 Two actions re-read audio that already has library files: ripping the whole disc

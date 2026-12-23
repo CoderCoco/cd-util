@@ -11,13 +11,13 @@ namespace CdUtil.Core.DiscRecord;
 public sealed class DiscRecordStore : IDiscRecordStore
 {
     /// <summary>The schema version this version of the app writes and understands.</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = DataVersions.DataVersion.Current;
 
     /// <summary>
     /// Name of the top-level JSON property of a record file that holds its schema version (an
     /// integer).
     /// </summary>
-    public const string SchemaVersionPropertyName = "schemaVersion";
+    public const string SchemaVersionPropertyName = DataVersions.DataVersion.PropertyName;
 
     /// <summary>Name of the folder under the local data folder that holds the record files.</summary>
     public const string DiscsFolderName = "discs";
@@ -44,6 +44,7 @@ public sealed class DiscRecordStore : IDiscRecordStore
     private readonly object _sync = new();
     private readonly Dictionary<DiscIdentity, DiscRecordEntry> _entries = new();
     private readonly HashSet<DiscIdentity> _newer = new();
+    private readonly HashSet<DiscIdentity> _older = new();
     private List<ProblemEntry> _problems = new();
     private bool _problemsFileIsNewer;
 
@@ -64,6 +65,7 @@ public sealed class DiscRecordStore : IDiscRecordStore
         {
             _entries.Clear();
             _newer.Clear();
+            _older.Clear();
             _problems = new List<ProblemEntry>();
             _problemsFileIsNewer = false;
         }
@@ -96,6 +98,15 @@ public sealed class DiscRecordStore : IDiscRecordStore
         }
     }
 
+    // @spec DATA-016
+    public bool IsNotUpgraded(DiscIdentity identity)
+    {
+        lock (_sync)
+        {
+            return _older.Contains(identity);
+        }
+    }
+
     // @spec REC-033
     public bool IsFromNewerVersion(DiscIdentity identity)
     {
@@ -112,7 +123,7 @@ public sealed class DiscRecordStore : IDiscRecordStore
         try
         {
             // A record from a newer version is a record too, and must not be written over.
-            if (Get(newDisc.Identity) is not null || IsFromNewerVersion(newDisc.Identity))
+            if (Get(newDisc.Identity) is not null || IsFromNewerVersion(newDisc.Identity) || IsNotUpgraded(newDisc.Identity))
             {
                 throw new InvalidOperationException($"The disc {newDisc.Identity.Value} already has a record.");
             }
@@ -173,12 +184,62 @@ public sealed class DiscRecordStore : IDiscRecordStore
                 throw new InvalidOperationException("A change cannot alter the identity of a disc's entry.");
             }
 
-            return await StoreAsync(changed with { State = StateOf(changed) }, cancellationToken).ConfigureAwait(false);
+            return await StoreAsync(WithPendingMarks(current, changed with { State = StateOf(changed) }), cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
             _writing.Release();
         }
+    }
+
+    /// <summary>
+    /// The entry with the marking of each track recorded as pending where this change alters what the
+    /// track's files should be marked with.
+    /// </summary>
+    // @spec DATA-040
+    private static DiscRecordEntry WithPendingMarks(DiscRecordEntry before, DiscRecordEntry after)
+    {
+        if (after.State != DiscState.Finished)
+        {
+            return after;
+        }
+
+        static bool Same(DamageMark target, DamageMark? mark) =>
+            target.Sectors == (mark?.Sectors ?? 0)
+            && target.Slight == (mark?.Slight ?? false)
+            && Damage.SuffixOf(target) == Damage.SuffixOf(mark);
+
+        var earlier = before.Parts.Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items).ToList();
+        var any = false;
+        DiscItem Marked(DiscItem item)
+        {
+            if (item.TrackNumber is null || item.LibraryFiles.Count == 0 || item.Mark?.Pending == true)
+            {
+                return item;
+            }
+
+            var target = Damage.Of(item);
+            if (Same(target, item.Mark))
+            {
+                return item;
+            }
+
+            // Already so before this change: whoever marks the files has dealt with it.
+            var was = earlier.FirstOrDefault(i => i.TrackNumber == item.TrackNumber);
+            if (before.State == DiscState.Finished && was is { LibraryFiles.Count: > 0 } && Same(Damage.Of(was), target))
+            {
+                return item;
+            }
+
+            any = true;
+            return item with { Mark = (item.Mark ?? new DamageMark(0, false, "")) with { Pending = true } };
+        }
+
+        var parts = after.Parts
+            .Select(p => p.Kind == PartKind.AudioTracks ? p with { Items = p.Items.Select(Marked).ToList() } : p)
+            .ToList();
+        return any ? after with { Parts = parts } : after;
     }
 
     // @spec REC-021
@@ -351,6 +412,19 @@ public sealed class DiscRecordStore : IDiscRecordStore
                 return;
             }
 
+            var version = RecordJson.ReadSchemaVersion(content);
+            if (version < CurrentSchemaVersion && version >= 1)
+            {
+                // Its upgrade failed: it is not this build's to set aside, or to write over.
+                _diagnostics.Log(LogLevel.Warning, Component, identity, $"The record {path} has not been upgraded and is left alone.");
+                lock (_sync)
+                {
+                    _older.Add(identity);
+                }
+
+                return;
+            }
+
             RequireCurrentSchema(content);
             var entry = RecordJson.DeserializeEntry(content);
             if (!string.Equals(entry.Identity.Value, identity.Value, StringComparison.OrdinalIgnoreCase))
@@ -399,6 +473,13 @@ public sealed class DiscRecordStore : IDiscRecordStore
             {
                 _problemsFileIsNewer = true;
                 _diagnostics.Log(LogLevel.Warning, Component, null, $"{_problemsPath} is from a newer version of the app and is left alone.");
+                return;
+            }
+
+            if (RecordJson.ReadSchemaVersion(content) is >= 1 and < CurrentSchemaVersion)
+            {
+                _problemsFileIsNewer = true;
+                _diagnostics.Log(LogLevel.Warning, Component, null, $"{_problemsPath} has not been upgraded and is left alone.");
                 return;
             }
 

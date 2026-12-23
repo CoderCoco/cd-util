@@ -235,63 +235,6 @@ public class StageTests
         Assert.Empty(rig.Repair.Tries);
     }
 
-    /// <summary>A disc as it was left when each track was finished before the next: one saved, one half checked, one not begun.</summary>
-    private static RipRig LeftTrackByTrack(params FlaggedRegion[] flagged)
-    {
-        var rig = new RipRig { Compare = true }.Tracks(Length, Length, Length);
-        rig.PutRecord(true, RipRig.Item(1, ItemState.Placed, flagged), RipRig.Item(2, ItemState.Reading), RipRig.Item(3, ItemState.Pending));
-        Write(rig, $@"{RipRig.Save.Path}\{FakeLibrary.PathFor(1, AudioFormat.Flac)}", "fLaC"u8.ToArray().Concat(RipRig.Truth(0, Length)).ToArray());
-        var half = new byte[Length * RipRig.Sector];
-        RipRig.Truth(Length, Length).CopyTo(half, 0);
-        Write(rig, RipRig.Pcm(2), half);
-        Write(rig, RipRig.State(2), global::System.Text.Encoding.UTF8.GetBytes(
-            $$"""{"Pass":{{(int)ReadPass.Second}},"NextSector":{{2 * Chunk}},"AnyRead":true}"""));
-        foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
-        return rig;
-    }
-
-    private static void Write(RipRig rig, string path, byte[] content)
-    {
-        rig.Fs.CreateFolder(path[..path.LastIndexOf('\\')]);
-        using var stream = rig.Fs.OpenWrite(path, WriteMode.Create);
-        stream.Write(content, 0, content.Length);
-    }
-
-    // @spec RIP-205, RIP-206
-    [Fact]
-    public async Task A_disc_left_part_way_track_by_track_is_continued_without_reading_again_what_it_had()
-    {
-        var rig = LeftTrackByTrack();
-
-        await rig.ReadToEnd();
-
-        Assert.All(Enumerable.Range(0, Length + 2 * Chunk), s => Assert.Empty(rig.ReadsCovering(s)));
-        Assert.Single(rig.ReadsCovering(Length + 2 * Chunk));
-        Assert.Equal(2, rig.ReadsCovering(2 * Length).Count);
-        // The reads agree, so there is nothing to mend.
-        Assert.Empty(rig.Repair.Tries);
-        Assert.Equal(ItemState.Placed, rig.ItemOf(1).State);
-        Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
-    }
-
-    // @spec RIP-207, RIP-209
-    [Fact]
-    public async Task A_flagged_track_saved_before_can_be_repaired_without_being_read()
-    {
-        var rig = LeftTrackByTrack(new FlaggedRegion(FlaggedRegionKind.Disagreement, 5, 3, SkippedForDrops: false));
-        rig.Repair.Answer = (_, _) => new RepairResult(RepairOutcome.Repaired, new[] { new Correction(5, 0, 0x1234) }, 7);
-
-        await rig.ReadToEnd();
-
-        Assert.All(Enumerable.Range(0, Length), s => Assert.Empty(rig.ReadsCovering(s)));
-        Assert.Empty(rig.Regions(1));
-        var expected = RipRig.Truth(0, Length);
-        expected[5 * RipRig.Sector] = 0x34;
-        expected[5 * RipRig.Sector + 1] = 0x12;
-        Assert.Equal(expected, rig.Audio(1));
-        var rebuilt = rig.ItemOf(1).Rebuilt!;
-        Assert.All(rig.Pipeline.AsReadFiles(RipRig.Disc, 1, rebuilt), path => Assert.True(rig.Fs.FileExists(path)));
-    }
 
     // @spec RIP-091
     [Fact]

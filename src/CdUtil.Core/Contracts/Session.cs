@@ -8,6 +8,9 @@ namespace CdUtil.Core.Contracts;
 public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder? SaveFolder, bool Verify, bool EjectWhenRead, OutputFormats OutputFormats = OutputFormats.Both, bool CompareWithOtherRips = true, bool LabelDamagedTracks = true, int? DriveReadRetries = null)
 {
     public bool Repair { get; init; } = true;
+
+    /// <summary>How labelling of damaged tracks was set when tracks were last marked; null before that was noted.</summary>
+    public bool? LabelledAtLastStart { get; init; }
 }
 
 /// <summary>
