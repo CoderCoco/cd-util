@@ -180,12 +180,24 @@ A repaired track's row, in the Now view and in the Finished list, reads `repaire
 
 ### Stages and rebuilt audio
 
-The stage line, the repair line and the time left sit under the disc's name,
-where the eye looks for how much longer. A track saved before it is proven reads
-`saved, still checking`. A rebuilt track's row reads `rebuilt` with its count of
-matching rips; selecting it shows what was changed, and each place has two play
-buttons, `As read` and `Rebuilt`. Rebuilt places have their own colour on the
-ring and disc map, purple.
+During the first read, the stage line and the time left sit under the disc's
+name. Once every track has been read, the files are usually saved while there is
+still reading to do, which a percentage of files saved cannot say. A checking
+panel takes the lines' place and answers, in this order: whether the music is
+saved, whether the disc may be ejected, what is being done now and how far along
+it is, what is still to come, and which tracks are settled.
+
+The panel lists the steps of the reading with the current one marked and the
+later ones visibly still to come: the second read of the tracks not yet proven,
+the re-reading of the bad spots, and the finish. The disc ring's middle says how
+many tracks are checked rather than the share saved. A repair outcome is stated
+only once there is one.
+
+A track saved before it is proven reads `saved, still checking`. A rebuilt
+track's row reads `rebuilt` with its count of matching rips; selecting it shows
+what was changed, and each place has two play buttons, `As read` and
+`Rebuilt`. Rebuilt places have their own colour on the ring and disc map,
+purple.
 
 ### A spot waiting for its check
 

@@ -817,7 +817,7 @@ public class ViewRenderTests
 
         foreach (var text in new[]
                  {
-                     "Re-reading 37 spots — round 2 of up to 8", "at most 5 min left", "Repair: not yet possible", "rebuilt", "saved, still checking",
+                     "at most 5 min left", "Repair from other copies: not possible yet, too much differs", "5 of 12 tracks saved so far", "rebuilt", "saved, still checking",
                      "matches 7 other rips", "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
                  })
         {

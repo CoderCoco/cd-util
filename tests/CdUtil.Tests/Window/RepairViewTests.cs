@@ -57,30 +57,12 @@ public class RepairViewTests
     }
 
     // @spec UI-235
-    [Theory]
-    [InlineData(ReadStage.FirstRead, 0, false, "Reading every track — 4 of 10")]
-    [InlineData(ReadStage.SecondRead, 0, false, "Second read — 2 of 10 tracks left")]
-    [InlineData(ReadStage.Rounds, 2, false, "Re-reading 37 spots — round 2 of up to 8")]
-    [InlineData(ReadStage.Finish, 0, true, "Repairing")]
-    [InlineData(ReadStage.Finish, 0, false, "Saving")]
-    public void The_stage_line_names_the_stage_and_what_is_left(ReadStage stage, int round, bool repairing, string line)
+    [Fact]
+    public void The_stage_line_counts_the_tracks_of_the_first_read()
     {
-        var h = Showing(Reading(Stage(stage, round, repairing: repairing)));
+        var h = Showing(Reading(Stage(ReadStage.FirstRead)));
 
-        Assert.Equal(line, h.Window.Main.StageLine);
-    }
-
-    // @spec UI-235
-    [Theory]
-    [InlineData(RepairStatus.NotNeeded, "not needed")]
-    [InlineData(RepairStatus.Rebuilt, "rebuilt")]
-    [InlineData(RepairStatus.NotYetPossible, "not yet possible")]
-    [InlineData(RepairStatus.NotAvailable, "not available for this disc")]
-    public void The_repair_outcome_is_beside_it(RepairStatus status, string words)
-    {
-        var h = Showing(Reading(Stage(ReadStage.SecondRead, repair: status)));
-
-        Assert.Equal($"Repair: {words}", h.Window.Main.RepairLine);
+        Assert.Equal("Reading every track — 4 of 10", h.Window.Main.StageLine);
     }
 
     // @spec UI-235
@@ -113,7 +95,7 @@ public class RepairViewTests
         {
             TimeLeftIsAtMost = true,
         };
-        var view = Reading(Stage(ReadStage.Rounds, 1));
+        var view = Reading(Stage(ReadStage.FirstRead));
         var h = Showing(view with { Now = view.Now! with { Figures = figures } });
 
         Assert.Equal("at most 2 h 47 min left", h.Window.Main.TimeLeftLine);

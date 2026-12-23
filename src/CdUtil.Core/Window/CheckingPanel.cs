@@ -1,0 +1,150 @@
+using System.Globalization;
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Window;
+
+public enum CheckingStepState
+{
+    Done,
+    Current,
+    ToCome,
+}
+
+/// <summary>One step of a disc's reading. <see cref="Share"/> is how far along the current one is, from 0 to 1.</summary>
+public sealed record CheckingStep(string Text, CheckingStepState State, double? Share = null)
+{
+    public bool IsCurrent => State == CheckingStepState.Current;
+
+    public string Mark => State switch
+    {
+        CheckingStepState.Done => "✓",
+        CheckingStepState.Current => "●",
+        _ => "○",
+    };
+}
+
+/// <summary>
+/// What the window says once every track has been read and there is still reading to do: whether
+/// the music is saved, what is being done, what is still to come and which tracks are settled.
+/// </summary>
+public sealed record CheckingPanel(
+    string Headline,
+    string Explanation,
+    IReadOnlyList<CheckingStep> Steps,
+    string? TimeLeft,
+    string? Matching,
+    string? StillChecking,
+    string? Repair,
+    string? Footer,
+    string Ring)
+{
+    private const int Rounds = 8;
+
+    public bool Equals(CheckingPanel? other) =>
+        other is not null
+        && (Headline, Explanation, TimeLeft, Matching, StillChecking, Repair, Footer, Ring)
+            == (other.Headline, other.Explanation, other.TimeLeft, other.Matching, other.StillChecking, other.Repair, other.Footer, other.Ring)
+        && Steps.SequenceEqual(other.Steps);
+
+    public override int GetHashCode() => HashCode.Combine(Headline, Explanation, TimeLeft, Ring);
+
+    /// <summary>Null until the first read of every track is done.</summary>
+    // @spec UI-239, UI-240, UI-241, UI-242, UI-243, UI-244, UI-245, UI-246, UI-247
+    internal static CheckingPanel? From(NowView? now)
+    {
+        if (now?.Stage is not { Stage: not ReadStage.FirstRead } stage) return null;
+
+        var tracks = now.Items.Where(i => i.Part == PartKind.AudioTracks).ToList();
+        var checking = tracks.Where(i => i.StillChecking).ToList();
+        var matching = tracks.Where(i => i.Verdict is { Kind: TrackVerdictKind.Matches }).ToList();
+        var found = now.RipLookup is { Outcome: RipLookupOutcome.Found };
+        var total = now.Ring?.Total ?? tracks.Count;
+        var placed = now.Ring?.Placed ?? 0;
+        var saved = placed == total;
+
+        var explanation = !found ? "Now reading them again to check them."
+            : checking.Count == 1 ? "Now double-checking the 1 that doesn't match other people's copies."
+            : Text($"Now double-checking the {checking.Count} that don't match other people's copies.");
+        var repair = stage.Repairing ? "trying now" : stage.Repair switch
+        {
+            RepairStatus.Rebuilt => "rebuilt",
+            RepairStatus.NotYetPossible => "not possible yet, too much differs",
+            RepairStatus.NotAvailable => "not available for this disc",
+            _ => null,
+        };
+
+        return new CheckingPanel(
+            saved ? Text($"All {total} tracks are saved to your library") : Text($"{placed} of {total} tracks saved so far"),
+            saved ? explanation + " You can eject any time." : explanation,
+            StepsOf(now, stage, found),
+            now.Figures is { TimeLeft: { } left } figures ? DashboardViewModel.Left(left, figures.TimeLeftIsAtMost) : null,
+            found && matching.Count > 0
+                ? Text($"{matching.Count} {(matching.Count == 1 ? "matches" : "match")}: {Numbers(matching)}")
+                : null,
+            checking.Count > 0 ? "Still checking: " + Numbers(checking) : null,
+            repair is null ? null : "Repair from other copies: " + repair,
+            saved
+                ? "If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back."
+                : null,
+            Text($"{tracks.Count - checking.Count} of {tracks.Count}\nchecked"));
+    }
+
+    private static IReadOnlyList<CheckingStep> StepsOf(NowView now, StageProgress stage, bool found)
+    {
+        var second = found ? "Read the ones that don't match again" : "Read every track again";
+        var spots = "Re-read the bad spots";
+        var reads = stage.ReadsDone + stage.ReadsLeft;
+        double? secondShare = null, roundsShare = null;
+
+        if (stage.Stage == ReadStage.SecondRead)
+        {
+            var track = now.Step?.TrackNumber is { } number ? Text($"track {number}, ") : "";
+            second += Text($" — {track}{stage.TracksLeft} left");
+            secondShare = reads > 0 ? stage.ReadsDone / (double)reads : 0;
+        }
+
+        if (stage.Stage == ReadStage.Rounds)
+        {
+            spots += Text($" — round {stage.Round} of up to {Rounds}, {stage.UnsettledSpots} {(stage.UnsettledSpots == 1 ? "spot" : "spots")} left");
+            roundsShare = Math.Max(0, stage.Round - 1) / (double)Rounds;
+        }
+        else
+        {
+            spots += Text($" (up to {Rounds} rounds)");
+        }
+
+        CheckingStep Step(string text, ReadStage at, double? share = null) => new(
+            text,
+            stage.Stage == at ? CheckingStepState.Current : stage.Stage > at ? CheckingStepState.Done : CheckingStepState.ToCome,
+            share);
+
+        return new[]
+        {
+            Step("Read and save every track", ReadStage.FirstRead),
+            Step(second, ReadStage.SecondRead, secondShare),
+            Step(spots, ReadStage.Rounds, roundsShare),
+            Step("Finish", ReadStage.Finish),
+        };
+    }
+
+    /// <summary>`track 9`, or `tracks 1–6 and 9`.</summary>
+    private static string Numbers(IReadOnlyList<ItemView> items)
+    {
+        var numbers = items.Select(i => i.TrackNumber ?? 0).Order().ToList();
+        var runs = new List<(int From, int To)>();
+        foreach (var number in numbers)
+        {
+            if (runs.Count > 0 && runs[^1].To == number - 1) runs[^1] = (runs[^1].From, number);
+            else runs.Add((number, number));
+        }
+
+        // Two neighbours are read out one by one.
+        var words = runs.SelectMany(r => r.To - r.From >= 2
+            ? new[] { Text($"{r.From}–{r.To}") }
+            : Enumerable.Range(r.From, r.To - r.From + 1).Select(n => Text($"{n}"))).ToList();
+        var listed = words.Count == 1 ? words[0] : string.Join(", ", words.SkipLast(1)) + " and " + words[^1];
+        return (numbers.Count == 1 ? "track " : "tracks ") + listed;
+    }
+
+    private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+}

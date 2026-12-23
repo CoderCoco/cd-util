@@ -1,0 +1,157 @@
+using CdUtil.Core.Contracts;
+using CdUtil.Core.Window;
+using CdUtil.Tests.Window.Fakes;
+
+namespace CdUtil.Tests.Window;
+
+public class CheckingPanelTests
+{
+    private static ItemView Item(int number, bool checking, bool matches = false) =>
+        Views.Track(number, "Song", ItemDisplayState.PlacedNotChecked) with
+        {
+            StillChecking = checking,
+            Verdict = matches ? new TrackVerdict(TrackVerdictKind.Matches, 100) : new TrackVerdict(TrackVerdictKind.Differs),
+        };
+
+    /// <summary>Twelve tracks, of which 7, 8 and 10 to 12 are still being checked.</summary>
+    private static ItemView[] Items() => Enumerable.Range(1, 12)
+        .Select(n => n is 7 or 8 or >= 10 ? Item(n, checking: true) : Item(n, checking: false, matches: true))
+        .ToArray();
+
+    private static StageProgress Stage(
+        ReadStage stage, int round = 0, RepairStatus repair = RepairStatus.NotNeeded, bool repairing = false) =>
+        new(stage, round, TracksRead: 12, TracksTotal: 12, TracksLeft: 4, UnsettledSpots: 37, repair,
+            ReadsDone: 1, ReadsLeft: 3, Repairing: repairing);
+
+    private static SessionView View(
+        StageProgress stage, int placed = 12, bool found = true, ItemView[]? items = null)
+    {
+        var now = Views.Now("Album", items ?? Items()) with
+        {
+            Stage = stage,
+            CanStopHere = true,
+            Ring = new DiscRing(Array.Empty<RingSegment>(), 100, placed, 12),
+            RipLookup = found ? new RipLookupResult(RipLookupOutcome.Found) : null,
+            Step = new CurrentStep(StepKind.Checking, 8, null, null, null, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch),
+        };
+        return Views.MainView() with { Now = now };
+    }
+
+    private static MainViewModel Show(SessionView view)
+    {
+        var h = new WindowHarness();
+        h.Show(view);
+        return h.Window.Main;
+    }
+
+    private static CheckingPanel Panel(SessionView view) => Show(view).Checking!;
+
+    // @spec UI-235, UI-239
+    [Fact]
+    public void The_panel_takes_the_stage_lines_place_after_the_first_read()
+    {
+        var first = Show(View(Stage(ReadStage.FirstRead)));
+        Assert.Null(first.Checking);
+        Assert.NotNull(first.StageLine);
+
+        var second = Show(View(Stage(ReadStage.SecondRead)));
+        Assert.NotNull(second.Checking);
+        Assert.Null(second.StageLine);
+        Assert.Null(second.TimeLeftLine);
+        Assert.Null(second.RepairLine);
+    }
+
+    // @spec UI-240, UI-241, UI-246
+    [Fact]
+    public void It_says_the_music_is_saved_and_that_the_disc_may_be_ejected()
+    {
+        var panel = Panel(View(Stage(ReadStage.SecondRead)));
+
+        Assert.Equal("All 12 tracks are saved to your library", panel.Headline);
+        Assert.Equal(
+            "Now double-checking the 5 that don't match other people's copies. You can eject any time.", panel.Explanation);
+        Assert.Equal(
+            "If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back.",
+            panel.Footer);
+    }
+
+    // @spec UI-240, UI-241, UI-246
+    [Fact]
+    public void With_files_still_to_be_saved_it_says_how_many_are_and_nothing_of_ejecting()
+    {
+        var panel = Panel(View(Stage(ReadStage.SecondRead), placed: 9, found: false));
+
+        Assert.Equal("9 of 12 tracks saved so far", panel.Headline);
+        Assert.Equal("Now reading them again to check them.", panel.Explanation);
+        Assert.Null(panel.Footer);
+    }
+
+    // @spec UI-242, UI-243
+    [Fact]
+    public void In_the_second_read_that_step_is_current_and_the_bad_spots_are_still_to_come()
+    {
+        var steps = Panel(View(Stage(ReadStage.SecondRead))).Steps;
+
+        Assert.Equal(
+            new[]
+            {
+                new CheckingStep("Read and save every track", CheckingStepState.Done),
+                new CheckingStep("Read the ones that don't match again — track 8, 4 left", CheckingStepState.Current, 0.25),
+                new CheckingStep("Re-read the bad spots (up to 8 rounds)", CheckingStepState.ToCome),
+                new CheckingStep("Finish", CheckingStepState.ToCome),
+            },
+            steps);
+    }
+
+    // @spec UI-242, UI-243
+    [Fact]
+    public void In_the_rounds_the_bad_spots_step_says_the_round_and_what_is_left()
+    {
+        var steps = Panel(View(Stage(ReadStage.Rounds, 3), found: false)).Steps;
+
+        Assert.Equal(new CheckingStep("Read every track again", CheckingStepState.Done), steps[1]);
+        Assert.Equal(
+            new CheckingStep("Re-read the bad spots — round 3 of up to 8, 37 spots left", CheckingStepState.Current, 0.25),
+            steps[2]);
+    }
+
+    // @spec UI-244
+    [Fact]
+    public void It_lists_the_tracks_that_match_and_those_still_being_checked()
+    {
+        var panel = Panel(View(Stage(ReadStage.SecondRead)));
+
+        Assert.Equal("7 match: tracks 1–6 and 9", panel.Matching);
+        Assert.Equal("Still checking: tracks 7, 8 and 10–12", panel.StillChecking);
+    }
+
+    // @spec UI-245
+    [Theory]
+    [InlineData(RepairStatus.NotNeeded, false, null)]
+    [InlineData(RepairStatus.NotNeeded, true, "Repair from other copies: trying now")]
+    [InlineData(RepairStatus.Rebuilt, false, "Repair from other copies: rebuilt")]
+    [InlineData(RepairStatus.NotYetPossible, false, "Repair from other copies: not possible yet, too much differs")]
+    [InlineData(RepairStatus.NotAvailable, false, "Repair from other copies: not available for this disc")]
+    public void The_repair_is_spoken_of_only_when_there_is_something_to_say(RepairStatus status, bool repairing, string? line)
+    {
+        Assert.Equal(line, Panel(View(Stage(ReadStage.SecondRead, repair: status, repairing: repairing))).Repair);
+    }
+
+    // @spec UI-236
+    [Fact]
+    public void The_time_left_goes_with_the_current_step()
+    {
+        var view = View(Stage(ReadStage.Rounds, 1));
+        var figures = new DiscFigures(TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(5), 0, 0, 0, TimeSpan.Zero,
+            OutputFormats.Both, 0, 0, 0, 0, 0, null) { TimeLeftIsAtMost = true };
+
+        Assert.Equal("at most 5 min left", Panel(view with { Now = view.Now! with { Figures = figures } }).TimeLeft);
+    }
+
+    // @spec UI-247
+    [Fact]
+    public void The_ring_counts_the_tracks_checked()
+    {
+        Assert.Equal("7 of 12\nchecked", Show(View(Stage(ReadStage.SecondRead))).RingPercentText);
+    }
+}

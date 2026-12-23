@@ -582,6 +582,11 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-235
     public string? StageLine => _stageLine;
 
+    private CheckingPanel? _checking;
+
+    /// <summary>Takes the place of the stage lines once every track has been read.</summary>
+    public CheckingPanel? Checking => _checking;
+
     /// <summary>How the last repair try came out, shown beside the stage.</summary>
     // @spec UI-235
     public string? RepairLine => _repairLine;
@@ -625,15 +630,22 @@ public sealed class MainViewModel : ViewModelBase
 
     private void UpdateStage(NowView? now)
     {
-        var stage = now?.Stage;
+        Set(ref _checking, CheckingPanel.From(now), nameof(Checking));
+        // The panel says all of this itself.
+        var stage = _checking is null ? now?.Stage : null;
         Set(ref _stageLine, stage is null ? null : StageText(stage), nameof(StageLine));
-        Set(ref _repairLine, stage is null ? null : $"Repair: {RepairWords(stage.Repair)}", nameof(RepairLine));
+        Set(ref _repairLine, stage is null || stage.Repair == RepairStatus.NotNeeded ? null : $"Repair: {RepairWords(stage.Repair)}", nameof(RepairLine));
         Set(
             ref _timeLeftLine,
             stage is not null && now!.Figures is { TimeLeft: { } left } figures
                 ? DashboardViewModel.Left(left, figures.TimeLeftIsAtMost)
                 : null,
             nameof(TimeLeftLine));
+        if (_checking is { } panel)
+        {
+            Set(ref _ringPercentText, panel.Ring, nameof(RingPercentText));
+        }
+
         Set(ref _canStopHere, now?.CanStopHere ?? false, nameof(CanStopHere));
         if (!_canStopHere)
         {

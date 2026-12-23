@@ -91,8 +91,19 @@
                         Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
                     <Grid Width="64" Height="64">
                     <views:DiscRingElement Arcs="{Binding RingArcs, Mode=OneWay}" TrackBrush="{DynamicResource RingTrackBrush}" />
-                    <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
+                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="15" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Converter={StaticResource PresentToVisibility}, Path=Checking}" Value="Visible">
+                                        <Setter Property="FontSize" Value="10" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     </Grid>
                 </Button>
                     <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnDiscMap"
@@ -124,9 +135,49 @@
                         <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
                                    Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
                     </WrapPanel>
-                    <Button Content="Stop here and keep what I have" Style="{StaticResource ActionButton}" HorizontalAlignment="Left"
-                            Margin="0,6,0,0" Click="OnStopHere"
-                            Visibility="{Binding CanStopHere, Converter={StaticResource BoolToVisibility}}" />
+                    <!-- @spec UI-239, UI-242, UI-243 -->
+                    <Border Margin="0,8,0,0" Padding="12,10" CornerRadius="10" BorderThickness="1"
+                            BorderBrush="{DynamicResource HairlineBrush}" DataContext="{Binding Checking}"
+                            Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Margin="0,4,0,8" Text="{Binding Explanation}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,2">
+                                            <TextBlock x:Name="Step" TextWrapping="Wrap">
+                                                <Run Text="{Binding Mark, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Text, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <ProgressBar Margin="18,4,0,2" Height="6" Maximum="1" Value="{Binding Share, Mode=OneWay}"
+                                                         Visibility="{Binding Share, Converter={StaticResource PresentToVisibility}}" />
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter TargetName="Step" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="ToCome">
+                                                <Setter TargetName="Step" Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Margin="18,0,0,0" Style="{StaticResource Muted}" Text="{Binding TimeLeft}"
+                                       Visibility="{Binding TimeLeft, Converter={StaticResource PresentToVisibility}}" />
+                            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Matching}"
+                                       Visibility="{Binding Matching, Converter={StaticResource PresentToVisibility}}" />
+                            <TextBlock TextWrapping="Wrap" Text="{Binding StillChecking}"
+                                       Visibility="{Binding StillChecking, Converter={StaticResource PresentToVisibility}}" />
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="{Binding Repair}"
+                                       Visibility="{Binding Repair, Converter={StaticResource PresentToVisibility}}" />
+                            <Button Content="Stop checking and finish" Style="{StaticResource ActionButton}" HorizontalAlignment="Left"
+                                    Margin="0,8,0,0" Click="OnStopHere"
+                                    Visibility="{Binding DataContext.CanStopHere, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" Text="{Binding Footer}"
+                                       Visibility="{Binding Footer, Converter={StaticResource PresentToVisibility}}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend}"
