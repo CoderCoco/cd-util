@@ -213,6 +213,9 @@ public sealed record DiscFigures(
     long AudioBytesTotal = 0)
 {
     public bool TimeLeftIsAtMost { get; init; }
+
+    /// <summary>The audio taken off the disc again to check it; null outside the checking stages. Serves SES-223.</summary>
+    public long? AudioBytesReadAgain { get; init; }
 }
 
 /// <summary>One whole second of the clock and the mean of the read speeds reported in it. Serves SES-171.</summary>

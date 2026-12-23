@@ -207,10 +207,11 @@ public sealed partial class DiscSession
         };
     }
 
-    // @spec SES-140, SES-141, SES-174
+    // @spec SES-140, SES-141, SES-174, SES-222
     private ReadSpeed? Speed(DiscRecordEntry? entry)
     {
-        if (_reading is not { } run || !AudioBeingRead(entry))
+        // While a repair is worked out from the audio already read, the drive is idle.
+        if (_reading is not { } run || !AudioBeingRead(entry) || run.Stage is { Repairing: true })
         {
             return null;
         }

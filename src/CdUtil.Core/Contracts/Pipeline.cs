@@ -115,7 +115,11 @@ public enum SlowReadReason
 /// speed is under 90% of the reference speed.
 /// Serves RIP-139..146, RIP-159, RIP-160, SES-140, UI-089..093, UI-109, UI-110.
 /// </summary>
-public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason, double? DriveBest = null);
+public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason, double? DriveBest = null)
+{
+    /// <summary>The bytes this reading has taken off the disc since its first read ended. Serves RIP-214.</summary>
+    public long ReadAgainBytes { get; init; }
+}
 
 /// <summary>
 /// Milestones the rip pipeline and file-disc copy report as they happen, for Session and the

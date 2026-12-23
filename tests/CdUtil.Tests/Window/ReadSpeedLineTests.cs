@@ -143,4 +143,23 @@ public class ReadSpeedLineTests
 
         Assert.Equal("Reading at 38x (6.4 MB/s) · 412 of 702 MB read · this disc up to 40x", h.Window.Main.ReadSpeedLine);
     }
+
+    // @spec UI-248
+    [Fact]
+    public void While_the_disc_is_checked_the_line_gives_the_audio_read_again()
+    {
+        var h = new WindowHarness();
+        h.Show(Views.MainView() with
+        {
+            DiscBeingRead = true,
+            Now = Views.Now("Album", Views.Track(1, "First", ItemDisplayState.Read)) with
+            {
+                Speed = new ReadSpeed(38, 40, null),
+                Figures = new DiscFigures(TimeSpan.Zero, null, 0, 0, 0, TimeSpan.Zero, OutputFormats.Both, 0, 0, 0, 0, 0, null,
+                    AudioBytesRead: 736_100_000, AudioBytesTotal: 736_100_000) { AudioBytesReadAgain = 125_900_000 },
+            },
+        });
+
+        Assert.Equal("Reading at 38x (6.4 MB/s) · 120 MB read again · this disc up to 40x", h.Window.Main.ReadSpeedLine);
+    }
 }

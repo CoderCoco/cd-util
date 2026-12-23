@@ -166,6 +166,7 @@ Design: `window-design.md`
 - [x] **UI-215**: While Session provides no read speed, the dashboard shall rest the needle at zero and write `—` and `not reading`.
 - [x] **UI-216**: When the read speed shown on the speedometer changes, the dashboard shall move the needle to the new value over 250 milliseconds.
 - [x] **UI-217**: While Session provides audio read and audio total, the dashboard shall show beside the speedometer `Read from this disc` with `R of T`, R being the audio read and T the audio total, leaving out R's unit where it is T's and writing R as T once the audio read reaches the total.
+- [x] **UI-248**: While Session provides audio read again, the dashboard and the read speed line shall give that amount in place of the audio read out of the total: beside the speedometer under `Read again to check`, and in the line as `· A read again`.
 - [x] **UI-218**: While Session provides a read speed, the read speed line shall follow `Reading at Nx` with the speed in bytes in parentheses.
 - [x] **UI-219**: While Session provides a read speed and audio read and total, the read speed line shall follow the speed with ` · R of T read`.
 

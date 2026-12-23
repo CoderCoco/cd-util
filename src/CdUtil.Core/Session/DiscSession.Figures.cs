@@ -264,6 +264,7 @@ public sealed partial class DiscSession
             audioTotal)
         {
             TimeLeftIsAtMost = stage?.Stage!.Stage == ReadStage.Rounds,
+            AudioBytesReadAgain = ReadAgain(entry.Identity),
         };
     }
 
@@ -292,6 +293,10 @@ public sealed partial class DiscSession
 
         return (read, total);
     }
+
+    // @spec SES-223
+    private long? ReadAgain(DiscIdentity disc) =>
+        _reading is { Stage.Stage: not ReadStage.FirstRead } run && run.Identity == disc ? run.ReadAgainBytes : null;
 
     // @spec SES-167
     private TimeSpan? TimeLeft(DiscRecordEntry entry, DiscRing? ring, DiscTally tally, TimeSpan spent)

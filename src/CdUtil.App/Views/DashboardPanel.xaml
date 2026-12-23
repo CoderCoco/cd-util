@@ -99,7 +99,7 @@
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center"
                                         Visibility="{Binding Dashboard.AudioRead, Converter={StaticResource PresentToVisibility}}">
-                                <TextBlock Style="{StaticResource Muted}" Text="Read from this disc" />
+                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Dashboard.AudioReadLabel, Mode=OneWay}" />
                                 <TextBlock Text="{Binding Dashboard.AudioRead, Mode=OneWay}" FontSize="24"
                                            FontWeight="SemiBold" Margin="0,4,0,0" />
                             </StackPanel>

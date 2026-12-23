@@ -387,4 +387,17 @@ public class DashboardTests
             Show(Figures() with { AudioBytesRead = 432_013_312, AudioBytesTotal = 736_100_000 }).AudioRead);
         Assert.Null(Show(Figures()).AudioRead);
     }
+
+    // @spec UI-248
+    [Fact]
+    public void While_the_disc_is_checked_the_audio_read_again_is_shown_in_its_place()
+    {
+        var figures = Figures() with { AudioBytesRead = 736_100_000, AudioBytesTotal = 736_100_000 };
+        Assert.Equal("Read from this disc", Show(figures).AudioReadLabel);
+
+        var checking = Show(figures with { AudioBytesReadAgain = 125_900_000 });
+
+        Assert.Equal("Read again to check", checking.AudioReadLabel);
+        Assert.Equal("120 MB", checking.AudioRead);
+    }
 }

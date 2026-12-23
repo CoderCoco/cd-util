@@ -890,7 +890,11 @@ public sealed class MainViewModel : ViewModelBase
 
         var line = new StringBuilder("Reading at ").Append(SpeedText(speed.Current))
             .Append(" (").Append(ByteText.Speed(speed.Current)).Append(')');
-        if (figures is { AudioBytesTotal: > 0 })
+        if (figures?.AudioBytesReadAgain is { } again)
+        {
+            line.Append(" · ").Append(ByteText.AmountRead(again)).Append(" read again");
+        }
+        else if (figures is { AudioBytesTotal: > 0 })
         {
             line.Append(" · ").Append(ByteText.Progress(figures.AudioBytesRead, figures.AudioBytesTotal)).Append(" read");
         }

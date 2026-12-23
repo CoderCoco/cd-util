@@ -187,6 +187,7 @@ public sealed class DashboardViewModel : ViewModelBase
     private string _dialDetail = "not reading";
     private bool _dialNeedsAttention;
     private string? _audioRead;
+    private string _audioReadLabel = "Read from this disc";
 
     public bool HasFigures => _hasFigures;
 
@@ -222,6 +223,8 @@ public sealed class DashboardViewModel : ViewModelBase
     public bool DialNeedsAttention => _dialNeedsAttention;
 
     public string? AudioRead => _audioRead;
+
+    public string AudioReadLabel => _audioReadLabel;
 
     internal void Update(NowView? now, RunTotals? run, bool beingRead)
     {
@@ -261,7 +264,7 @@ public sealed class DashboardViewModel : ViewModelBase
         return chart;
     }
 
-    // @spec UI-212, UI-213, UI-214, UI-215, UI-217
+    // @spec UI-212, UI-213, UI-214, UI-215, UI-217, UI-248
     private void UpdateDial(NowView? now)
     {
         var speed = now?.Speed;
@@ -277,11 +280,13 @@ public sealed class DashboardViewModel : ViewModelBase
         Set(ref _dialValue, value, nameof(DialValue));
         Set(ref _dialDetail, detail, nameof(DialDetail));
         Set(ref _dialNeedsAttention, speed is { Current: 0 }, nameof(DialNeedsAttention));
+        var readAgain = now?.Figures?.AudioBytesReadAgain;
+        Set(ref _audioReadLabel, readAgain is null ? "Read from this disc" : "Read again to check", nameof(AudioReadLabel));
         Set(
             ref _audioRead,
-            now?.Figures is { AudioBytesTotal: > 0 } figures
-                ? ByteText.Progress(figures.AudioBytesRead, figures.AudioBytesTotal)
-                : null,
+            readAgain is { } again ? ByteText.AmountRead(again)
+            : now?.Figures is { AudioBytesTotal: > 0 } figures ? ByteText.Progress(figures.AudioBytesRead, figures.AudioBytesTotal)
+            : null,
             nameof(AudioRead));
     }
 

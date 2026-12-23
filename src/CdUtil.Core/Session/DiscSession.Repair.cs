@@ -48,6 +48,13 @@ public sealed partial class DiscSession
                 : progress.ReadsDone;
         }
 
+        if (run.Stage is { Repairing: true } && !progress.Repairing)
+        {
+            // The speed from before the repair is stale, and the wait for the next one starts here.
+            run.Speed = null;
+            RestartStall(run);
+        }
+
         run.Stage = progress;
         Changed();
     });

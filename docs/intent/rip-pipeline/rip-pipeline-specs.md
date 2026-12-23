@@ -164,6 +164,8 @@ Design: `rip-pipeline-design.md`
 
 - [x] **RIP-110**: While reading an audio disc, the rip pipeline shall report the stage, the round, the track number, the percentage of the current read completed, the number of tracks the stage has still to read and the number of unsettled spots.
 - [x] **RIP-139**: While reading an audio track, the rip pipeline shall report with each progress report the read speed measured as the audio sectors the drive delivered during the last 5 seconds of reading, re-reads included, divided by that time, as a multiple of 75 sectors a second.
+- [x] **RIP-213**: While reading audio again in the rounds, or trying silent audio again, the rip pipeline shall report the read speed after each read that delivers audio.
+- [x] **RIP-214**: With each read speed, the rip pipeline shall report the bytes of the sectors the drive has delivered to this reading since its first read ended.
 - [x] **RIP-140**: The rip pipeline shall report no read speed for a disc until one second of its reading has been measured.
 - [x] **RIP-141**: The rip pipeline shall leave time during which reading is paused out of the read speed measurement.
 - [x] **RIP-142**: When reading of an audio disc starts, the rip pipeline shall ask the drive once for its maximum read speed for the loaded disc and once for the drive's best read speed, and shall report each with every read speed as a multiple of 176.4 kilobytes per second, or as not known.

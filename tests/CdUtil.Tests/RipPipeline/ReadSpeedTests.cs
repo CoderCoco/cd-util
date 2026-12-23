@@ -74,6 +74,39 @@ public class ReadSpeedTests
         Assert.InRange(SpeedAtChunk(rig, 5).Current, 0.5 * ChunkASecond, ChunkASecond);
     }
 
+    /// <summary>The bytes of every sector the drive delivered beyond one read of a disc of this length.</summary>
+    private static long BeyondOneRead(RipRig rig, int length)
+        => (rig.Drive.Reads.Where(r => r.Failure is null).Sum(r => (long)r.Count) - length) * 2352;
+
+    // @spec RIP-213, RIP-214
+    [Fact]
+    public async Task Reports_the_speed_after_each_read_of_the_rounds()
+    {
+        var rig = Rig(verify: true, 260);
+        rig.Drive.VarySector(0, fromRead: 2, toRead: 2);
+
+        await rig.ReadToEnd();
+
+        // Both passes report once a chunk, and the rounds once a read on top of that.
+        Assert.True(rig.Events.Speeds.Count > rig.Events.Progress.Count);
+        Assert.All(rig.Events.Speeds.Take(10), s => Assert.Equal(0, s.ReadAgainBytes));
+        Assert.Equal(BeyondOneRead(rig, 260), rig.Events.Speeds[^1].ReadAgainBytes);
+    }
+
+    // @spec RIP-213, RIP-214
+    [Fact]
+    public async Task Reports_the_speed_while_silent_audio_is_tried_again()
+    {
+        var rig = Rig(verify: false, 1300);
+        rig.Drive.FailSector(130, DriveFailureKind.Unreadable);
+
+        await rig.ReadToEnd();
+
+        // Without verification there is one pass, so any report past its progress is from the retry.
+        Assert.True(rig.Events.Speeds.Count > rig.Events.Progress.Count);
+        Assert.True(rig.Events.Speeds[^1].ReadAgainBytes > 0);
+    }
+
     // @spec RIP-140
     [Fact]
     public async Task Reports_no_speed_until_one_second_of_the_discs_reading_has_been_measured()

@@ -66,6 +66,9 @@ public sealed partial class DiscSession
 
         public ReadSpeed? Speed { get; set; }
 
+        /// <summary>The audio last said to have been read again, kept while there is no speed.</summary>
+        public long ReadAgainBytes { get; set; }
+
         /// <summary>Where the stages stand, once the reading has said.</summary>
         public StageProgress? Stage { get; set; }
 
@@ -786,6 +789,7 @@ public sealed partial class DiscSession
         {
             SettleZeros(run);
             run.Speed = speed;
+            run.ReadAgainBytes = speed.ReadAgainBytes;
             run.SpeedSince = _clock.Now;
             run.NextZero = _clock.Now + ZeroEvery;
             TallySpeed(disc, speed);

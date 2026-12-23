@@ -55,6 +55,10 @@ internal sealed partial class DiscReader
     /// <summary>Sectors the drive has delivered, and what that stood at when each spot was last read.</summary>
     private long _delivered;
 
+    /// <summary>Those of them delivered after the first read.</summary>
+    // @spec RIP-214
+    private long _readAgain;
+
     private readonly Dictionary<(string Pcm, int Start), long> _lastRead = new();
 
     /// <summary>Disc sectors not to be read while reading elsewhere: the unsettled spots.</summary>

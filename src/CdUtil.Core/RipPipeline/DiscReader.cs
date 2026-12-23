@@ -327,9 +327,15 @@ internal sealed partial class DiscReader
             new ItemRef(Disc, PartKind.AudioTracks, _track.Number, null),
             _checkpoint.Pass,
             100.0 * _checkpoint.NextSector / _track.LengthSectors);
-        if (_meter.Speed() is { } speed)
-            _events.ReadSpeedMeasured(Disc, new ReadSpeed(speed, _maximum, ReasonFor(speed), _best));
+        ReportSpeed();
         _rereading = false;
+    }
+
+    private void ReportSpeed()
+    {
+        if (_meter.Speed() is { } speed)
+            _events.ReadSpeedMeasured(
+                Disc, new ReadSpeed(speed, _maximum, ReasonFor(speed), _best) { ReadAgainBytes = _readAgain * SectorBytes });
     }
 
     // @spec RIP-143, RIP-144, RIP-145, RIP-146, RIP-159, RIP-160
@@ -761,7 +767,15 @@ internal sealed partial class DiscReader
         {
             _meter.Delivered(measuredFrom, count);
             _delivered += count;
+            if (_stage != ReadStage.FirstRead) _readAgain += count;
             Array.Fill(_good, true, start, count);
+            // The rounds and the retry of silent audio read without passes, so no progress report carries their speed.
+            // @spec RIP-213
+            if (_stage == ReadStage.Rounds || (_stage == ReadStage.SecondRead && !_verify))
+            {
+                _rereading = true;
+                ReportSpeed();
+            }
             await CheckpointIfDueAsync();
             return (result.Value!, false);
         }

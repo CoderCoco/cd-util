@@ -216,6 +216,8 @@ For a wide window the main view has room to show how the disc is going in number
 
 The disc figures also carry how much of the disc's audio has come off the disc and how much there is, both in bytes: a sector is 2,352 bytes. A track counts in full once its first pass is over, and in proportion while that pass runs, so the figure measures how much of the music has been got. The check pass and extra reads add nothing, since they fetch audio already counted; the extra reads have their own count. A track that could not be read adds nothing. The figure follows from the disc record and the progress reports Session already has, so the rip pipeline reports nothing new and a disc looked at after a restart shows the same amount.
 
+Past the first read, the figures also give the audio read again: everything the drive has delivered since the first read ended, re-reads and reads from elsewhere included. The rip pipeline counts it and sends it with each read speed, so it starts from nothing again when the app is restarted. While a repair is being worked out the drive is idle, so Session provides no speed.
+
 ## Stages and what is left
 
 The Now view names the stage the disc is in and what is left of it:

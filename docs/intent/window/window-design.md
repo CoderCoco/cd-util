@@ -164,6 +164,8 @@ The speed is what a person checks from across the room, so a wide window shows i
 
 Beside the dial is how much of the disc's audio has been read out of its total. Narrower windows have no dial or chart, so both figures join the read speed line.
 
+Once the first read is over, that figure would sit at the total for the rest of the reading, so it gives way to how much audio has been read again to check it, an amount with no total because nothing says in advance how much the rounds will take. A repair being worked out leaves the drive idle, and the dial rests at zero with `not reading`.
+
 Speeds in bytes are worked out from the multiple, 1x being 176,400 bytes a second, and units follow Windows: 1 KB is 1,024 bytes.
 
 ### Read speed chart
