@@ -272,6 +272,25 @@ public class StageTests
         Assert.Equal("", rig.Pipeline.AttemptClip(RipRig.Disc, 2, 1, new RecoveredRegion(3, 1)));
     }
 
+    // @spec RIP-254
+    [Fact]
+    public async Task A_proven_track_keeps_no_attempt()
+    {
+        var rig = WithAttempts(out var a, out _);
+        rig.RipCheck.Verdicts[1] = new TrackVerdict(TrackVerdictKind.Matches, 5);
+        rig.Drive.VarySector(Length + 10);
+        var stray = new AttemptWord(1, 0, BitConverter.ToUInt16(RipRig.Truth(1, 1), 0), 0x7777);
+        rig.Repair.Answer = (_, _) => new RepairResult(RepairOutcome.TooDamaged, Array.Empty<Correction>())
+        {
+            Attempts = new[] { new RepairAttempt(1, new[] { stray, a }) },
+        };
+
+        await rig.ReadToEnd();
+
+        Assert.Null(rig.ItemOf(1).Attempts);
+        Assert.Equal(1, Assert.Single(rig.ItemOf(2).Attempts!).Number);
+    }
+
     // @spec RIP-255
     [Fact]
     public async Task A_later_try_puts_away_the_attempts_of_an_earlier_one()

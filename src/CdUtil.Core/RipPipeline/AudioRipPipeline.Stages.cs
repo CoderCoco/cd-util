@@ -627,7 +627,7 @@ public sealed partial class AudioRipPipeline
                     _ => RepairStatus.NotAvailable,
                 };
                 if (result.Outcome is RepairOutcome.Repaired or RepairOutcome.TooDamaged)
-                    await _pipeline.KeepAttemptsAsync(_disc, jobs.Select(j => (j.Track, j.Pcm)).ToList(), result, _cancellation);
+                    await _pipeline.KeepAttemptsAsync(_disc, jobs.Where(j => !Proven(j)).Select(j => (j.Track, j.Pcm)).ToList(), result, _cancellation);
                 if (result.Outcome == RepairOutcome.Repaired) await ApplyAsync(jobs, result);
             }
             catch (IOException error)
