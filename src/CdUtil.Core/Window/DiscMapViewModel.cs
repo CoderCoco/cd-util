@@ -169,7 +169,11 @@ public sealed class DiscMapViewModel : ViewModelBase
         Set(ref _beingProcessed, now is not null && (view.DiscBeingRead || now.Step is not null), nameof(BeingProcessed));
 
         Set(ref _repairShare, MainViewModel.ShareOfRepair(now), nameof(RepairShare));
-        var finished = now is null ? view.Finished.FirstOrDefault(e => e.Disc == Disc) : null;
+        // @spec UI-378
+        var finished = now is null
+            ? view.Finished.FirstOrDefault(e => e.Disc == Disc)
+              ?? (view.LastDisc is { } last && last.Entry.Disc == Disc ? last.Entry : null)
+            : null;
         if ((now?.Map ?? finished?.Map) is not { } map)
         {
             return;

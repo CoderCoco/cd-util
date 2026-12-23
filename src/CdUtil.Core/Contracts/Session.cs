@@ -389,6 +389,13 @@ public sealed record FinishedEntry(
     DiscMap? Map = null,
     RipLookupResult? RipLookup = null);
 
+/// <summary>
+/// The disc that left the drive last, shown until another goes in: it as a finished disc is
+/// described, when its media was removed (null where not known), its figures, and the read
+/// speeds as they stood at its last report. Serves SES-320..325, UI-370.
+/// </summary>
+public sealed record LastDiscView(FinishedEntry Entry, DateTimeOffset? CameOut, DiscFigures Figures, SpeedHistory Speeds);
+
 /// <summary>What opened a naming question. Serves UI-040, UI-052, SES-067.</summary>
 public enum NamingQuestionOrigin
 {
@@ -461,6 +468,9 @@ public sealed record SessionView(
 
     /// <summary>The disc that is waiting to be cleaned and put back. Serves SES-228.</summary>
     public CleanRequest? ToClean { get; init; }
+
+    /// <summary>The last disc, while no disc is in the drive or being read. Serves SES-320.</summary>
+    public LastDiscView? LastDisc { get; init; }
 }
 
 /// <summary>A disc set aside to be cleaned. Serves SES-228.</summary>

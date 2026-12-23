@@ -306,3 +306,14 @@ Design: `window-design.md`
 - [x] **UI-356**: When the person presses `Use this cover`, the window shall ask Session to use the selected picture for the disc, and shall say so where it could not be used.
 - [x] **UI-357**: When the person presses `Later`, the window shall close the search and stop a search under way.
 - [x] **UI-358**: When the disc in the drive changes or gets a cover, the window shall close the cover search, and on a change of disc shall forget its text and pictures.
+## The last disc
+
+- [x] **UI-370**: While Session provides a last disc, the window shall keep its name, cover, tracks, ring, disc map, figures and dashboard available to show, until Session provides none.
+- [x] **UI-371**: The window shall say of the last disc `Came out at H:MM am · K of N saved`, the time in local time and left out with its separator where there is none.
+- [x] **UI-372**: The window shall show for the last disc the tag of the damaged disc it would be under Problems, else the tag of its Finished card.
+- [x] **UI-373**: The window shall show for the last disc tiles for time on disc, trouble spots, extra reads, average read speed and drive drop-outs where there were any, trouble spots detailed as `N settled · M left`.
+- [x] **UI-374**: The window shall offer the play buttons of the last disc's unsettled and rebuilt spots, under each track that has one.
+- [x] **UI-375**: The window shall offer on the last disc's tracks what it offers on a finished disc's tracks, keeping the selected row from one view to the next.
+- [x] **UI-376**: While the last disc is out of the drive, the window shall show `Rip again` unavailable with `Put it back in to rip it again`.
+- [x] **UI-377**: The read speed chart of the last disc shall be drawn as at the time of its history, not moving.
+- [x] **UI-378**: The disc map opened from the last disc shall show it whether or not it is listed as finished.

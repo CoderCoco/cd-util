@@ -271,3 +271,11 @@ Design: `session-design.md`
 - [x] **SES-310**: With the Now view, Session shall provide the cover standing Naming gives for its disc.
 - [x] **SES-311**: When a cover standing changes, Session shall tell the Window the view has changed.
 - [x] **SES-312**: When asked to search for a cover or to use a picture for a disc, Session shall pass that to Naming and shall leave the reading as it is.
+## The last disc
+
+- [x] **SES-320**: While no disc is in the selected drive and none is being read, Session shall provide the last disc that left the drive, where it has a record and is not set aside: its identity, name, items, ring, rip figures, format sizes, disc map and lookup outcome.
+- [x] **SES-321**: With the last disc, Session shall provide the time its media was removed from the drive, and none where the drive stopped being attached or the app has seen no disc leave.
+- [x] **SES-322**: While no disc has left the drive since the app started, Session shall provide as the last disc the finished disc with a placed item that was first inserted most recently.
+- [x] **SES-323**: If the disc that left the drive last has no record, then Session shall provide no last disc.
+- [x] **SES-324**: With the last disc, Session shall provide the figures of SES-166 to SES-170, with the time spent, re-reading time and extra reads of the disc's rip figures where the record has them, and no time left.
+- [x] **SES-325**: With the last disc, Session shall provide the read speeds of the five minutes up to the disc's last speed report in this run, dated at that report, and none where the run has had no report for it.

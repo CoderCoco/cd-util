@@ -30,6 +30,7 @@ public sealed partial class DiscSession
     {
         Repair = _settings.Repair,
         ToClean = _toClean?.Request,
+        LastDisc = LastDisc(),
     };
 
     private SetupView? SetupView() => _setup is { } setup
@@ -630,25 +631,25 @@ public sealed partial class DiscSession
             .ToList();
         // Asked once: where each save folder now is goes for every disc on it.
         var volumes = finished.Count > 0 ? _files.ListVolumes() : Array.Empty<AttachedVolume>();
-        return finished
-            .Select(e =>
-            {
-                var folder = CurrentPath(e.SaveFolder, volumes);
-                var files = e.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
-                return new FinishedEntry(
-                    e.Identity,
-                    ListName(e),
-                    e.FirstInserted,
-                    Items(e, AttachedPath(e.SaveFolder, volumes)),
-                    Ring(e, live: false),
-                    FiguresOf(e.RipFigures),
-                    e.OutputFormats,
-                    SizeOf(folder, files, LibraryTree.Mp3),
-                    SizeOf(folder, files, LibraryTree.Flac),
-                    MapOf(e, live: false),
-                    e.RipLookup);
-            })
-            .ToList();
+        return finished.Select(e => FinishedEntryOf(e, volumes)).ToList();
+    }
+
+    private FinishedEntry FinishedEntryOf(DiscRecordEntry entry, IReadOnlyList<AttachedVolume> volumes)
+    {
+        var folder = CurrentPath(entry.SaveFolder, volumes);
+        var files = entry.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
+        return new FinishedEntry(
+            entry.Identity,
+            ListName(entry),
+            entry.FirstInserted,
+            Items(entry, AttachedPath(entry.SaveFolder, volumes)),
+            Ring(entry, live: false),
+            FiguresOf(entry.RipFigures),
+            entry.OutputFormats,
+            SizeOf(folder, files, LibraryTree.Mp3),
+            SizeOf(folder, files, LibraryTree.Flac),
+            MapOf(entry, live: false),
+            entry.RipLookup);
     }
 
     private static FinishedFigures? FiguresOf(RipFigures? figures) => figures is null
