@@ -17,6 +17,7 @@ namespace CdUtil.App.Views;
 public sealed class DiscMapElement : FrameworkElement
 {
     private readonly DiscMarkLayer _mark;
+    private readonly DrawingVisual _repair = new();
     private int[] _pixels = Array.Empty<int>();
     private WriteableBitmap? _picture;
 
@@ -32,6 +33,7 @@ public sealed class DiscMapElement : FrameworkElement
         Cursor = Cursors.Hand;
         ClipToBounds = true;
         _mark = new DiscMarkLayer(() => _model?.MarkedSector, sector => _model?.PointOfSector(sector), 8);
+        AddVisualChild(_repair);
         AddVisualChild(_mark.Visual);
         DataContextChanged += (_, _) => Follow(DataContext as DiscMapViewModel);
         SizeChanged += (_, _) => _model?.Resize(ActualWidth, ActualHeight);
@@ -67,7 +69,17 @@ public sealed class DiscMapElement : FrameworkElement
         }
 
         InvalidateVisual();
+        DrawRepair();
         _mark.Draw();
+    }
+
+    // @spec UI-270
+    private void DrawRepair()
+    {
+        using var context = _repair.RenderOpen();
+        if (_model?.RepairCircle() is not { } circle || circle.Radius <= 0) return;
+        context.DrawEllipse(null, new Pen(AppTheme.Brush("TextBrush"), 3),
+            new Point(circle.Centre.X, circle.Centre.Y), circle.Radius, circle.Radius);
     }
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -75,6 +87,11 @@ public sealed class DiscMapElement : FrameworkElement
         if (e.PropertyName is nameof(DiscMapViewModel.Map) or nameof(DiscMapViewModel.View))
         {
             InvalidateVisual();
+            DrawRepair();
+        }
+        else if (e.PropertyName is nameof(DiscMapViewModel.RepairShare))
+        {
+            DrawRepair();
         }
         else if (e.PropertyName is nameof(DiscMapViewModel.Mark))
         {
@@ -82,9 +99,9 @@ public sealed class DiscMapElement : FrameworkElement
         }
     }
 
-    protected override int VisualChildrenCount => 1;
+    protected override int VisualChildrenCount => 2;
 
-    protected override Visual GetVisualChild(int index) => _mark.Visual;
+    protected override Visual GetVisualChild(int index) => index == 0 ? _repair : _mark.Visual;
 
     protected override void OnRender(DrawingContext drawingContext)
     {

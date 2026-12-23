@@ -58,6 +58,22 @@ public sealed class DiscMapViewModel : ViewModelBase
     // @spec UI-223, UI-224
     public MapPoint? Mark => _marked is { } sector ? PointOfSector(sector) : null;
 
+    /// <summary>How far a repair being tried on this disc has got, from 0 to 1; null while none is.</summary>
+    // @spec UI-270
+    public double? RepairShare => _repairShare;
+
+    private double? _repairShare;
+
+    /// <summary>The circle on screen out to which a repair being tried has got.</summary>
+    public (MapPoint Centre, double Radius)? RepairCircle()
+    {
+        if (_repairShare is not { } share || _map is null) return null;
+        var centre = _view.ToScreen(new MapPoint(0, 0));
+        var out1 = DiscMapGeometry.PointAt(share);
+        var edge = _view.ToScreen(new MapPoint(Math.Sqrt(out1.X * out1.X + out1.Y * out1.Y), 0));
+        return (centre, edge.X - centre.X);
+    }
+
     /// <summary>The marked sector, from the start of the disc.</summary>
     public int? MarkedSector => _marked;
 
@@ -152,6 +168,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         var now = view.Now is { Map: not null } shown && shown.Disc == Disc ? shown : null;
         Set(ref _beingProcessed, now is not null && (view.DiscBeingRead || now.Step is not null), nameof(BeingProcessed));
 
+        Set(ref _repairShare, MainViewModel.ShareOfRepair(now), nameof(RepairShare));
         var finished = now is null ? view.Finished.FirstOrDefault(e => e.Disc == Disc) : null;
         if ((now?.Map ?? finished?.Map) is not { } map)
         {

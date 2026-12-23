@@ -206,8 +206,8 @@ public class CheckingPanelTests
     [Theory]
     [InlineData(RepairStatus.NotNeeded, false, null)]
     [InlineData(RepairStatus.NotNeeded, true, null)] // it has a step of its own
-    [InlineData(RepairStatus.Rebuilt, false, "Repair from other copies: rebuilt")]
-    [InlineData(RepairStatus.NotYetPossible, false, "Tried a repair from other copies: too much damage so far, will try again")]
+    [InlineData(RepairStatus.Rebuilt, false, "Repair from other copies: repaired")]
+    [InlineData(RepairStatus.NotYetPossible, false, "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.")]
     [InlineData(RepairStatus.NotAvailable, false, "Repair from other copies: not available for this disc")]
     public void The_repair_is_spoken_of_only_when_there_is_something_to_say(RepairStatus status, bool repairing, string? line)
     {
@@ -216,9 +216,9 @@ public class CheckingPanelTests
 
     // @spec UI-250
     [Theory]
-    [InlineData(ReadStage.SecondRead, "Tried a repair from other copies: too much damage so far, will try again")]
-    [InlineData(ReadStage.Rounds, "Tried a repair from other copies: too much damage so far, will try again")]
-    [InlineData(ReadStage.Finish, "Tried a repair from other copies: too much damage to fix")]
+    [InlineData(ReadStage.SecondRead, "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.")]
+    [InlineData(ReadStage.Rounds, "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.")]
+    [InlineData(ReadStage.Finish, "The repair from other copies could not fix it. Nothing was changed.")]
     public void A_repair_that_fell_short_promises_another_only_where_one_is_coming(ReadStage stage, string line)
     {
         Assert.Equal(line, Panel(View(Stage(stage, repair: RepairStatus.NotYetPossible))).Repair);

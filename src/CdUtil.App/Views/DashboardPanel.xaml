@@ -39,7 +39,7 @@
                     <Button Style="{StaticResource RingButton}" Click="OnDiscMap" HorizontalAlignment="Center"
                             IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
                     <Grid Width="180" Height="180" AutomationProperties.Name="Disc map">
-                        <views:DiscRingElement Stroke="16" Arcs="{Binding RingArcs, Mode=OneWay}"
+                        <views:DiscRingElement Stroke="16" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
                                                TrackBrush="{DynamicResource RingTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
@@ -49,6 +49,9 @@
                                         <Setter Property="FontSize" Value="32" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Checking, Converter={StaticResource PresentToVisibility}}" Value="Visible">
+                                                <Setter Property="FontSize" Value="22" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding RingInWords, Mode=OneWay}" Value="True">
                                                 <Setter Property="FontSize" Value="22" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -143,7 +146,7 @@
                         <TextBlock Style="{StaticResource Muted}" Text="Disc map" Margin="0,0,0,8" />
                         <Button Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
                                 HorizontalAlignment="Center" Click="OnDiscMap">
-                            <views:MiniDiscMapElement Width="180" Height="180" Bands="{Binding DiscMapBands, Mode=OneWay}" Mark="{Binding DiscMark, Mode=OneWay}" />
+                            <views:MiniDiscMapElement Width="180" Height="180" Bands="{Binding DiscMapBands, Mode=OneWay}" Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
                         </Button>
                     </StackPanel>
                 </Border>

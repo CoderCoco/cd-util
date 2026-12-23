@@ -75,7 +75,8 @@ public sealed class ItemViewModel : ViewModelBase
     // @spec UI-230, UI-231
     public string StateText =>
         _item.StillChecking && State is not (ItemDisplayState.Reading or ItemDisplayState.Checking) ? "saved, still checking"
-        : _item.Rebuilt is not null && RipWords.IsPlaced(State) ? "rebuilt"
+        : _item.Rebuilt is { } rebuilt && RipWords.IsPlaced(State)
+            ? string.Create(CultureInfo.InvariantCulture, $"repaired: {rebuilt.Places.Count} {(rebuilt.Places.Count == 1 ? "spot" : "spots")}")
         : RipWords.IsVerified(_item) ? "verified"
         : State switch
     {
@@ -91,6 +92,9 @@ public sealed class ItemViewModel : ViewModelBase
         ItemDisplayState.Unreadable => "unreadable",
         _ => "failed",
     };
+
+    /// <summary>Whether the row is to say that a repair mended it.</summary>
+    public bool ShowsRepaired => !_item.StillChecking && _item.Rebuilt is not null && RipWords.IsPlaced(State);
 
     /// <summary>The mark shown beside the item for its state.</summary>
     public string Mark => MarkFor(State);
@@ -159,7 +163,18 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
-    public string? RipText => RipWords.Row(_item);
+    // @spec UI-272
+    public string? RipText => _notChanged && RipDiffers ? RipWords.Row(_item) + ", not changed" : RipWords.Row(_item);
+
+    private bool _notChanged;
+
+    /// <summary>Whether a repair has just been tried on the disc and could not mend it.</summary>
+    internal void NoteRepairFailed(bool failed)
+    {
+        if (_notChanged == failed) return;
+        _notChanged = failed;
+        Raise(nameof(RipText));
+    }
 
     /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
     // @spec UI-231
@@ -219,6 +234,7 @@ public sealed class ItemViewModel : ViewModelBase
 
         if (old.StillChecking != item.StillChecking || old.Rebuilt != item.Rebuilt)
         {
+            Raise(nameof(ShowsRepaired));
             Raise(nameof(StateText));
             Raise(nameof(RipText));
             Raise(nameof(RebuiltText));
@@ -391,6 +407,15 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The disc's overall progress, shown inside the ring; null when there is no ring.</summary>
     // @spec UI-115, UI-117
     public string? RingPercentText => _ringPercentText;
+
+    /// <summary>How far a repair being tried has got, from 0 to 1; null while none is.</summary>
+    // @spec UI-269
+    public double? RepairShare => _repairShare;
+
+    /// <summary>Whether the middle of the ring holds words, which are written smaller than a figure.</summary>
+    public bool RingInWords => _ringPercentText?.Contains('\n') == true;
+
+    private double? _repairShare;
 
     /// <summary>How many of the disc's tracks or files are placed; null when there is no ring.</summary>
     // @spec UI-116, UI-117
@@ -677,7 +702,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private static string RepairWords(RepairStatus status) => status switch
     {
-        RepairStatus.Rebuilt => "rebuilt",
+        RepairStatus.Rebuilt => "repaired",
         RepairStatus.NotAvailable => "not available for this disc",
         _ => "not needed",
     };
@@ -856,6 +881,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _discMark, mark, nameof(DiscMark));
 
         Set(ref _checking, CheckingPanel.From(now), nameof(Checking));
+        Set(ref _repairShare, ShareOfRepair(now), nameof(RepairShare));
         UpdateRing(now?.Ring, items, now?.Map);
         for (var i = 0; i < items.Count; i++)
         {
@@ -871,6 +897,12 @@ public sealed class MainViewModel : ViewModelBase
             {
                 _items[i] = new ItemViewModel(items[i]);
             }
+        }
+
+        var failed = now?.Stage is { Repairing: false, Repair: RepairStatus.NotYetPossible };
+        foreach (var row in _items)
+        {
+            row.NoteRepairFailed(failed);
         }
 
         while (_items.Count > items.Count)
@@ -911,6 +943,9 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    internal static double? ShareOfRepair(NowView? now) =>
+        now?.Stage is { Repairing: true } stage ? stage.Trying?.Share ?? 0 : null;
+
     private void UpdateRing(DiscRing? ring, IReadOnlyList<ItemView> items, DiscMap? map)
     {
         var arcs = RingGeometry.Arcs(ring);
@@ -928,9 +963,15 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
-        Set(ref _ringPercentText, ring is null ? null : _checking?.Ring ?? string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
+        // A repair that worked is what the ring says, until another disc is shown.
+        // @spec UI-271
+        var repaired = _repairShare is null ? items.Count(i => i.Rebuilt is not null) : 0;
+        Set(ref _ringPercentText, ring is null ? null
+            : repaired > 0 ? string.Create(CultureInfo.InvariantCulture, $"Repaired\n{repaired} {(repaired == 1 ? "track" : "tracks")}")
+            : _checking?.Ring ?? string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
+        Raise(nameof(RingInWords));
         // The checking panel says what is saved, and the ring what is checked.
-        Set(ref _ringCountText, ring is null || _checking is not null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
+        Set(ref _ringCountText, ring is null || _checking is not null || repaired > 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
     }
 
     /// <summary>The read speed line, when there is one, heads the strip.</summary>

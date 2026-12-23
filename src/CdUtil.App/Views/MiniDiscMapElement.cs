@@ -32,13 +32,31 @@ public sealed class MiniDiscMapElement : FrameworkElement
         nameof(Mark), typeof(DiscMark?), typeof(MiniDiscMapElement),
         new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element)._layer.Draw()));
 
+    public static readonly DependencyProperty RepairShareProperty = DependencyProperty.Register(
+        nameof(RepairShare), typeof(double?), typeof(MiniDiscMapElement),
+        new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).DrawRepair()));
+
+    /// <summary>How far a repair being tried has got, shown as a circle spreading outwards; null for none.</summary>
+    // @spec UI-270
+    public double? RepairShare
+    {
+        get => (double?)GetValue(RepairShareProperty);
+        set => SetValue(RepairShareProperty, value);
+    }
+
+    private readonly DrawingVisual _repair = new();
     private readonly DiscMarkLayer _layer;
 
     public MiniDiscMapElement()
     {
         _layer = new DiscMarkLayer(() => Mark?.Sector, PlaceOf, 6);
+        AddVisualChild(_repair);
         AddVisualChild(_layer.Visual);
-        SizeChanged += (_, _) => _layer.Draw();
+        SizeChanged += (_, _) =>
+        {
+            DrawRepair();
+            _layer.Draw();
+        };
         Loaded += (_, _) => _layer.Draw();
         Unloaded += (_, _) => _layer.Stop();
     }
@@ -51,9 +69,19 @@ public sealed class MiniDiscMapElement : FrameworkElement
         set => SetValue(MarkProperty, value);
     }
 
-    protected override int VisualChildrenCount => 1;
+    protected override int VisualChildrenCount => 2;
 
-    protected override Visual GetVisualChild(int index) => _layer.Visual;
+    protected override Visual GetVisualChild(int index) => index == 0 ? _repair : _layer.Visual;
+
+    private void DrawRepair()
+    {
+        using var context = _repair.RenderOpen();
+        if (RepairShare is not { } share) return;
+        var point = DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1));
+        var radius = Math.Sqrt(point.X * point.X + point.Y * point.Y) * Math.Min(ActualWidth, ActualHeight) / 2;
+        context.DrawEllipse(null, new Pen(AppTheme.Brush("TextBrush"), 3),
+            new Point(ActualWidth / 2, ActualHeight / 2), radius, radius);
+    }
 
     private MapPoint? PlaceOf(double sector)
     {
