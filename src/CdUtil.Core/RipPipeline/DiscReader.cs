@@ -589,6 +589,9 @@ internal sealed partial class DiscReader
         WriteReads(spot, stored, data);
         _checkpoint.Spots.RemoveAll(x => x.Start == first);
         _checkpoint.Spots.Add(spot);
+        // Its re-read needs nothing read first if the second read goes on far enough past it.
+        // @spec RIP-210
+        _lastRead[(_pcm, first)] = _delivered;
         _rereading = true;
         if (!same) await NoteDifferenceAsync(work, spot);
         await SaveCheckpointAsync();

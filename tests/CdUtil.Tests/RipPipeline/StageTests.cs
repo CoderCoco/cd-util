@@ -276,6 +276,39 @@ public class StageTests
         Assert.Equal(ItemState.Placed, rig.ItemOf(1).State);
     }
 
+    // @spec RIP-022, RIP-210
+    [Fact]
+    public async Task After_a_restart_2_MB_is_read_once_and_not_before_every_spot()
+    {
+        const int Sectors = 2000;
+        var rig = new RipRig().Insert(verify: true, Sectors);
+        rig.Drive.VarySectorOnRead(540, 2, 1);
+        rig.Drive.VarySectorOnRead(566, 2, 1);
+        var hold = new TaskCompletionSource();
+        var reached = false;
+        var chunkReads = 0;
+        rig.Drive.Gate = (start, _) =>
+        {
+            if (start != 520 || ++chunkReads < 3) return null;
+            reached = true;
+            return hold.Task;
+        };
+        using var cancel = new CancellationTokenSource();
+        var reading = rig.Read(cancellationToken: cancel.Token);
+        await rig.Until(() => reached, "the first re-read");
+        cancel.Cancel();
+        hold.SetResult();
+        await rig.Until(() => reading.IsCompleted, "reading to stop");
+
+        var next = rig.Restart();
+        await next.ReadToEnd();
+
+        var reads = next.Drive.Reads.ToList();
+        var first = reads.FindIndex(r => r.Start == 520);
+        Assert.True(reads.Take(first).Sum(r => (long)r.Count * RipRig.Sector) >= 2_000_000);
+        Assert.Equal(new[] { 520, 546 }, reads.Skip(first).Select(r => r.Start).ToArray());
+    }
+
     // @spec RIP-187
     [Fact]
     public async Task After_a_restart_a_differing_track_is_still_told_from_one_that_cannot_be_compared()

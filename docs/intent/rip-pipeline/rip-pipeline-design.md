@@ -83,6 +83,13 @@ Two whole reads, rather than reading each chunk twice in a row, are what make
 the comparison meaningful: a drive asked for the same sectors twice in
 succession answers from its cache.
 
+Between two reads of the same spot at least 2 MB comes off the disc, so that the
+second cannot be the drive's cache of the first. Whatever has been read since
+counts, so a spot the second read went on well past is re-read straight away, and
+reading elsewhere is needed only for spots read a moment ago. A spot carried
+over a restart counts as read just as the reading began, so 2 MB is read once
+and not for each such spot.
+
 **With Verify off:** stage 1, then repair, then rounds for unread audio only.
 An unproven track read this way is marked **not checked**, which is shown
 differently from both a checked track and a flagged one.

@@ -513,7 +513,8 @@ internal sealed partial class DiscReader
             ActivityKind.ReReadStarting, _track.Number, spot.ChunkStart, Attempt: reRead, AttemptLimit: Math.Max(Retries, reRead)));
         // At least 2 MB comes off the disc between two reads of one chunk, so the drive's cache cannot answer.
         var key = (_pcm, spot.Start);
-        if (!_lastRead.TryGetValue(key, out var last) || _delivered - last < ElsewhereSectors)
+        // A spot kept from an earlier run was last read before anything delivered in this one.
+        if (_delivered - _lastRead.GetValueOrDefault(key) < ElsewhereSectors)
             await ReadElsewhereAsync(chunkStart, spot.ChunkLength);
         // A chunk held to three reads whose reads all match so far is not damaged.
         if (spot.Differed || spot.Unread > 0) await HoldAtFourAsync();

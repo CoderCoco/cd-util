@@ -63,6 +63,40 @@ public class VerifyTests
         }
     }
 
+    // @spec RIP-210
+    [Fact]
+    public async Task A_spot_long_passed_by_the_second_read_is_re_read_with_nothing_read_first()
+    {
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.VarySectorOnRead(Bad, 2, 1);
+        rig.Drive.VarySectorOnRead(Bad + Chunk, 2, 1);
+
+        await rig.ReadToEnd();
+
+        // The second read ends far beyond both spots, and each re-read is far enough from the last.
+        var reads = rig.Drive.Reads;
+        var lastOfSecondRead = reads.FindLastIndex(r => r.Start + r.Count == Long);
+        Assert.Equal(
+            new[] { BadChunk, BadChunk + Chunk },
+            reads.Skip(lastOfSecondRead + 1).Select(r => r.Start).ToArray());
+    }
+
+    // @spec RIP-022, RIP-210
+    [Fact]
+    public async Task A_spot_the_second_read_has_only_just_passed_has_2_MB_read_elsewhere_first()
+    {
+        const int Near = Long - 20;
+        var rig = new RipRig().Insert(verify: true, Long);
+        rig.Drive.VarySectorOnRead(Near, 2, 1);
+
+        await rig.ReadToEnd();
+
+        var reads = rig.Drive.Reads.Where(r => r.Covers(Near)).ToList();
+        Assert.Equal(3, reads.Count);
+        var between = rig.Drive.Reads.Where(r => r.Seq > reads[1].Seq && r.Seq < reads[2].Seq);
+        Assert.True(between.Sum(r => (long)r.Count * Sector) >= 2_000_000);
+    }
+
     /// <summary>The true sector with one sample, chosen by the read number, got wrong.</summary>
     private static byte[] WrongInOneSample(int sector, int readNumber)
     {
