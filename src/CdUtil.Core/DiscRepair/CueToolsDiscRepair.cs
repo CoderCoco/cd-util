@@ -586,6 +586,8 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     }
 
     /// <summary>The attempts of the entry that has solved the most columns so far.</summary>
+    private const int SectorsPerSecond = 75;
+
     private sealed class Kept
     {
         private int _solved = -1;
@@ -616,6 +618,18 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             && changes.All(c => differing.Any(w => w.Differs && c.Word >= w.From && c.Word < w.To));
         AttemptWord Word(Change c) =>
             new(disc.FirstSector + (int)(c.Word / WordsPerSector), (int)(c.Word % WordsPerSector) * 2, c.Old, c.New);
+
+        // Filled in only near what was solved, where the damage is: elsewhere a suspect is only music.
+        var near = solved.Select(c => c.Word / WordsPerSector).Distinct().Order().ToArray();
+        filled = filled.Where(c => Near(c.Word / WordsPerSector)).ToList();
+        bool Near(long sector)
+        {
+            var at = Array.BinarySearch(near, sector);
+            if (at >= 0) return true;
+            at = ~at;
+            return (at < near.Length && near[at] - sector <= SectorsPerSecond)
+                || (at > 0 && sector - near[at - 1] <= SectorsPerSecond);
+        }
 
         var attempts = new List<RepairAttempt>();
         var both = solved.Concat(filled).OrderBy(c => c.Word).ToList();

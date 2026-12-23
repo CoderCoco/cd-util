@@ -103,6 +103,8 @@ public class SuspectTests
         var second = result.Attempts[1].Words;
         Assert.Superset(result.Attempts[0].Words.ToHashSet(), second.ToHashSet());
         Assert.Contains(second, w => w.Sector * 1176 + w.Byte / 2 == rig.WordAt(12, 9001));
+        var solvedSectors = first.Select(w => w.Sector).ToHashSet();
+        Assert.All(second, w => Assert.Contains(solvedSectors, s => Math.Abs(s - w.Sector) <= 75));
     }
 
 
