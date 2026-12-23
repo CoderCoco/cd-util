@@ -56,21 +56,21 @@ public class DamageMarkTests
 
         await Mark(h);
 
-        Assert.All(h.Library.Marks, m => Assert.False(m.Damaged));
+        Assert.All(h.Library.Marks, m => Assert.Equal("", m.Suffix));
         Assert.Equal(2, h.TagWriter.Calls.Count);
         Assert.All(h.TagWriter.Calls, c =>
         {
             Assert.Equal(TagWriteMode.DamageMarkOnly, c.Request.Mode);
-            Assert.False(c.Request.DamagedTitle);
+            Assert.Equal("", c.Request.TitleSuffix);
             Assert.Equal(Damage.Comment(749), c.Request.Fields.Comment);
         });
-        Assert.Equal(new DamageMark(749, false), Track(h).Mark);
+        Assert.Equal(new DamageMark(749, false, ""), Track(h).Mark);
         Assert.Null(Track(h, 2).Mark);
     }
 
-    // @spec SES-283
+    // @spec NAME-141, SES-283
     [Fact]
-    public async Task Audio_in_a_stretch_said_to_sound_fine_is_not_counted_as_damaged()
+    public async Task Audio_in_a_stretch_said_to_sound_fine_counts_until_every_section_is_rated()
     {
         var h = Disc(Voted(0, 900), Voted(5000, 100));
         h.Records.Poke(Harness.Disc, e => e with
@@ -83,7 +83,7 @@ public class DamageMarkTests
 
         await Mark(h);
 
-        Assert.Equal(new DamageMark(100, false), Track(h).Mark);
+        Assert.Equal(new DamageMark(1000, false, Damage.Unrated), Track(h).Mark);
     }
 
     // @spec NAME-132
@@ -94,9 +94,9 @@ public class DamageMarkTests
 
         await Mark(h);
 
-        Assert.Equal((1, true), Assert.Single(h.Library.Marks));
-        Assert.All(h.TagWriter.Calls, c => Assert.True(c.Request.DamagedTitle));
-        Assert.All(Track(h).LibraryFiles, f => Assert.Contains("01 - Track 01 (SONG DAMAGED).", f.RelativePath));
+        Assert.Equal((1, Damage.Unrated), Assert.Single(h.Library.Marks));
+        Assert.All(h.TagWriter.Calls, c => Assert.Equal(Damage.Unrated, c.Request.TitleSuffix));
+        Assert.All(Track(h).LibraryFiles, f => Assert.Contains("01 - Track 01 (SCRATCHED).", f.RelativePath));
         Assert.All(Track(h).LibraryFiles, f => Assert.Contains(Harness.PlaceholderAlbum + @"\", f.RelativePath));
     }
 
@@ -114,11 +114,11 @@ public class DamageMarkTests
 
         await Mark(h);
 
-        Assert.Equal((1, false), h.Library.Marks.Last());
+        Assert.Equal((1, ""), h.Library.Marks.Last());
         Assert.All(h.TagWriter.Calls, c => Assert.Null(c.Request.Fields.Comment));
-        Assert.All(h.TagWriter.Calls, c => Assert.False(c.Request.DamagedTitle));
+        Assert.All(h.TagWriter.Calls, c => Assert.Equal("", c.Request.TitleSuffix));
         Assert.Null(Track(h).Mark);
-        Assert.All(Track(h).LibraryFiles, f => Assert.DoesNotContain("DAMAGED", f.RelativePath));
+        Assert.All(Track(h).LibraryFiles, f => Assert.DoesNotContain("SCRATCHED", f.RelativePath));
     }
 
     // @spec NAME-138
@@ -131,7 +131,7 @@ public class DamageMarkTests
         await Mark(h, mark: false);
 
         Assert.Null(Track(h).Mark);
-        Assert.All(Track(h).LibraryFiles, f => Assert.DoesNotContain("DAMAGED", f.RelativePath));
+        Assert.All(Track(h).LibraryFiles, f => Assert.DoesNotContain("SCRATCHED", f.RelativePath));
     }
 
     // @spec NAME-134
@@ -158,13 +158,13 @@ public class DamageMarkTests
         var h = Disc(Voted(0, 900));
         h.Library.SaveGoesAfterRewrites = 1;
         await Mark(h);
-        Assert.Equal(new DamageMark(900, true), Track(h).Mark);
+        Assert.Equal(new DamageMark(900, true, Damage.Unrated), Track(h).Mark);
         h.Library.SaveGoesAfterRewrites = null;
         h.TagWriter.Calls.Clear();
 
         await Mark(h);
 
-        Assert.Equal(new DamageMark(900, false), Track(h).Mark);
+        Assert.Equal(new DamageMark(900, false, Damage.Unrated), Track(h).Mark);
         Assert.Equal(2, h.TagWriter.Calls.Count);
     }
 
@@ -186,13 +186,13 @@ public class DamageMarkTests
     [Fact]
     public async Task A_name_that_arrives_late_keeps_the_mark()
     {
-        var h = Disc(DiscState.Finished, (n, i) => n == 1 ? i with { Mark = new DamageMark(900, false) } : i);
+        var h = Disc(DiscState.Finished, (n, i) => n == 1 ? i with { Mark = new DamageMark(900, false, Damage.Unrated) } : i);
 
         await h.UseAnyway("Late Album", "Late Artist");
 
         var first = h.TagWriter.Calls.Where(c => c.Request.Fields.TrackNumber == 1).ToList();
         Assert.Equal(2, first.Count);
-        Assert.All(first, c => Assert.Equal("Track 01 (SONG DAMAGED)", c.Request.Fields.Title));
+        Assert.All(first, c => Assert.Equal("Track 01 (SCRATCHED)", c.Request.Fields.Title));
         Assert.All(first, c => Assert.Equal(Damage.Comment(900), c.Request.Fields.Comment));
         Assert.All(first, c => Assert.Equal("Late Album", c.Request.Fields.Album));
     }
@@ -201,12 +201,12 @@ public class DamageMarkTests
     [Fact]
     public async Task A_full_tag_write_of_a_marked_track_carries_the_mark()
     {
-        var h = Disc(DiscState.Finished, (n, i) => n == 1 ? i with { Mark = new DamageMark(900, false) } : i);
+        var h = Disc(DiscState.Finished, (n, i) => n == 1 ? i with { Mark = new DamageMark(900, false, Damage.Unrated) } : i);
 
         await h.Naming.WriteTagsToEncodedFileAsync(@"C:\work\01.flac", Harness.Disc, 1, null, CancellationToken.None);
         await h.Naming.WriteTagsToEncodedFileAsync(@"C:\work\02.flac", Harness.Disc, 2, null, CancellationToken.None);
 
-        Assert.Equal("Track 01 (SONG DAMAGED)", h.TagWriter.Calls[0].Request.Fields.Title);
+        Assert.Equal("Track 01 (SCRATCHED)", h.TagWriter.Calls[0].Request.Fields.Title);
         Assert.Equal(Damage.Comment(900), h.TagWriter.Calls[0].Request.Fields.Comment);
         Assert.Equal("Track 02", h.TagWriter.Calls[1].Request.Fields.Title);
         Assert.Null(h.TagWriter.Calls[1].Request.Fields.Comment);

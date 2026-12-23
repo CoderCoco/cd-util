@@ -321,21 +321,21 @@ public sealed class TagTests : IDisposable
     {
         var path = extension == "mp3" ? await MediaTestData.Mp3(_folder) : await MediaTestData.Flac(_folder);
         await Encoded(path, Full, Jpeg);
-        Task<bool> Mark(bool renamed, string? comment) => _writer.WriteAsync(
-            path, new(None with { Comment = comment }, null, TagWriteMode.DamageMarkOnly, renamed), default);
+        Task<bool> Mark(string suffix, string? comment) => _writer.WriteAsync(
+            path, new(None with { Title = Full.Title, Comment = comment }, null, TagWriteMode.DamageMarkOnly, suffix), default);
 
-        await Mark(true, Damage.Comment(900));
-        await Mark(true, Damage.Comment(900));
+        await Mark(Damage.Unrated, Damage.Comment(900));
+        await Mark(Damage.Ruined, Damage.Comment(900));
 
         using (var marked = TagLib.File.Create(path))
         {
-            Assert.Equal(Full.Title + Damage.Suffix, marked.Tag.Title);
+            Assert.Equal(Full.Title + Damage.Ruined, marked.Tag.Title);
             Assert.Equal(Damage.Comment(900), marked.Tag.Comment);
             Assert.Equal(Full.Album, marked.Tag.Album);
             Assert.Single(marked.Tag.Pictures);
         }
 
-        await Mark(false, null);
+        await Mark("", null);
 
         using var cleared = TagLib.File.Create(path);
         Assert.Equal(Full.Title, cleared.Tag.Title);

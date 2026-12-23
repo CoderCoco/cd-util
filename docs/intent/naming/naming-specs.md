@@ -151,8 +151,8 @@ Design: `naming-design.md`
 ## Marking damaged tracks
 
 - [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
-- [x] **NAME-131**: When asked to mark a disc's tracks, Naming shall give each ripped track of a finished disc that has damaged audio a comment tag saying how much of it is guessed or missing, in seconds under one minute and in minutes from one minute, on every library file of the track.
-- [x] **NAME-132**: When asked to mark a disc's tracks and a track has 750 sectors or more of damaged audio, Naming shall also end its title tag and each of its file names with ` (SONG DAMAGED)`, and shall leave the album title, artist names and folder names unchanged.
+- [x] **NAME-131**: When asked to mark a disc's tracks, Naming shall give each ripped track of a finished disc that has damaged audio, and is not named by a rating (NAME-142), a comment tag saying how much of it is guessed or missing, in seconds under one minute and in minutes from one minute, on every library file of the track.
+- [x] **NAME-132**: When asked to mark a disc's tracks and a track not settled by ratings (NAME-140, NAME-142) has 750 sectors or more of damaged audio, Naming shall also end its title tag and each of its file names with ` (SCRATCHED)`, and shall leave the album title, artist names and folder names unchanged.
 - [x] **NAME-133**: When asked to mark a disc's tracks and a marked track calls for less marking than it has, Naming shall take off what it no longer calls for.
 - [x] **NAME-134**: Naming shall not mark or unmark the tracks of a disc whose state is not `finished`, whose save folder is not reachable, or that has a pending rename or retag.
 - [x] **NAME-135**: When marking a track is interrupted, Naming shall complete it the next time it is asked to mark that disc's tracks.
@@ -166,5 +166,9 @@ Design: `naming-design.md`
 - [x] **NAME-151**: When asked to look again at an audio disc that needs a name or awaits an answer, Naming shall make the disc-ID lookup again, apply its answer as for any lookup, and complete when it has.
 - [x] **NAME-152**: If looking again at a disc that needs a name gets no answer, then Naming shall keep the status and the candidates, record the cause, and set no retry.
 - [x] **NAME-153**: If asked to look again at a disc whose audio part neither needs a name nor awaits an answer, then Naming shall make no request.
-- [x] **NAME-140**: Naming shall count no damaged audio (NAME-130) for a flagged region within a stretch rated 1, and shall count it in full where the stretch is rated 2 to 5 or not rated.
-- [x] **NAME-141**: Naming shall count a flagged region in a section split into pieces in full until every piece of that section is rated 1.
+- [x] **NAME-140**: While every section of a track is rated and none is rated 3 or more, Naming shall give the track no label and no damage comment.
+- [x] **NAME-141**: While some section of a track is not rated and none is rated 3 or more, Naming shall take the track's damaged audio from all its flagged regions, those rated 1 or 2 included, a section split into pieces being rated only when every piece is.
+- [x] **NAME-142**: When asked to mark a disc's tracks and a track has a section or piece rated 3 or more, Naming shall end its title tag and file names with ` (FLAWED)`, ` (DAMAGED)` or ` (RUINED)` for a worst rating of 3, 4 or 5, in place of any other label, whatever its audio, and whether or not every section is rated.
+- [x] **NAME-143**: While a track is labelled by a rating, its damage comment shall say the rating out of 5 and its word, and that 5 is the worst.
+- [x] **NAME-144**: When Naming changes the label of a title or file name, it shall take off only labels the app adds, and shall keep label words that are part of the song's real title.
+- [x] **NAME-145**: When asked to mark a disc's tracks and a track's files are labelled ` (SONG DAMAGED)`, Naming shall replace that label with the one the track now calls for.

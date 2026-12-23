@@ -325,6 +325,9 @@ public class SectionRatingTests
         var marked = Listed(Track() with { Mark = new DamageMark(900, false) });
         Assert.Equal("Long Way Round (SONG DAMAGED)", marked.Title);
         Assert.Contains("(SONG DAMAGED)", marked.DamageText);
-        Assert.DoesNotContain("(SONG DAMAGED)", Listed(Track() with { Mark = new DamageMark(80, false) }).DamageText);
+        Assert.DoesNotContain("\"", Listed(Track() with { Mark = new DamageMark(80, false) }).DamageText);
+        var rated = Listed(Track() with { Mark = new DamageMark(0, false, Damage.Ruined) });
+        Assert.Equal("Long Way Round (RUINED)", rated.Title);
+        Assert.Contains("(RUINED)", rated.DamageText);
     }
 }

@@ -117,10 +117,12 @@ Files of the disc still to be placed go to the new location.
 
 ## Marking a track's file names
 
-A track marked as damaged keeps ` (SONG DAMAGED)` at the end of its file names.
-Library adds or removes it in the folder the file is in, and any later placement
-or rename of a marked track includes it. A title too long for the path is
-shortened and the marker kept whole.
+A marked track's file names end with its label, such as ` (RUINED)`. Library adds,
+changes or removes it in the folder the file is in, and any later placement or
+rename of a marked track includes it. A title too long for the path is shortened
+and the label kept whole; a name with no room for both goes without the label.
+A file renamed just before the app stopped, and so recorded under its old name,
+is found under whichever label it was given.
 
 ## Space
 

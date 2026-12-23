@@ -13,7 +13,7 @@ internal static class ListenWords
         var sections = playback.Sections.SectionsFor(entry.Disc, entry.Name, item);
         return track with
         {
-            Title = item.Mark is { } mark ? Damage.Marked(item.Title, Damage.Renames(mark.Sectors)) : item.Title,
+            Title = item.Title + Damage.SuffixOf(item.Mark),
             RatedSections = sections,
             SummaryText = Summary(item, sections),
             SummaryTag = TagOf(item, sections),
@@ -82,9 +82,9 @@ internal static class ListenWords
         SectionRatings.Unsettled(item.FlaggedRegions, item.Heard, item.Splits), item.Verdict, item.SoundsFine);
 
     // @spec UI-331
-    public static string? DamageNote(DamageMark? mark) => mark is not { Sectors: > 0 } ? null
-        : Damage.Renames(mark.Sectors)
-            ? $"A damage note and \"{Damage.Suffix.Trim()}\" are on this song's files. Rating every section 1 takes them off."
+    public static string? DamageNote(DamageMark? mark) => Damage.NoteOf(mark) is null ? null
+        : Damage.SuffixOf(mark) is { Length: > 0 } suffix
+            ? $"A damage note and \"{suffix.Trim()}\" are on this song's files. Rating every section 1 takes them off."
             : "A damage note is on this song's files. Rating every section 1 takes it off.";
 
     /// <summary>Whether two listed tracks say the same of their sections.</summary>
