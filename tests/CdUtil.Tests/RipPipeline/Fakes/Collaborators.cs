@@ -292,7 +292,8 @@ public sealed class RecordingEvents : IPipelineEvents
 
 public sealed class SilentDiagnostics : IDiagnostics
 {
-    public void Log(LogLevel level, string component, DiscIdentity? disc, string message) { }
+    public List<string> Messages { get; } = new();
+    public void Log(LogLevel level, string component, DiscIdentity? disc, string message) => Messages.Add(message);
     public void LogAppStart(AppSettings settings) { }
     public void LogAppStop() { }
     public Task<string> WriteProblemReportAsync(ProblemReportRequest request, CancellationToken cancellationToken) => Task.FromResult(@"C:\report.txt");

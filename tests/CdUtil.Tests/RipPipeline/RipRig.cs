@@ -58,8 +58,10 @@ public sealed class RipRig
 
     public WorkingFiles Working => _working ??= new WorkingFiles(Fs, System, () => Record, Events, Clock, new SilentDiagnostics());
 
+    public SilentDiagnostics Diagnostics { get; } = new();
+
     public AudioRipPipeline Pipeline => _pipeline ??= new AudioRipPipeline(
-        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck, Repair)
+        Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, Diagnostics, RipCheck, Repair)
         {
             AsksToClean = AsksToClean,
             DriveRetryLimit = DriveRetries is { } retries ? _ => Task.FromResult<int?>(retries) : null,

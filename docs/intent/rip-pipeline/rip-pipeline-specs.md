@@ -191,6 +191,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-152**: When a pass of an audio track starts or resumes, the rip pipeline shall report the track number and which pass it is as an activity.
 - [x] **RIP-153**: When a second-pass chunk differs from the stored chunk, the rip pipeline shall report as an activity the track number and the chunk's position in sectors from the start of the track.
 - [x] **RIP-154**: When re-reads of a chunk whose passes differed produce two byte-identical reads, the rip pipeline shall report as an activity the track number, the chunk's position and the number of re-reads made.
+- [x] **RIP-253**: When a chunk's read in the second pass differs from the stored audio, the rip pipeline shall log the track number and which sectors of the chunk differ, counted from the start of the track.
 - [x] **RIP-155**: When a disagreement region is recorded for a chunk, the rip pipeline shall report as an activity the track number, the chunk's position and the number of reads voted on.
 - [x] **RIP-156**: When a chunk found `Unreadable` is about to be retried, the rip pipeline shall report as an activity the track number and the chunk's position, marking every retry after the chunk's first as a further retry.
 - [x] **RIP-157**: When an unreadable or unchecked region is recorded for a track, the rip pipeline shall report as an activity the track number and the region's position.

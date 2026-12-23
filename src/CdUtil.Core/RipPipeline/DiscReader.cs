@@ -627,8 +627,29 @@ internal sealed partial class DiscReader
         // @spec RIP-210
         _lastRead[(_pcm, first)] = _delivered;
         _rereading = true;
-        if (!same) await NoteDifferenceAsync(work, spot);
+        if (!same)
+        {
+            LogDifferingSectors(first, stored, data);
+            await NoteDifferenceAsync(work, spot);
+        }
         await SaveCheckpointAsync();
+    }
+
+    // Finer than the chunk, so that how often a scratch comes round can be measured later.
+    // @spec RIP-253
+    private void LogDifferingSectors(int first, ReadOnlySpan<byte> stored, ReadOnlySpan<byte> read)
+    {
+        var runs = new List<(int From, int To)>();
+        for (var i = 0; i < read.Length / SectorBytes; i++)
+        {
+            if (read.Slice(i * SectorBytes, SectorBytes).SequenceEqual(stored.Slice(i * SectorBytes, SectorBytes))) continue;
+            var sector = first + i;
+            if (runs.Count > 0 && runs[^1].To == sector - 1) runs[^1] = (runs[^1].From, sector);
+            else runs.Add((sector, sector));
+        }
+
+        var list = string.Join(",", runs.Select(r => r.From == r.To ? $"{r.From}" : $"{r.From}-{r.To}"));
+        _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc, $"Track {_track.Number}: differing sectors {list}");
     }
 
     /// <summary>Notes the first read of a chunk that differs from what is stored.</summary>
