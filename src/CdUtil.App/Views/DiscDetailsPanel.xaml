@@ -1,0 +1,84 @@
+<UserControl x:Class="CdUtil.App.Views.DiscDetailsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- One labelled value, with Copy where it stands for something. -->
+            <DataTemplate x:Key="ValueRow">
+                <DockPanel MinHeight="30">
+                    <TextBlock DockPanel.Dock="Left" Width="150" Text="{Binding Label}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Content="Copy" FontSize="12" MinHeight="26" Padding="8,0" Margin="10,0,0,0" Click="OnCopy"
+                            AutomationProperties.Name="{Binding Label, StringFormat=Copy {0}}"
+                            Visibility="{Binding CanCopy, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding Value}" ToolTip="{Binding Value}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Its data context is the DiscDetailsViewModel of the card it is on, while that card is open. @spec UI-501 -->
+    <StackPanel x:Name="Body" Visibility="Collapsed">
+        <Rectangle Height="1" Margin="0,14" Fill="{DynamicResource HairlineBrush}" />
+
+        <TextBlock Style="{StaticResource GroupHeading}" Text="Disc IDs" />
+        <ItemsControl ItemsSource="{Binding Ids}" Focusable="False" ItemTemplate="{StaticResource ValueRow}" />
+
+        <TextBlock Style="{StaticResource GroupHeading}" Margin="0,12,0,0" Text="On the disc itself" />
+        <ItemsControl ItemsSource="{Binding OnDisc}" Focusable="False" ItemTemplate="{StaticResource ValueRow}" />
+
+        <TextBlock Style="{StaticResource GroupHeading}" Margin="0,12,0,4" Text="Track lengths" />
+        <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{DynamicResource RaisedBrush}" CornerRadius="6" Padding="8,2" Margin="0,0,6,6">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Number}" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding Length}" FontSize="13" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Style="{StaticResource GroupHeading}" Margin="0,8,0,4" Text="Where it looked" />
+        <ItemsControl ItemsSource="{Binding Lookups}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="22" />
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="Mark" Text="&#xE738;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Where}" FontSize="13" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="2" Text="{Binding Answer}" Style="{StaticResource Muted}" />
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Found}" Value="True">
+                            <Setter TargetName="Mark" Property="Text" Value="&#xE73E;" />
+                            <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <WrapPanel Margin="0,12,0,0">
+            <Button x:Name="Again" Content="Look again" Style="{StaticResource ActionButton}" FontSize="13" Click="OnLookAgain" />
+            <Button Content="Open MusicBrainz search" Style="{StaticResource ActionButton}" FontSize="13" Click="OnSearch" />
+            <Button Content="Copy all details" Style="{StaticResource ActionButton}" FontSize="13" Margin="0" Click="OnCopyAll" />
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

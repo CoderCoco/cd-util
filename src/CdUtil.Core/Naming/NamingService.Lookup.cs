@@ -73,6 +73,15 @@ public sealed partial class NamingService
         }
 
         var reply = await musicBrainz.LookupDiscAsync(disc.Value, toc, CancellationToken.None);
+        // A disc looked at again while it needs a name keeps its status and what was found before.
+        // @spec NAME-152
+        if (!reply.Answered && expected == NamingStatus.NeedsName)
+        {
+            Decide(disc, "no answer to looking again: " + reply.Error);
+            await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting, n => n with { Failure = reply.Failure });
+            return;
+        }
+
         if (!reply.Answered)
         {
             Decide(disc, "no answer to the disc ID lookup, awaiting an answer: " + reply.Error);
@@ -90,11 +99,17 @@ public sealed partial class NamingService
         var close = lookup.Match == MbDiscMatch.Approximate
             ? Albums(compared.Where(r => NameRules.CloseMedium(r, lengths) is not null).ToList())
             : new List<List<MbRelease>>();
+        // @spec NAME-150
+        var answer = new DiscIdAnswer(
+            lookup.Match,
+            lookup.Match == MbDiscMatch.Exact ? albums.Count : lookup.Releases.Count == 0 ? 0 : Albums(compared).Count,
+            close.Count);
+        await SetNamingAsync(disc, PartKind.AudioTracks, StillWaiting, n => n with { DiscIdAnswer = answer, Failure = null });
         if ((lookup.Match == MbDiscMatch.Exact && albums.Count == 1) || close.Count == 1)
         {
             var byLength = close.Count == 1;
             var release = NameRules.Preferred(byLength ? close[0] : albums[0]);
-            var (cover, coverFailed) = await CoverAsync(release, CancellationToken.None);
+            var (cover, coverFailed) = await CoverAsync(disc, release, CancellationToken.None);
             var medium = byLength ? NameRules.CloseMedium(release, lengths) : NameRules.MediumFor(release, lengths);
             var result = new NamingResult(
                 NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), medium?.Position, release.Media.Count,
@@ -198,7 +213,7 @@ public sealed partial class NamingService
         }
         else
         {
-            var (cover, coverFailed) = await CoverAsync(release, CancellationToken.None);
+            var (cover, coverFailed) = await CoverAsync(disc, release, CancellationToken.None);
             var medium = NameRules.MediumFor(release, AudioLengths(entry.Description));
             var placed = applied with
             {
@@ -212,7 +227,8 @@ public sealed partial class NamingService
                     AppliedResult = n.AppliedResult! with
                     {
                         Year = NameRules.Year(release),
-                        FrontCover = cover,
+                        // @spec NAME-167
+                        FrontCover = n.AppliedResult!.FrontCover ?? cover,
                         ReleaseId = release.Id,
                         DiscNumber = placed.DiscNumber,
                         DiscCount = placed.DiscCount,
@@ -228,34 +244,50 @@ public sealed partial class NamingService
 
     // The chosen release's cover, else its release group's.
     // @spec NAME-082, NAME-083
-    private async Task<(byte[]? Cover, bool Failed)> CoverAsync(MbRelease release, CancellationToken cancellationToken)
+    private async Task<(byte[]? Cover, bool Failed)> CoverAsync(
+        DiscIdentity disc, MbRelease release, CancellationToken cancellationToken)
     {
-        var reply = await coverArt.GetFrontCoverForReleaseAsync(release.Id, cancellationToken);
-        if (reply.Answered && reply.Value is null && release.ReleaseGroupId is { } group)
+        try
         {
-            reply = await coverArt.GetFrontCoverForReleaseGroupAsync(group, cancellationToken);
-        }
+            var reply = await FrontAsync(disc, release.Id, false, cancellationToken);
+            if (reply.Answered && reply.Value is null && release.ReleaseGroupId is { } group)
+            {
+                reply = await FrontAsync(disc, group, true, cancellationToken);
+            }
 
-        return (reply.Value, !reply.Answered);
+            return (reply.Value, !reply.Answered);
+        }
+        finally
+        {
+            EndDownloading(disc);
+        }
     }
 
     private async Task RetryCoverAsync(DiscIdentity disc, PartKind part, string releaseId)
     {
         bool StillWanted(DiscPart p) => p.Naming.AppliedResult is { FrontCover: null } r && r.ReleaseId == releaseId;
 
-        var reply = await coverArt.GetFrontCoverForReleaseAsync(releaseId, CancellationToken.None);
-        if (reply.Answered && reply.Value is null)
+        OnlineReply<byte[]> reply;
+        try
         {
-            var release = await musicBrainz.GetReleaseAsync(releaseId, CancellationToken.None);
-            if (!release.Answered)
+            reply = await FrontAsync(disc, releaseId, false, CancellationToken.None);
+            if (reply.Answered && reply.Value is null)
             {
-                return;
-            }
+                var release = await musicBrainz.GetReleaseAsync(releaseId, CancellationToken.None);
+                if (!release.Answered)
+                {
+                    return;
+                }
 
-            if (release.Value?.ReleaseGroupId is { } group)
-            {
-                reply = await coverArt.GetFrontCoverForReleaseGroupAsync(group, CancellationToken.None);
+                if (release.Value?.ReleaseGroupId is { } group)
+                {
+                    reply = await FrontAsync(disc, group, true, CancellationToken.None);
+                }
             }
+        }
+        finally
+        {
+            EndDownloading(disc);
         }
 
         if (!reply.Answered)

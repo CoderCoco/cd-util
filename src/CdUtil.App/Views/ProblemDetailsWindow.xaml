@@ -1,30 +1,35 @@
 <Window x:Class="CdUtil.App.Views.ProblemDetailsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Problem details" Width="460" Height="260" MinWidth="360" MinHeight="200"
+        Title="Problem details" Width="480" Height="270" MinWidth="360" MinHeight="200"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        Background="{DynamicResource SideBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
     <Window.Resources>
         <ResourceDictionary Source="Styles.xaml" />
     </Window.Resources>
 
-    <DockPanel Margin="20">
-        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,12,0,0">
+    <DockPanel Margin="24">
+        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Content="_Open report" Style="{StaticResource ActionButton}" Click="OnOpenReport"
                     IsEnabled="{Binding CanOpenReport, Mode=OneWay}" />
             <Button Content="_Copy report" Style="{StaticResource ActionButton}" Click="OnCopyReport"
                     IsEnabled="{Binding CanCopyReport, Mode=OneWay}" />
-            <Button Content="Close" Style="{StaticResource ActionButton}" Margin="0" Click="OnClose" IsCancel="True" />
+            <Button Content="Close" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnClose" IsCancel="True" />
         </WrapPanel>
-        <Border Style="{StaticResource Card}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel>
-                <TextBlock Text="{Binding Reason, Mode=OneWay}" TextWrapping="Wrap" />
-                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
-                           Text="{Binding Time, Mode=OneWay, Converter={StaticResource Moment}}" />
-            </StackPanel>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="20" Margin="0,2,14,0"
+                           VerticalAlignment="Top" Foreground="{DynamicResource ProblemTextBrush}" />
+                <StackPanel>
+                    <TextBlock Text="{Binding Reason, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <!-- @spec UI-494 -->
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" Text="{Binding Name, Mode=OneWay}"
+                               Visibility="{Binding Name, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                               Text="{Binding Time, Mode=OneWay, Converter={StaticResource Moment}}" />
+                </StackPanel>
+            </DockPanel>
         </ScrollViewer>
-        </Border>
     </DockPanel>
 </Window>

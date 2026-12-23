@@ -3,7 +3,7 @@ using CdUtil.Core.Contracts;
 namespace CdUtil.Tests.Window.Fakes;
 
 /// <summary>Session as the Window sees it: a view the test sets and a record of every request.</summary>
-internal sealed class FakeSession : ISession
+internal sealed partial class FakeSession : ISession
 {
     public SessionView View { get; set; } = Views.MainView();
 
@@ -11,6 +11,21 @@ internal sealed class FakeSession : ISession
     public ISessionEvents? Events { get; set; }
 
     public string ReportText { get; set; } = "";
+
+    public Dictionary<DiscIdentity, DiscRecordEntry> Records { get; } = new();
+    public List<DiscIdentity> LookAgainRequests { get; } = new();
+
+    /// <summary>When set, a look again stays running until it completes.</summary>
+    public TaskCompletionSource? HeldLookAgain { get; set; }
+
+    public Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken)
+        => Task.FromResult(Records.GetValueOrDefault(disc));
+
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        LookAgainRequests.Add(disc);
+        return HeldLookAgain?.Task ?? Task.CompletedTask;
+    }
     public TextSearchResult SearchResult { get; set; } = new(true, Array.Empty<NamingCandidate>());
 
     public int RequestSetupCalls { get; private set; }
@@ -74,17 +89,17 @@ internal sealed class FakeSession : ISession
 
     public List<bool> RepairRequests { get; } = new();
 
+    public Task SetRepairAsync(bool repair, CancellationToken cancellationToken)
+    {
+        RepairRequests.Add(repair);
+        return Task.CompletedTask;
+    }
+
     public List<bool> RepairOnCardRequests { get; } = new();
 
     public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken)
     {
         RepairOnCardRequests.Add(onCard);
-        return Task.CompletedTask;
-    }
-
-    public Task SetRepairAsync(bool repair, CancellationToken cancellationToken)
-    {
-        RepairRequests.Add(repair);
         return Task.CompletedTask;
     }
 
@@ -162,6 +177,33 @@ internal sealed class FakeSession : ISession
     public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
     {
         UndoRequests.Add((disc, trackNumber));
+        return Other();
+    }
+
+    public List<(DiscIdentity Disc, int Track, int Start, int Length, bool? Fine)> HeardRequests { get; } = new();
+
+    public Task HearSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken)
+    {
+        HeardRequests.Add((disc, trackNumber, startSector, lengthSectors, fine));
+        return Other();
+    }
+
+    public List<(DiscIdentity Disc, int Track, int Start, int Length, int? Rating)> RatingRequests { get; } = new();
+
+    public Task RateSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken)
+    {
+        RatingRequests.Add((disc, trackNumber, startSector, lengthSectors, rating));
+        return Other();
+    }
+
+    public List<(DiscIdentity Disc, int Track, SectionSplit Split)> SplitRequests { get; } = new();
+
+    public Task SplitSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken)
+    {
+        SplitRequests.Add((disc, trackNumber, new SectionSplit(startSector, lengthSectors, dividers)));
         return Other();
     }
 

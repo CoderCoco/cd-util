@@ -1,0 +1,126 @@
+<UserControl x:Class="CdUtil.App.Views.DiscHeader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:CdUtil.App.Views"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary Source="Styles.xaml" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- The cover, or how it is coming along. @spec UI-408 -->
+        <Grid x:Name="Cover" Width="104" Height="104" VerticalAlignment="Top" DataContext="{Binding DiscCover}"
+              AutomationProperties.Name="{Binding Description, Mode=OneWay}">
+            <views:CoverView Width="Auto" Height="Auto" VerticalAlignment="Stretch" CornerRadius="8" Picture="{Binding Image, Mode=OneWay}" />
+            <Border CornerRadius="8" Background="{DynamicResource RaisedBrush}"
+                    Visibility="{Binding IsDownloading, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PercentText, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="cover" Style="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <ProgressBar VerticalAlignment="Bottom" Height="5" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}"
+                                 AutomationProperties.Name="Cover" />
+                </Grid>
+            </Border>
+            <Grid Visibility="{Binding IsNotFound, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <Rectangle RadiusX="8" RadiusY="8" Fill="{DynamicResource RaisedBrush}" Stroke="{DynamicResource AttentionBrush}" StrokeDashArray="3 2" />
+                <StackPanel VerticalAlignment="Center">
+                    <views:TrackMarkElement State="Flagged" HorizontalAlignment="Center" />
+                    <TextBlock Text="No cover found" Margin="8,4,8,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource AttentionTextBrush}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <StackPanel Grid.Column="1" Margin="18,0,14,0">
+            <TextBlock x:Name="Album" Text="{Binding DiscName, Converter={StaticResource CardTitleText}}" ToolTip="{Binding DiscName}"
+                       FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                       LineStackingStrategy="BlockLineHeight"
+                       Visibility="{Binding DiscName, Converter={StaticResource PresentToVisibility}}" />
+            <TextBlock Style="{StaticResource Muted}" FontSize="15" Text="{Binding DiscName, Converter={StaticResource CardArtistText}}"
+                       Visibility="{Binding DiscName, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" Text="{Binding RingCountText, Mode=OneWay}"
+                       Visibility="{Binding RingCountText, Converter={StaticResource PresentToVisibility}}" />
+            <!-- @spec UI-235, UI-236 -->
+            <TextBlock FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap">
+                <TextBlock.Text>
+                    <MultiBinding Converter="{StaticResource Joined}" Mode="OneWay">
+                        <Binding Path="StageLine" />
+                        <Binding Path="TimeLeftLine" />
+                    </MultiBinding>
+                </TextBlock.Text>
+                <TextBlock.Visibility>
+                    <MultiBinding Converter="{StaticResource AnyPresent}" Mode="OneWay">
+                        <Binding Path="StageLine" />
+                        <Binding Path="TimeLeftLine" />
+                    </MultiBinding>
+                </TextBlock.Visibility>
+            </TextBlock>
+            <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
+                       Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding DiscCover.DownloadLine, Mode=OneWay}"
+                       Visibility="{Binding DiscCover.DownloadLine, Converter={StaticResource PresentToVisibility}}" />
+        </StackPanel>
+
+        <!-- The disc ring, with the overall progress inside it. -->
+        <StackPanel Grid.Column="2" Grid.RowSpan="2" VerticalAlignment="Top"
+                    Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
+            <Button Style="{StaticResource RingButton}" Click="OnDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
+                <Viewbox x:Name="Ring" Width="96" Height="96">
+                    <Grid Width="96" Height="96">
+                        <views:DiscRingElement Stroke="9.6" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
+                                               TrackBrush="{DynamicResource RingTrackBrush}" />
+                        <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontSize" Value="23" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Checking, Converter={StaticResource PresentToVisibility}}" Value="Visible">
+                                            <Setter Property="FontSize" Value="13" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding RingInWords, Mode=OneWay}" Value="True">
+                                            <Setter Property="FontSize" Value="13" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Viewbox>
+            </Button>
+            <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnDiscMap" Margin="0,5,0,0"
+                    Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <StackPanel x:Name="Actions" Grid.Row="1" Grid.Column="1" Margin="18,0,14,0">
+            <!-- @spec UI-409 -->
+            <WrapPanel Margin="0,8,0,0" DataContext="{Binding DiscCover}"
+                       Visibility="{Binding IsNotFound, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding NotFoundLine, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"
+                           Foreground="{DynamicResource AttentionTextBrush}" />
+                <Button Content="Search for a cover…" Style="{StaticResource ActionButton}" FontSize="13" Click="OnSearchCover"
+                        Visibility="{Binding CanOfferSearch, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+            </WrapPanel>
+            <WrapPanel>
+                <Button Content="Rip again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnRipAgain"
+                        Visibility="{Binding CanRipAgain, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Try all again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnTryAllAgain"
+                        Visibility="{Binding CanTryAllAgain, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Start over" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnStartOver"
+                        Visibility="{Binding CanStartOver, Converter={StaticResource BoolToVisibility}}" />
+            </WrapPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

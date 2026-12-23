@@ -106,7 +106,7 @@ public sealed partial class NamingService
             byte[]? cover = null;
             if (files.Any(f => !f.Info.HasCover))
             {
-                var (found, coverFailed) = await CoverAsync(matches[0], cancellationToken);
+                var (found, coverFailed) = await CoverAsync(disc, matches[0], cancellationToken);
                 cover = found;
                 failed |= coverFailed;
             }

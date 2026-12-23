@@ -107,6 +107,7 @@ public sealed partial class DiscSession
             TracksAgain = mode == ReadMode.TrackAgain && _records.Get(disc) is { } marked ? MarkedToReadAgain(marked) : Array.Empty<int>(),
         };
         _reading = run;
+        AbandonDiscCodes();
         RestartStall(run);
         _completed.Remove(disc);
         RestartTally(disc, mode);
@@ -333,7 +334,8 @@ public sealed partial class DiscSession
         }
 
         Changed();
-        if (eject && here)
+        var stays = here && !await ReadDiscCodesAsync(disc, drive!);
+        if (eject && here && !stays)
         {
             await EjectAsync(drive!);
         }
@@ -381,6 +383,7 @@ public sealed partial class DiscSession
         }
 
         _markingReadAgain = true;
+        AbandonDiscCodes();
         try
         {
             // The record says which track, and what to put back if the new read gets nothing.
@@ -436,6 +439,23 @@ public sealed partial class DiscSession
         await RecordSoundsFineAsync(disc, trackNumber, false);
     }
 
+    // @spec SES-283
+    public async Task HearSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry
+            || AudioTrack(entry, trackNumber) is not { State: ItemState.Placed, StillChecking: false } track
+            || !(track.FlaggedRegions.Any(r => new HeardSection(startSector, lengthSectors, true).Overlaps(r.StartSector, r.LengthSectors))
+                || track.Splits?.Any(s => s.Pieces().Contains(new TrackStretch(startSector, lengthSectors))) == true))
+        {
+            return;
+        }
+
+        await SayAsync(
+            disc, trackNumber, new TrackStretch(startSector, lengthSectors),
+            fine is { } said ? new HeardSection(startSector, lengthSectors, said) : null);
+    }
+
     private async Task RecordSoundsFineAsync(DiscIdentity disc, int trackNumber, bool soundsFine)
     {
         await _records.UpdateAsync(
@@ -444,7 +464,12 @@ public sealed partial class DiscSession
             {
                 Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
                 {
-                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = soundsFine }).ToList(),
+                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with
+                    {
+                        SoundsFine = soundsFine,
+                        // Taking back a track settled stretch by stretch takes the stretches back with it.
+                        Heard = !soundsFine && SectionRatings.AllFine(SpotsToHear(i), i.Heard, i.Splits) ? null : i.Heard,
+                    }).ToList(),
                 }).ToList(),
             },
             _closing.Token);
@@ -454,7 +479,7 @@ public sealed partial class DiscSession
 
     // @spec SES-233
     private static bool HasDamage(DiscItem item) =>
-        !item.StillChecking && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
+        !item.StillChecking && Damage.Sectors(SectionRatings.Unsettled(item.FlaggedRegions, item.Heard, item.Splits), item.Verdict, item.SoundsFine) > 0;
 
     /// <summary>A saved track with spots to check, or audio that differs from other rips.</summary>
     // @spec SES-265
@@ -629,6 +654,8 @@ public sealed partial class DiscSession
         Rebuilt = null,
         StillChecking = false,
         SoundsFine = false,
+        Heard = null,
+        Splits = null,
     };
 
     private async Task ReadAgainAsync(ReadMode mode)
@@ -870,11 +897,11 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == disc)
         {
             SettleZeros(run);
-            run.Speed = speed;
+            TallySpeed(disc, speed);
+            run.Speed = speed with { Maximum = TallyOf(disc).Maximum };
             run.ReadAgainBytes = speed.ReadAgainBytes;
             run.SpeedSince = _clock.Now;
             run.NextZero = _clock.Now + ZeroEvery;
-            TallySpeed(disc, speed);
             Changed();
         }
     });

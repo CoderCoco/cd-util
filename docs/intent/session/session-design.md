@@ -107,6 +107,12 @@ read has less flagged audio in total.
 
 The person can say that a saved track with a flagged region or a verdict of differs **sounds fine**, with or without the disc. This settles it: it needs no checking, Try all again does not read it, its ring shows no voted, unchecked or silent spot, and its files carry no damage label. The verdict and regions stay in the disc record, so the app still knows the track differs from other rips. Taking it back marks the files again.
 
+The person can also rate a section of a saved track from 1 to 5, where a section is a stretch of flagged spots, a rebuilt place, or the whole of a track that differs from other rips with no spot to point at. A rating of 1 says it sounds fine; 2 to 5 say how bad it is, and are kept for a later repair. The disc record keeps the stretch by its sectors, so it holds however the window groups spots into clips. A region inside a stretch said to sound fine counts as no damaged audio for the track's label, and once every flagged region is inside one the track sounds fine as a whole. Reading the track afresh drops what was said.
+
+A section can be split into pieces, each rated on its own. Until every piece is rated 1, the whole section counts as damaged: a spot may lie across a divider, and a piece with no spot in it may still have been heard to be bad. A piece keeps its rating when a divider is moved; dividing a piece gives both parts its rating; joining two pieces keeps the rating they share and otherwise leaves the joined piece unrated. Splitting alone therefore never settles a track or unsettles it.
+
+Ratings are taken for a finished disc that is not being read, since a reading under way may replace the very audio that was heard.
+
 A failed item needs only its save, which uses the kept working files, so it is left out of "need checking" counts and is never read from the disc while those files are kept.
 
 ### Flagged tracks that match other rips
@@ -221,6 +227,14 @@ Resuming is the default for an unfinished disc, and almost always right. Start o
 
 Session keeps the last three things that happened to the disc being read, newest first, each stamped with the time: the activities the rip pipeline reports, a track being read and handed to encoding, a track being saved, and the drive dropping away and coming back. It is a glance at what the app is doing now, not a history: it is not stored, starts empty each run, and on a rough stretch of disc older entries simply fall off. Entries are structured; the window words them.
 
+## The last disc
+
+A disc ejects when it is read, which is when the person wants to see how it went. While no disc is in the drive and none is being read, Session provides the last disc: the disc that left the drive last, as a finished disc is described (name, items, ring, figures, sizes, disc map, lookup outcome), with the time it came out, the figures of the disc being read and its read speeds. It need not be complete: a disc just out is often still being encoded.
+
+A disc whose drive stopped being attached has no time it came out. A disc with no record (unrecognised, or held for lack of space) leaves no last disc, and neither does a disc set aside by Forget this disc. A disc taken out before Session has identified it leaves the one before it in place. Before any disc has left the drive since the app started, the last disc is the finished disc inserted most recently, with no time it came out.
+
+Time on disc, time spent re-reading and extra reads are the totals in the disc's rip figures, over every run of the app, where the record has them. The read speeds are those of the last five minutes of the disc's reading, as they stood at its last report in this run; they do not age.
+
 ## Disc ring
 
 For the disc in the Now view Session provides the makings of a progress ring: one segment per track or file, weighted by its size so a long track is a long arc, each with how much of its work is done and where on it reading was troubled. A track's work is reading, checking and saving, so its share grows through all three: with Verify on, the first pass takes it to 0.45 and the check to 0.9; without, reading takes it to 0.9; being placed completes it. Marks come from the disc record, recovered regions and flagged regions alike, so a disc looked at again after a restart draws the same ring. While a track is being read, its marks come from what that read has found, the regions it has set aside as well as the spots it has matched, so a spot settled by vote shows as voted from the moment it is settled and never as agreed. On a track being read again, the earlier read's flagged regions are left out of the marks until the new files are placed or the new read is given up.
@@ -282,7 +296,7 @@ Settings hold which of MP3 and FLAC are made from audio CDs: both by default, ne
 
 ## Read speed
 
-The Now view carries the read speed the rip pipeline last reported for the disc being read: the measured speed, the drive's maximum if known, and the reason if one was given. It is absent while reading is paused for any waiting reason, when no audio track is being read, and for discs whose files are copied.
+The Now view carries the read speed the rip pipeline last reported for the disc being read: the measured speed, the drive's maximum if known, and the reason if one was given. The maximum a drive states for a disc is its own forecast and can fall short, so once a higher speed has been measured on the disc that becomes the maximum, up to the drive's best. It is absent while reading is paused for any waiting reason, when no audio track is being read, and for discs whose files are copied.
 
 ## Waiting states
 
@@ -408,6 +422,25 @@ A disc is named in lists, messages and notifications as artist and album. A disc
 of a set has its number after them, `Artist – Album – Disc 1 of 2`, so that the
 discs of one album can be told apart.
 
+## The disc's cover
+
+The Now view carries the cover standing Naming gives for its disc, and is renewed
+whenever that standing changes. A search for a cover, and the use of a picture,
+go from the Window through Session to Naming, naming the disc. Neither stops,
+slows or restarts the reading.
+
+## Disc details
+
+The window asks Session for a disc's record to show its details, and asks it to
+look the disc up again; Session then says the view has changed, since a lookup
+that finds nothing new changes no naming status.
+
+The barcode and ISRC are read for audio discs still without a name, once nothing
+else wants the drive: when reading completes, or when such a disc arrives already
+read, in both cases before the tray opens. A failure there changes nothing about
+how the disc is finished. A reading asked for while the codes are being read has
+the drive: the request is abandoned and the disc stays in.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
@@ -416,6 +449,9 @@ discs of one album can be told apart.
 | Second signal at disc complete | None unless something failed | A second "finished" sound | Two sounds per disc teach the person to ignore them. |
 | A needs-name disc ignores the eject setting | Always ejects | Honour the setting | The question is only answerable with the label visible. |
 | A disc whose lookup got no answer | Ask at eject; withdraw the question if a retry succeeds | Retry silently later | If the retry comes back uncertain, the label is needed and the disc is gone. |
+| Joining pieces rated differently | The joined piece is unrated | The worse of the two; the first one's | The person has not said how the two sound together, and the app does not make up a rating. |
+| A partly fine split section | Counts as damaged in full | Count only the pieces not rated 1 | One rule covers spots cut by a divider and pieces without a spot. |
+| Rating a split section as a whole | The split goes | Give every piece the rating | What was said is about the section, so pieces no longer say anything. |
 | Several discs needing names | One question on screen, always for the disc just ejected | One window per disc | With several windows open, a label is easily typed into the wrong one. |
 | Re-inserting a finished disc | Show "already ripped", do not eject | Eject at once; rip again | The person may have inserted it on purpose; ejecting takes the choice away. |
 | Replacing files on a re-read | Only when the new version is placed, and for flagged retries only if it is better | Delete the old files first | A failed second attempt must not cost the result of the first. |
@@ -424,6 +460,7 @@ discs of one album can be told apart.
 | Where Session runs | A thread of its own, with a stand-in for the window | Locks inside Session; only the drive reading moved off the window's thread | Session keeps its one-thread rule and needs no locks; the window cannot be held up by any of its work. |
 | Telling the window of changes | At most every 100 ms, on Session's side | Every change at once; the window discarding what it cannot keep up with | Views that would never be seen are not gathered at all. |
 | Problem at placement | Reported when the disc completes | Reported per file as it happens | One report per disc is easier to act on than a burst of alerts. |
+| When the disc codes are read | After the tracks, for unnamed discs, before the tray opens | With the disc description, delaying every rip; during reading, seeking away from the audio | Cannot slow or disturb a rip, and only unnamed discs show them |
 
 ## Open Questions & Future Decisions
 

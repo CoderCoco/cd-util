@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -53,6 +53,8 @@ public class DiscMapElementTests
         EjectWhenRead: true,
         DiscBeingRead: true);
 
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, Total);
+
     private sealed class SilentPlayer : IAudioPlayer
     {
         public event EventHandler? Moved { add { } remove { } }
@@ -86,7 +88,7 @@ public class DiscMapElementTests
             Element.UpdateLayout();
         }
 
-        public MapPoint At(int sector) => _model.View.ToScreen(DiscMapGeometry.PointAt((sector + 0.5) / Total));
+        public MapPoint At(int sector) => _model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (sector + 0.5) / Total));
 
         public byte[] Pixels()
         {

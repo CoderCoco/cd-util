@@ -1,4 +1,4 @@
-using CdUtil.Core.Contracts;
+﻿using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 using CdUtil.Tests.Window.Fakes;
 
@@ -44,40 +44,40 @@ public class HearingASpotTests
 
     // @spec UI-177, UI-178
     [Fact]
-    public void A_single_spot_is_heard_from_five_seconds_before_to_five_after()
+    public void A_single_spot_is_heard_from_two_seconds_before_to_two_after()
     {
         var clip = Assert.Single(Clips(Spot(151)));
 
-        Assert.Equal((146, 157), Stretch(clip));
-        Assert.Equal("▶ 2:26 – 2:37", clip.ButtonText);
+        Assert.Equal((149, 154), Stretch(clip));
+        Assert.Equal("▶ 2:29 – 2:34", clip.ButtonText);
     }
 
     // @spec UI-177
     [Theory]
-    [InlineData(70.0 - 1.0 / 75, 1)] // starts just under 10 s after the earlier ends
-    [InlineData(70.0, 2)] // exactly 10 s
-    public void Spots_less_than_ten_seconds_apart_share_a_clip(double secondAt, int clips) =>
+    [InlineData(64.0 - 1.0 / 75, 1)] // starts just under 4 s after the earlier ends
+    [InlineData(64.0, 2)] // exactly 4 s
+    public void Spots_less_than_four_seconds_apart_share_a_clip(double secondAt, int clips) =>
         Assert.Equal(clips, Clips(Spot(59), Spot(secondAt)).Count);
 
     // @spec UI-177, UI-178
     [Fact]
     public void A_cluster_is_one_clip_saying_how_many_spots_it_holds()
     {
-        var clips = Clips(Spot(72), Spot(60), Spot(66), Spot(120));
+        var clips = Clips(Spot(66), Spot(60), Spot(63), Spot(120));
 
         Assert.Equal(2, clips.Count);
-        Assert.Equal((55, 78), Stretch(clips[0]));
-        Assert.Equal("▶ 0:55 – 1:18 · 3 spots", clips[0].ButtonText);
-        Assert.Equal("▶ 1:55 – 2:06", clips[1].ButtonText);
+        Assert.Equal((58, 69), Stretch(clips[0]));
+        Assert.Equal("▶ 0:58 – 1:09 · 3 spots", clips[0].ButtonText);
+        Assert.Equal("▶ 1:58 – 2:03", clips[1].ButtonText);
     }
 
     // @spec UI-177
     [Fact]
     public void A_spot_inside_a_longer_one_does_not_shorten_its_clip()
     {
-        var clip = Assert.Single(Clips(Spot(60, 30), Spot(62), Spot(98)));
+        var clip = Assert.Single(Clips(Spot(60, 30), Spot(62), Spot(93)));
 
-        Assert.Equal((55, 104), Stretch(clip));
+        Assert.Equal((58, 96), Stretch(clip));
     }
 
     // @spec UI-177
@@ -86,8 +86,8 @@ public class HearingASpotTests
     {
         var clips = Clips(Spot(2), Spot(198));
 
-        Assert.Equal((0, 8), Stretch(clips[0]));
-        Assert.Equal((193, 200), Stretch(clips[1]));
+        Assert.Equal((0, 5), Stretch(clips[0]));
+        Assert.Equal((196, 200), Stretch(clips[1]));
     }
 
     // @spec UI-177
@@ -122,7 +122,7 @@ public class HearingASpotTests
     {
         var row = Row(new WindowHarness(), Flagged(Audio(), 151));
 
-        Assert.Equal("▶ 2:26 – 2:37", Assert.Single(row.ClipsUnder).ButtonText);
+        Assert.Equal("▶ 2:29 – 2:34", Assert.Single(row.ClipsUnder).ButtonText);
     }
 
     // @spec UI-177, UI-178
@@ -135,7 +135,7 @@ public class HearingASpotTests
         Assert.Empty(row.ClipsUnder);
         h.Window.Main.SelectedItem = row;
 
-        Assert.Equal(new[] { "▶ 0:25 – 0:40 · 2 spots", "▶ 1:55 – 2:06" }, row.ClipsUnder.Select(c => c.ButtonText));
+        Assert.Equal(new[] { "▶ 0:28 – 0:37 · 2 spots", "▶ 1:58 – 2:03" }, row.ClipsUnder.Select(c => c.ButtonText));
     }
 
     // @spec UI-177
@@ -155,7 +155,7 @@ public class HearingASpotTests
         disc.Tracks[0].ClipsUnder[0].Toggle();
 
         Assert.Equal(
-            (@"I:\FLAC\A\B\01 Song.flac", TimeSpan.FromSeconds(146), TimeSpan.FromSeconds(157)),
+            (@"I:\FLAC\A\B\01 Song.flac", TimeSpan.FromSeconds(149), TimeSpan.FromSeconds(154)),
             Assert.Single(h.Player.Plays));
     }
 
@@ -174,20 +174,20 @@ public class HearingASpotTests
     [Fact]
     public void While_playing_the_button_stops_and_the_progress_runs_past_a_mark_at_each_spot()
     {
-        var (h, disc) = Selected(Track(1, Audio(), Spot(60), Spot(66, 2)));
+        var (h, disc) = Selected(Track(1, Audio(), Spot(60), Spot(63, 3)));
         var clip = disc.Tracks[0].ClipsUnder[0];
 
         clip.Toggle();
 
         Assert.True(clip.IsPlaying);
-        Assert.Equal("■ 0:55 – 1:13 · 2 spots", clip.ButtonText);
+        Assert.Equal("■ 0:58 – 1:08 · 2 spots", clip.ButtonText);
         Assert.Equal(
-            new[] { new ClipMark(5 / 18.0, 1 / 18.0), new ClipMark(11 / 18.0, 2 / 18.0) },
+            new[] { new ClipMark(2 / 10.0, 1 / 10.0), new ClipMark(5 / 10.0, 3 / 10.0) },
             clip.Marks,
             new Near());
         Assert.Equal(0, clip.Progress);
 
-        h.Player.MoveTo(64);
+        h.Player.MoveTo(63);
 
         Assert.Equal(0.5, clip.Progress, 9);
     }
@@ -314,6 +314,8 @@ public class HearingASpotTests
         Assert.True(clip.IsPlaying);
     }
 
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, 2 * TrackSectors);
+
     private const int TrackSectors = 4 * 60 * Second;
 
     /// <summary>A finished disc of two tracks whose second has spots at 1:00, 1:06 and 3:00.</summary>
@@ -345,7 +347,7 @@ public class HearingASpotTests
     }
 
     private static MapPoint OnScreen(DiscMapViewModel map, double trackTwoSeconds) =>
-        map.View.ToScreen(DiscMapGeometry.PointAt((TrackSectors + trackTwoSeconds * Second) / (2 * TrackSectors)));
+        map.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (TrackSectors + trackTwoSeconds * Second) / (2 * TrackSectors)));
 
     // @spec UI-182
     [Fact]
@@ -356,15 +358,15 @@ public class HearingASpotTests
         map.Click(OnScreen(map, 66.5));
 
         Assert.Equal(
-            (@"I:\FLAC\A\B\01 Song.flac", TimeSpan.FromSeconds(55), TimeSpan.FromSeconds(72)),
+            (@"I:\FLAC\A\B\01 Song.flac", TimeSpan.FromSeconds(64), TimeSpan.FromSeconds(69)),
             Assert.Single(h.Player.Plays));
         Assert.True(map.Clip!.IsPlaying);
-        Assert.Equal("■ 0:55 – 1:12 · 2 spots", map.Clip.ButtonText);
+        Assert.Equal("■ 1:04 – 1:09", map.Clip.ButtonText);
 
         map.Click(OnScreen(map, 180.5));
 
-        Assert.Equal(TimeSpan.FromSeconds(175), h.Player.Plays[1].From);
-        Assert.Equal("■ 2:55 – 3:06", map.Clip.ButtonText);
+        Assert.Equal(TimeSpan.FromSeconds(178), h.Player.Plays[1].From);
+        Assert.Equal("■ 2:58 – 3:03", map.Clip.ButtonText);
     }
 
     // @spec UI-182
@@ -391,5 +393,36 @@ public class HearingASpotTests
 
         Assert.Empty(h.Player.Plays);
         Assert.Equal("the save drive is not connected", map.Clip!.DisabledReason);
+    }
+
+    // @spec UI-315
+    [Fact]
+    public async Task A_spot_clicked_on_the_map_of_a_finished_disc_can_be_rated()
+    {
+        var (h, map) = MapOfADamagedDisc(Audio());
+        var entry = h.Session.View.Finished[0];
+        h.Show(h.Session.View with
+        {
+            Finished = new[]
+            {
+                entry with
+                {
+                    Items = entry.Items.Select(i => i with
+                    {
+                        State = ItemDisplayState.Flagged,
+                        FlaggedRegions = i.Spots.Where(s => s.Kind == RingMarkKind.Voted)
+                            .Select(s => new FlaggedRegion(FlaggedRegionKind.Disagreement, s.StartSector, s.LengthSectors, false)).ToArray(),
+                    }).ToArray(),
+                },
+            },
+        });
+        Assert.Null(map.Section);
+
+        map.Click(OnScreen(map, 180.5));
+
+        Assert.Same(map.Clip, map.Section!.Clip);
+        Assert.True(map.Clip!.IsPlaying);
+        await map.Section.RateAsync(2);
+        Assert.Equal(2, Assert.Single(h.Session.RatingRequests).Rating);
     }
 }

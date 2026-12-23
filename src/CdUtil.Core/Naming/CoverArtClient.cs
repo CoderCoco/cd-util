@@ -4,7 +4,7 @@ namespace CdUtil.Core.Naming;
 
 /// <summary>Cover Art Archive over the shared <see cref="OnlineGate"/>.</summary>
 // @spec NAME-082, NAME-083
-public sealed class CoverArtClient : ICoverArtClient
+public sealed class CoverArtClient : ICoverArtClient, ICoverGallery
 {
     private const string Root = "https://coverartarchive.org/";
 
@@ -18,9 +18,21 @@ public sealed class CoverArtClient : ICoverArtClient
     public Task<OnlineReply<byte[]>> GetFrontCoverForReleaseGroupAsync(string releaseGroupId, CancellationToken cancellationToken)
         => GetAsync("release-group", releaseGroupId, cancellationToken);
 
-    private async Task<OnlineReply<byte[]>> GetAsync(string kind, string id, CancellationToken cancellationToken)
+    // @spec NAME-161
+    public Task<OnlineReply<byte[]>> GetFrontCoverAsync(
+        string id, bool releaseGroup, IProgress<double> received, CancellationToken cancellationToken)
+        => GetAsync(releaseGroup ? "release-group" : "release", id, cancellationToken, received);
+
+    // @spec NAME-163
+    public Task<OnlineReply<byte[]>> GetLargeFrontCoverAsync(string releaseId, CancellationToken cancellationToken)
+        => GetAsync("release", releaseId, cancellationToken, picture: "front-1200");
+
+    private async Task<OnlineReply<byte[]>> GetAsync(
+        string kind, string id, CancellationToken cancellationToken,
+        IProgress<double>? received = null, string picture = "front")
     {
-        var reply = await gate.GetAsync(new Uri($"{Root}{kind}/{Uri.EscapeDataString(id)}/front"), cancellationToken);
+        var reply = await gate.GetAsync(
+            new Uri($"{Root}{kind}/{Uri.EscapeDataString(id)}/{picture}"), cancellationToken, received: received);
         if (!reply.Answered)
         {
             return new OnlineReply<byte[]>(false, null, reply.Error);

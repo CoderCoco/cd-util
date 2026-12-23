@@ -1,5 +1,6 @@
 using System.Globalization;
 using CdUtil.Core.Contracts;
+using CdUtil.Core.RipPipeline;
 
 namespace CdUtil.Core.Window;
 
@@ -18,14 +19,16 @@ internal sealed record Clip(int FromSector, int ToSector, IReadOnlyList<ClipSpot
     private const int SectorsPerSecond = 75;
 
     /// <summary>A spot starting less than this after the earlier ones end is heard with them.</summary>
-    private const int Near = 10 * SectorsPerSecond;
+    private const int Near = 4 * SectorsPerSecond;
 
-    /// <summary>What is heard either side of the spots.</summary>
-    private const int Context = 5 * SectorsPerSecond;
+    /// <summary>
+    /// What is heard either side of the spots: half of <see cref="Near"/>, so that no clip runs into the next.
+    /// </summary>
+    private const int Context = 2 * SectorsPerSecond;
 
     /// <summary>The clips of a track's spots, in the order they are in the track.</summary>
     // @spec UI-177
-    public static IReadOnlyList<Clip> Group(IEnumerable<ClipSpot> spots, int trackSectors)
+    public static IReadOnlyList<Clip> Group(IEnumerable<ClipSpot> spots, int trackSectors, int context = Context)
     {
         var clips = new List<Clip>();
         var held = new List<ClipSpot>();
@@ -50,8 +53,8 @@ internal sealed record Clip(int FromSector, int ToSector, IReadOnlyList<ClipSpot
 
         void Close()
         {
-            var from = Math.Clamp(held[0].StartSector - Context, 0, trackSectors);
-            var to = Math.Clamp(end + Context, from, trackSectors);
+            var from = Math.Clamp(held[0].StartSector - context, 0, trackSectors);
+            var to = Math.Clamp(end + context, from, trackSectors);
             clips.Add(new Clip(from, to, held.ToArray()));
             held.Clear();
         }
@@ -90,6 +93,9 @@ public sealed class ClipViewModel : ViewModelBase
     }
 
     public IReadOnlyList<ClipSpot> Spots => _clip.Spots;
+
+    /// <summary>What is played, in sectors within the file.</summary>
+    internal TrackStretch Heard => new(_clip.FromSector, _clip.ToSector - _clip.FromSector);
 
     /// <summary>"As read" or "Rebuilt" on a rebuilt place; null on any other clip.</summary>
     // @spec UI-232
@@ -180,10 +186,14 @@ public sealed class ClipViewModel : ViewModelBase
         }
     }
 
-    internal void Started()
+    /// <summary>Plays it from this share of it, whether or not it is playing.</summary>
+    // @spec UI-452, UI-453
+    internal void PlayFrom(double share) => _playback.Play(this, share);
+
+    internal void Started(double share)
     {
         SetError(null);
-        SetProgress(0);
+        SetProgress(share);
         SetPlaying(true);
     }
 
@@ -224,9 +234,28 @@ internal sealed class ClipPlayback
     public ClipPlayback(IAudioPlayer player)
     {
         _player = player;
+        Sections = new SectionBook(this);
         _player.Moved += (_, _) => _current?.At(_player.Position);
         _player.Ended += (_, _) => Finish(null);
         _player.Failed += (_, reason) => Finish(reason);
+    }
+
+    /// <summary>The sections the clips are rated in.</summary>
+    public SectionBook Sections { get; }
+
+    /// <summary>The clip of a piece of a split section: that piece and nothing either side.</summary>
+    // @spec UI-324
+    public ClipViewModel Piece(DiscIdentity disc, ItemView item, TrackStretch piece, IReadOnlyList<ClipSpot> spots)
+    {
+        var audio = item.Audio!;
+        var key = (disc, item.TrackNumber!.Value, piece.StartSector, piece.EndSector, string.Join(';', spots), "piece");
+        if (_clips.TryGetValue(key, out var known))
+        {
+            known.Offer(audio);
+            return known;
+        }
+
+        return _clips[key] = new ClipViewModel(this, new Clip(piece.StartSector, piece.EndSector, spots), audio);
     }
 
     /// <summary>The clips of these spots of a track; none where its saved audio is not told.</summary>
@@ -249,7 +278,8 @@ internal sealed class ClipPlayback
         // @spec UI-232
         for (var i = 0; i < places.Length; i++)
         {
-            var rebuilt = Clip.Group(new[] { places[i] }, audio.LengthSectors)[0];
+            // The audio kept of it as read reaches this far either side.
+            var rebuilt = Clip.Group(new[] { places[i] }, audio.LengthSectors, AsReadClips.ContextSectors)[0];
             if (i < item.AsReadFiles.Count && item.AsReadFiles[i] is { Length: > 0 } file)
             {
                 // The kept audio starts where the rebuilt clip does.
@@ -300,9 +330,9 @@ internal sealed class ClipPlayback
         };
     }
 
-    /// <summary>Plays a clip from its start, stopping whatever plays; does nothing where there is nothing to play.</summary>
+    /// <summary>Plays a clip from its start, or from a share of it, stopping whatever plays; does nothing where there is nothing to play.</summary>
     // @spec UI-179, UI-180
-    public void Play(ClipViewModel clip)
+    public void Play(ClipViewModel clip, double share = 0)
     {
         if (clip.DisabledReason is not null || clip.Path is not { } path)
         {
@@ -311,8 +341,8 @@ internal sealed class ClipPlayback
 
         Stop();
         _current = clip;
-        clip.Started();
-        _player.Play(path, clip.From, clip.To);
+        clip.Started(share);
+        _player.Play(path, clip.From + share * (clip.To - clip.From), clip.To);
     }
 
     // @spec UI-180

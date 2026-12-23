@@ -98,6 +98,6 @@ public class DiscRingElementTests
 
         Assert.Equal(Rgb(0x85, 0xB7, 0xEB), Of(DiscMapStatus.HardToReadPending));
         // The colour of read once, in whichever look is in force.
-        Assert.Contains(Of(DiscMapStatus.ReadNotVerified), new[] { Rgb(0x15, 0x5C, 0x47), Rgb(0x9F, 0xD8, 0xC3) });
+        Assert.Contains(Of(DiscMapStatus.ReadNotVerified), new[] { Rgb(0x17, 0x69, 0x4F), Rgb(0x9F, 0xD8, 0xC3) });
     }
 }

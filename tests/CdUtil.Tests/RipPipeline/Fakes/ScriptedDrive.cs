@@ -68,6 +68,9 @@ public sealed class ScriptedDrive : IOpticalDrive
 
     public int BestSpeedRequests { get; private set; }
 
+    public Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
+        => Task.FromResult(new DiscCodes(new DiscCode(false, null), new DiscCode(false, null), isrcTrack));
+
     public Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
     {
         lock (_gate) BestSpeedRequests++;

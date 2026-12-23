@@ -50,7 +50,8 @@ public sealed class OnlineGate
     // @spec NAME-089, NAME-090, NAME-091, NAME-109, NAME-110
     // @spec DIAG-007, NAME-117
     public async Task<OnlineReply<HttpGetResponse>> GetAsync(
-        Uri address, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null)
+        Uri address, CancellationToken cancellationToken, IProgress<LookupAttempt>? retrying = null,
+        IProgress<double>? received = null)
     {
         // The turn is kept until the final answer, so nothing else leaves while this request
         // waits to be repeated.
@@ -68,7 +69,7 @@ public sealed class OnlineGate
 
                 var sent = clock.Now;
                 nextSend = sent + Spacing;
-                var reply = await SendOnceAsync(address, sent, cancellationToken);
+                var reply = await SendOnceAsync(address, sent, received, cancellationToken);
                 var attempts = BusyWaits.Length + 1;
                 if (!reply.Answered || !IsBusy(reply.Value!.StatusCode))
                 {
@@ -102,10 +103,11 @@ public sealed class OnlineGate
     private static bool IsBusy(int status) => status is 500 or 503 or 429;
 
     // One send with its own limit for the answer, logged with its outcome.
-    private async Task<OnlineReply<HttpGetResponse>> SendOnceAsync(Uri address, DateTimeOffset sent, CancellationToken cancellationToken)
+    private async Task<OnlineReply<HttpGetResponse>> SendOnceAsync(
+        Uri address, DateTimeOffset sent, IProgress<double>? received, CancellationToken cancellationToken)
     {
         using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var send = Send(address, request.Token);
+        var send = Send(address, received, request.Token);
 
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var limit = clock.DelayAsync(AnswerLimit, timer.Token);
@@ -154,8 +156,10 @@ public sealed class OnlineGate
         }
     }
 
-    private async Task<HttpGetResponse> Send(Uri address, CancellationToken cancellationToken)
-        => await transport.GetAsync(address, userAgent, cancellationToken);
+    private async Task<HttpGetResponse> Send(Uri address, IProgress<double>? received, CancellationToken cancellationToken)
+        => received is not null && transport is IProgressHttpTransport telling
+            ? await telling.GetWithProgressAsync(address, userAgent, received, cancellationToken)
+            : await transport.GetAsync(address, userAgent, cancellationToken);
 
     private OnlineReply<HttpGetResponse> Failed(Uri address, DateTimeOffset sent, string outcome, LookupFailureCause cause)
     {

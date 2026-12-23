@@ -23,13 +23,14 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
 
     public WindowViewModel(
         ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell, IAudioPlayer player,
-        ICoverReader? covers = null)
+        ICoverReader? covers = null, IPictureChooser? pictures = null)
     {
         _session = session;
         _speech = speech;
         _shell = shell;
         _playback = new ClipPlayback(player);
-        Main = new MainViewModel(session, diagnostics, shell, _playback, covers);
+        _playback.Sections.Session = session;
+        Main = new MainViewModel(session, diagnostics, shell, _playback, covers, pictures);
         Main.DiscMapAsked += OpenDiscMap;
     }
 
@@ -70,7 +71,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     {
         if (!_discMaps.TryGetValue(disc, out var map))
         {
-            map = new DiscMapViewModel(disc, _playback);
+            map = new DiscMapViewModel(disc, _playback) { Covers = Main.Covers };
             map.Update(_session.View);
             if (map.Map is null)
             {

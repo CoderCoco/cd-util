@@ -1,0 +1,26 @@
+<UserControl x:Class="CdUtil.App.Views.ListenTrackView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:CdUtil.App.Views"
+             Focusable="False">
+    <StackPanel>
+        <views:RowPanel>
+            <DockPanel>
+                <TextBlock Width="26" FontSize="14" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource MutedBrush}"
+                           Text="{Binding NumberText, Mode=OneTime}" />
+                <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                           Text="{Binding Title, Mode=OneTime}" />
+            </DockPanel>
+            <views:TrackSummary />
+        </views:RowPanel>
+        <ItemsControl ItemsSource="{Binding RatedSections, Mode=OneTime}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <views:SectionPlayer Margin="0,8,0,0" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Style="{StaticResource SectionNote}" Margin="0,8,0,0" Text="{Binding DamageText, Mode=OneTime}"
+                   Visibility="{Binding DamageText, Mode=OneTime, Converter={StaticResource PresentToVisibility}}" />
+    </StackPanel>
+</UserControl>

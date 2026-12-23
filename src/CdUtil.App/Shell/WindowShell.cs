@@ -86,6 +86,9 @@ public sealed class WindowShell : IWindowShell, INotificationPopups
     // @spec UI-060
     public void OpenFile(string path) => Open(path);
 
+    // @spec UI-346
+    public void OpenAddress(Uri address) => Open(address.AbsoluteUri);
+
     public void BringWindowForward()
     {
         if (_window() is not { } window)
@@ -110,9 +113,9 @@ public sealed class WindowShell : IWindowShell, INotificationPopups
     public void ShowNotification(NotificationRequest request) => _notifications.Show(request);
 
     // @spec UI-083
-    void INotificationPopups.Show(string text, Action clicked)
+    void INotificationPopups.Show(string text, NotificationKind kind, Action clicked)
     {
-        var toast = new ToastWindow(text, clicked);
+        var toast = new ToastWindow(text, clicked, kind);
         _toasts.Add(toast);
         toast.SizeChanged += (_, _) => Arrange();
         toast.Closed += (_, _) =>

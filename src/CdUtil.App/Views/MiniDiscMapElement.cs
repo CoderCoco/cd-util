@@ -22,6 +22,20 @@ public sealed class MiniDiscMapElement : FrameworkElement
         nameof(Overview), typeof(IReadOnlyList<DiscMapStroke>), typeof(MiniDiscMapElement),
         new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).OnOverviewChanged()));
 
+    public static readonly DependencyProperty SpiralProperty = DependencyProperty.Register(
+        nameof(Spiral), typeof(DiscSpiral?), typeof(MiniDiscMapElement),
+        new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).OnOverviewChanged()));
+
+    /// <summary>Where the audio lies on the disc; a full disc's where not said.</summary>
+    // @spec UI-302
+    public DiscSpiral? Spiral
+    {
+        get => (DiscSpiral?)GetValue(SpiralProperty);
+        set => SetValue(SpiralProperty, value);
+    }
+
+    private DiscSpiral Placed => Spiral ?? new DiscSpiral(DiscMapGeometry.InnerRadius, 1);
+
     private DispatcherTimer? _waiting;
     private long? _shownAt;
 
@@ -37,9 +51,9 @@ public sealed class MiniDiscMapElement : FrameworkElement
 
     public static readonly DependencyProperty RepairShareProperty = DependencyProperty.Register(
         nameof(RepairShare), typeof(double?), typeof(MiniDiscMapElement),
-        new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).DrawRepair()));
+        new PropertyMetadata(null, (element, e) => ((MiniDiscMapElement)element)._light.IsOn = e.NewValue is not null));
 
-    /// <summary>How far a repair being tried has got, shown as a circle spreading outwards; null for none.</summary>
+    /// <summary>How far a repair being tried has got, for which a beam goes round the map; null for none.</summary>
     // @spec UI-294
     public double? RepairShare
     {
@@ -47,19 +61,16 @@ public sealed class MiniDiscMapElement : FrameworkElement
         set => SetValue(RepairShareProperty, value);
     }
 
-    private readonly DrawingVisual _repair = new();
+    private readonly RepairLight _light;
     private readonly DiscMarkLayer _layer;
 
     public MiniDiscMapElement()
     {
         _layer = new DiscMarkLayer(() => Mark?.Sector, PlaceOf, 6);
-        AddVisualChild(_repair);
+        _light = new RepairLight(this, DrawBeam);
+        AddVisualChild(_light.Visual);
         AddVisualChild(_layer.Visual);
-        SizeChanged += (_, _) =>
-        {
-            DrawRepair();
-            _layer.Draw();
-        };
+        SizeChanged += (_, _) => _layer.Draw();
         Loaded += (_, _) => _layer.Draw();
         Unloaded += (_, _) => _layer.Stop();
     }
@@ -74,16 +85,28 @@ public sealed class MiniDiscMapElement : FrameworkElement
 
     protected override int VisualChildrenCount => 2;
 
-    protected override Visual GetVisualChild(int index) => index == 0 ? _repair : _layer.Visual;
+    protected override Visual GetVisualChild(int index) => index == 0 ? _light.Visual : _layer.Visual;
 
-    private void DrawRepair()
+    /// <summary>The beam that goes round while a repair is being tried.</summary>
+    public RepairLight Light => _light;
+
+    // @spec UI-294
+    private void DrawBeam(DrawingContext context, Point centre)
     {
-        using var context = _repair.RenderOpen();
-        if (RepairShare is not { } share) return;
-        var point = DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1));
-        var radius = Math.Sqrt(point.X * point.X + point.Y * point.Y) * Math.Min(ActualWidth, ActualHeight) / 2;
-        context.DrawEllipse(null, new Pen(AppTheme.Brush("TextBrush"), 3),
-            new Point(ActualWidth / 2, ActualHeight / 2), radius, radius);
+        const double Sweep = 55;
+        var edge = Placed.Outer * Math.Min(ActualWidth, ActualHeight) / 2;
+        var beam = new StreamGeometry();
+        using (var figure = beam.Open())
+        {
+            const double Angle = Sweep * Math.PI / 180;
+            figure.BeginFigure(centre, isFilled: true, isClosed: true);
+            figure.LineTo(new Point(centre.X, centre.Y - edge), isStroked: false, isSmoothJoin: false);
+            figure.ArcTo(new Point(centre.X + edge * Math.Sin(Angle), centre.Y - edge * Math.Cos(Angle)), new Size(edge, edge), 0,
+                isLargeArc: false, SweepDirection.Clockwise, isStroked: false, isSmoothJoin: false);
+        }
+
+        beam.Freeze();
+        context.DrawGeometry(new SolidColorBrush(Colors.White) { Opacity = 0.28 }, null, beam);
     }
 
     private MapPoint? PlaceOf(double sector)
@@ -93,7 +116,8 @@ public sealed class MiniDiscMapElement : FrameworkElement
             return null;
         }
 
-        var point = DiscMapGeometry.PointAt(Math.Clamp((sector - mark.First + 0.5) / (mark.End - mark.First), 0, 1));
+        var point = DiscMapGeometry.PointAt(
+            DiscSpiral.Of(mark.First, mark.End), Math.Clamp((sector - mark.First + 0.5) / (mark.End - mark.First), 0, 1));
         var scale = Math.Min(ActualWidth, ActualHeight) / 2;
         return new MapPoint(ActualWidth / 2 + point.X * scale, ActualHeight / 2 + point.Y * scale);
     }
@@ -142,12 +166,29 @@ public sealed class MiniDiscMapElement : FrameworkElement
 
         var centre = new Point(ActualWidth / 2, ActualHeight / 2);
         var scale = Math.Min(ActualWidth, ActualHeight) / 2;
+        var spiral = Placed;
+        var line = new Pen(AppTheme.Brush("HairlineBrush"), 1);
+        drawingContext.DrawEllipse(AppTheme.Brush("PlatterBrush"), line, centre, scale - 0.5, scale - 0.5);
+        // The part of a full disc past the end of this one's audio.
+        // @spec UI-303
+        var empty = (1 - spiral.Outer) * scale;
+        if (empty > 1)
+        {
+            // Inside the disc's rim.
+            empty -= 1;
+            drawingContext.DrawEllipse(null, new Pen(AppTheme.Brush("NoAudioBrush"), empty), centre, scale - 1 - empty / 2, scale - 1 - empty / 2);
+        }
+
+        // The clamping ring and the hole.
+        drawingContext.DrawEllipse(null, line, centre, spiral.Inner * scale * 0.68, spiral.Inner * scale * 0.68);
+        drawingContext.DrawEllipse(AppTheme.Brush("WindowBrush"), line, centre, spiral.Inner * scale * 0.3, spiral.Inner * scale * 0.3);
+
         foreach (var stroke in strokes)
         {
-            var from = DiscMapGeometry.TurnsAt(stroke.From);
-            var to = DiscMapGeometry.TurnsAt(stroke.To);
-            var inner = (DiscMapGeometry.InnerRadius + from * DiscMapGeometry.TurnSpacing) * scale;
-            var outer = (DiscMapGeometry.InnerRadius + to * DiscMapGeometry.TurnSpacing) * scale;
+            var from = DiscMapGeometry.TurnsAt(spiral, stroke.From);
+            var to = DiscMapGeometry.TurnsAt(spiral, stroke.To);
+            var inner = (spiral.Inner + from * DiscMapGeometry.TurnSpacing) * scale;
+            var outer = (spiral.Inner + to * DiscMapGeometry.TurnSpacing) * scale;
             var middle = (inner + outer) / 2;
             var spot = stroke.Status >= DiscMapStatus.Unsettled;
             var brush = DiscMapElement.BrushFor(stroke.Status);

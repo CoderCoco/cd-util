@@ -42,5 +42,5 @@ public interface IAppNotifier
 public interface INotificationPopups
 {
     /// <summary>Shows the text; <paramref name="clicked"/> runs when the person clicks it.</summary>
-    void Show(string text, Action clicked);
+    void Show(string text, NotificationKind kind, Action clicked);
 }

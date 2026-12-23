@@ -81,10 +81,25 @@ public sealed class DiscRingElement : FrameworkElement
         set => SetValue(TrackBrushProperty, value);
     }
 
-    /// <summary>How far a repair being tried has got, shown as a light round the outside; null for none.</summary>
+    private readonly RepairLight _light;
+
+    public DiscRingElement()
+    {
+        _light = new RepairLight(this, DrawLights);
+        AddVisualChild(_light.Visual);
+    }
+
+    /// <summary>The lights that go round while a repair is being tried.</summary>
+    public RepairLight Light => _light;
+
+    protected override int VisualChildrenCount => 1;
+
+    protected override Visual GetVisualChild(int index) => _light.Visual;
+
+    /// <summary>How far a repair being tried has got, for which lights go round the ring; null for none.</summary>
     public static readonly DependencyProperty RepairShareProperty = DependencyProperty.Register(
         nameof(RepairShare), typeof(double?), typeof(DiscRingElement),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new PropertyMetadata(null, (ring, e) => ((DiscRingElement)ring)._light.IsOn = e.NewValue is not null));
 
     // @spec UI-293
     public double? RepairShare
@@ -127,30 +142,43 @@ public sealed class DiscRingElement : FrameworkElement
             drawingContext.DrawGeometry(null, pen, geometry);
         }
 
-        if (RepairShare is { } share)
+        Point On(double degrees) => At(centre, radius, degrees);
+    }
+
+    /// <summary>The point at an angle clockwise from the top.</summary>
+    private static Point At(Point centre, double radius, double degrees)
+    {
+        var radians = degrees * Math.PI / 180;
+        return new Point(centre.X + radius * Math.Sin(radians), centre.Y - radius * Math.Cos(radians));
+    }
+
+    /// <summary>A bright light and, opposite it, a faint one.</summary>
+    // @spec UI-293
+    private void DrawLights(DrawingContext context, Point centre)
+    {
+        const double Sweep = 46;
+        var radius = (Math.Min(ActualWidth, ActualHeight) - Stroke) / 2;
+        if (radius <= 0)
         {
-            var out1 = radius + Stroke / 2 + 4;
-            var light = AppTheme.Brush("TextBrush");
-            var end = Math.Clamp(share, 0, 0.999) * 360;
-            var run = new StreamGeometry();
-            using (var context = run.Open())
+            return;
+        }
+
+        foreach (var (start, opacity) in new[] { (0d, 0.75), (180d, 0.35) })
+        {
+            var pen = new Pen(new SolidColorBrush(Colors.White) { Opacity = opacity }, Stroke)
             {
-                context.BeginFigure(At(0, out1), isFilled: false, isClosed: false);
-                context.ArcTo(At(end, out1), new Size(out1, out1), 0, end > 180,
+                StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round,
+            };
+            var arc = new StreamGeometry();
+            using (var figure = arc.Open())
+            {
+                figure.BeginFigure(At(centre, radius, start), isFilled: false, isClosed: false);
+                figure.ArcTo(At(centre, radius, start + Sweep), new Size(radius, radius), 0, isLargeArc: false,
                     SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
             }
 
-            run.Freeze();
-            drawingContext.DrawGeometry(null, new Pen(light, 3), run);
-            drawingContext.DrawEllipse(light, null, At(end, out1), 4.5, 4.5);
-        }
-
-        Point On(double degrees) => At(degrees, radius);
-
-        Point At(double degrees, double from)
-        {
-            var radians = degrees * Math.PI / 180;
-            return new Point(centre.X + from * Math.Sin(radians), centre.Y - from * Math.Cos(radians));
+            arc.Freeze();
+            context.DrawGeometry(null, pen, arc);
         }
     }
 

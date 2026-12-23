@@ -1,4 +1,4 @@
-using CdUtil.Core.Contracts;
+﻿using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 using CdUtil.Tests.Window.Fakes;
 
@@ -8,6 +8,8 @@ namespace CdUtil.Tests.Window;
 public class DiscMapMarkTests
 {
     private const int Total = 300_000;
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, Total);
+
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
     private static readonly DiscMap Clean = new(
@@ -42,7 +44,7 @@ public class DiscMapMarkTests
     private static void AssertMarks(DiscMapViewModel model, int sector)
     {
         Assert.NotNull(model.Mark);
-        var expected = model.View.ToScreen(DiscMapGeometry.PointAt((sector + 0.5) / Total));
+        var expected = model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (sector + 0.5) / Total));
         Assert.Equal(expected.X, model.Mark!.Value.X, 0);
         Assert.Equal(expected.Y, model.Mark!.Value.Y, 0);
     }

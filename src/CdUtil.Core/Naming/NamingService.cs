@@ -192,7 +192,7 @@ public sealed partial class NamingService : INaming
             return Dropped();
         }
 
-        var (cover, coverFailed) = await CoverAsync(release, cancellationToken);
+        var (cover, coverFailed) = await CoverAsync(disc, release, cancellationToken);
         if (!Latest())
         {
             return Dropped();
@@ -415,6 +415,8 @@ public sealed partial class NamingService : INaming
                     inFlight.Remove(key);
                 }
 
+                // A disc still without a cover is no longer being looked for.
+                RaiseCover(key.Item1);
                 done.SetResult();
             }
         }

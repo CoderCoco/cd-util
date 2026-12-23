@@ -68,6 +68,9 @@ internal sealed class FakeDrive : IOpticalDrive
         return Task.FromResult(TocFailureNow() is null);
     }
 
+    public Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
+        => Task.FromResult(new DiscCodes(new DiscCode(false, null), new DiscCode(false, null), isrcTrack));
+
     public Task<DriveResult<RawCdText>> ReadCdTextAsync(CancellationToken cancellationToken)
     {
         Log("ReadCdText");

@@ -77,6 +77,7 @@ public sealed partial class DiscSession
     {
         if (drive == _settings.Drive)
         {
+            NoteLeaving(removed: true);
             ForgetMedia();
         }
     }
@@ -88,6 +89,7 @@ public sealed partial class DiscSession
         if (drive == _settings.Drive)
         {
             _driveAttached = false;
+            NoteLeaving(removed: false);
             ForgetMedia();
         }
     }
@@ -323,7 +325,7 @@ public sealed partial class DiscSession
             ShowQuestion(identity, unnamed[0], NamingQuestionOrigin.Other, unnamed.Skip(1).ToList(), onlyUnnamed: true);
         }
 
-        if (entry.State == DiscState.Read && _settings.EjectWhenRead)
+        if (await ReadDiscCodesAsync(identity, disc) && entry.State == DiscState.Read && _settings.EjectWhenRead)
         {
             await EjectAsync(disc);
         }

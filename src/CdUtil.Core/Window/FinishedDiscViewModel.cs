@@ -38,7 +38,7 @@ internal static class SpotText
 }
 
 /// <summary>One track or file of a finished disc.</summary>
-public sealed class FinishedTrackViewModel : ViewModelBase
+public sealed partial class FinishedTrackViewModel : ViewModelBase
 {
     private ItemView _item;
     private IReadOnlyList<SpotLine> _spots;
@@ -88,11 +88,12 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     /// The play buttons under the row: of its unsettled and rebuilt spots, and of every spot while
     /// it is selected.
     /// </summary>
-    // @spec UI-177, UI-178, UI-267
+    // @spec UI-177, UI-178
     public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : _unsettled;
 
-    internal void Hear(DiscIdentity disc, ClipPlayback playback)
+    internal void Hear(FinishedEntry entry, ClipPlayback playback)
     {
+        var disc = entry.Disc;
         var clips = playback.ClipsFor(disc, _item, _item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)));
         var unsettled = playback.ClipsFor(disc, _item, (_item.SoundsFine ? Array.Empty<FlaggedRegion>() : _item.FlaggedRegions).Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
         if (!_clips.SequenceEqual(clips) || !_unsettled.SequenceEqual(unsettled))
@@ -101,6 +102,8 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             _unsettled = unsettled;
             Raise(nameof(ClipsUnder));
         }
+
+        TakeBlock(entry, playback);
     }
 
     internal void Select(bool selected)
@@ -116,12 +119,18 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         }
     }
 
-    internal bool IsFor(ItemView item) => _item.Part == item.Part && _item.TrackNumber == item.TrackNumber && _item.Title == item.Title;
+    internal bool IsFor(ItemView item) => _item.Part == item.Part && _item.TrackNumber == item.TrackNumber
+        && (item.TrackNumber is not null || _item.Title == item.Title);
 
     internal void Update(ItemView item)
     {
         var old = _item;
         _item = item;
+        if (old.Title != item.Title)
+        {
+            Raise(nameof(Title));
+        }
+
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
         {
             Raise(nameof(ShowSoundsFine));
@@ -163,7 +172,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
 
 /// <summary>A finished disc as the finished list shows it: its summary and its tracks.</summary>
 // @spec UI-153, UI-154, UI-155, UI-158
-public sealed class FinishedDiscViewModel : ViewModelBase
+public sealed partial class FinishedDiscViewModel : ViewModelBase
 {
     private const string NotRecorded = "not recorded";
 
@@ -290,7 +299,7 @@ public sealed class FinishedDiscViewModel : ViewModelBase
 
         foreach (var track in _tracks)
         {
-            track.Hear(entry.Disc, _playback);
+            track.Hear(entry, _playback);
         }
 
         if (_selectedTrack is not null && !_tracks.Contains(_selectedTrack))

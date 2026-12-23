@@ -111,6 +111,12 @@ public interface IOpticalDeviceHandle : IDisposable
     Task<DeviceResult<string?>> WriteErrorRecoveryPageAsync(byte[] page, CancellationToken cancellationToken)
         => Task.FromResult(new DeviceResult<string?>(0, "not supported"));
 
+    /// <summary>The media catalog number (READ SUB-CHANNEL format 02h); a null value with no error means the disc carries none.</summary>
+    Task<DeviceResult<string?>> ReadMediaCatalogNumberAsync(CancellationToken cancellationToken);
+
+    /// <summary>A track's ISRC (READ SUB-CHANNEL format 03h); a null value with no error means the track carries none.</summary>
+    Task<DeviceResult<string?>> ReadTrackIsrcAsync(int trackNumber, CancellationToken cancellationToken);
+
     /// <summary>Asks the drive to open its tray. Returns the Windows error code, 0 on success.</summary>
     Task<int> EjectAsync(CancellationToken cancellationToken);
 

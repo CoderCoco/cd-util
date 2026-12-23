@@ -137,6 +137,17 @@ Design: `naming-design.md`
 - [x] **NAME-116**: When a release group's list runs past one request, Naming shall request the next part only while the last part supplied at least two needed releases and at least two are still missing, and shall request each release still missing by its identifier.
 - [x] **NAME-117**: When an online request is answered with HTTP status 500, 503 or 429 and the answer says why, Naming shall log that explanation with the request.
 
+## The cover of an audio CD
+
+- [x] **NAME-160**: Naming shall give the cover standing of an audio CD's tracks as found, with the picture, where their applied naming result has a cover; else downloading while a cover is coming; else looking while Naming's work for them is running; else not found where they have a naming result; and as none otherwise.
+- [x] **NAME-161**: While a cover is downloading and the site states its length, Naming shall say what whole percentage has arrived, and shall report each change of cover standing.
+- [x] **NAME-162**: When asked to search for a cover by a text, Naming shall ask MusicBrainz for releases in which every word of the text is in the release title or the artist, and shall take one release of each release group before the others.
+- [x] **NAME-163**: When searching for a cover, Naming shall ask the Cover Art Archive for each release's front cover at 1200 pixels and shall offer each different picture at least 600 pixels wide and 600 high as it arrives, ending after 8 pictures or 12 releases.
+- [x] **NAME-164**: If two requests in a row of a cover search get no answer, or the release search gets none, then Naming shall end the search, and shall say it was not answered where it offered no picture.
+- [x] **NAME-165**: When asked to use a picture as a disc's cover, Naming shall record it, converted to a JPEG of at most 1200 by 1200, as the cover of the audio tracks' applied naming result, leaving its names, source and status, and shall write it into the disc's library files as a tag change.
+- [x] **NAME-166**: If the picture given cannot be converted, or the audio tracks have no naming result, then Naming shall change nothing and say the picture was not used.
+- [x] **NAME-167**: Naming shall not replace a cover the person used with one from an online answer for the same name.
+
 ## Marking damaged tracks
 
 - [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
@@ -148,3 +159,12 @@ Design: `naming-design.md`
 - [x] **NAME-136**: When Naming marks or unmarks a library file, it shall change only the title tag's ending and the app's own `Damaged rip:` comment, and shall leave every other tag and picture as it was.
 - [x] **NAME-137**: When Naming writes all the tags of a ripped track that is marked, it shall include the track's mark.
 - [x] **NAME-138**: When asked to mark a disc's tracks with marking turned off, Naming shall take off every mark.
+
+## Looking again
+
+- [x] **NAME-150**: When a disc-ID lookup for names is answered, Naming shall record on the audio part how it matched, the number of albums offered and the number fitting every track length, and shall clear any cause of an earlier lookup without an answer.
+- [x] **NAME-151**: When asked to look again at an audio disc that needs a name or awaits an answer, Naming shall make the disc-ID lookup again, apply its answer as for any lookup, and complete when it has.
+- [x] **NAME-152**: If looking again at a disc that needs a name gets no answer, then Naming shall keep the status and the candidates, record the cause, and set no retry.
+- [x] **NAME-153**: If asked to look again at a disc whose audio part neither needs a name nor awaits an answer, then Naming shall make no request.
+- [x] **NAME-140**: Naming shall count no damaged audio (NAME-130) for a flagged region within a stretch rated 1, and shall count it in full where the stretch is rated 2 to 5 or not rated.
+- [x] **NAME-141**: Naming shall count a flagged region in a section split into pieces in full until every piece of that section is rated 1.

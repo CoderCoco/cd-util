@@ -100,12 +100,17 @@ public sealed record ItemView(
     IReadOnlyList<TrackSpot>? Spots = null,
     TrackAudio? Audio = null,
     TrackVerdict? Verdict = null,
-    bool SoundsFine = false)
+    bool SoundsFine = false,
+    IReadOnlyList<HeardSection>? Heard = null)
 {
     public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
 
     public bool StillChecking { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
+
+    /// <summary>The sections of the track split into pieces, and what its files are marked with. Serves SES-298.</summary>
+    public IReadOnlyList<SectionSplit>? Splits { get; init; }
+    public DamageMark? Mark { get; init; }
 
     /// <summary>The kept as-read clips, one for each rebuilt place; empty once they are gone.</summary>
     public IReadOnlyList<string> AsReadFiles { get; init; } = Array.Empty<string>();
@@ -153,6 +158,9 @@ public sealed record NowView(
     RipLookupResult? RipLookup = null)
 {
     public StageProgress? Stage { get; init; }
+
+    /// <summary>The disc's cover; null where there is nothing to say of one. Serves SES-310.</summary>
+    public DiscCover? Cover { get; init; }
     public bool CanStopHere { get; init; }
 
     /// <summary>The disc is struggling, and can be ejected to be cleaned. Serves SES-226.</summary>
@@ -388,6 +396,13 @@ public sealed record FinishedEntry(
     DiscMap? Map = null,
     RipLookupResult? RipLookup = null);
 
+/// <summary>
+/// The disc that left the drive last, shown until another goes in: it as a finished disc is
+/// described, when its media was removed (null where not known), its figures, and the read
+/// speeds as they stood at its last report. Serves SES-320..325, UI-370.
+/// </summary>
+public sealed record LastDiscView(FinishedEntry Entry, DateTimeOffset? CameOut, DiscFigures Figures, SpeedHistory Speeds);
+
 /// <summary>What opened a naming question. Serves UI-040, UI-052, SES-067.</summary>
 public enum NamingQuestionOrigin
 {
@@ -462,6 +477,9 @@ public sealed record SessionView(
 
     /// <summary>The disc that is waiting to be cleaned and put back. Serves SES-228.</summary>
     public CleanRequest? ToClean { get; init; }
+
+    /// <summary>The last disc, while no disc is in the drive or being read. Serves SES-320.</summary>
+    public LastDiscView? LastDisc { get; init; }
 }
 
 /// <summary>A disc set aside to be cleaned. Serves SES-228.</summary>
@@ -587,6 +605,25 @@ public interface ISession
     /// <summary>Takes back that a track was said to sound fine. Serves SES-269.</summary>
     Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The person listened to a stretch of a saved track and said how it sounds; null takes that back.
+    /// Serves SES-283, SES-284.
+    /// </summary>
+    Task HearSectionAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Records how the person rated a section of a finished disc's track, or a piece of one, from 1 to
+    /// 5; null takes the rating back. Serves SES-290..292, SES-296, SES-297.
+    /// </summary>
+    Task RateSectionAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Records where a section of a finished disc's track is divided into pieces rated separately,
+    /// as sectors within the track; none joins it into one. Serves SES-294..296.
+    /// </summary>
+    Task SplitSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken);
+
     /// <summary>Forget this disc. Serves SES-106.</summary>
     Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
@@ -624,6 +661,12 @@ public interface ISession
     /// <summary>Make report for a disc that has a record; returns the report path. Serves SES-105, DIAG-029.</summary>
     Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
+    /// <summary>The disc's record as it stands, for the disc details; null when there is none. Serves SES-300.</summary>
+    Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>"Look again" in the disc details. Serves SES-301.</summary>
+    Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
     /// <summary>Full text of a problem report, for Copy report. Serves SES-104, UI-061.</summary>
     Task<string> GetReportTextAsync(string reportPath, CancellationToken cancellationToken);
 
@@ -655,6 +698,9 @@ public interface IWindowShell
 
     /// <summary>Opens a file for the person (a problem report). Serves UI-060.</summary>
     void OpenFile(string path);
+
+    /// <summary>Opens a web page in the person's browser. Serves UI-346.</summary>
+    void OpenAddress(Uri address);
 }
 
 /// <summary>

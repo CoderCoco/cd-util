@@ -1,0 +1,231 @@
+<UserControl x:Class="CdUtil.App.Views.SectionPlayer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:CdUtil.App.Views"
+             xmlns:window="clr-namespace:CdUtil.Core.Window;assembly=CdUtil.Core"
+             Focusable="False">
+    <UserControl.Resources>
+        <!-- The section by itself. -->
+        <DataTemplate x:Key="Whole">
+            <StackPanel>
+                <Border CornerRadius="10" BorderThickness="1" Padding="12,10" BorderBrush="{DynamicResource HairlineBrush}">
+                    <Border.Style>
+                        <!-- @spec UI-458 -->
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="54" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Button Style="{StaticResource SectionPlay}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Tag="{Binding IsPlaying}" IsEnabled="{Binding Clip.IsEnabled}"
+                                AutomationProperties.Name="{Binding PlayLabel}" Click="OnPlay" />
+                        <StackPanel Grid.Column="1">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Margin="10,1,0,0" Style="{StaticResource SectionTime}" Text="{Binding PositionText}" />
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Text}" />
+                            </DockPanel>
+                            <Grid Height="30">
+                                <views:SectionBar Section="{Binding}" Focusable="True" Cursor="Hand"
+                                                  FocusVisualStyle="{StaticResource SectionFocusRing}"
+                                                  AutomationProperties.Name="Position in this section" />
+                                <views:PlayheadMark At="{Binding Playhead}" Brush="{DynamicResource PlayheadBrush}"
+                                                    RimBrush="{DynamicResource SurfaceBrush}" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource SectionNote}" Text="{Binding Clip.DisabledReason}"
+                                       Visibility="{Binding Clip.DisabledReason, Converter={StaticResource PresentToVisibility}}" />
+                            <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding Clip.ErrorText}"
+                                       Visibility="{Binding Clip.ErrorText, Converter={StaticResource PresentToVisibility}}" />
+                        </StackPanel>
+                        <!-- Under the bar, or under the play button where the column is too narrow for that. @spec UI-465 -->
+                        <views:RowPanel Grid.Row="1" Grid.ColumnSpan="2" Indent="54" Gap="6" Margin="0,6,0,0">
+                            <views:RowPanel.Style>
+                                <!-- @spec UI-513 -->
+                                <Style TargetType="views:RowPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlain}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </views:RowPanel.Style>
+                            <TextBlock Style="{StaticResource SectionNote}" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,4,0" Text="Rate it"
+                                       Visibility="{Binding CanRate, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl ItemsSource="{x:Static window:RatingLevel.All}" Focusable="False"
+                                          Visibility="{Binding CanRate, Converter={StaticResource BoolToVisibility}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,-6,0" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <views:RateButton Style="{StaticResource SectionRate}" Margin="0,0,6,0" Level="{Binding}" Content="{Binding Number}"
+                                                          Rating="{Binding DataContext.Rating, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          ToolTip="{Binding Name}" AutomationProperties.Name="{Binding AccessibleName}" Click="OnRate" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <!-- @spec UI-459, UI-460 -->
+                            <TextBlock Style="{StaticResource RatingWords}" FontSize="13" Margin="6,0,0,0" Text="{Binding RatingText}"
+                                       Visibility="{Binding RatingText, Converter={StaticResource PresentToVisibility}}" />
+                            <Button Style="{StaticResource SectionLink}" Content="Undo" Click="OnUndo"
+                                    Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
+                            <!-- @spec UI-456 -->
+                            <TextBlock Style="{StaticResource SectionTime}" Text="{Binding PiecesText}"
+                                       Visibility="{Binding PiecesText, Converter={StaticResource PresentToVisibility}}" />
+                            <!-- Always there, so that it is the one at the end; empty where there is nothing to split. -->
+                            <Grid>
+                                <Button Style="{StaticResource SectionLink}" Content="Split…" Click="OnSplit"
+                                        Visibility="{Binding CanSplit, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
+                        </views:RowPanel>
+                    </Grid>
+                </Border>
+                <!-- @spec UI-463 -->
+                <WrapPanel Margin="0,8,0,0" Visibility="{Binding AsRead, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Hear it" />
+                    <Button Style="{StaticResource PlayChip}" FontSize="13" DataContext="{Binding AsRead}" Content="{Binding Label}"
+                            IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="{Binding Label}" Click="OnClip" />
+                    <Button Style="{StaticResource PlayChip}" FontSize="13" DataContext="{Binding Clip}" Content="{Binding Label}"
+                            IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="{Binding Label}" Click="OnClip" />
+                </WrapPanel>
+                <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding AsRead.ErrorText}"
+                           Visibility="{Binding AsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- The split editor. @spec UI-461 -->
+        <DataTemplate x:Key="Editor">
+            <Border CornerRadius="10" BorderThickness="1" Padding="12" BorderBrush="{DynamicResource GoodBrush}">
+                <StackPanel>
+                    <views:RowPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Text}" />
+                        <views:RowPanel>
+                            <TextBlock Style="{StaticResource SectionTime}" Text="{Binding PositionText}" />
+                            <Button Style="{StaticResource SectionButton}" Content="Split at playhead" Click="OnSplitHere"
+                                    IsEnabled="{Binding CanSplitAtPlayhead}" />
+                            <Button Style="{StaticResource SectionButton}" Content="Done" Click="OnDone" />
+                        </views:RowPanel>
+                    </views:RowPanel>
+                    <Grid Height="80" Margin="14,2,14,-4">
+                        <views:SectionBar Section="{Binding}" IsZoomed="True" Focusable="True" Cursor="Hand"
+                                          Height="56" VerticalAlignment="Top" Margin="0,16,0,0"
+                                          FocusVisualStyle="{StaticResource SectionFocusRing}"
+                                          AutomationProperties.Name="Position in this section" />
+                        <ItemsControl ItemsSource="{Binding Dividers}" Focusable="False" Height="64" VerticalAlignment="Top" Margin="0,12,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <views:SharePanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style>
+                                    <Setter Property="views:SharePanel.At" Value="{Binding Position}" />
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <views:DividerThumb Style="{StaticResource SectionDivider}"
+                                                        Section="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        BarWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        AutomationProperties.Name="{Binding Label}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <views:PlayheadMark At="{Binding Playhead}" KnobAtTop="True" Height="72" VerticalAlignment="Top" Margin="0,8,0,0"
+                                            Brush="{DynamicResource PlayheadBrush}" RimBrush="{DynamicResource SurfaceBrush}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding BarTimes}" Focusable="False" Height="16" Margin="14,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <views:SharePanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style>
+                                <Setter Property="views:SharePanel.At" Value="{Binding Position, Mode=OneTime}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Style="{StaticResource SectionNote}" FontSize="11" Typography.NumeralAlignment="Tabular"
+                                           Text="{Binding Text, Mode=OneTime}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource SectionNote}" Margin="0,6,0,0" Text="{Binding Clip.DisabledReason}"
+                               Visibility="{Binding Clip.DisabledReason, Converter={StaticResource PresentToVisibility}}" />
+                    <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,2">
+                                    <views:RowPanel MinHeight="36">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Style="{StaticResource PieceStripe}" Margin="0,4,10,4" />
+                                            <Button Style="{StaticResource PiecePlay}" Margin="0,0,10,0" Tag="{Binding Clip.IsPlaying}" IsEnabled="{Binding Clip.IsEnabled}"
+                                                    AutomationProperties.Name="{Binding PlayLabel}" Click="OnPlayPiece" />
+                                            <TextBlock Style="{StaticResource SectionTitle}" VerticalAlignment="Center" MinWidth="96" Text="{Binding TimesText}" />
+                                            <TextBlock Style="{StaticResource SectionTime}" VerticalAlignment="Center" MinWidth="64" Margin="10,0,0,0" Text="{Binding SpotsText}" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{x:Static window:RatingLevel.All}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,-5,0" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <views:RateButton Style="{StaticResource PieceRate}" Margin="0,0,5,0" Level="{Binding}" Content="{Binding Number}"
+                                                                      Rating="{Binding DataContext.Rating, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                      ToolTip="{Binding Name}" AutomationProperties.Name="{Binding AccessibleName}" Click="OnRate" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <!-- @spec UI-460 -->
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Style="{StaticResource SectionLink}" Content="Undo" Click="OnUndo"
+                                                    Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
+                                            <Button Style="{StaticResource SectionLink}" Content="Join with next" Click="OnJoin"
+                                                    Visibility="{Binding CanJoinWithNext, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
+                                    </views:RowPanel>
+                                    <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding Clip.ErrorText}"
+                                               Visibility="{Binding Clip.ErrorText, Converter={StaticResource PresentToVisibility}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource SectionNote}" Margin="0,4,0,0"
+                               Text="Zoomed in on this section. Drag a divider to move it, or double-click the bar to add one. Each piece keeps its own rating." />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- One of the two is built, not both: a list may hold hundreds of sections. -->
+    <ContentControl Content="{Binding}" Focusable="False">
+        <ContentControl.Style>
+            <Style TargetType="ContentControl">
+                <Setter Property="ContentTemplate" Value="{StaticResource Whole}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSplitting}" Value="True">
+                        <Setter Property="ContentTemplate" Value="{StaticResource Editor}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ContentControl.Style>
+    </ContentControl>
+</UserControl>

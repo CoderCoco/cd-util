@@ -8,7 +8,7 @@ namespace CdUtil.App.Platform;
 /// Settings in <c>settings.json</c> in the local data folder, replaced in one step. A file that
 /// cannot be parsed is set aside and counts as never set up; a file that cannot be read throws.
 /// </summary>
-// @spec SES-002, SES-012, SES-142, SES-216, SES-245, SES-283
+// @spec SES-002, SES-012, SES-142, SES-245, SES-283
 public sealed class JsonSettingsStore(string folder) : ISettingsStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -58,6 +58,7 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
                 stored.LabelDamagedTracks,
                 stored.DriveReadRetries)
             {
+                // @spec SES-216
                 Repair = stored.Repair,
                 RepairOnCard = stored.RepairOnCard,
             };

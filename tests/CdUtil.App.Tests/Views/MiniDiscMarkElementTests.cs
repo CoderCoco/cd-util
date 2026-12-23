@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CdUtil.App.Views;
@@ -10,6 +10,8 @@ namespace CdUtil.App.Tests.Views;
 /// <summary>The drive's mark on the small disc map, looked at pixel by pixel.</summary>
 public class MiniDiscMarkElementTests
 {
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, 300_000);
+
     private const int Size = 180;
 
     // @spec UI-237, UI-238
@@ -35,7 +37,7 @@ public class MiniDiscMarkElementTests
                 element.Mark = new DiscMark(150_000, 0, 300_000);
                 var with = Pixels(element);
 
-                var point = DiscMapGeometry.PointAt(150_000.5 / 300_000);
+                var point = DiscMapGeometry.PointAt(Spiral, 150_000.5 / 300_000);
                 var (x, y) = ((int)(Size / 2 + point.X * Size / 2), (int)(Size / 2 + point.Y * Size / 2));
                 var changed = Enumerable.Range(-12, 25)
                     .Where(d => x + d is >= 0 and < Size && Differs(with, without, x + d, y))

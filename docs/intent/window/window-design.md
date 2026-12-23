@@ -24,37 +24,16 @@ The window's thread does two things: draw, and answer the person. It holds no wo
 ### Setup
 
 ```
-┌ CD Ripper — setup ─────────────────────────────┐
-│ Which drive do the CDs go in?                  │
-│   (•) F:  ASUS BW-16D1HT  — Disc loaded        │
-│                                                │
-│ Where should the music be saved?               │
-│   [ I:\                          ] [Browse…]   │
-│   SANDISK USB · 233 GB free · about 550 discs  │
-│                                                │
-│                               [ Start ]        │
-└────────────────────────────────────────────────┘
-```
-
-**Start** is enabled only when both choices are valid. An invalid choice shows
-why beneath it. The drive list updates as drives are attached and removed.
-When setup was opened at the person's request, **Cancel** is offered.
-
-### Main
-
-```
-┌ CD Ripper ───────────────────────────────── ⚙ ─┐
-│ ● Reading · F:      Save to I:\  212 GB · ~470 │
-│────────────────────────────────────────────────│
-│ Artist – Album (1998)                          │
-│  ✔ 01 Track name                               │
-│  ◐ 02 Track name      checking  ██████░░  71%  │
-│    03 Track name                               │
-│  ⚠ 04 Track name      gap at 2:31              │
-│────────────────────────────────────────────────│
-│ Finishing (1)   Needs a name (2)   Problems (0)│
-│ Unfinished (0)  Finished (14)                  │
-└────────────────────────────────────────────────┘
+┌ ◎ CD Ripper  (● Reading audio CD · F:)       Drive F:  Save to I:\  Free 212 GB · ~470 discs  ⚙ ┐
+├───────────────────────┬──────────────────────────────────────────┬──────────────────────────────┤
+│ [cover] Album    (71%)│ (Finishing 1)(Needs a name 2)… [Filter]  │ This disc     Album · Artist │
+│         Artist        │ ┌──────────────┐ ┌──────────────┐        │ ┌ Disc ring ┐ ┌ Disc map ┐   │
+│ ✔ 01 Track name       │ │ card         │ │ card         │        │ └───────────┘ └──────────┘   │
+│ ◐ 02 Track name   71% │ └──────────────┘ └──────────────┘        │ ┌ Read speed ─────────────┐  │
+│   03 Track name       │ ┌──────────────┐ ┌──────────────┐        │ └─────────────────────────┘  │
+│ ┌ Right now ────────┐ │ │ card         │ │ card         │        │ time · spots · reads · spin  │
+│ └───────────────────┘ │ └──────────────┘ └──────────────┘        │ ┌ Saving ─────────────────┐  │
+└───────────────────────┴──────────────────────────────────────────┴──────────────────────────────┘
 ```
 
 - The status line shows the single current state or waiting reason, in words,
@@ -67,6 +46,11 @@ When setup was opened at the person's request, **Cancel** is offered.
   **Try all again**, which saves what failed before reading what has spots. A
   selected track row has **Try again** where something is wrong with the track,
   saving it again where its save failed and reading it again otherwise.
+- In the Problems list each clip of a listed track can be judged on its own,
+  **Sounds fine** or **Not fine**, so a track can be worked through a stretch at
+  a time. A clip is kept short enough to judge: spots 4 seconds or more apart
+  are heard separately, with 2 seconds either side, so no clip runs into the
+  next.
 - A saved track with spots to check, or audio that differs from other rips,
   offers **Sounds fine**: on its selected row and, with the disc out, under its
   play buttons in the Problems list. A listed track with no spot to point at is
@@ -133,23 +117,53 @@ when the problem has no report path.
 
 Beside the disc's name sits a ring that stands for the whole disc: one arc per track, long tracks long, filling clockwise as each track is read, checked and saved. Trouble is drawn where it happened: yellow where a spot needed re-reading and came out matching, orange where a spot is marked for the person to check, a red arc for a track that could not be read. The ring is small, so marks have a minimum width; it is a picture of how the disc went, and the track list holds the detail. Only the overall percentage sits inside the ring; the count of tracks done sits beside it, where it has room.
 
-### Dashboard
+### The areas of the window
 
-Maximised, the main view has far more room than a track list needs. From 1,100 pixels wide the list keeps a readable column on the left and the rest becomes a dashboard for the disc being read: a large disc ring (big enough to read the marks), a small disc map, a chart of read speed over the last five minutes, tiles for time, trouble spots, extra reads and an estimate of the disc's spin, what has been saved in each format, and totals for this run. Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate. Below 1,100 pixels the view is as it always was.
+The window has a bar along its top and up to three areas under it, each with one job, so that nothing the person has learnt the place of moves when a rip starts or ends.
+
+- **The disc**, on the left: the disc in the drive with its cover, ring, what it needs from the person, its tracks and what is happening right now; with the drive empty, a line asking for the next CD and the last disc.
+- **The lists**, in the middle: one tab for each of the five lists, and the open list's cards.
+- **The figures**, also called the dashboard, on the right: the disc's ring large enough to read the marks, its map, the read speed, tiles for time, trouble spots, extra reads and an estimate of the disc's spin, what has been saved in each format, and totals for this run.
+
+| Width of the window | Areas |
+|---|---|
+| from 1,900 | the disc 600 wide, the lists, the figures 700 wide |
+| from 1,000 | the disc 420 wide, the lists; the figures are a tab, **This disc**, before the lists' tabs |
+| below 1,000 | one at a time: **This disc** shows the disc, the other tabs a list |
+
+The widths of the disc and the figures are fixed and do not depend on whether a disc is being read, so the lists keep their width. In a wide window the middle always has a list open, the Finished list to begin with. Where one area is shown at a time and a list is open, the **This disc** tab takes the needs-attention colour while the disc is asking for a name or to be cleaned, since the question itself is out of sight.
+
+Everything about the disc scrolls together where it does not fit, except the heading that says which disc it is and the *Right now* card. Before anything has to scroll, the track rows give up height, from 38 units down to 24. In a window too short to hold both, the *Right now* card gives its room to the tracks.
+
+Drives do not report how fast the disc turns, so the spin is worked out from the read speed and how far out the laser is, and is labelled an estimate.
 
 A track with many spots to check says how many on its row and lists them when selected, so a rough track does not push a column of times across the window.
 
 ### Current step
 
-The activity strip records what has happened; a person watching a drive grind on one spot for a minute also needs to see that something is happening now. The strip therefore opens with the current step: what the app is doing this second, how long it has been at it once that passes three seconds, and which try it is on where tries are limited. A retry that has run ten seconds is shown in the needs-attention tone, that being the point at which the pipeline treats the spot as hopeless. Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
+The activity strip records what has happened; a person watching a drive grind on one spot for a minute also needs to see that something is happening now. The *Right now* card therefore opens with the current step: what the app is doing this second, how long it has been at it once that passes three seconds, and which try it is on where tries are limited. A retry that has run ten seconds is shown in the needs-attention tone, that being the point at which the pipeline treats the spot as hopeless. Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
 
 ### Finished discs
 
-A finished disc is where a person judges how damaged it was, so it keeps the picture the rip had: the ring, the figures, and the count of spots by how each was settled. Spots are coloured by hue, in order from certain to lost — green, teal, blue for audio confirmed by matching reads; yellow and orange for audio worth listening to; red for a gap — because shades of one colour cannot be told apart on a thin ring. Track rows carry counts, and positions appear only for the selected track, so a badly damaged track does not flood the list.
+A finished disc is where a person judges how damaged it was, so it keeps the picture the rip had: the ring, the figures, and the count of spots by how each was settled. Spots are coloured by hue, in order from certain to lost — green, teal, blue for audio confirmed by matching reads; yellow and orange for audio worth listening to; red for a gap — because shades of one colour cannot be told apart on a thin ring.
+
+Its tracks are rows that open. A track with something to hear is open from the start and is the same block as under Problems, so that rating works in one way wherever a track is met; a track that needs nothing is one line with `Verified`, and opens to a player of the whole song. The whole row is the button. A row opens by itself when its track comes to need listening to, and never folds by itself: rating the last section of a track must not take the player away from under the pointer. An open row also carries the counts, what repair changed and, one press further, every spot by position, so a badly damaged track does not flood the list.
+
+```
+│ ▾ 03  Low Tide Letters        repaired: 6 places · matches 109 … │
+│   (section players)                                              │
+│   Show spots                                                     │
+│   [Read this track again] Put the disc back in to read it again  │
+│ ▸ 04  The Ferry Home                                 ● Verified  │
+│ …                                                                │
+│ Put it back in to rip it again [Rip again] Wrong album? [Make report] │
+```
+
+`Read this track again` and `Rip again` need the disc, so they work while it is in the drive and nothing is being read, and otherwise stand disabled beside the reason. The Now view's offer for the same disc decides, so the two never disagree.
 
 ### Disc map
 
-The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so the spiral is drawn with 150 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Audio changes colour as it is read again: the drive's reads of a stretch either agree or they do not yet, and "read once" is kept for audio that has had one read. Place along the spiral is true; angle is not, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
+The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so a full disc's spiral is drawn with 110 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Audio changes colour as it is read again: the drive's reads of a stretch either agree or they do not yet, and "read once" is kept for audio that has had one read. Distance from the centre is true to a CD's: audio starts 25 mm out and the radius follows from the sector's number at a CD's usual density, so a short disc leaves its outer part empty, filled in a colour of its own as `No audio`. A disc holding more than fits at that density ends at the edge. Discs differ a little in density, so the radius is good to a couple of millimetres. Angle is not true, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
 
 The map is painted as one picture: each pixel of the screen is asked which sector it shows and takes that sector's colour, or none. The cost of a redraw then follows the size of the window, not the length of line in view or the number of runs, so wheeling and dragging stay smooth at every zoom. Track marks and their numbers are drawn over the picture.
 
@@ -168,6 +182,49 @@ The window speaks as an app, never as "I". A person asked for a name needs to kn
 ### Hearing a spot
 
 Whether a spot matters is decided by ear, so each can be played from the saved file — what a player will actually get — with five seconds either side for context. Spots close together are heard as one clip, since a cluster is one audible event and playing ten overlapping clips would tell nothing more. Playback uses the operating system's own player, which reads both saved formats.
+
+### Rating a section
+
+A section is what is heard as one clip and judged as one: a cluster of spots, a rebuilt place, or a whole track that differs with no spot to point at. On finished discs (the Problems and Finished lists, the last disc, the disc map) each is rated from 1 to 5:
+
+| Rating | Name | What is heard |
+|---|---|---|
+| 1 | Sounds fine | Nothing wrong, even on headphones. Clears the damage note. |
+| 2 | Barely there | One faint tick or soft dull moment, caught only by listening for it. |
+| 3 | Noticeable | A clear click, pop or short fizz; the music stays in time. |
+| 4 | Bad | Several clicks, a stutter, a dropout, a jump or a repeat. |
+| 5 | Ruined | Long silence, harsh noise or garbled sound. |
+
+A long section can be bad in one place and fine elsewhere, so it can be split. The split editor shows the section alone, zoomed to its width, with a divider between pieces. A divider is added at the playhead or where the bar is double-clicked, moved by dragging, and removed by joining a piece with the next. Pieces are at least a second long, since times are shown in seconds. A divider being dragged moves on screen at once and is recorded when it is let go.
+
+A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two rebuilt places overlaps, each section ends half way between them.
+
+### The section player
+
+A section is one block wherever it is listed: a round play button, the section in words, how far in it is, its bar with the spots marked, and the rating under it. The bar is a scrubber. Pressing or dragging it moves the playhead, and while something of the section is playing it carries on from where the playhead is let go. The play button stops and carries on, so a doubtful second can be heard again without hearing the whole section: it starts from the playhead, or from the start where the playhead is at the end. A piece's button does the same within the piece, and starts at the piece's beginning while the playhead is elsewhere.
+
+The playhead is drawn last, over the marks, the pieces and the dividers, in the strongest colour of the appearance with a rim of the card's colour, since a section with many spots is nearly solid marks. While something of the section is playing, its block is raised and its button shows a pause mark.
+
+A rating's colour is the same on its button, its name, its piece of the bar and in the help card: green for 1 and 2, amber for 3 and 4, red for 5, and grey where nothing is rated.
+
+```
+┌ (▶) 2:37 – 2:50 · 6 spots              0:05 / 0:17 ┐
+│     ━━━━━━━●──▮─▮──▮▮▮─────────────                │
+│     Rate it [1][2][3][4][5]  Bad  Undo      Split… │
+└────────────────────────────────────────────────────┘
+┌ 2:51 – 3:33 · 81 spots  0:37 / 0:42 [Split at playhead] [Done] ┐
+│ ▒▒▒▒┃▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃░░░░░░░░░┃▓▓●▓▓                         │
+│ 2:51     3:00       3:10      3:20      3:30                   │
+│ ▌(▶) 2:51 – 2:55  9 spots  [1][2][3][4][5]      Join with next │
+│ ▌(▶) 2:55 – 3:33  72 spots [1][2][3][4][5]                     │
+└────────────────────────────────────────────────────────────────┘
+```
+
+`Split…` puts the editor in the block's place, and `Done` brings the block back. The block of a split section says how many pieces it is in and how many are rated where the rating would be, and `Split…` opens the pieces again. A row too narrow for its parts wraps them onto a further line.
+
+A rebuilt place adds `Hear it` with `As read` and `Rebuilt`, each played from its start so that the two can be compared.
+
+The bar and the dividers can be reached with the keyboard; the left and right arrows move them by one second.
 
 ### Read speed dial
 
@@ -189,11 +246,11 @@ A chart that is redrawn from scratch each second must not let what it has alread
 
 ### Reading one track again
 
-Selecting a track's row shows a Read this track again button when Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it.
+Selecting a track's row in the Now view, or opening it on the Finished card, shows a Read this track again button, which works while Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it.
 
 ### A repaired track
 
-A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and play buttons, since they are where to listen. Selecting the row shows a **Sounds fine** button; once pressed, the row reads `verified`. A track marked as damaged has the same button; pressing it takes the mark off its files, and the row stays flagged.
+A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and players, since they are where to listen. Selecting the row, or opening it in the Finished list, shows a **Sounds fine** button; once pressed, the row reads `verified`. A track marked as damaged has the same button; pressing it takes the mark off its files, and the row stays flagged.
 
 ### Stages and rebuilt audio
 
@@ -225,13 +282,23 @@ A hard-to-read spot waiting for the check is drawn in pale blue and named `hard 
 
 ### Hearing spots after the disc is out
 
-A disc ejects when it is read, which is when the person wants to hear how its hard spots came out. While no disc is shown, the main view offers the spots of the disc it last showed: the disc's name, and under each track with an unsettled or rebuilt spot its play buttons. After the app starts, before any disc has been shown, it offers the newest finished disc that has such spots. Spots that reading settled are left to the Finished list.
+A disc ejects when it is read, which is when the person wants to hear how its hard spots came out. While no disc and no last disc is shown, the main view offers the spots of the disc it last showed: the disc's name, and each track with an unsettled or rebuilt spot with its sections to hear and rate. After the app starts, before any disc has been shown, it offers the newest finished disc that has such spots. Spots that reading settled are left to the Finished list.
 
-A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list. A Finished row shows the play buttons of its unsettled and rebuilt spots without being clicked; clicking it lists every spot and offers them all. An open list takes the room of the offered spots, which return when it closes.
+A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list.
+
+### The last disc
+
+While Session provides a last disc, the window keeps it in view until another disc goes in: its cover and name, when it came out and how many of its items are saved, how it stands, its ring and disc map, its figures, its tracks with what can be done to each, its unsettled and rebuilt spots to hear and rate, `Wrong album?`, `Make report` and `Rip again`, and the dashboard of the disc being read, at rest. Its tracks, ring and actions are those of a finished disc's card, so nothing offered there is lost here. Trouble spots are told as settled (matched on re-reading or confirmed by three reads) and left (voted, not checked or silent).
+
+Above it, `Put the next CD in drive F:` says what the app is waiting for. The figures area takes the last disc's figures under the title `Last disc`, so that everything that was there while it was read is still in its place.
+
+Ripping again needs the disc in the drive, so with it out `Rip again` is shown unavailable and says to put the disc back. Once it is back, the Now view offers Rip again and Read this track again as for any finished disc.
+
+The read speed chart of a disc at rest stands still, so that how it read can still be seen.
 
 ### Damaged discs under Problems
 
-A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their play buttons, and counts it. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
+A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their sections to hear and rate, and counts it. The help card *What to listen for* is the list's second card, which puts it at the top beside the first disc where the cards stand in columns. Its card also lists the disc's rebuilt tracks that the person has not yet said sound fine, with their rebuilt places, and a green tag `Track N repaired`, so that everything on the disc worth hearing is in one place. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
 
 ### Disc cards
 
@@ -243,20 +310,25 @@ The five lists (Finishing, Needs a name, Problems, Unfinished and Finished) are 
 │ │    │ Artist                                        │
 │ └────┘ (2 tracks do not match other rips)            │
 │ ──────────────────────────────────────────────────── │
-│ 02  Track name                       [✓ Sounds fine] │
-│     (▶ 4:07 – 4:18 · 3 spots) (▶ 4:21 – 4:31)        │
+│ 02  Track name                   (1 section to hear) │
+│ (▶) 4:07 – 4:18 · 3 spots                0:00 / 0:11 │
+│     ━━━━━●───▮─▮──▮────                              │
+│     Rate it [1][2][3][4][5]                   Split… │
+│ [✓ Sounds fine]                                      │
 └──────────────────────────────────────────────────────┘
 ```
 
 A card's head is the cover, the album, the artist, and a tag that says in words and colour how the disc stands: amber for something to check, red for something that failed, green for good, grey for the rest. The disc's actions sit at the head's right. A list entry's name is shown as album over artist where it has the form `Artist – Album`, and as one line where it does not.
 
-- **Finishing**: how many tracks are still to finish, and a bar of those done.
-- **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button.
-- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are rows of its card, each with its play buttons and its **Sounds fine**.
+- **Finishing**: how many tracks are still to finish, and a bar of those done with `N of M saved` beside it.
+- **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button. A card of audio tracks has a chevron that opens its disc details under its head.
+- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are blocks of its card, each with its section players and a **Sounds fine** for the track as a whole.
 - **Unfinished**: when the disc was inserted, and **Forget this disc** as a plain link.
 - **Finished**: the newest disc's card is open, showing its figures, ring, tracks and actions. The others are folded to their head, and each opens and folds with a chevron. A person with hundreds of finished discs looks for one by its cover and name, and wants the figures of that one only.
 
-Play buttons are rounded chips with a round play mark, wrapping side by side under their track. The same chips are used wherever a clip is offered. The count buttons that open the lists carry their count in a badge.
+A clip offered outside a section, on a track of the disc in the drive or among all the spots of a finished one, has a play button that is a rounded chip with a round play mark, and a track's chips wrap side by side. The count buttons that open the lists carry their count in a badge.
+
+The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view.
 
 ### Covers
 
@@ -264,13 +336,34 @@ A cover is the front picture embedded in the disc's saved audio, the same one a 
 
 Reading a picture means opening a file on the save drive, which may be slow. Cards are drawn at once with the plain disc and take their covers as they arrive: pictures are read off the window's thread, one at a time so that saving a rip is not crowded out, only for cards that are on screen, scaled down to the size shown, and kept for the run. A file that could not be read is tried again when its card is next shown.
 
+### The disc's cover
+
+The header of the disc in the drive shows its cover as Session gives it: a
+downloading cover with its percentage and `Cover: downloading from MusicBrainz ·
+60%`, the picture once found, and `No cover found online` with `Search for a
+cover…` where there is none.
+
+`Search for a cover…` opens *Find a cover* and searches at once for the disc's
+album and artist, which the person can change and search again. Pictures appear
+as they are found; pressing one selects it, and the first found is selected until
+then. `Choose a picture file…` adds a picture of the person's own and selects
+it. `Use this cover` uses the selected one. `Later` closes the panel, stopping a
+search under way; what was found is there when it is opened again. The panel
+closes by itself once the disc has a cover or leaves the view.
+
 ### Appearance
 
 The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.
 
+One palette for each look holds every colour, by what it is for: the lists' background, the sides and the bar, cards, what is raised on a card, hairlines, three strengths of text, and for good, attention, problem and unsettled a fill, a tint and a text colour. The fills are the same in both looks; text in a status colour has a colour of its own, light on dark and dark on light, because the fills are too dim to read as text.
+
+### A repair being tried
+
+Nothing on the disc changes while a repair is being worked out, and the drive is idle, so without a sign of work the window would look stopped. Two lights, a bright one and a faint one opposite, travel round each disc ring, and a beam sweeps over the small disc map from its middle to the edge of its audio, one turn in 2.4 seconds. They say only that work is going on; how far it has got is in the words inside the ring. They stand still where Windows is set to show no animations, and stop while they are out of sight.
+
 ### Activity strip
 
-A strip along the bottom of the main view shows Session's activity list: up to three lines, newest on top, each a time of day and one plain sentence. The sentences avoid the log's vocabulary: a sector is "the spot at 2:54" (minutes and seconds into the track), a pass is a "read", a re-read is an "extra read". The strip is empty when nothing has happened this run.
+The *Right now* card at the foot of the disc shows the current step in larger type, the read speed line under it, and then Session's activity list: up to three lines, newest on top, each a time of day and one plain sentence. The sentences avoid the log's vocabulary: a sector is "the spot at 2:54" (minutes and seconds into the track), a pass is a "read", a re-read is an "extra read". The card is not shown when there is nothing to put in it.
 
 ### Start over
 
@@ -282,17 +375,65 @@ Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be c
 
 ### Read speed line
 
-Under the disc being read, the main view shows one line built from the read speed Session provides, with speeds rounded to whole multiples and a measured speed under 0.5x written as `under 1x`:
+The *Right now* card shows one line built from the read speed Session provides, with speeds rounded to whole multiples and a measured speed under 0.5x written as `under 1x`:
 
 - `Reading at 38x (6.4 MB/s)`, always;
 - then ` · 412 of 702 MB read` while the disc has audio tracks;
-- then ` · this disc up to 40x` when the drive states a maximum for the loaded disc;
+- then ` · this disc up to 40x` when the drive states a maximum for the loaded disc, or the higher speed since measured on it;
 - then ` · drive up to 48x` when the drive's best is known;
 - then ` — ` and the reason when one is given: `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed`.
 
-The same line is repeated as the first line of the activity strip, where the eye goes for what is happening now.
-
 The line is absent when Session provides no read speed.
+
+## Settings, setup and the small windows
+
+These share one look: a side-coloured surface with rounded edges, a heading in
+the display font, filled text boxes, and the buttons of a row at its right with
+at most one filled.
+
+**Settings** is a panel over the window's top right, headed `Settings`, in three
+named groups, *Reading* (Verify, eject when read), *Save as* (FLAC, MP3) and
+*Other people's rips* (compare, repair), followed by three rows with icons:
+change drive and save folder, open reports folder, open log folder.
+
+**Setup** is a card in the middle of the window. Each drive is a row with its
+letter and model, and `Disc loaded` or `No disc` at the row's end; the chosen row
+is tinted.
+
+**What album is this?** shows each match as a row: the album over the artist and
+year, with the track count among search results. The chosen row is tinted.
+`None of these` under the matches chooses no match, so the name is typed
+instead. `Later`, **Search**, **Use this name anyway** and **Use this match** share
+the bottom row.
+
+**Problem details** heads the reason with a warning mark, with the disc's name,
+where the problem has one, and the time beneath.
+
+**Confirmations** (start over, stop checking and finish) are asked on a card in
+the disc's area, where the button that was pressed stands. The button that
+goes ahead is outlined in the problem colour and stands beside `Cancel` at the
+card's right.
+
+**The app's own pop-up** shows a plain disc, `CD Ripper` and what the
+notification is about (`Finished`, `Needs a name`, `Problem`, `Not finished`),
+then its text, with a border in the attention or problem tone for the two that
+ask for something.
+
+## The disc map window
+
+The map fills the window's left, with zoom out, the zoom as a percentage, zoom
+in and `Whole disc` over its lower corner. A panel 440 wide at the right says
+what the map says, from the top: the disc's cover, album, artist, track count,
+length and tag (and when a finished disc was inserted); *Under the pointer*;
+*Hear this spot*; *Colors*, the legend; how far from the centre the audio ends
+on the real disc; and how to use the map. In a window narrower than 860 the
+panel stands under the map and scrolls.
+
+*Hear this spot* holds the section player of the lists for the spot last
+clicked, with its rating and splitting, so a spot found by its place on the
+disc is rated where it is found. A disc still being read has no sections, and
+its spots have the plain play button. Before a spot is clicked it says that
+clicking one plays it.
 
 ## App icon
 
@@ -333,7 +474,52 @@ and no pop-up replaces them.
 - Notifications and sounds are raised only when Session asks, one for each
   request. The window never decides to raise one itself.
 
+## Disc details
+
+A card in Needs a name opens to show everything known about an unnamed audio
+disc, so that the person can find the album elsewhere or report it. One card is
+open at a time. The view model gives the values; each value that stands for
+something on the disc can be copied on its own, and all of them together as
+text.
+
+| Group | Values |
+|---|---|
+| Disc IDs | MusicBrainz disc ID, FreeDB / CDDB ID, AccurateRip ID, CUETools TOC ID |
+| On the disc itself | CD-Text, barcode, ISRC of the first audio track, layout |
+| Track lengths | each audio track's number and length |
+| Where it looked | MusicBrainz by disc ID, MusicBrainz by track lengths, CUETools Database |
+
+The layout says the count of audio tracks, their total length, whether there is
+a data track, and whether there is room for audio before track 1. The app does
+not read what is before track 1, so where there is room it says how much rather
+than that a hidden track is there.
+
+Where it looked says only what was asked and what came back. A disc-ID lookup is
+one request that carries the table of contents, so it answers both MusicBrainz
+rows; the row by track lengths is shown only where the disc ID itself matched
+nothing. `Look again` asks MusicBrainz again. `Open MusicBrainz search` opens,
+in the person's browser, MusicBrainz's page for the disc's table of contents,
+which searches for the album and lets the disc ID be attached to it.
+
 ## Decisions & Alternatives
+
+Rating a section:
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|----------|--------|------------------------|-----------|
+| Pressing the rating a section already has | Does nothing; Undo takes it back | Takes it back | A double click must not lose a rating. |
+| When the Undo line of the Problems list appears | When a 1 settles the track, which then leaves the list | After every rating | Every section still listed has its own Undo. |
+| What the play button of a section does while it plays | Stops, and carries on from the playhead when pressed again | Always starts over | The playhead stays where playing stopped, and a playhead that can be placed is of use only if playing starts from it. |
+| Undoing the rating of a piece | An `Undo` on the piece's row while it is rated | Pressing the chosen number again | The same as for a whole section, and a double click must not lose a rating. |
+| A split section whose editor is closed | Says how many pieces and how many are rated | Lists the pieces; shows five buttons for the whole | The list stays short, and the pieces have no rating in common. |
+| Rebuilt tracks on a damaged disc's card | Listed in track order, among the damaged ones | Listed first; left to the Finished list | Track order is how the other lists go. |
+| A disc whose only listed tracks would be rebuilt ones | Not under Problems | Listed | A repaired disc needs nothing from the person. |
+| A verdict of not fine kept without a rating | Shown as `Not fine`, with no number chosen, and counted as not rated | Shown as a 3 or a 4 | The person never gave a number, and the choice of one is theirs. |
+| Where the help card stands | Second in the Problems list | First; beside the list in an area of its own | The first disc keeps its place at the top, and in a wide window the help stands beside it. |
+| Calling a whole track fine under Problems | A `Sounds fine` under its sections, beside the ratings | Only a 1 on every section | A track with many sections that is fine throughout would take a press for each. |
+| What the Undo line brings back | What was said before the 1 | No rating | A slip must not cost the rating it replaced. |
+
+The rest of the window:
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|
@@ -349,7 +535,33 @@ and no pop-up replaces them.
 | Where the drive is, on the disc map | A fixed-size ringed dot on its own layer | Colouring the sector in the picture; moving the view to follow | One sector is far smaller than a pixel, a colour would compete with the status colours, and a view that moves by itself takes the disc away from the person looking at it. |
 | Moving the mark between updates | Travel to each new position after it arrives | Guessing ahead from the read speed; handing the window views more often | A guess runs past a spot the drive has stopped on. More views cost the whole window work, and the drive reports only once a chunk, which at slow speeds is a few times a second. |
 | Where covers come from | The picture embedded in the saved files | Keeping a thumbnail in the disc record; fetching it online again | The files already hold it, for discs ripped before covers were shown too. A stored thumbnail goes stale when a disc is renamed, and fetching again needs a connection. |
+| A verified track's player | The whole track, with no marks | Marks where reading settled a spot | The marks elsewhere mean something to listen to. |
+| Settled spots of a finished track | Behind `Show spots` | Listed whenever the row is open | A rough disc has hundreds, all shown to be right. |
+| A data file's row | One line that does not open | Opens to nothing | There is nothing to play or read again by itself. |
 | Older finished discs | Folded to their head | Every card open | Open cards are tall, so a few discs fill the window and the covers cannot be scanned. |
+| `Rip again` for a disc that is out | Shown unavailable, saying to put the disc back | Hidden; a press that rips the disc when it next goes in | Ripping again needs the disc, and a remembered request would start a long read the person may no longer want |
+| The last disc after a restart | The finished disc inserted most recently | Nothing until a disc leaves the drive | The details of the last disc stay until a new one goes in, across a restart too |
+| Speed chart of a disc at rest | Stands still at the disc's last report | Keeps scrolling until empty | A chart that empties itself would lose the figure the disc is kept on screen for |
+| How the window shares its width | Fixed sides, the lists taking the rest | Shares of the width; the figures only while a disc is read | With shares or a side that comes and goes, starting a rip narrows the list the person is reading |
+| The figures at medium width | A tab beside the lists | Under the disc; hidden | Beside the disc and a list there is no room for them, and they are worth the whole middle when wanted |
+| What opens when the window becomes wide | The Finished list, if none is open | An empty middle | The middle has no other use, and the finished discs are what is most often looked up |
+| Pressing the open tab | Nothing changes | Closes the list | A tab that empties the area it stands over is surprising, and **This disc** closes the list where there is something else to show |
+| The step of the track rows' height | A whole pixel of the screen | A whole unit; any height | Layout rounds a row that is a part of a pixel either way, so the rows would fit at one height, not at the next, and never settle |
+| The offered spots while a list is open | They stay in the disc's area | Hidden to give the list room | The areas have their own widths, so hiding them gives the list nothing |
+| The button that carries on, in the light appearance | A darker green than the rings' | The rings' green | White words on the rings' green are too faint to read |
+| Pointing the ring's lights | Turning at a steady rate | An arc growing with the share done | A repair's share stands still for long stretches, which reads as a hang |
+| When a cover search starts | On opening the panel | Only on pressing `Search` | The disc's own album and artist are the likely search, and opening the panel is asking for it. |
+| A picture from a file | Selected, then used with `Use this cover` | Used as soon as it is chosen | The person sees it beside the others before it is written into the files. |
+| FreeDB mirror row | No row: the app asks no FreeDB service | Asking gnudb, a further service and request | Nothing is shown that was not asked |
+| What Look again asks | MusicBrainz only | Asking the CUETools Database again, giving an outcome no track was compared with | The CUETools outcome goes with the comparison of the tracks, which needs the disc |
+| MusicBrainz search address | The table-of-contents page, `cdtoc/attach` | The plain search page, which opens empty | Needs no typed words and can attach the disc ID |
+| Which ISRC | The first audio track only | Every track, a seek each | One quick request identifies the pressing |
+| Where confirmations are asked | On a card in the disc's area | A dialog window | The question stays beside the disc it is about, and the next disc is never blocked |
+| `None of these` in the naming window | A choice that clears the picked match | No such row | Gives a way to take back a pick before typing a name |
+| The tag of a Needs a name card | `Waiting for a name` | `No match found online` | A list entry does not say why it has no name |
+| What the pop-up says of its notification | The kind and the text | A cover and a title of its own | A notification request carries only its text, kind and disc |
+| The disc map in a narrow window | The panel under the map | Keeping it at the side; hiding it | At the side it would leave the map no room, and the legend and the clip are needed |
+| How the zoom buttons zoom | One wheel notch about the middle of the view | A list of fixed steps | One way of zooming, so the buttons and the wheel agree |
 
 ## Open Questions & Future Decisions
 

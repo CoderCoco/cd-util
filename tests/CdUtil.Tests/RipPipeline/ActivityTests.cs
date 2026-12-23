@@ -77,6 +77,20 @@ public class ActivityTests
             Of(rig, ActivityKind.PassesDiffer, ActivityKind.SpotSettled, ActivityKind.DisagreementRecorded));
     }
 
+    // @spec RIP-253
+    [Fact]
+    public async Task Logs_which_sectors_of_a_chunk_differ_between_the_passes()
+    {
+        var rig = Rig(verify: true);
+        rig.Drive.VarySectorOnRead(Bad, 2, 1);
+        rig.Drive.VarySectorOnRead(Bad + 2, 2, 1);
+        rig.Drive.VarySectorOnRead(Bad + 3, 2, 1);
+
+        await rig.ReadToEnd();
+
+        Assert.Contains("Track 2: differing sectors 540,542-543", rig.Diagnostics.Messages);
+    }
+
     // @spec RIP-155
     [Fact]
     public async Task Reports_a_recorded_disagreement()

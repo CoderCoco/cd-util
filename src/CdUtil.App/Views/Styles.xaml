@@ -21,13 +21,20 @@
     <views:CardArtistConverter x:Key="CardArtistText" />
     <views:ToFinishTagConverter x:Key="ToFinishTag" />
     <views:FinishedShareConverter x:Key="FinishedShare" />
+    <views:SavedCountConverter x:Key="SavedCount" />
     <views:ProblemTagConverter x:Key="ProblemTag" />
 
     <window:CardTag x:Key="WaitingForName" Text="Waiting for a name" Tone="Attention" />
     <window:CardTag x:Key="NotFinished" Text="Not finished" Tone="Plain" />
     <views:SteadyNumbers x:Key="SteadyNumbers" />
+    <views:DialHeightConverter x:Key="DialHeight" />
+    <views:StepWordsConverter x:Key="StepWords" />
+    <views:JoinedConverter x:Key="Joined" />
+    <views:AnyPresentConverter x:Key="AnyPresent" />
+    <views:TilesLineConverter x:Key="TilesLine" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <Style x:Key="Muted" TargetType="TextBlock">
@@ -42,7 +49,7 @@
         <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding RipDiffers}" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -50,7 +57,7 @@
     <!-- A track row's words about its spots: not a warning once the track is verified. -->
     <!-- @spec UI-186 -->
     <Style x:Key="SpotOnRow" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding DataContext.VerifiedText, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                          Value="verified against other rips">
@@ -72,9 +79,9 @@
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <StackPanel Orientation="Horizontal" Margin="0,2,12,0">
-                        <Ellipse Width="9" Height="9" Margin="0,0,5,0" VerticalAlignment="Center"
-                                 Fill="{Binding Kind, Converter={StaticResource ArcBrush}}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                        <Rectangle Width="10" Height="10" RadiusX="3" RadiusY="3" Margin="0,0,7,0" VerticalAlignment="Center"
+                                   Fill="{Binding Kind, Converter={StaticResource ArcBrush}}" />
                         <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" />
                     </StackPanel>
                 </DataTemplate>
@@ -83,10 +90,49 @@
     </Style>
 
     <Style x:Key="Error" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+
+    <!-- Names what a card holds: "Disc ring", "Saving". -->
+    <Style x:Key="CardHeading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+    </Style>
+    <!-- Names a part of the disc's area: "Right now", "Last disc". -->
+    <Style x:Key="SectionLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <!-- What a card asks or says first. -->
+    <Style x:Key="CardHeadline" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- A card that wants something from the person. -->
+    <Style x:Key="AttentionCard" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource AttentionTintBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AttentionBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <!-- One figure with its name and a detail. -->
+    <DataTemplate x:Key="FactTile">
+        <Border Padding="10,7,8,8" CornerRadius="8" Background="{DynamicResource RaisedBrush}">
+            <StackPanel>
+                <TextBlock FontSize="12" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" Text="{Binding Label}" />
+                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding Value}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Text="{Binding Detail}"
+                           Visibility="{Binding Detail, Converter={StaticResource PresentToVisibility}}" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
 
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -110,7 +156,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-3" RadiusX="18" RadiusY="18" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" />
+                    <Rectangle Margin="-3" RadiusX="22" RadiusY="22" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -129,7 +175,7 @@
     <!-- @spec UI-142 -->
     <Style TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -220,19 +266,20 @@
     </Style>
 
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
-        <Setter Property="Background" Value="{DynamicResource TextBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource WindowBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <!-- A list's disc: a card of its own. @spec UI-280 -->
     <Style x:Key="DiscCard" TargetType="Border" BasedOn="{StaticResource Card}">
         <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="14" />
-        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Margin" Value="0,0,0,16" />
     </Style>
     <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="16" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -255,23 +302,23 @@
 
     <!-- How a disc stands, in words and colour. @spec UI-284 -->
     <DataTemplate DataType="{x:Type window:CardTag}">
-        <Border x:Name="Chip" CornerRadius="10" Padding="9,2,9,3" HorizontalAlignment="Left"
-                Background="{DynamicResource HoverBrush}">
+        <Border x:Name="Chip" CornerRadius="11" Padding="10,2,10,4" HorizontalAlignment="Left"
+                Background="{DynamicResource RaisedBrush}">
             <TextBlock x:Name="Words" Text="{Binding Text}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
                        Foreground="{DynamicResource SecondaryBrush}" />
         </Border>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Tone}" Value="Good">
-                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource GoodTintBrush}" />
-                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource TextBrush}" />
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource GoodChipBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Tone}" Value="Attention">
                 <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AttentionTintBrush}" />
-                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource TextBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Tone}" Value="Problem">
                 <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ProblemTintBrush}" />
-                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource TextBrush}" />
+                <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -317,7 +364,7 @@
 
     <Style TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -349,28 +396,32 @@
 
     <!-- The count on a count button. @spec UI-288 -->
     <Style x:Key="CountBadge" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
-        <Setter Property="CornerRadius" Value="9" />
-        <Setter Property="MinWidth" Value="18" />
-        <Setter Property="Padding" Value="5,0,5,1" />
-        <Setter Property="Margin" Value="7,0,-5,0" />
+        <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="MinWidth" Value="22" />
+        <Setter Property="Padding" Value="7,2,7,0" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource SecondaryBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- A count that opens its list: fully rounded, filled while open. -->
     <Style x:Key="Pill" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="Height" Value="30" />
-        <Setter Property="Margin" Value="0,0,6,6" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="16,0,7,0" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Margin" Value="0,0,10,8" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource PillFocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid>
                         <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="15" />
-                        <Border x:Name="Hover" Background="{DynamicResource HoverBrush}" CornerRadius="15" Visibility="Hidden" />
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="19" />
+                        <Border x:Name="Hover" Background="{DynamicResource HoverBrush}" CornerRadius="19" Visibility="Hidden" />
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -403,15 +454,15 @@
                         </Grid.ColumnDefinitions>
                         <Border x:Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1"
                                 BorderBrush="{DynamicResource MutedBrush}" Background="{DynamicResource SurfaceBrush}">
-                            <Path x:Name="Tick" Data="M 3,8.5 L 6.5,12 L 13,4.5" Stroke="{DynamicResource WindowBrush}"
+                            <Path x:Name="Tick" Data="M 3,8.5 L 6.5,12 L 13,4.5" Stroke="{DynamicResource PrimaryTextBrush}"
                                   StrokeThickness="1.8" Visibility="Hidden" />
                         </Border>
                         <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource TextBrush}" />
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                             <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -452,7 +503,7 @@
     </Style>
 
     <Style TargetType="TextBox">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Background" Value="{DynamicResource InputBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
@@ -648,13 +699,14 @@
     </Style>
 
     <Style TargetType="ProgressBar">
-        <Setter Property="Height" Value="4" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="Foreground" Value="{DynamicResource GoodBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" Background="{DynamicResource HairlineBrush}" CornerRadius="2" />
-                        <Border x:Name="PART_Indicator" Background="{DynamicResource GoodBrush}" CornerRadius="2"
+                        <Border x:Name="PART_Track" Background="{DynamicResource RingTrackBrush}" CornerRadius="3" />
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3"
                                 HorizontalAlignment="Left" />
                     </Grid>
                 </ControlTemplate>
@@ -670,6 +722,62 @@
                             BorderThickness="1" CornerRadius="6" Padding="8,4">
                         <ContentPresenter TextElement.Foreground="{DynamicResource TextBrush}" TextElement.FontSize="12" />
                     </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A small window's heading. -->
+    <Style x:Key="DialogHeading" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Names a group of choices or values. -->
+    <Style x:Key="GroupHeading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <!-- A button's words behind the icon its Tag holds. -->
+    <DataTemplate x:Key="IconLabel">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=ButtonBase}}" FontFamily="{StaticResource IconFont}"
+                       Margin="0,0,8,0" VerticalAlignment="Center" />
+            <AccessText Text="{Binding}" VerticalAlignment="Center" />
+        </StackPanel>
+    </DataTemplate>
+    <!-- Goes ahead with what cannot be taken back. @spec UI-495 -->
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ProblemBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- One of several to choose from: a row, tinted while chosen. -->
+    <Style x:Key="ChoiceRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border x:Name="Surface" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource HairlineBrush}"
+                                BorderThickness="1" CornerRadius="8" />
+                        <Border x:Name="Hover" Background="{DynamicResource HoverBrush}" CornerRadius="8" Visibility="Hidden" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource GoodTintBrush}" />
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

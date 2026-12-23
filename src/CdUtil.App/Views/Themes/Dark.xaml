@@ -1,23 +1,43 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="WindowBrush" Color="#1C1C1B" />
-    <SolidColorBrush x:Key="SurfaceBrush" Color="#262625" />
-    <SolidColorBrush x:Key="HairlineBrush" Color="#3A3A38" />
-    <SolidColorBrush x:Key="TextBrush" Color="#EDEDEB" />
-    <SolidColorBrush x:Key="SecondaryBrush" Color="#A8A8A4" />
-    <SolidColorBrush x:Key="MutedBrush" Color="#7F7F7B" />
+    <!-- The lists' background; the bar and the sides; cards; what is raised on a card; text boxes. -->
+    <SolidColorBrush x:Key="WindowBrush" Color="#131413" />
+    <SolidColorBrush x:Key="SideBrush" Color="#191A19" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#212221" />
+    <SolidColorBrush x:Key="RaisedBrush" Color="#2B2C2B" />
+    <SolidColorBrush x:Key="InputBrush" Color="#171817" />
+    <SolidColorBrush x:Key="HairlineBrush" Color="#373836" />
+    <!-- @spec UI-422 -->
+    <!-- Text, from strongest to faintest. -->
+    <SolidColorBrush x:Key="TextBrush" Color="#EFEFED" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="#B6B6B2" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#969692" />
+    <!-- What each status is drawn with: a fill or border, a tint behind it, and its text. A fill is not for text. -->
     <SolidColorBrush x:Key="GoodBrush" Color="#1D9E75" />
-    <SolidColorBrush x:Key="GoodTintBrush" Color="#0F3D30" />
-    <SolidColorBrush x:Key="AttentionBrush" Color="#BA7517" />
-    <SolidColorBrush x:Key="AttentionTintBrush" Color="#40300F" />
+    <SolidColorBrush x:Key="GoodTintBrush" Color="#1B3A30" />
+    <SolidColorBrush x:Key="GoodChipBrush" Color="#113A2D" />
+    <SolidColorBrush x:Key="GoodTextBrush" Color="#52CDA1" />
+    <SolidColorBrush x:Key="AttentionBrush" Color="#C7811C" />
+    <SolidColorBrush x:Key="AttentionTintBrush" Color="#3D2D0F" />
+    <SolidColorBrush x:Key="AttentionTextBrush" Color="#EBAD4B" />
     <SolidColorBrush x:Key="ProblemBrush" Color="#C93B3A" />
     <SolidColorBrush x:Key="ProblemTintBrush" Color="#451A1A" />
-    <SolidColorBrush x:Key="RingTrackBrush" Color="#454543" />
-    <!-- The disc map: read by one pass only, and not read. -->
-    <SolidColorBrush x:Key="ReadOnceBrush" Color="#155C47" />
+    <SolidColorBrush x:Key="ProblemTextBrush" Color="#F68985" />
+    <!-- The one button that carries on. -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#25B585" />
+    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#04170F" />
+    <SolidColorBrush x:Key="RingTrackBrush" Color="#40413F" />
+    <!-- The disc map: the disc itself, read by one pass only, not read, and past the end of the audio. -->
+    <SolidColorBrush x:Key="PlatterBrush" Color="#262726" />
+    <SolidColorBrush x:Key="ReadOnceBrush" Color="#17694F" />
     <SolidColorBrush x:Key="NotReadBrush" Color="#4A4A47" />
+    <SolidColorBrush x:Key="NoAudioBrush" Color="#2B3545" />
     <!-- Read more than once and not agreed yet. -->
     <SolidColorBrush x:Key="UnsettledBrush" Color="#E0619F" />
+    <SolidColorBrush x:Key="UnsettledTintBrush" Color="#422A35" />
+    <SolidColorBrush x:Key="UnsettledTextBrush" Color="#F08BBB" />
+    <!-- The line at the place being played. -->
+    <SolidColorBrush x:Key="PlayheadBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="HoverBrush" Color="#14FFFFFF" />
     <!-- Text in the colour of a kind of spot, readable on the surface. -->
     <SolidColorBrush x:Key="SpotMatchedBrush" Color="#5FD6E4" />

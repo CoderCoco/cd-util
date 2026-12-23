@@ -133,7 +133,8 @@ Design: `session-design.md`
 ## Lists
 
 - [x] **SES-100**: Session shall provide a Now view of the disc being read with each track's or file's state and progress and the current waiting reason, if any.
-- [x] **SES-140**: While an audio track is being read, Session shall provide in the Now view the read speed, maximum and reason last reported by the rip pipeline for that disc.
+- [x] **SES-140**: While an audio track is being read, Session shall provide in the Now view the read speed, maximum and reason last reported by the rip pipeline for that disc, the maximum as SES-286 gives it.
+- [x] **SES-286**: Where the rip pipeline has reported a maximum read speed for a disc, Session shall give as that maximum, in the Now view and the speed history, the greater of it and the highest speed measured on the disc in this run of the app, counting no measurement above the drive's best read speed where that is known.
 - [x] **SES-141**: While reading is paused for a waiting reason, or no audio track is being read, Session shall provide no read speed in the Now view.
 - [x] **SES-155**: Session shall provide an activity list holding the three most recent activity entries, newest first, each with the time it happened.
 - [x] **SES-156**: When the rip pipeline reports an activity, Session shall add it to the activity list, except a re-read starting, a retry marked as a further retry, a chunk starting to be read one sector at a time, and attempts starting at sectors stored as silence.
@@ -257,9 +258,46 @@ Design: `session-design.md`
 - [x] **SES-267**: Session shall leave a track the person has said sounds fine, and a failed item, out of every count of items needing checking.
 - [x] **SES-268**: While the person has said a track sounds fine, Session shall mark none of its voted, not checked or silence spots in the disc ring.
 - [x] **SES-269**: When asked to take back that a track sounds fine, Session shall have that recorded in the disc record, whether or not the disc is in the drive, and have the track's files marked again as their audio calls for (SES-232).
+- [x] **SES-283**: When told how a stretch of a saved track with flagged regions sounds, or that nothing is to be said of it, Session shall have that recorded in the disc record in place of what was said of any stretch it overlaps, and have the track's files marked again (SES-232), a region within a stretch said to sound fine counting as no damaged audio.
+- [x] **SES-284**: When every flagged region of a track lies within a stretch said to sound fine, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of it is said not to be fine or is taken back, Session shall no longer do so.
+
+## Rating sections
+
+- [x] **SES-290**: When told a rating from 1 to 5 for a stretch of a placed track of a finished disc that holds part of a flagged region or a rebuilt place, or that is the whole of a track that differs from other rips and has neither, Session shall have it recorded in the disc record in place of what was said of any stretch it overlaps, whether or not the disc is in the drive, and have the track's files marked again (SES-232).
+- [x] **SES-291**: When told to take a stretch's rating back, Session shall have what was said of it removed from the disc record and the track's files marked again (SES-232).
+- [x] **SES-292**: When a rating of 1 leaves every flagged region and rebuilt place of a track within a section rated 1, or the whole of a track with neither is rated 1, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of the track is rated 2 to 5 or its rating is taken back, Session shall no longer do so.
+- [x] **SES-293**: Session shall take a section split into pieces as rated 1 only while every piece of it is rated 1.
+- [x] **SES-294**: When told the dividers of a section that may be rated (SES-290), Session shall have the section's start, length and dividers recorded in the disc record, leaving out dividers outside the section, or the split removed where no divider is left.
+- [x] **SES-295**: When a section's dividers change and their number does not, Session shall leave each piece its rating; when their number changes, each new piece shall have the rating shared by all the pieces it is made from, and none where they differ.
+- [x] **SES-296**: Session shall refuse a rating or a split for a disc that is being read, and for a track that is still being checked or is being read again.
+- [x] **SES-297**: When a split section is rated as a whole, Session shall have the split removed.
+- [x] **SES-298**: Session shall provide for each track its rated stretches, its splits and what its files are marked with.
+- [x] **SES-299**: When a track's recorded regions are replaced by those of a fresh read or cleared for one, its ratings and splits shall be dropped with them.
 
 ## Covers of list entries
 
 - [x] **SES-280**: With each entry of the Finishing, Unfinished and Problems lists, Session shall provide the full path of a saved audio file of that disc, a FLAC file where there is one, and none while nothing is saved or the save folder's volume is not attached.
 - [x] **SES-281**: With each Finishing entry, Session shall provide the disc's count of items as well as the count still to finish.
 - [x] **SES-282**: With each entry of the Problems list that has a disc record, Session shall provide the disc's name as the other lists give it.
+
+## The disc's cover
+
+- [x] **SES-310**: With the Now view, Session shall provide the cover standing Naming gives for its disc.
+- [x] **SES-311**: When a cover standing changes, Session shall tell the Window the view has changed.
+- [x] **SES-312**: When asked to search for a cover or to use a picture for a disc, Session shall pass that to Naming and shall leave the reading as it is.
+## The last disc
+
+- [x] **SES-320**: While no disc is in the selected drive and none is being read, Session shall provide the last disc that left the drive, where it has a record and is not set aside: its identity, name, items, ring, rip figures, format sizes, disc map and lookup outcome.
+- [x] **SES-321**: With the last disc, Session shall provide the time its media was removed from the drive, and none where the drive stopped being attached or the app has seen no disc leave.
+- [x] **SES-322**: While no disc has left the drive since the app started, Session shall provide as the last disc the finished disc with a placed item that was first inserted most recently.
+- [x] **SES-323**: If the disc that left the drive last has no record, then Session shall provide no last disc.
+- [x] **SES-324**: With the last disc, Session shall provide the figures of SES-166 to SES-170, with the time spent, re-reading time and extra reads of the disc's rip figures where the record has them, and no time left.
+- [x] **SES-325**: With the last disc, Session shall provide the read speeds of the five minutes up to the disc's last speed report in this run, dated at that report, and none where the run has had no report for it.
+## Disc details
+
+- [x] **SES-300**: When asked for a disc's record, Session shall give it as it stands, or none.
+- [x] **SES-301**: When asked to look again at a disc, Session shall ask Naming to and, when that completes, tell the Window the view has changed.
+- [x] **SES-302**: When reading completes for a disc whose audio-track part needs a name or awaits an answer, Session shall read the disc's codes and keep them in its record before opening the tray, and shall not read them while the disc is being read.
+- [x] **SES-303**: When a disc that is read or finished arrives whose audio-track part needs a name or awaits an answer and whose codes are not both answered, Session shall read and keep them before any eject.
+- [x] **SES-304**: If reading or keeping the codes fails, then Session shall finish the disc as it would have without them.
+- [x] **SES-326**: If a reading of the disc in the drive is asked for while its codes are being read, then Session shall abandon the request for the codes, start the reading without waiting for it and not open the tray.

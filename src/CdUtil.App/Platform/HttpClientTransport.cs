@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -11,7 +12,7 @@ namespace CdUtil.App.Platform;
 /// request is never followed to an insecure address.
 /// </summary>
 // @spec NAME-040, NAME-081
-public sealed class HttpClientTransport : IHttpTransport, IDisposable
+public sealed class HttpClientTransport : IProgressHttpTransport, IDisposable
 {
     private const int MaxRedirects = 10;
 
@@ -25,13 +26,23 @@ public sealed class HttpClientTransport : IHttpTransport, IDisposable
         ActivityHeadersPropagator = null,
     });
 
-    public async Task<HttpGetResponse> GetAsync(Uri address, string userAgent, CancellationToken cancellationToken)
+    public Task<HttpGetResponse> GetAsync(Uri address, string userAgent, CancellationToken cancellationToken)
+        => GetFollowingAsync(address, userAgent, null, cancellationToken);
+
+    // @spec NAME-161
+    public Task<HttpGetResponse> GetWithProgressAsync(
+        Uri address, string userAgent, IProgress<double> received, CancellationToken cancellationToken)
+        => GetFollowingAsync(address, userAgent, received, cancellationToken);
+
+    private async Task<HttpGetResponse> GetFollowingAsync(
+        Uri address, string userAgent, IProgress<double>? received, CancellationToken cancellationToken)
     {
         for (var redirects = 0; ; redirects++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, address);
             request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
-            using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var completion = received is null ? HttpCompletionOption.ResponseContentRead : HttpCompletionOption.ResponseHeadersRead;
+            using var response = await _client.SendAsync(request, completion, cancellationToken).ConfigureAwait(false);
             if (redirects < MaxRedirects && IsRedirect(response.StatusCode) && response.Headers.Location is { } location)
             {
                 var next = new Uri(address, location);
@@ -44,10 +55,28 @@ public sealed class HttpClientTransport : IHttpTransport, IDisposable
                 continue;
             }
 
-            // SendAsync has already read the whole body, under the same token.
-            var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+            // Without progress SendAsync has already read the whole body, under the same token.
+            var body = received is not null && response.Content.Headers.ContentLength is > 0 and var length
+                ? await ReadTellingAsync(response.Content, length, received, cancellationToken).ConfigureAwait(false)
+                : await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
             return new HttpGetResponse((int)response.StatusCode, body);
         }
+    }
+
+    private static async Task<byte[]> ReadTellingAsync(
+        HttpContent content, long length, IProgress<double> received, CancellationToken cancellationToken)
+    {
+        using var body = new MemoryStream();
+        using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var buffer = new byte[16 * 1024];
+        int read;
+        while ((read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            body.Write(buffer, 0, read);
+            received.Report((double)body.Length / length);
+        }
+
+        return body.ToArray();
     }
 
     /// <summary>Follows no redirect: the caller has chosen which host may be asked.</summary>

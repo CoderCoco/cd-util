@@ -57,26 +57,15 @@ public class DamagedDiscTests
         Assert.Equal(0, h.Window.Main.ProblemsCount);
     }
 
-    // @spec UI-267
-    [Fact]
-    public void A_finished_row_offers_its_unsettled_spots_without_being_clicked()
-    {
-        var h = Shown(Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750));
-
-        Assert.Single(h.Window.Main.FinishedDiscs[0].Tracks[0].ClipsUnder);
-    }
-
     // @spec UI-252
     [Fact]
-    public void An_open_list_takes_the_room_of_the_offered_spots()
+    public void An_open_list_leaves_the_offered_spots_where_they_are()
     {
         var h = Shown(Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750));
         Assert.NotNull(h.Window.Main.Listen);
 
         h.Window.Main.OpenList(MainList.Finished);
-        Assert.Null(h.Window.Main.Listen);
 
-        h.Window.Main.CloseList();
         Assert.NotNull(h.Window.Main.Listen);
     }
 

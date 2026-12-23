@@ -19,4 +19,7 @@ internal sealed class FakeShell : IWindowShell
     public void ShowNotification(NotificationRequest request) => Notifications.Add(request);
     public void PlaySound(SoundKind sound) => Sounds.Add(sound);
     public void OpenFile(string path) => OpenedFiles.Add(path);
+
+    public List<Uri> OpenedAddresses { get; } = new();
+    public void OpenAddress(Uri address) => OpenedAddresses.Add(address);
 }

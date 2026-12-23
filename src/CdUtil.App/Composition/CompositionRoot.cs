@@ -110,7 +110,8 @@ public sealed class CompositionRoot : IAsyncDisposable
 
         var speech = new DispatcherSpeechToText(new SpeechToText(microphone, speechModel, clock), dispatcher);
         ViewModel = new WindowViewModel(
-            _session, speech, _diagnostics, shell, player, new TagLibCoverReader(new WpfImageScaler()));
+            _session, speech, _diagnostics, shell, player, new TagLibCoverReader(new WpfImageScaler()),
+            new FilePictureChooser());
     }
 
     public WindowViewModel ViewModel { get; }

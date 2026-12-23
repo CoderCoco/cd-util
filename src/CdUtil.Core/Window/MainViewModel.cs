@@ -289,7 +289,7 @@ public sealed class ItemViewModel : ViewModelBase
 
 /// <summary>The main view: status line, banner, the disc being read, the lists, settings.</summary>
 // @spec UI-001, UI-002
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
     private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
@@ -317,6 +317,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ObservableCollection<FinishingEntry> _finishing = new();
     private readonly ObservableCollection<NeedsNameEntry> _needsName = new();
     private readonly ObservableCollection<ProblemView> _problems = new();
+    private readonly ObservableCollection<object> _problemCards = new();
     private readonly ObservableCollection<UnfinishedEntry> _unfinished = new();
     private readonly ObservableCollection<FinishedEntry> _finished = new();
     private readonly ObservableCollection<FinishedDiscViewModel> _finishedDiscs = new();
@@ -341,6 +342,7 @@ public sealed class MainViewModel : ViewModelBase
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private DiscIdentity? _discMapDisc;
     private DiscMapStroke[]? _discMapOverview;
+    private DiscSpiral? _discMapSpiral;
     private DiscMark? _discMark;
     private string? _ringPercentText;
     private string? _ringCountText;
@@ -364,10 +366,13 @@ public sealed class MainViewModel : ViewModelBase
     private bool _discBeingRead;
     private string? _startOverQuestion;
 
-    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback, ICoverReader? covers)
+    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback, ICoverReader? covers,
+        IPictureChooser? pictures = null)
     {
         Covers = new CoverStore(covers);
+        DiscCover = new CoverViewModel(session as ICoverRequests, pictures, () => Covers.ForgetMissing());
         _playback = playback;
+        _playback.Sections.Settled += (text, undo) => SetCleared((default, 0, text, undo));
         _session = session;
         _diagnostics = diagnostics;
         _shell = shell;
@@ -375,6 +380,9 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The covers of the lists' cards.</summary>
     public CoverStore Covers { get; }
+
+    /// <summary>The cover of the disc in the drive, and the search for one.</summary>
+    public CoverViewModel DiscCover { get; }
 
     // @spec UI-020
     public string StatusText => _statusText;
@@ -467,6 +475,10 @@ public sealed class MainViewModel : ViewModelBase
     // @spec UI-201, UI-202, UI-206
     public IReadOnlyList<DiscMapStroke>? DiscMapOverview => _discMapOverview;
 
+    /// <summary>Where the audio lies on the disc the small disc map shows.</summary>
+    // @spec UI-302
+    public DiscSpiral? DiscMapSpiral => _discMapSpiral;
+
     /// <summary>Where the small disc map marks the drive.</summary>
     // @spec UI-237
     public DiscMark? DiscMark => _discMark;
@@ -498,6 +510,10 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<FinishingEntry> Finishing => _finishing;
     public IReadOnlyList<NeedsNameEntry> NeedsName => _needsName;
     public IReadOnlyList<ProblemView> Problems => _problems;
+
+    /// <summary>The cards of the Problems list: each problem, then each damaged disc.</summary>
+    // @spec UI-300
+    public IReadOnlyList<object> ProblemCards => _problemCards;
     public IReadOnlyList<UnfinishedEntry> Unfinished => _unfinished;
 
     /// <summary>The finished discs that match <see cref="FinishedFilterText"/>.</summary>
@@ -517,15 +533,7 @@ public sealed class MainViewModel : ViewModelBase
 
     public void CloseList() => ShowList(null);
 
-    // An open list takes the room of the spots offered after a disc.
-    // @spec UI-252
-    private void ShowList(MainList? list)
-    {
-        if (Set(ref _openedList, list, nameof(OpenedList)))
-        {
-            Raise(nameof(Listen));
-        }
-    }
+    private void ShowList(MainList? list) => Set(ref _openedList, list, nameof(OpenedList));
 
     /// <summary>The person picked an entry of the Needs a name list.</summary>
     public void AskForName(NeedsNameEntry entry) => _session.OpenNamingQuestion(entry.Disc, entry.Part);
@@ -611,7 +619,7 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Sounds fine, on a track of a disc in the Finished list.</summary>
     public Task SoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
-        row is { ShowSoundsFine: true, TrackNumber: { } track }
+        row is { CanSayFine: true, TrackNumber: { } track }
             ? _session.SoundsFineAsync(disc.Disc, track, CancellationToken.None)
             : Task.CompletedTask;
 
@@ -873,6 +881,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Shows what Session gives.</summary>
     internal void Update(SessionView view)
     {
+        DiscCover.Update(view.Now);
         Set(ref _statusText, view.Status.Text, nameof(StatusText));
         Set(ref _statusTone, view.Status.Tone, nameof(StatusTone));
         Set(ref _saveDriveBanner, view.SaveDriveMessage?.Text, nameof(SaveDriveBanner));
@@ -888,9 +897,13 @@ public sealed class MainViewModel : ViewModelBase
         UpdateCurrentStep(view.Now?.Step);
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
         Dashboard.Update(view.Now, view.Run);
+        _playback.Sections.BeingRead = view.DiscBeingRead ? view.Now?.Disc : null;
+        _inDrive = (view.Now, view.DiscBeingRead);
         UpdateLists(view);
         UpdateDamaged(view);
+        Sync(_problemCards, ProblemCardsOf());
         UpdateListen(view);
+        UpdateLastDisc(view);
         Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
         UpdateNaming(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
@@ -930,6 +943,8 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(HasDiscMap));
         }
 
+        // Given before what it places.
+        Set(ref _discMapSpiral, now?.Map is { } placed ? DiscSpiral.Of(placed) : (DiscSpiral?)null, nameof(DiscMapSpiral));
         var overview = now?.Map is { } map ? DiscMapGeometry.Overview(map).ToArray() : null;
         if (overview is null
             ? _discMapOverview is not null
@@ -1029,7 +1044,7 @@ public sealed class MainViewModel : ViewModelBase
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
         // A repair that worked is what the ring says, until another disc is shown.
-        // @spec UI-295
+        // @spec UI-302
         var repaired = _repairShare is null ? items.Count(i => i.Rebuilt is not null) : 0;
         Set(ref _ringPercentText, ring is null ? null
             : repaired > 0 ? string.Create(CultureInfo.InvariantCulture, $"Repaired\n{repaired} {(repaired == 1 ? "track" : "tracks")}")
@@ -1232,6 +1247,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         Sync(_finishing, view.Finishing);
         Sync(_needsName, view.NeedsName);
+        _ = RefreshDiscDetailsAsync();
         Sync(_problems, view.Problems);
         Sync(_unfinished, view.Unfinished);
         _allFinished = view.Finished;
@@ -1252,12 +1268,12 @@ public sealed class MainViewModel : ViewModelBase
     /// The unsettled spots of the disc last shown, offered once no disc is shown; null when there
     /// is nothing to offer.
     /// </summary>
-    public ListenCard? Listen => _openedList is null ? _listen : null;
+    public ListenCard? Listen => _listen;
 
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
 
-    private (DiscIdentity Disc, int Track, string Text)? _cleared;
+    private (DiscIdentity Disc, int Track, string Text, Func<Task>? Undo)? _cleared;
 
     /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
     // @spec UI-274
@@ -1273,7 +1289,7 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine"));
+        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine", null));
         await _session.SoundsFineAsync(track.Disc, track.TrackNumber, CancellationToken.None);
     }
 
@@ -1287,10 +1303,18 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         SetCleared(null);
-        await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+        // Where the last stretch settled the track, only that stretch is taken back.
+        if (cleared.Undo is { } undo)
+        {
+            await undo();
+        }
+        else
+        {
+            await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+        }
     }
 
-    private void SetCleared((DiscIdentity, int, string)? cleared)
+    private void SetCleared((DiscIdentity, int, string, Func<Task>?)? cleared)
     {
         _cleared = cleared;
         Raise(nameof(ClearedText));
@@ -1306,7 +1330,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Undo sounds fine, on a track of a disc in the Finished list.</summary>
     // @spec UI-275
     public Task UndoSoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
-        row is { ShowUndoSoundsFine: true, TrackNumber: { } track }
+        row is { CanUndoFine: true, TrackNumber: { } track }
             ? _session.UndoSoundsFineAsync(disc.Disc, track, CancellationToken.None)
             : Task.CompletedTask;
 
@@ -1393,6 +1417,8 @@ public sealed class MainViewModel : ViewModelBase
         {
             _finishedDiscs.RemoveAt(_finishedDiscs.Count - 1);
         }
+
+        OfferReadingAgain();
     }
 
     private static bool SameFinished(FinishedEntry a, FinishedEntry b) =>
@@ -1400,5 +1426,8 @@ public sealed class MainViewModel : ViewModelBase
         && a.Items.Count == b.Items.Count && a.RipLookup == b.RipLookup
         && a.Items.Zip(b.Items).All(p =>
             p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict && p.First.SoundsFine == p.Second.SoundsFine
-            && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions));
+            && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions)
+            && p.First.Mark == p.Second.Mark
+            && (p.First.Splits ?? Array.Empty<SectionSplit>()).SequenceEqual(p.Second.Splits ?? Array.Empty<SectionSplit>())
+            && (p.First.Heard ?? Array.Empty<HeardSection>()).SequenceEqual(p.Second.Heard ?? Array.Empty<HeardSection>()));
 }

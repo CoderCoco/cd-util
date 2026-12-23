@@ -602,6 +602,8 @@ public class SessionHostTests
     /// <summary>Session as the host drives it, noting the thread of everything asked of it.</summary>
     private sealed class InnerSession : ISession
     {
+        public Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.FromResult<DiscRecordEntry?>(null);
+        public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
         private int _viewsGathered;
 
         public SessionView Current { get; private set; } = Views.MainView();
@@ -742,6 +744,15 @@ public class SessionHostTests
         public Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("TryAgain");
         public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Done("SaveTrackAgain");
         public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Done("UndoSoundsFine");
+
+        public Task HearSectionAsync(
+            DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken) => Done("HearSection");
+
+        public Task RateSectionAsync(
+            DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken) => Done("RateSection");
+
+        public Task SplitSectionAsync(
+            DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken) => Done("SplitSection");
 
         public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("Forget");
 

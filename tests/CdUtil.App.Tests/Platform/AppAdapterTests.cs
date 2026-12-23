@@ -82,6 +82,21 @@ public class AppAdapterTests
         Assert.True((await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.CompareWithOtherRips);
     }
 
+    // @spec SES-216
+    [Fact]
+    public async Task The_repair_setting_is_kept_and_is_on_where_the_settings_name_none()
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        var store = new JsonSettingsStore(temp.Path);
+        var loaded = await store.LoadAsync(CancellationToken.None);
+        Assert.True(loaded!.Repair);
+
+        await store.SaveAsync(loaded with { Repair = false }, CancellationToken.None);
+
+        Assert.False((await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.Repair);
+    }
+
     // @spec SES-142
     [Theory]
     [InlineData(OutputFormats.Mp3)]
@@ -224,6 +239,25 @@ public class AppAdapterTests
             Assert.Equal(new[] { "Host", "User-Agent" }, headers);
             Assert.Contains("User-Agent: CdUtil/1.0.0", request);
         }
+    }
+
+    // @spec NAME-161
+    [Fact]
+    public async Task A_request_that_tells_of_its_progress_ends_at_the_whole_body()
+    {
+        using var server = new LoopbackServer("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
+        using var transport = new HttpClientTransport();
+        var shares = new List<double>();
+
+        var response = await transport.GetWithProgressAsync(server.Address, "CdUtil/1.0.0", new Shares(shares), CancellationToken.None);
+
+        Assert.Equal("abcd", Encoding.ASCII.GetString(response.Body));
+        Assert.Equal(1.0, shares[^1]);
+    }
+
+    private sealed class Shares(List<double> into) : IProgress<double>
+    {
+        public void Report(double value) => into.Add(value);
     }
 
     // @spec NAME-040

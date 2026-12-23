@@ -9,7 +9,7 @@ namespace CdUtil.Core.Session;
 /// through <c>window</c>. Its members are used on the window's thread only.
 /// </summary>
 // @spec SES-204
-public sealed class SessionHost : ISession, IDisposable
+public sealed partial class SessionHost : ISession, IDisposable
 {
     private static readonly TimeSpan BetweenViews = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(1);
@@ -158,6 +158,18 @@ public sealed class SessionHost : ISession, IDisposable
     public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.UndoSoundsFineAsync(disc, trackNumber, cancellationToken));
 
+    public Task HearSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken) =>
+        Ask(() => _session.HearSectionAsync(disc, trackNumber, startSector, lengthSectors, fine, cancellationToken));
+
+    public Task RateSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken) =>
+        Ask(() => _session.RateSectionAsync(disc, trackNumber, startSector, lengthSectors, rating, cancellationToken));
+
+    public Task SplitSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken) =>
+        Ask(() => _session.SplitSectionAsync(disc, trackNumber, startSector, lengthSectors, dividers, cancellationToken));
+
     public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.ForgetDiscAsync(disc, cancellationToken));
 
@@ -220,6 +232,12 @@ public sealed class SessionHost : ISession, IDisposable
 
     public Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.MakeReportAsync(disc, cancellationToken));
+
+    public Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        Ask(() => _session.GetDiscRecordAsync(disc, cancellationToken));
+
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        Ask(() => _session.LookAgainAsync(disc, cancellationToken));
 
     public Task<string> GetReportTextAsync(string reportPath, CancellationToken cancellationToken) =>
         Ask(() => _session.GetReportTextAsync(reportPath, cancellationToken));

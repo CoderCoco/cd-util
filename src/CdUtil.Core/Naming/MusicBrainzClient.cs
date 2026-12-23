@@ -7,7 +7,7 @@ namespace CdUtil.Core.Naming;
 
 /// <summary>MusicBrainz web service (version 2, JSON) over the shared <see cref="OnlineGate"/>.</summary>
 // @spec NAME-020, NAME-030, NAME-041
-public sealed class MusicBrainzClient : IMusicBrainzClient
+public sealed partial class MusicBrainzClient : IMusicBrainzClient
 {
     private const string Root = "https://musicbrainz.org/ws/2/";
     private const string VariousArtistsId = "89ad4ac3-39f7-470e-963a-56509c546377";

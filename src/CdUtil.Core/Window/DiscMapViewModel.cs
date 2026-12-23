@@ -11,7 +11,7 @@ public sealed record DiscMapLegendEntry(DiscMapStatus Status, string Name);
 /// under the pointer. The window paints it.
 /// </summary>
 // @spec UI-001, UI-165
-public sealed class DiscMapViewModel : ViewModelBase
+public sealed partial class DiscMapViewModel : ViewModelBase
 {
     private string _title = "";
     private DiscMap? _map;
@@ -24,6 +24,9 @@ public sealed class DiscMapViewModel : ViewModelBase
     private readonly ClipPlayback _playback;
     private IReadOnlyList<ItemView> _items = Array.Empty<ItemView>();
     private ClipViewModel? _clip;
+
+    /// <summary>Whether the disc is a finished one that is not being read.</summary>
+    private bool _finished;
 
     /// <summary>The spot last clicked: its track and its start within it.</summary>
     private (int Track, int Start)? _spot;
@@ -69,7 +72,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         if (_repairShare is not { } share || _map is null) return null;
         var centre = _view.ToScreen(new MapPoint(0, 0));
-        var out1 = DiscMapGeometry.PointAt(share);
+        var out1 = DiscMapGeometry.PointAt(DiscSpiral.Of(_map), share);
         var edge = _view.ToScreen(new MapPoint(Math.Sqrt(out1.X * out1.X + out1.Y * out1.Y), 0));
         return (centre, edge.X - centre.X);
     }
@@ -87,7 +90,7 @@ public sealed class DiscMapViewModel : ViewModelBase
 
         var first = map.Runs[0].StartSector;
         var share = (sector - first + 0.5) / (map.EndSector - first);
-        return _view.ToScreen(DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1)));
+        return _view.ToScreen(DiscMapGeometry.PointAt(DiscSpiral.Of(map), Math.Clamp(share, 0, 1)));
     }
 
     /// <summary>The sector under the pointer in words; null while it is not over the spiral.</summary>
@@ -96,6 +99,12 @@ public sealed class DiscMapViewModel : ViewModelBase
 
     /// <summary>The clip of the spot last clicked, whose button is shown beside the map; null before one is.</summary>
     public ClipViewModel? Clip => _clip;
+
+    private SectionViewModel? _section;
+
+    /// <summary>The section to rate that the spot last clicked is in; null where there is none.</summary>
+    // @spec UI-315
+    public SectionViewModel? Section => _section;
 
     /// <summary>The map was clicked: a spot there has its clip played.</summary>
     // @spec UI-182
@@ -126,8 +135,17 @@ public sealed class DiscMapViewModel : ViewModelBase
     private ItemView? ItemOf(int track) =>
         _items.FirstOrDefault(i => i.Part == PartKind.AudioTracks && i.TrackNumber == track);
 
+    // @spec UI-315
+    private void FollowSection() => Set(
+        ref _section,
+        _spot is { } spot && _finished && ItemOf(spot.Track) is { } item
+            ? _playback.Sections.SectionsFor(Disc, _title, item).FirstOrDefault(s => s.HasSpot(spot.Start))
+            : null,
+        nameof(Section));
+
     private void FollowSpot(bool clicked = false)
     {
+        FollowSection();
         // A clip still playing keeps its button, though the spots have since changed.
         if (_spot is not { } spot || (!clicked && _clip is { IsPlaying: true }))
         {
@@ -137,11 +155,10 @@ public sealed class DiscMapViewModel : ViewModelBase
         var clips = ItemOf(spot.Track) is { } item
             ? _playback.ClipsFor(Disc, item, item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)))
             : Array.Empty<ClipViewModel>();
-        Set(ref _clip, clips.FirstOrDefault(c => c.Spots.Any(s => s.StartSector == spot.Start)), nameof(Clip));
+        Set(ref _clip, _section?.Clip ?? clips.FirstOrDefault(c => c.Spots.Any(s => s.StartSector == spot.Start)), nameof(Clip));
     }
 
     public void Resize(double width, double height) => Show(_view with { Width = width, Height = height });
-
 
     // @spec UI-170
     public void Wheel(MapPoint pointer, double notches) => Show(_view.ZoomedAbout(pointer, notches));
@@ -169,14 +186,25 @@ public sealed class DiscMapViewModel : ViewModelBase
         Set(ref _beingProcessed, now is not null && (view.DiscBeingRead || now.Step is not null), nameof(BeingProcessed));
 
         Set(ref _repairShare, MainViewModel.ShareOfRepair(now), nameof(RepairShare));
-        var finished = now is null ? view.Finished.FirstOrDefault(e => e.Disc == Disc) : null;
+        // @spec UI-378
+        var finished = now is null
+            ? view.Finished.FirstOrDefault(e => e.Disc == Disc)
+              ?? (view.LastDisc is { } last && last.Entry.Disc == Disc ? last.Entry : null)
+            : null;
         if ((now?.Map ?? finished?.Map) is not { } map)
         {
             return;
         }
 
-        Set(ref _title, now?.Name ?? finished!.Name, nameof(Title));
+        if (Set(ref _title, now?.Name ?? finished!.Name, nameof(Title)))
+        {
+            Raise(nameof(Album));
+            Raise(nameof(Artist));
+        }
+
         _items = now?.Items ?? finished!.Items;
+        TakeDisc(now, finished, map);
+        _finished = !_beingProcessed && view.Finished.Any(e => e.Disc == Disc);
         FollowSpot();
         MarkAt(now, map);
         if (_map is { } old && old.EndSector == map.EndSector
@@ -196,6 +224,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
 
         Raise(nameof(Map));
+        Raise(nameof(EndText));
         Raise(nameof(Mark));
         Describe();
     }
@@ -204,6 +233,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         if (Set(ref _view, view, nameof(View)))
         {
+            Raise(nameof(ZoomText));
             Raise(nameof(Mark));
             Describe();
         }
@@ -229,14 +259,20 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
     }
 
-    private void Describe() => Set(ref _hoverText, TextAt(_pointer), nameof(HoverText));
-
-    // @spec UI-169
-    private string? TextAt(MapPoint? pointer)
+    // @spec UI-169, UI-472
+    private void Describe()
     {
-        if (pointer is not { } at || _map is not { } map || DiscMapGeometry.ShareAt(_view.ToDisc(at)) is not { } share)
+        var (place, status) = At(_pointer);
+        Set(ref _hoverPlace, place, nameof(HoverPlace));
+        Set(ref _hoverStatus, status, nameof(HoverStatus));
+        Set(ref _hoverText, status is null ? null : $"{place} · {status.Name}", nameof(HoverText));
+    }
+
+    private (string? Place, DiscMapLegendEntry? Status) At(MapPoint? pointer)
+    {
+        if (pointer is not { } at || _map is not { } map || DiscMapGeometry.ShareAt(DiscSpiral.Of(map), _view.ToDisc(at)) is not { } share)
         {
-            return null;
+            return (null, null);
         }
 
         var sector = DiscMapGeometry.SectorAt(map, share);
@@ -248,12 +284,15 @@ public sealed class DiscMapViewModel : ViewModelBase
             DiscMapStatus.ReadOnce => "read once, not yet checked",
             _ => Name(status, RingGeometry.Unverified(map)),
         };
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector} · {words}");
+        return (
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector}"),
+            new DiscMapLegendEntry(status, words));
     }
 
-    private static string Name(DiscMapStatus status, bool unverified) => status switch
+    /// <summary>A status as a legend names it.</summary>
+    public static string Name(DiscMapStatus status, bool unverified) => status switch
     {
         DiscMapStatus.NotRead => "not read",
         DiscMapStatus.ReadOnce => "read once",

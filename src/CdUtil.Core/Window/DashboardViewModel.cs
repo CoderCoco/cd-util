@@ -35,6 +35,10 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     private const double NarrowestSpan = 0.005;
     private const double LongestBridgedSeconds = 10;
 
+    /// <summary>A chart of a disc at rest, drawn as at the time of its history.</summary>
+    // @spec UI-377
+    public bool Still { get; init; }
+
     public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), default, ScaleStep, null);
 
     /// <summary>Where the maximum for the loaded disc is drawn, when known.</summary>
@@ -78,7 +82,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     // @spec UI-140, UI-149, UI-265
     public SpeedDrawing At(DateTimeOffset now)
     {
-        var elapsedSeconds = (now - AsOf).TotalSeconds;
+        var elapsedSeconds = Still ? 0 : (now - AsOf).TotalSeconds;
         double Across(SpeedEntry e) => 1 - (e.SecondsAgo + elapsedSeconds) / Seconds;
 
         var lines = new List<IReadOnlyList<ChartPoint>>();
@@ -138,7 +142,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     /// <summary>Whether anything on the chart is still moving left at <paramref name="now"/>.</summary>
     // @spec UI-149
     public bool MovesAt(DateTimeOffset now) =>
-        Entries.Count > 0 && Entries[^1].SecondsAgo + (now - AsOf).TotalSeconds < Seconds;
+        !Still && Entries.Count > 0 && Entries[^1].SecondsAgo + (now - AsOf).TotalSeconds < Seconds;
 
     /// <summary>A report covers the reading since the one before it, so a stretch starts there.</summary>
     // @spec UI-120
@@ -175,15 +179,32 @@ public sealed record DashboardTile(string Label, string Value, string? Detail);
 /// <summary>One output format of the disc and the size of its saved files.</summary>
 public sealed record SavedFormat(string Name, string Size);
 
-/// <summary>When and how large the dashboard is.</summary>
+/// <summary>How many of the main view's areas stand side by side.</summary>
+public enum WindowAreas
+{
+    /// <summary>One at a time: the disc or the open list.</summary>
+    Narrow,
+
+    /// <summary>The disc, and beside it the open list or the figures.</summary>
+    Normal,
+
+    /// <summary>The disc, the open list and the figures.</summary>
+    Wide,
+}
+
+/// <summary>Which areas the main view has room for, and how wide the fixed ones are.</summary>
 public static class DashboardLayout
 {
-    public const double WideFrom = 1100;
-    public const double ListShare = 0.4;
+    public const double NormalFrom = 1000;
+    public const double WideFrom = 1900;
+    public const double NormalDiscWidth = 420;
+    public const double WideDiscWidth = 600;
+    public const double FiguresWidth = 700;
     public const double DiscMapSize = 180;
 
-    // @spec UI-118
-    public static bool Shows(double width, bool hasFigures) => hasFigures && width >= WideFrom;
+    // @spec UI-118, UI-401, UI-402, UI-403
+    public static WindowAreas For(double width) =>
+        width >= WideFrom ? WindowAreas.Wide : width >= NormalFrom ? WindowAreas.Normal : WindowAreas.Narrow;
 }
 
 /// <summary>What the dashboard shows of the disc in the Now view.</summary>
@@ -253,6 +274,9 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public string AudioReadLabel => _audioReadLabel;
 
+    /// <summary>Set for the dashboard of a disc at rest, whose chart does not move.</summary>
+    internal bool AtRest { get; init; }
+
     internal void Update(NowView? now, RunTotals? run)
     {
         var figures = now?.Figures;
@@ -282,7 +306,7 @@ public sealed class DashboardViewModel : ViewModelBase
             _scaleTop = 0;
         }
 
-        var chart = SpeedChart.From(now?.Speeds, _scaleTop);
+        var chart = SpeedChart.From(now?.Speeds, _scaleTop) with { Still = AtRest };
         if (now?.Speeds is not null)
         {
             _scaleTop = chart.Top;

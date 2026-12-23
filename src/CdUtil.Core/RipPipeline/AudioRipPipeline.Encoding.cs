@@ -331,7 +331,10 @@ public sealed partial class AudioRipPipeline
                 Verdict = job.Verdict,
                 // What was said of the old audio does not hold for the new.
                 // @spec RIP-191
+                // @spec SES-299
                 SoundsFine = false,
+                Heard = null,
+                Splits = null,
                 // A file of a format not made this time stays the disc's own.
                 LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
                 LibraryFilesOutdated = false,
@@ -395,6 +398,8 @@ public sealed partial class AudioRipPipeline
                     RegionsSoFar = null,
                     Verdict = job.Verdict,
                     SoundsFine = false,
+                    Heard = null,
+                    Splits = null,
                     LibraryFiles = job.Placed.Values.ToList(),
                     ReadingAgain = null,
                 }

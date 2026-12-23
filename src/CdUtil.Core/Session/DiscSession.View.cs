@@ -31,6 +31,7 @@ public sealed partial class DiscSession
         Repair = _settings.Repair,
         RepairOnCard = _settings.RepairOnCard,
         ToClean = _toClean?.Request,
+        LastDisc = LastDisc(),
     };
 
     private SetupView? SetupView() => _setup is { } setup
@@ -206,6 +207,7 @@ public sealed partial class DiscSession
             entry?.RipLookup)
         {
             Stage = _reading?.Stage,
+            Cover = CoverOf(identity),
             NameChoices = choices,
             CanStopHere = _reading is { } run && CanStopHere(run),
             CleaningOffered = _reading is { } offering && offering.Identity == identity && CleaningOnOffer(offering),
@@ -363,11 +365,14 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine)
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine, Heard: item.Heard)
         {
             // @spec SES-221
             StillChecking = item.StillChecking,
             Rebuilt = item.Rebuilt,
+            // @spec SES-298
+            Splits = item.Splits,
+            Mark = item.Mark,
             AsReadFiles = item is { Rebuilt: { } rebuilt, TrackNumber: { } track } ? _rip.AsReadFiles(disc, track, rebuilt) : Array.Empty<string>(),
         };
     }
@@ -630,25 +635,25 @@ public sealed partial class DiscSession
             .ToList();
         // Asked once: where each save folder now is goes for every disc on it.
         var volumes = finished.Count > 0 ? _files.ListVolumes() : Array.Empty<AttachedVolume>();
-        return finished
-            .Select(e =>
-            {
-                var folder = CurrentPath(e.SaveFolder, volumes);
-                var files = e.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
-                return new FinishedEntry(
-                    e.Identity,
-                    ListName(e),
-                    e.FirstInserted,
-                    Items(e, AttachedPath(e.SaveFolder, volumes)),
-                    Ring(e, live: false),
-                    FiguresOf(e.RipFigures),
-                    e.OutputFormats,
-                    SizeOf(folder, files, LibraryTree.Mp3),
-                    SizeOf(folder, files, LibraryTree.Flac),
-                    MapOf(e, live: false),
-                    e.RipLookup);
-            })
-            .ToList();
+        return finished.Select(e => FinishedEntryOf(e, volumes)).ToList();
+    }
+
+    private FinishedEntry FinishedEntryOf(DiscRecordEntry entry, IReadOnlyList<AttachedVolume> volumes)
+    {
+        var folder = CurrentPath(entry.SaveFolder, volumes);
+        var files = entry.Parts.SelectMany(p => p.Items).SelectMany(i => i.LibraryFiles).ToList();
+        return new FinishedEntry(
+            entry.Identity,
+            ListName(entry),
+            entry.FirstInserted,
+            Items(entry, AttachedPath(entry.SaveFolder, volumes)),
+            Ring(entry, live: false),
+            FiguresOf(entry.RipFigures),
+            entry.OutputFormats,
+            SizeOf(folder, files, LibraryTree.Mp3),
+            SizeOf(folder, files, LibraryTree.Flac),
+            MapOf(entry, live: false),
+            entry.RipLookup);
     }
 
     private static FinishedFigures? FiguresOf(RipFigures? figures) => figures is null

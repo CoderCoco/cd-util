@@ -244,6 +244,30 @@ public sealed class OpticalDrive : IOpticalDrive
         return result.Failure;
     }
 
+    /// <summary>
+    /// Extra information only: a request refused or not answered is not classified as a drive
+    /// failure and starts no probe.
+    /// </summary>
+    // @spec DRIVE-070, DRIVE-071, DRIVE-072
+    public async Task<DiscCodes> ReadDiscCodesAsync(int isrcTrack, CancellationToken cancellationToken)
+    {
+        var unanswered = new DiscCode(false, null);
+        var device = await FindDeviceAsync(cancellationToken).ConfigureAwait(false);
+        if (device is null)
+        {
+            return new DiscCodes(unanswered, unanswered, isrcTrack);
+        }
+
+        var barcode = await SendAsync(device.DevicePath, (handle, token) => handle.ReadMediaCatalogNumberAsync(token), DeviceAccess.OtherTimeout, cancellationToken).ConfigureAwait(false);
+        // A drive that sat on one such question is not asked the next.
+        var isrc = barcode.ErrorCode == DeviceAccess.TimedOut
+            ? new DeviceResult<string?>(DeviceAccess.TimedOut, null)
+            : await SendAsync(device.DevicePath, (handle, token) => handle.ReadTrackIsrcAsync(isrcTrack, token), DeviceAccess.OtherTimeout, cancellationToken).ConfigureAwait(false);
+        return new DiscCodes(CodeOf(barcode), CodeOf(isrc), isrcTrack);
+
+        static DiscCode CodeOf(DeviceResult<string?> reply) => new(reply.Succeeded, reply.Succeeded ? reply.Value : null);
+    }
+
     // @spec DRIVE-051, DRIVE-052
     public async Task<DriveResult<int?>> GetMaxReadSpeedAsync(CancellationToken cancellationToken)
     {

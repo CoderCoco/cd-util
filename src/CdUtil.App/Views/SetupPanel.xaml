@@ -10,57 +10,73 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="20">
-            <TextBlock Text="Which drive do the CDs go in?" FontSize="16" TextWrapping="Wrap" />
-            <ListBox x:Name="DriveList" Margin="0,8,0,0" Padding="4" BorderThickness="1"
-                     Background="{DynamicResource SurfaceBrush}"
-                     ItemsSource="{Binding Drives}"
-                     SelectedValuePath="Key"
-                     SelectedValue="{Binding SelectedDrive, Mode=OneWay}"
-                     SelectionChanged="OnDriveSelected"
-                     AutomationProperties.Name="Which drive do the CDs go in?">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <RadioButton IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=OneWay}"
-                                         IsHitTestVisible="False" Focusable="False"
-                                         VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock VerticalAlignment="Center">
-                                <Run Text="{Binding Letter, Mode=OneWay}" /><Run Text=":  " /><Run Text="{Binding Model, Mode=OneWay}" /><Run Text="  — " /><Run Text="{Binding LoadedText, Mode=OneWay}" />
-                            </TextBlock>
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Style="{StaticResource Error}" Margin="0,4,0,0" Text="{Binding DriveInvalidReason}"
-                       Visibility="{Binding DriveInvalidReason, Converter={StaticResource PresentToVisibility}}" />
+        <Border Width="Auto" MaxWidth="640" Margin="20" Padding="28" VerticalAlignment="Center" CornerRadius="10" BorderThickness="1"
+                Background="{DynamicResource SideBrush}" BorderBrush="{DynamicResource HairlineBrush}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource DialogHeading}" Text="Which drive do the CDs go in?" />
+                <ListBox x:Name="DriveList" Margin="0,16,0,-8" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource ChoiceRow}"
+                         ItemsSource="{Binding Drives}"
+                         SelectedValuePath="Key"
+                         SelectedValue="{Binding SelectedDrive, Mode=OneWay}"
+                         SelectionChanged="OnDriveSelected"
+                         AutomationProperties.Name="Which drive do the CDs go in?">
+                    <ListBox.ItemTemplate>
+                        <!-- @spec UI-491 -->
+                        <DataTemplate>
+                            <DockPanel>
+                                <RadioButton DockPanel.Dock="Left" IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=OneWay}"
+                                             IsHitTestVisible="False" Focusable="False" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <TextBlock x:Name="Loaded" DockPanel.Dock="Right" Text="{Binding LoadedText, Mode=OneWay}" FontSize="13" Margin="12,0,0,0"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource SecondaryBrush}" />
+                                <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0}:  {1}" Mode="OneWay">
+                                            <Binding Path="Letter" />
+                                            <Binding Path="Model" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DockPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding MediaPresent, Mode=OneWay}" Value="True">
+                                    <Setter TargetName="Loaded" Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Style="{StaticResource Error}" Margin="0,8,0,0" Text="{Binding DriveInvalidReason}"
+                           Visibility="{Binding DriveInvalidReason, Converter={StaticResource PresentToVisibility}}" />
 
-            <TextBlock Text="Where should the music be saved?" FontSize="16" Margin="0,24,0,8" TextWrapping="Wrap" />
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="_Browse…" Style="{StaticResource ActionButton}"
-                        Margin="8,0,0,0" Click="OnBrowse" />
-                <TextBox x:Name="PathBox"
-                         Text="{Binding SaveFolderPath, Mode=OneWay}"
-                         LostKeyboardFocus="OnPathLostFocus" KeyDown="OnPathKeyDown"
-                         AutomationProperties.Name="Save folder" />
-            </DockPanel>
-            <TextBlock Style="{StaticResource Error}" Margin="0,4,0,0" Text="{Binding SaveFolderInvalidReason}"
-                       Visibility="{Binding SaveFolderInvalidReason, Converter={StaticResource PresentToVisibility}}" />
-            <WrapPanel Margin="0,4,0,0" Visibility="{Binding FreeBytes, Converter={StaticResource PresentToVisibility}}">
-                <TextBlock Style="{StaticResource Muted}" Margin="0,0,4,0" Text="{Binding VolumeLabel, StringFormat={}{0} · }"
-                           Visibility="{Binding VolumeLabel, Converter={StaticResource PresentToVisibility}}" />
-                <TextBlock Style="{StaticResource Muted}" Text="{Binding FreeBytes, Converter={StaticResource FileSize}}" />
-                <TextBlock Style="{StaticResource Muted}" Text=" free · about " />
-                <TextBlock Style="{StaticResource Muted}" Text="{Binding EstimatedDiscsRemaining}" />
-                <TextBlock Style="{StaticResource Muted}" Text=" discs" />
-            </WrapPanel>
+                <TextBlock Style="{StaticResource DialogHeading}" Text="Where should the music be saved?" Margin="0,24,0,12" />
+                <TextBlock Style="{StaticResource Muted}" Text="Save folder" Margin="0,0,0,5" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="_Browse…" Tag="&#xE8B7;" ContentTemplate="{StaticResource IconLabel}"
+                            Style="{StaticResource ActionButton}" Margin="8,0,0,0" Click="OnBrowse" />
+                    <TextBox x:Name="PathBox"
+                             Text="{Binding SaveFolderPath, Mode=OneWay}"
+                             LostKeyboardFocus="OnPathLostFocus" KeyDown="OnPathKeyDown"
+                             AutomationProperties.Name="Save folder" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Error}" Margin="0,4,0,0" Text="{Binding SaveFolderInvalidReason}"
+                           Visibility="{Binding SaveFolderInvalidReason, Converter={StaticResource PresentToVisibility}}" />
+                <WrapPanel Margin="0,8,0,0" Visibility="{Binding FreeBytes, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,4,0" Text="{Binding VolumeLabel, StringFormat={}{0} · }"
+                               Visibility="{Binding VolumeLabel, Converter={StaticResource PresentToVisibility}}" />
+                    <TextBlock Style="{StaticResource Muted}" Text="{Binding FreeBytes, Converter={StaticResource FileSize}}" />
+                    <TextBlock Style="{StaticResource Muted}" Text=" free · about " />
+                    <TextBlock Style="{StaticResource Muted}" Text="{Binding EstimatedDiscsRemaining}" />
+                    <TextBlock Style="{StaticResource Muted}" Text=" discs" />
+                </WrapPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
-                <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancel" IsCancel="True"
-                        Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
-                <Button Content="_Start" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnStart"
-                        IsEnabled="{Binding CanStart, Mode=OneWay}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                    <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancel" IsCancel="True"
+                            Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="_Start" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnStart"
+                            IsEnabled="{Binding CanStart, Mode=OneWay}" />
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+        </Border>
     </ScrollViewer>
 </UserControl>
