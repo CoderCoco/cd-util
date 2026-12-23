@@ -22,18 +22,18 @@ Design: `window-design.md`
 - [x] **UI-021**: The main view shall show the selected drive, the save folder, its free space, and the estimated discs remaining.
 - [x] **UI-022**: The main view shall show, for the disc being read, its name and each track or file with one of these states: not started, reading, checking, read, encoding, placed and checked, placed but not checked, flagged, unreadable, failed.
 - [x] **UI-023**: While a track is being read or checked, the main view shall show its percentage progress.
-- [x] **UI-089**: While Session provides a read speed, the main view shall show under the disc being read a read speed line beginning `Reading at Nx`, N being the measured speed rounded to a whole number.
+- [x] **UI-089**: While Session provides a read speed, the main view shall show in the Right now card a read speed line beginning `Reading at Nx`, N being the measured speed rounded to a whole number.
 - [x] **UI-090**: While the read speed has a known maximum for the loaded disc, the read speed line shall continue with ` · this disc up to Mx`.
 - [x] **UI-091**: While the read speed has a reason, the read speed line shall end with ` — ` followed by `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed` according to the reason.
 - [x] **UI-109**: While the read speed has a known best read speed for the drive, the read speed line shall continue, after any part for the loaded disc, with ` · drive up to Bx`.
-- [x] **UI-110**: While Session provides a read speed, the main view shall show the read speed line again as the first line of the activity strip, above the activity entries.
+- [x] **UI-110**: While Session provides a read speed, the Right now card shall show the read speed line under the current step and above the activity entries.
 - [x] **UI-111**: While Session provides a disc ring, the main view shall draw it as a ring of arcs, one per segment, clockwise from the top in order, each arc's sweep its weight's share of the ring less a gap of 1.5 degrees or half the share, whichever is smaller, with no gap for a ring of one segment.
 - [x] **UI-112**: The main view shall fill each arc of the disc ring from its start through its filled share, in the colour for reading going well, over a track of the neutral colour.
 - [x] **UI-259**: The main view shall draw the arc of a segment being read again in faint pink, filled from its start in pink through how far that has got, in place of the neutral track and the colour for reading going well.
 - [x] **UI-260**: While a repair is being tried after the first read, the checking panel shall show it as the current step, after the stage it ends, with the copy it is on out of how many and a bar of its share done, and the current-step line shall say that a repair is being worked out and the drive is not needed.
 - [x] **UI-261**: While a repair is being tried after the first read, the disc ring shall show in its middle `Repairing` and the share of the try done.
-- [x] **UI-293**: While a repair is being tried, each disc ring shall show a light round its outside, from the top clockwise through the share of the try done.
-- [x] **UI-294**: While a repair is being tried, the disc map and the small disc map shall show a circle spreading from the middle of the disc to the edge of the audio as the share of the try done rises.
+- [x] **UI-293**: While a repair is being tried, each disc ring of the disc shall show two lights on it, one brighter than the other and opposite it, travelling clockwise once round every 2.4 seconds.
+- [x] **UI-294**: While a repair is being tried, the small disc map shall show a beam from its middle to the edge of the audio, turning clockwise once every 2.4 seconds.
 - [x] **UI-295**: While no repair is being tried and a track of the disc shown has been repaired, the disc ring shall show in its middle `Repaired` and how many tracks were.
 - [x] **UI-296**: While the last repair tried on the disc shown could not mend it, the row of a track that differs from other rips shall say that it was not changed.
 - [x] **UI-266**: While a spot that would be left to later has been re-read or retried for 15 seconds or more with no report, the current-step line shall say that the drive is hanging on it and that the app moves on and comes back to it later if it cannot get through.
@@ -42,7 +42,7 @@ Design: `window-design.md`
 - [x] **UI-115**: The main view shall show the disc's overall progress in the middle of the disc ring as `N%`.
 - [x] **UI-116**: The main view shall show beside the disc ring `K of N tracks`, or `K of N files` for a disc with no audio tracks, K being the items placed.
 - [x] **UI-117**: While Session provides no disc ring, the main view shall show no ring and no count.
-- [x] **UI-118**: While the main view is at least 1,100 pixels wide and Session provides disc figures, the main view shall show everything it shows at narrower widths in a left column of 40% of the width and a dashboard in the remaining width; otherwise it shall show no dashboard and the track list at full width.
+- [x] **UI-118**: While the main view is at least 1,900 units wide, it shall show the disc in an area 600 units wide on the left, the figures in an area 700 units wide on the right, and the lists between them.
 - [x] **UI-119**: The dashboard shall show the disc ring again at least 160 pixels across, with the overall percentage and the count inside it.
 - [x] **UI-120**: The dashboard shall chart the read speed history as a line over the last five minutes, with a dashed line at the maximum for the loaded disc where known, shading the stretches whose reason was re-reading a damaged spot. The latest speed is stated once, by the speedometer of UI-212.
 - [x] **UI-121**: The dashboard shall show the time spent on the disc as `h:mm:ss` and, where Session provides an estimate, `about N min left`, N rounded up to a whole minute.
@@ -55,7 +55,7 @@ Design: `window-design.md`
 - [x] **UI-128**: While an item has more than one flagged region, the track list shall show `N spots to check` on its row in place of the list of regions, and shall show the list of regions under the row while the row is selected.
 - [x] **UI-129**: The main view shall describe a disagreement region built by vote as `pieced together from N reads` in place of `reads disagreed`, N being the number of reads voted on.
 - [x] **UI-130**: The main view shall write every position within a track as minutes, seconds and tenths of a second, `M:SS.T`, rounded down, wherever a position appears: activity entries, the current step, and the regions listed for a track.
-- [x] **UI-131**: While Session provides a current step, the main view shall show it as the first line of the activity strip, above the read speed line, as `Right now: ` followed by: `reading track N for the first time`; `checking track N against the first read`; `waiting for the drive to read the spot at M:SS.T on track N` for a retry; `re-reading the spot at M:SS.T on track N`; `waiting for the drive to come back`; `waiting for the save drive`; or `waiting for room on this computer's disk`.
+- [x] **UI-131**: While Session provides a current step, the main view shall show it as the first line of the Right now card, above the read speed line, under the heading `Right now`, as: `reading track N for the first time`; `checking track N against the first read`; `waiting for the drive to read the spot at M:SS.T on track N` for a retry; `re-reading the spot at M:SS.T on track N`; `waiting for the drive to come back`; `waiting for the save drive`; or `waiting for room on this computer's disk`.
 - [x] **UI-132**: While the current step is a retry or a re-read, the main view shall add `, try A of L` to it.
 - [x] **UI-133**: While 3 seconds or more have passed since the time the current step carries, the main view shall add ` — S s so far` to it before any try count, S being whole seconds, written as `M min S s so far` from 60 seconds.
 - [x] **UI-134**: While the current step is a retry and 10 seconds or more have passed since the time it carries, the main view shall show the line in the needs-attention tone.
@@ -250,7 +250,7 @@ Design: `window-design.md`
 - [x] **UI-247**: While the checking panel is shown, the disc ring's middle shall read `N of M checked`, counting the tracks no longer being checked, and the line counting saved tracks shall not be shown.
 - [x] **UI-250**: Where the last repair try fell short, the window shall say `The repair from other copies could not fix it yet. Nothing was changed, and it will try again.` before the finish, and `The repair from other copies could not fix it. Nothing was changed.` at the finish.
 - [x] **UI-251**: While every unsettled spot of the disc being read is set aside, the checking panel's current step shall read `Trying the spots that stall the drive: N left`, with no round number and no bar.
-- [x] **UI-252**: While no disc is shown, no list is open and the disc last shown is a finished disc with an unsettled or rebuilt spot, the main view shall show its name and, under each such track, the play buttons of UI-178 for those spots; before any disc has been shown since the app started, it shall do so for the newest finished disc that has such spots.
+- [x] **UI-252**: While neither a disc nor a last disc is shown and the disc last shown is a finished disc with an unsettled or rebuilt spot, the main view shall show its name and, under each such track, the play buttons of UI-178 for those spots; before any disc has been shown since the app started, it shall do so for the newest finished disc that has such spots.
 - [x] **UI-253**: Where a track row shows both a list of its spots and their play buttons, the window shall put the play buttons above the list.
 - [x] **UI-267**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
 - [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track the person has not said sounds fine whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
@@ -273,7 +273,7 @@ Design: `window-design.md`
 
 - [x] **UI-258**: While a saved track is flagged, or its verdict is differs and is not being read, it is not still being checked, its verdict is not matches and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
 
-- [x] **UI-262**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the recent activity meanwhile so that the rest of the view stays in the window.
+- [x] **UI-262**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the Right now card meanwhile where the disc's area is less than 780 units tall.
 - [x] **UI-263**: While a pick made in the main view is being fetched, the window shall not take another, and if it fails shall say so beside the choices, which can be pressed again.
 - [x] **UI-264**: When the person presses `None of these`, the window shall ask Session to open the naming question for the disc's audio tracks, and a click on the notification of SES-241 shall bring the main view forward without opening it.
 
@@ -292,7 +292,7 @@ Design: `window-design.md`
 - [x] **UI-290**: While a card has no cover to show, because no file is saved, the save drive is not connected, the file has no picture or it cannot be read, the card shall show a plain disc in its place.
 - [x] **UI-291**: The window shall read covers off its own thread, at most one at a time, and only for cards that have been shown, showing the plain disc until the picture arrives.
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
-- [x] **UI-300**: While the window is wide enough for two or more columns of cards at least 560 units wide, the lists shall lay their cards in as many equal columns as fit, filling them from left to right in list order, each card directly under the previous card of its column.
+- [x] **UI-300**: The lists shall lay their cards in as many equal columns as fit at 560 units each, one where fewer fit, 20 units apart and none wider than 720 units, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
 
 ## The disc's cover
@@ -327,3 +327,39 @@ Design: `window-design.md`
 - [x] **UI-345**: When asked to copy a value of the disc details, the Window shall place that value on the clipboard, and when asked to copy all details, a text holding every label and value shown.
 - [x] **UI-346**: When asked to open the MusicBrainz search, the Window shall open in the person's browser the MusicBrainz table-of-contents page for the disc's disc ID and track positions.
 - [x] **UI-347**: When asked to look again, the Window shall ask Session to, shall report that it is looking until that completes, and shall not ask a second time meanwhile.
+
+## The areas of the window
+
+- [x] **UI-400**: The main view shall show a bar along its top with the app's name, the status line of UI-020, the drive, save folder, free space and discs remaining of UI-021, and the settings button.
+- [x] **UI-401**: The widths of the main view's areas shall not depend on whether a disc is in the drive or being read.
+- [x] **UI-402**: While the main view is at least 1,000 and less than 1,900 units wide, it shall show the disc in an area 420 units wide on the left and, in the rest, either the open list or, while none is open, the figures.
+- [x] **UI-403**: While the main view is less than 1,000 units wide, it shall show either the open list or, while none is open, the disc.
+- [x] **UI-404**: While the main view is less than 1,900 units wide, it shall show before the lists' tabs a tab `This disc`, which closes the open list and is marked as open while no list is.
+- [x] **UI-405**: While the main view is at least 1,900 units wide and no list is open, it shall open the Finished list.
+- [x] **UI-406**: When the tab of the open list is pressed, the main view shall leave the list open.
+- [x] **UI-407**: While the main view is less than 1,000 units wide, a list is open, and the disc is asking for a name (UI-262) or to be cleaned (UI-256, UI-257), the `This disc` tab shall be shown in the needs-attention colour.
+
+## The disc's area
+
+- [x] **UI-408**: While Session provides a disc in the drive, the heading of the disc's area shall show the disc's cover, or while there is none yet a plain disc; and while the cover is downloading, its percentage and a bar over that place, with the cover's progress in words.
+- [x] **UI-409**: While no cover was found for the disc in the drive, the heading of the disc's area shall say so beside a `Search for a cover…` button, wherever the search is offered, which opens the panel of UI-410.
+- [x] **UI-410**: While the cover search is open, the disc's area shall show a panel headed `Find a cover` with the search text, `Search`, the pictures found with the selected one marked, how the search stands, `Later`, `Choose a picture file…` and `Use this cover`, which can be pressed only while a picture is selected.
+- [x] **UI-411**: The disc's area shall give each track row an equal height of 24 to 38 units, the most at which the area's contents fit without scrolling, a row growing where its own contents need more.
+- [x] **UI-412**: The Right now card shall be headed `Right now`, show the current step without repeating those words, and where there is no current step show the status line in its place.
+- [x] **UI-413**: While Session provides a last disc, the disc's area shall show `Put the next CD in drive F:`, F being the selected drive, above the last disc's cover, album, artist, when it came out, how it stands, ring and figures.
+- [x] **UI-414**: While Session provides a last disc, the disc's area shall offer for it `Wrong album?`, `Make report` and the disc map as its card in the Finished list does, and show `Rip again` disabled beside the reason of UI-376.
+- [x] **UI-415**: While Session provides a last disc, the disc's area shall list its tracks, with `Sounds fine` and `Undo sounds fine` on the selected one under the conditions of UI-258 and UI-275.
+- [x] **UI-416**: While Session provides a last disc with a spot to listen to (UI-374), the disc's area shall show `Listen to the hard spots` with their play buttons under each track's heading, once.
+
+## The figures' area
+
+- [x] **UI-417**: The figures' area shall show the figures of the disc in the drive under the title `This disc`, those of the last disc under the title `Last disc` while Session provides one, and otherwise say that a disc's figures appear there.
+- [x] **UI-418**: Where a disc ring in the figures' area has no spot to name, its legend shall name `read` and, while some of the disc is not read, `still to read`.
+- [x] **UI-419**: The small disc map's legend shall name each status it shows and `No audio`.
+- [x] **UI-423**: While a repair is being tried, the disc map shall show a circle spreading from the middle of the disc to the edge of the audio as the share of the try done rises.
+
+## Motion and colour
+
+- [x] **UI-420**: Where Windows is set to show no animations, the lights and the beam of UI-293 and UI-294 shall be shown standing still.
+- [x] **UI-421**: While a disc ring or small disc map is not visible, its lights or beam shall not be animated.
+- [x] **UI-422**: Every text colour of the light and the dark appearance shall have a contrast of at least 4.5 to 1 with the window's background, the sides and the cards of that appearance.

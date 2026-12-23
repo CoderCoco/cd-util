@@ -21,7 +21,7 @@ namespace CdUtil.App.Tests.Views;
 /// </summary>
 // The appearance is one setting for the whole process, and these classes set it or check colours that follow it.
 [Collection("Appearance")]
-public class ViewRenderTests
+public partial class ViewRenderTests
 {
     /// <summary>Answers View and Question as told; everything else does nothing.</summary>
     public class Fake : DispatchProxy
@@ -554,7 +554,7 @@ public class ViewRenderTests
             root.Main.OpenList(MainList.Finished);
             root.DiscMapRequested += m => asked.Add(m.Disc);
             var panel = new MainPanel { DataContext = root.Main };
-            Paint("discmap-rings", panel, 1300, 900);
+            Paint("discmap-rings", panel, 2560, 1300);
             foreach (var button in Tree(panel).OfType<Button>()
                          .Where(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Open the disc map" && Shows(b)))
             {
@@ -568,7 +568,7 @@ public class ViewRenderTests
         });
 
         Assert.Equal(3, rings);
-        Assert.Equal(new[] { Disc, Disc, new DiscIdentity("done") }, asked);
+        Assert.Equal(new[] { Disc, new DiscIdentity("done"), Disc }, asked);
     }
 
     /// <summary>A player that makes no sound.</summary>
@@ -667,7 +667,7 @@ public class ViewRenderTests
                 done.SelectedTrack = done.Tracks[3];
                 away.SelectedTrack = away.Tracks[3];
                 var panel = new MainPanel { DataContext = root.Main };
-                Paint($"hearing-{look}", panel, 760, 2600);
+                Paint($"hearing-{look}", panel, 1280, 2600);
                 foreach (var expander in Tree(panel).OfType<Expander>())
                 {
                     expander.IsExpanded = true;
@@ -677,7 +677,7 @@ public class ViewRenderTests
                 player.Fail("the file is not there");
                 done.Tracks[3].ClipsUnder[0].Toggle();
                 player.MoveTo(68);
-                Assert.True(Paint($"hearing-{look}", panel, 760, 2600));
+                Assert.True(Paint($"hearing-{look}", panel, 1280, 2600));
                 shown = Tree(panel).OfType<Button>().Where(Shows).Select(b => b.Content as string ?? "")
                     .Concat(Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text)).ToList();
                 bars = Tree(panel).OfType<ClipProgressElement>().Count(Shows);
@@ -728,7 +728,7 @@ public class ViewRenderTests
                 root.Main.OpenList(MainList.Finished);
                 root.DiscMapRequested += m => asked.Add(m.Disc);
                 var panel = new MainPanel { DataContext = root.Main };
-                Paint($"discmap-links-{mapped}", panel, 1300, 900);
+                Paint($"discmap-links-{mapped}", panel, 2560, 1300);
 
                 var buttons = Tree(panel).OfType<Button>().Where(Shows).ToList();
                 var link = buttons.Where(b => Equals(b.Content, "Open disc map")).ToList();
@@ -754,7 +754,7 @@ public class ViewRenderTests
         Assert.Equal(3, links);
         Assert.Equal(new[] { true, false }, small);
         Assert.Equal(new[] { true, false }, headings);
-        Assert.Equal(new[] { Disc, Disc, new DiscIdentity("done"), Disc }, asked);
+        Assert.Equal(new[] { Disc, new DiscIdentity("done"), Disc, Disc }, asked);
     }
 
     private static void OnSta(Action act)
@@ -1517,7 +1517,7 @@ public class ViewRenderTests
     public void Cards_sit_side_by_side_once_the_window_is_wide_enough()
     {
         var names = new[] { "Low Tide Radio", "Glasshouse", "Porch Light Hymns" };
-        Dictionary<string, Point>? normal = null, wide = null;
+        Dictionary<string, Point>? normal = null, wide = null, widest = null;
         Dictionary<string, Point>? problems = null;
         var lists = new[] { MainList.Problems, MainList.Finished };
         OnSta(() =>
@@ -1544,6 +1544,8 @@ public class ViewRenderTests
                 if (list == MainList.Finished)
                 {
                     wide = Titles(other, names);
+                    Paint("wide-Finished-widest", other, 3440, 1100);
+                    widest = Titles(other, names);
                 }
                 else
                 {
@@ -1555,30 +1557,36 @@ public class ViewRenderTests
         Assert.Equal(normal!["Low Tide Radio"].X, normal["Glasshouse"].X);
         Assert.True(normal["Glasshouse"].Y > normal["Low Tide Radio"].Y);
         Assert.Equal(wide!["Low Tide Radio"].Y, wide["Glasshouse"].Y);
-        Assert.Equal(wide["Low Tide Radio"].Y, wide["Porch Light Hymns"].Y);
         Assert.True(wide["Low Tide Radio"].X < wide["Glasshouse"].X);
-        Assert.True(wide["Glasshouse"].X < wide["Porch Light Hymns"].X);
+        Assert.True(wide["Porch Light Hymns"].Y > wide["Low Tide Radio"].Y);
+        Assert.Single(widest!.Values.Select(p => p.Y).Distinct());
+        Assert.Equal(3, widest.Values.Select(p => p.X).Distinct().Count());
         Assert.Equal(problems!["Paper Kites"].Y, problems["Porch Light Hymns"].Y);
         Assert.True(problems["Paper Kites"].X < problems["Porch Light Hymns"].X);
     }
 
-    // With a disc being read, a wide window gives the lists a column beside the dashboard.
-    // @spec UI-300, UI-118
-    [Fact]
-    public void Beside_the_dashboard_the_cards_follow_the_width_the_list_has()
+    // @spec UI-401
+    [Theory]
+    [InlineData(2560)]
+    [InlineData(1280)]
+    [InlineData(760)]
+    public void The_cards_stand_where_they_are_whether_or_not_a_disc_is_being_read(int width)
     {
-        var names = new[] { "Low Tide Radio", "Glasshouse" };
-        Dictionary<string, Point>? titles = null;
+        var names = new[] { "Low Tide Radio", "Glasshouse", "Porch Light Hymns" };
+        var titles = new List<Dictionary<string, Point>>();
         OnSta(() =>
         {
-            var root = Model(Listed() with { Now = Full().Now });
-            root.Main.OpenList(MainList.Finished);
-            var panel = new MainPanel { DataContext = root.Main };
-            Paint("wide-ripping", panel, 2520, 1300);
-            titles = Titles(panel, names);
+            foreach (var now in new[] { null, Full().Now })
+            {
+                var root = Model(Listed() with { Now = now });
+                root.Main.OpenList(MainList.Finished);
+                var panel = new MainPanel { DataContext = root.Main };
+                Paint($"cards-stay-{width}-{now is not null}", panel, width, 1300);
+                titles.Add(Titles(panel, names));
+            }
         });
 
-        Assert.Equal(titles!["Low Tide Radio"].X, titles["Glasshouse"].X);
+        Assert.Equal(titles[0], titles[1]);
     }
 
     // @spec UI-301

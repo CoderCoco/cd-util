@@ -1,0 +1,61 @@
+using System.Windows;
+using System.Windows.Controls;
+using CdUtil.Core.Window;
+
+namespace CdUtil.App.Views;
+
+/// <summary>The disc that left the drive last: what it is, how it stands, its figures and what can be asked of it.</summary>
+// @spec UI-413, UI-414
+public partial class LastDiscCard : UserControl
+{
+    public LastDiscCard()
+    {
+        InitializeComponent();
+        SizeChanged += (_, _) => Place();
+        Place();
+    }
+
+    /// <summary>The main view's model, which carries out what is asked.</summary>
+    public MainViewModel? Main { get; set; }
+
+    private FinishedDiscViewModel? Disc => (DataContext as LastDiscViewModel)?.Disc;
+
+    private void Place()
+    {
+        var roomy = ActualWidth >= DiscHeader.RoomyFrom;
+        Surface.Padding = roomy ? new Thickness(18, 16, 18, 16) : new Thickness(14);
+        Cover.Width = Cover.Height = roomy ? 104 : 76;
+        Ring.Width = Ring.Height = roomy ? 96 : 80;
+        Album.FontSize = roomy ? 26 : 20;
+        Grid.SetRowSpan(Cover, roomy ? 2 : 1);
+        Grid.SetColumn(Actions, roomy ? 1 : 0);
+        Grid.SetColumnSpan(Actions, roomy ? 1 : 3);
+        Actions.Margin = roomy ? new Thickness(16, 0, 12, 0) : new Thickness(0, 2, 0, 0);
+        Tiles.Visibility = roomy ? Visibility.Visible : Visibility.Collapsed;
+        TilesLine.Visibility = roomy ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnDiscMap(object sender, RoutedEventArgs e)
+    {
+        if (Disc is { } disc)
+        {
+            Main?.OpenDiscMap(disc.Disc);
+        }
+    }
+
+    private void OnWrongAlbum(object sender, RoutedEventArgs e)
+    {
+        if (Disc is { } disc)
+        {
+            Main?.WrongAlbum(disc.Entry);
+        }
+    }
+
+    private async void OnMakeReport(object sender, RoutedEventArgs e)
+    {
+        if (Main is { } model && Disc is { } disc)
+        {
+            await FinishedDiscActions.MakeReport(model, disc);
+        }
+    }
+}

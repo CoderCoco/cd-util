@@ -179,15 +179,32 @@ public sealed record DashboardTile(string Label, string Value, string? Detail);
 /// <summary>One output format of the disc and the size of its saved files.</summary>
 public sealed record SavedFormat(string Name, string Size);
 
-/// <summary>When and how large the dashboard is.</summary>
+/// <summary>How many of the main view's areas stand side by side.</summary>
+public enum WindowAreas
+{
+    /// <summary>One at a time: the disc or the open list.</summary>
+    Narrow,
+
+    /// <summary>The disc, and beside it the open list or the figures.</summary>
+    Normal,
+
+    /// <summary>The disc, the open list and the figures.</summary>
+    Wide,
+}
+
+/// <summary>Which areas the main view has room for, and how wide the fixed ones are.</summary>
 public static class DashboardLayout
 {
-    public const double WideFrom = 1100;
-    public const double ListShare = 0.4;
+    public const double NormalFrom = 1000;
+    public const double WideFrom = 1900;
+    public const double NormalDiscWidth = 420;
+    public const double WideDiscWidth = 600;
+    public const double FiguresWidth = 700;
     public const double DiscMapSize = 180;
 
-    // @spec UI-118
-    public static bool Shows(double width, bool hasFigures) => hasFigures && width >= WideFrom;
+    // @spec UI-118, UI-401, UI-402, UI-403
+    public static WindowAreas For(double width) =>
+        width >= WideFrom ? WindowAreas.Wide : width >= NormalFrom ? WindowAreas.Normal : WindowAreas.Narrow;
 }
 
 /// <summary>What the dashboard shows of the disc in the Now view.</summary>

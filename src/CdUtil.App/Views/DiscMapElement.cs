@@ -74,7 +74,7 @@ public sealed class DiscMapElement : FrameworkElement
         _mark.Draw();
     }
 
-    // @spec UI-294
+    // @spec UI-423
     private void DrawRepair()
     {
         using var context = _repair.RenderOpen();

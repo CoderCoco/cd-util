@@ -68,15 +68,13 @@ public class DamagedDiscTests
 
     // @spec UI-252
     [Fact]
-    public void An_open_list_takes_the_room_of_the_offered_spots()
+    public void An_open_list_leaves_the_offered_spots_where_they_are()
     {
         var h = Shown(Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750));
         Assert.NotNull(h.Window.Main.Listen);
 
         h.Window.Main.OpenList(MainList.Finished);
-        Assert.Null(h.Window.Main.Listen);
 
-        h.Window.Main.CloseList();
         Assert.NotNull(h.Window.Main.Listen);
     }
 
