@@ -870,7 +870,7 @@ public class ViewRenderTests
 
         foreach (var text in new[]
                  {
-                     "at most 5 min left", "Tried a repair from other copies: too much damage so far, will try again", "5 of 12 tracks saved so far", "rebuilt", "saved, still checking",
+                     "at most 5 min left", "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.", "5 of 12 tracks saved so far", "repaired: 1 spot", "saved, still checking",
                      "matches 7 other rips", "1,234 samples changed in 1 place · 99.9% left as read", "As read", "Rebuilt",
                  })
         {
@@ -1088,6 +1088,46 @@ public class ViewRenderTests
         Assert.Null(failure);
         Assert.Contains("Listen to the hard spots", shown);
         Assert.Contains("11  Lonely Grill", shown);
+    }
+
+    // @spec UI-269, UI-270
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_repair_being_tried_is_drawn_on_the_rings_and_the_disc_map(bool dark)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                AppTheme.Dark = dark;
+                var view = MidRead();
+                var stage = new StageProgress(ReadStage.SecondRead, 0, 12, 12, 0, 1, RepairStatus.NotNeeded, 1, 0, Repairing: true)
+                {
+                    Trying = new RepairProgress(1, 2, 0.6),
+                };
+                var root = Model(view with { Now = view.Now! with { Stage = stage } });
+                var suffix = dark ? "dark" : "light";
+                Assert.Equal(0.6, root.Main.RepairShare);
+                Paint("repairing-main-" + suffix, new MainPanel { DataContext = root.Main }, 620, 900);
+                Paint("repairing-dashboard-" + suffix, new DashboardPanel { DataContext = root.Main }, 700, 900);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.True(failure is null, failure?.ToString());
     }
 
     // @spec UI-257

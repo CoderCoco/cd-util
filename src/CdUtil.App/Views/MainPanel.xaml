@@ -4,7 +4,8 @@
              xmlns:views="clr-namespace:CdUtil.App.Views"
              Background="{DynamicResource WindowBrush}"
              Foreground="{DynamicResource TextBrush}"
-             FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+             FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True"
+             Typography.NumeralAlignment="Tabular">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -90,7 +91,7 @@
                         Click="OnDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}"
                         Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
                     <Grid Width="64" Height="64">
-                    <views:DiscRingElement Arcs="{Binding RingArcs, Mode=OneWay}" TrackBrush="{DynamicResource RingTrackBrush}" />
+                    <views:DiscRingElement Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" TrackBrush="{DynamicResource RingTrackBrush}" />
                     <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
                                HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock.Style>
@@ -98,6 +99,9 @@
                                 <Setter Property="FontSize" Value="15" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Converter={StaticResource PresentToVisibility}, Path=Checking}" Value="Visible">
+                                        <Setter Property="FontSize" Value="10" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding RingInWords, Mode=OneWay}" Value="True">
                                         <Setter Property="FontSize" Value="10" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -124,13 +128,13 @@
 
                 <!-- Under the name and the actions, so it has their whole width. -->
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
-                    <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine}"
+                    <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine, Converter={StaticResource SteadyNumbers}}"
                                Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
                     <!-- @spec UI-229, UI-235, UI-236 -->
                     <WrapPanel>
-                        <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay}"
+                        <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
                                    Visibility="{Binding StageLine, Converter={StaticResource PresentToVisibility}}" />
-                        <TextBlock Margin="0,0,12,0" Text="{Binding TimeLeftLine, Mode=OneWay}"
+                        <TextBlock Margin="0,0,12,0" Text="{Binding TimeLeftLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
                                    Visibility="{Binding TimeLeftLine, Converter={StaticResource PresentToVisibility}}" />
                         <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
                                    Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
@@ -468,7 +472,7 @@
                                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                             </DataTrigger>
                                                             <!-- @spec UI-230, UI-231 -->
-                                                            <DataTrigger Binding="{Binding StateText}" Value="rebuilt">
+                                                            <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
                                                                 <Setter Property="Visibility" Value="Visible" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding StateText}" Value="saved, still checking">
@@ -891,7 +895,7 @@
                                     <StackPanel DockPanel.Dock="Left" Margin="0,0,16,0" VerticalAlignment="Top">
                                     <Button Style="{StaticResource RingButton}"
                                             Click="OnFinishedDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
-                                        <views:DiscRingElement Width="72" Height="72" Stroke="8" Arcs="{Binding RingArcs, Mode=OneWay}"
+                                        <views:DiscRingElement Width="72" Height="72" Stroke="8" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
                                                                TrackBrush="{DynamicResource RingTrackBrush}" />
                                     </Button>
                                         <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnFinishedDiscMap"
@@ -944,12 +948,12 @@
                                                         <TextBlock FontSize="12" Text="{Binding RipText, Mode=OneWay}" Style="{StaticResource RipBadge}"
                                                                    Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
                                                         <!-- @spec UI-231 -->
-                                                        <TextBlock FontSize="12" Text="rebuilt">
+                                                        <TextBlock FontSize="12" Text="{Binding StateText, Mode=OneWay}">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                                     <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding StateText}" Value="rebuilt">
+                                                                        <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
                                                                             <Setter Property="Visibility" Value="Visible" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>

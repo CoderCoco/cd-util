@@ -171,6 +171,10 @@ Once the first read is over, that figure would sit at the total for the rest of 
 
 Speeds in bytes are worked out from the multiple, 1x being 176,400 bytes a second, and units follow Windows: 1 KB is 1,024 bytes.
 
+### Steady numbers
+
+Numbers that change several times a second must not push the words beside them about. The font's ordinary digits differ in width, a 1 being narrower, so the main view and the dashboard use its tabular ones. Each is given the width it can grow to, filled with spaces as wide as a digit, so only the digits change. This is done where the line is drawn; the words the window is given stay plain.
+
 ### Read speed chart
 
 A chart that is redrawn from scratch each second must not let what it has already drawn change. Speeds are therefore grouped by whole seconds of the clock before they reach the chart, so a point once drawn keeps its height and only moves left; the vertical scale is fixed from the disc's limit and grows only in clean steps; and the line ends at the last real reading. A zero is the exception: it says nothing is arriving, and that stays true until something does, so the line holds at zero up to the present and its dot rests at the right edge, however far apart the zeros are reported. The chart keeps moving for as long as any reading is in view, whether or not the drive is busy. The chart draws itself against the present moment many times a second, so the line glides instead of stepping. An entry's age is worked out from the clock when it is drawn, not from when the window was given the history: the window shows the same view again each second while no newer one has come, and a view can be taken up late.
@@ -184,6 +188,8 @@ Selecting a track's row shows a Read this track again button when Session offers
 A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and play buttons, since they are where to listen. Selecting the row shows a **Sounds fine** button; once pressed, the row reads `verified`. A track marked as damaged has the same button; pressing it takes the mark off its files, and the row stays flagged.
 
 ### Stages and rebuilt audio
+
+Repair works on the whole disc at once, so while one is tried the light that shows it runs round the whole of each ring and spreads across the whole disc map. A repair that worked is said in the middle of the ring and on the repaired rows; one that did not says that nothing was changed.
 
 During the first read, the stage line and the time left sit under the disc's
 name. Once every track has been read, the files are usually saved while there is
@@ -200,7 +206,7 @@ many tracks are checked rather than the share saved. A repair outcome is stated
 only once there is one.
 
 A track saved before it is proven reads `saved, still checking`. A rebuilt
-track's row reads `rebuilt` with its count of matching rips; selecting it shows
+track's row reads `repaired:` and its number of places, with its count of matching rips; selecting it shows
 what was changed, and each place has two play buttons, `As read` and
 `Rebuilt`. Rebuilt places have their own colour on the ring and disc map,
 purple.

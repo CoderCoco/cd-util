@@ -67,7 +67,7 @@ public sealed record CheckingPanel(
 
         var repair = stage.Repairing ? null : stage.Repair switch
         {
-            RepairStatus.Rebuilt => "rebuilt",
+            RepairStatus.Rebuilt => Repaired(tracks.Where(i => i.Rebuilt is not null).ToList()),
             RepairStatus.NotYetPossible => null,
             RepairStatus.NotAvailable => "not available for this disc",
             _ => null,
@@ -96,8 +96,8 @@ public sealed record CheckingPanel(
     /// <summary>Says that a repair was tried and fell short, and promises another only where one is coming.</summary>
     // @spec UI-250
     internal static string TriedRepair(ReadStage stage) => stage == ReadStage.Finish
-        ? "Tried a repair from other copies: too much damage to fix"
-        : "Tried a repair from other copies: too much damage so far, will try again";
+        ? "The repair from other copies could not fix it. Nothing was changed."
+        : "The repair from other copies could not fix it yet. Nothing was changed, and it will try again.";
 
     private static bool MatchesARip(ItemView item) => item.Verdict is { Kind: TrackVerdictKind.Matches };
 
@@ -196,6 +196,9 @@ public sealed record CheckingPanel(
 
         return steps;
     }
+
+    private static string Repaired(IReadOnlyList<ItemView> tracks) =>
+        tracks.Count == 0 ? "repaired" : "repaired " + Numbers(tracks);
 
     /// <summary>`track 9`, or `tracks 1–6 and 9`.</summary>
     private static string Numbers(IReadOnlyList<ItemView> items)

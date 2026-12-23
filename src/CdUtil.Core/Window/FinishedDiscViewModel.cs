@@ -58,6 +58,8 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     public string Mark => ItemViewModel.MarkFor(State);
     public string StateText => new ItemViewModel(_item).StateText;
 
+    public bool ShowsRepaired => new ItemViewModel(_item).ShowsRepaired;
+
     // @spec UI-220
     public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
 
@@ -127,6 +129,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(State));
             Raise(nameof(Mark));
             Raise(nameof(StateText));
+            Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
             Raise(nameof(RipDiffers));
             Raise(nameof(CountsText));
@@ -135,6 +138,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking)
         {
             Raise(nameof(StateText));
+            Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
             Raise(nameof(RebuiltText));
         }
