@@ -372,6 +372,11 @@ public sealed partial class AudioRipPipeline
 
         public async Task StartingAsync(ReadJob job)
         {
+            // After cleaning, the save of the dirty read may still be under way. It would record the
+            // track as saved in the middle of the new read, and the new audio would not be.
+            // @spec RIP-252
+            if (_pipeline._fs.FileExists(job.State + Before))
+                await _pipeline.SettleJobsAsync(job.Pcm, _cancellation);
             if (Item(job).State != ItemState.Reading)
                 await _pipeline.UpdateItemAsync(_disc, job.Track.Number, i => i with { State = ItemState.Reading }, _cancellation);
         }

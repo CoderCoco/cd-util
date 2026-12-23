@@ -48,6 +48,58 @@ public class CleaningTests
         Assert.Equal(third + 1, ReadsOfTrack(rig, 1));
     }
 
+    // @spec RIP-252
+    [Fact]
+    public async Task A_save_of_the_dirty_read_finishing_late_does_not_lose_the_clean_one()
+    {
+        var rig = Rig();
+        rig.Drive.FailSector(Length + 1, DriveFailureKind.Unreadable);
+        var placing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Library.Gate = request =>
+        {
+            if (request.TrackNumber != 2 || request.Format != AudioFormat.Mp3 || placing.Task.IsCompleted) return null;
+            placing.SetResult();
+            return release.Task;
+        };
+        await rig.Finish(rig.Read());
+        await rig.Finish(placing.Task);
+        rig.Drive.ClearRules();
+        var reads = ReadsOfTrack(rig, 2);
+
+        var context = rig.Context();
+        var reading = rig.Read(context);
+        await rig.Settle();
+        // The track is not read again while its old audio is still being saved.
+        Assert.Equal(reads, ReadsOfTrack(rig, 2));
+        release.SetResult();
+        await rig.Finish(reading);
+        await rig.Until(() => context.PartCompleteReports > 0, "part complete");
+
+        Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
+    }
+
+    // @spec RIP-252
+    [Fact]
+    public async Task A_dirty_read_still_waiting_for_the_save_folder_does_not_hold_up_the_clean_one()
+    {
+        var rig = Rig();
+        rig.Drive.FailSector(Length + 1, DriveFailureKind.Unreadable);
+        rig.Library.Failure = _ => LibraryErrorKind.SaveGone;
+        await rig.Finish(rig.Read());
+        await rig.Settle();
+        rig.Drive.ClearRules();
+        rig.Library.Failure = null;
+
+        var context = rig.Context();
+        await rig.Finish(rig.Read(context));
+        // The folder comes back only now, after the disc was read without waiting for it.
+        rig.Library.RaiseReachable(RipRig.Save);
+        await rig.Until(() => context.PartCompleteReports > 0, "part complete");
+
+        Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
+    }
+
     // @spec RIP-223
     [Fact]
     public async Task A_new_read_that_loses_more_of_a_track_is_dropped_for_the_earlier_one()

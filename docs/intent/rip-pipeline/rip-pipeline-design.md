@@ -493,3 +493,9 @@ track's audio and checkpoint are put by, and it is read from the start when the
 disc is back, so that reads of the dirty disc do not vote against clean ones.
 If the new read matches no other rip and lost more audio than the old, the old
 one is taken up again. Other tracks carry on from their checkpoints.
+
+The save of a damaged track may still be under way when the disc is back. The
+track is not read until that save has finished, since a save finishing during the
+new read would record the track as saved and the new audio would never be. A save
+waiting for the save folder is let go instead, and the new read is saved in its
+place.

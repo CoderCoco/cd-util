@@ -29,7 +29,46 @@ public sealed partial class AudioRipPipeline
         Start(job);
     }
 
-    private void Start(Job job) => _working.QueueBackgroundWork(job.Disc, token => RunAsync(job, token));
+    private void Start(Job job)
+    {
+        lock (_gate) job.Stopped = NewStopped();
+        _working.QueueBackgroundWork(job.Disc, token => RunAsync(job, token));
+    }
+
+    private static TaskCompletionSource NewStopped() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Waits until nothing is being made from a working audio file, so that it can be written again.
+    /// A job waiting for the save folder is let go: what is read next is saved in its place.
+    /// </summary>
+    // @spec RIP-252
+    private async Task SettleJobsAsync(string pcm, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            Job? job;
+            Task stopped;
+            var held = false;
+            lock (_gate)
+            {
+                if (!_jobs.TryGetValue(pcm, out job)) return;
+                stopped = job.Stopped.Task;
+                if (_held.Remove(job))
+                {
+                    held = true;
+                    job.Obsolete = true;
+                    _jobs.Remove(pcm);
+                }
+            }
+            if (held)
+            {
+                _working.SetHeld(Ref(job.Disc, job.Track), false);
+                return;
+            }
+            await stopped.WaitAsync(cancellationToken);
+            await Task.Yield();
+        }
+    }
 
     private void Remove(Job job)
     {
@@ -75,6 +114,8 @@ public sealed partial class AudioRipPipeline
     // @spec RIP-083, RIP-086, RIP-089, RIP-094, RIP-147, RIP-148
     private async Task RunAsync(Job job, CancellationToken cancellationToken)
     {
+        TaskCompletionSource stopped;
+        lock (_gate) stopped = job.Stopped;
         try
         {
             if (job.Obsolete) return;
@@ -117,6 +158,7 @@ public sealed partial class AudioRipPipeline
         finally
         {
             if (job.Obsolete && job.Candidate) DeleteTrackFiles(job.Disc, job.Pcm);
+            stopped.TrySetResult();
         }
     }
 
@@ -413,6 +455,9 @@ public sealed partial class AudioRipPipeline
         public readonly HashSet<AudioFormat> Encoded = new();
         public readonly Dictionary<AudioFormat, LibraryFile> Placed = new();
         public volatile bool Obsolete;
+
+        /// <summary>Completes when the run last started has ended.</summary>
+        public TaskCompletionSource Stopped = NewStopped();
 
         /// <summary>Makes again the files of a track already saved, from audio that has changed.</summary>
         public bool Update { get; init; }

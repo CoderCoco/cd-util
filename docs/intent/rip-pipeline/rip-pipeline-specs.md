@@ -228,6 +228,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-221**: While the request to clean a disc has been answered, the rip pipeline shall not ask for it again.
 - [x] **RIP-222**: When a disc is set aside to be cleaned, the rip pipeline shall keep what was read of each damaged track, record the request as answered, and read those tracks afresh when the disc is back, carrying the other tracks on from where they were.
 - [x] **RIP-223**: When a track read afresh after cleaning does not match other rips and has more unreadable or skipped audio than before, the rip pipeline shall take up the earlier read of it in its place.
+- [x] **RIP-252**: Before reading a track afresh after cleaning, the rip pipeline shall wait until the save of its earlier read has finished, and shall let go of a save that is waiting for the save folder.
 - [x] **RIP-224**: When a track read afresh after cleaning is kept, the rip pipeline shall discard the earlier reads of its unsettled spots.
 - [x] **RIP-225**: When a disc is started over, the rip pipeline shall forget that cleaning was asked for.
 - [x] **RIP-227**: While a repair is being tried, the rip pipeline shall report with the stage progress how far the try has got.
