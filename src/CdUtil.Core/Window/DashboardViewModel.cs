@@ -26,9 +26,8 @@ public sealed record SpeedDrawing(IReadOnlyList<IReadOnlyList<ChartPoint>> Lines
 /// <summary>
 /// The read speed chart: the entries, oldest first, and the speed its top stands for. Its right
 /// edge is the present moment, so where an entry falls depends on when it is drawn.
-/// <see cref="Live"/> is set while a disc is being read, and the chart then keeps moving.
 /// </summary>
-public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffset AsOf, double Top, double? Maximum, bool Live = false)
+public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffset AsOf, double Top, double? Maximum)
 {
     private const double Seconds = 300;
     private const double Headroom = 1.25;
@@ -43,9 +42,8 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
 
     /// <param name="history">The history Session provides.</param>
     /// <param name="leastTop">The top already used for this disc, below which the scale does not go.</param>
-    /// <param name="live">Whether a disc is being read.</param>
     // @spec UI-120, UI-149, UI-150
-    public static SpeedChart From(SpeedHistory? history, double leastTop = 0, bool live = false)
+    public static SpeedChart From(SpeedHistory? history, double leastTop = 0)
     {
         if (history is null)
         {
@@ -59,8 +57,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
             entries,
             history.AsOf,
             Math.Max(leastTop, ScaleTop(history.Maximum, entries.Select(e => e.Speed))),
-            history.Maximum,
-            live);
+            history.Maximum);
     }
 
     /// <summary>
@@ -78,7 +75,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     }
 
     /// <summary>The chart as it is at the present moment, <paramref name="now"/>.</summary>
-    // @spec UI-140, UI-149
+    // @spec UI-140, UI-149, UI-265
     public SpeedDrawing At(DateTimeOffset now)
     {
         var elapsedSeconds = (now - AsOf).TotalSeconds;
@@ -92,10 +89,24 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
             var x = Across(entry);
             if (x < 0)
             {
+                last = entry;
                 continue;
             }
 
-            if (last is not null && last.SecondsAgo - entry.SecondsAgo > LongestBridgedSeconds)
+            // A zero holds until something else is read; any other speed says nothing about a long gap.
+            if (last is { Speed: 0 })
+            {
+                if (line.Count == 0 && Across(last) < 0)
+                {
+                    line.Add(new ChartPoint(0, 0));
+                }
+
+                if (last.SecondsAgo - entry.SecondsAgo > LongestBridgedSeconds)
+                {
+                    line.Add(new ChartPoint(Math.Min(1, x), 0));
+                }
+            }
+            else if (line.Count > 0 && last!.SecondsAgo - entry.SecondsAgo > LongestBridgedSeconds)
             {
                 lines.Add(line);
                 line = new List<ChartPoint>();
@@ -105,6 +116,17 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
             last = entry;
         }
 
+        // Nothing has arrived since a zero, so the line stands at zero now and does not wait for the next entry.
+        if (Entries.Count > 0 && Entries[^1].Speed == 0)
+        {
+            if (line.Count == 0)
+            {
+                line.Add(new ChartPoint(0, 0));
+            }
+
+            line.Add(new ChartPoint(1, 0));
+        }
+
         if (line.Count > 0)
         {
             lines.Add(line);
@@ -112,6 +134,11 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
 
         return new SpeedDrawing(lines, Rereading(Across), line.Count > 0 ? line[^1] : null);
     }
+
+    /// <summary>Whether anything on the chart is still moving left at <paramref name="now"/>.</summary>
+    // @spec UI-149
+    public bool MovesAt(DateTimeOffset now) =>
+        Entries.Count > 0 && Entries[^1].SecondsAgo + (now - AsOf).TotalSeconds < Seconds;
 
     /// <summary>A report covers the reading since the one before it, so a stretch starts there.</summary>
     // @spec UI-120
@@ -226,11 +253,11 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public string AudioReadLabel => _audioReadLabel;
 
-    internal void Update(NowView? now, RunTotals? run, bool beingRead)
+    internal void Update(NowView? now, RunTotals? run)
     {
         var figures = now?.Figures;
         Set(ref _hasFigures, figures is not null, nameof(HasFigures));
-        if (Set(ref _chart, ScaledChart(now, beingRead), nameof(Chart)))
+        if (Set(ref _chart, ScaledChart(now), nameof(Chart)))
         {
             Raise(nameof(DialTop));
         }
@@ -247,7 +274,7 @@ public sealed class DashboardViewModel : ViewModelBase
 
     /// <summary>The chart of the disc shown, on a scale that only rises while that disc stays.</summary>
     // @spec UI-150
-    private SpeedChart ScaledChart(NowView? now, bool beingRead)
+    private SpeedChart ScaledChart(NowView? now)
     {
         if (now?.Disc != _scaleDisc)
         {
@@ -255,7 +282,7 @@ public sealed class DashboardViewModel : ViewModelBase
             _scaleTop = 0;
         }
 
-        var chart = SpeedChart.From(now?.Speeds, _scaleTop, beingRead);
+        var chart = SpeedChart.From(now?.Speeds, _scaleTop);
         if (now?.Speeds is not null)
         {
             _scaleTop = chart.Top;

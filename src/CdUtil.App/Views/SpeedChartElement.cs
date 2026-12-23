@@ -7,8 +7,8 @@ namespace CdUtil.App.Views;
 
 /// <summary>
 /// Draws the read speed chart: shading, the baseline, the disc's limit, the line and a dot at its
-/// end. The right edge is the present moment, so while a disc is being read it redraws itself many
-/// times a second and the line moves left.
+/// end. The right edge is the present moment, so while anything on it is still in view it redraws
+/// itself many times a second and the line moves left.
 /// </summary>
 // @spec UI-120, UI-140, UI-149
 public sealed class SpeedChartElement : FrameworkElement
@@ -36,7 +36,11 @@ public sealed class SpeedChartElement : FrameworkElement
     {
         _redraw = new DispatcherTimer(DispatcherPriority.Render, Dispatcher) { Interval = RedrawInterval };
         _redraw.Stop();
-        _redraw.Tick += (_, _) => InvalidateVisual();
+        _redraw.Tick += (_, _) =>
+        {
+            InvalidateVisual();
+            UpdateRedrawing();
+        };
         Loaded += (_, _) => UpdateRedrawing();
         Unloaded += (_, _) => UpdateRedrawing();
         IsVisibleChanged += (_, _) => UpdateRedrawing();
@@ -134,7 +138,7 @@ public sealed class SpeedChartElement : FrameworkElement
     private static void OnChartChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) =>
         ((SpeedChartElement)sender).UpdateRedrawing();
 
-    private void UpdateRedrawing() => _redraw.IsEnabled = IsLoaded && IsVisible && Chart is { Live: true };
+    private void UpdateRedrawing() => _redraw.IsEnabled = IsLoaded && IsVisible && Chart?.MovesAt(Now()) == true;
 
     private static DependencyProperty Register<T>(string name) => DependencyProperty.Register(
         name, typeof(T), typeof(SpeedChartElement),

@@ -15,7 +15,7 @@ public class SpeedChartElementTests
     private const int Height = 102;
     private static readonly DateTimeOffset TakenAt = new(2026, 12, 22, 14, 0, 0, TimeSpan.Zero);
 
-    private static SpeedChart Chart(bool live, params SpeedEntry[] entries) => new(entries, TakenAt, 8, null, live);
+    private static SpeedChart Chart(params SpeedEntry[] entries) => new(entries, TakenAt, 8, null);
 
     private static void OnUiThread(Action body)
     {
@@ -49,7 +49,7 @@ public class SpeedChartElementTests
             Height = Height,
             LineBrush = Brushes.Red,
             Now = () => TakenAt,
-            Chart = Chart(false, new SpeedEntry(150, 4, false)),
+            Chart = Chart(new SpeedEntry(150, 4, false)),
         };
         element.Measure(new Size(Width, Height));
         element.Arrange(new Rect(0, 0, Width, Height));
@@ -72,10 +72,10 @@ public class SpeedChartElementTests
         var element = new SpeedChartElement { Width = Width, Height = Height, LineBrush = Brushes.Red, Now = () => now };
         element.Measure(new Size(Width, Height));
         element.Arrange(new Rect(0, 0, Width, Height));
-        element.Chart = Chart(true, new SpeedEntry(50, 4, false));
+        element.Chart = Chart(new SpeedEntry(50, 4, false));
 
         now = TakenAt.AddSeconds(100);
-        element.Chart = Chart(true, new SpeedEntry(50, 4, false));
+        element.Chart = Chart(new SpeedEntry(50, 4, false));
         element.UpdateLayout();
         var bitmap = new RenderTargetBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(element);
@@ -90,10 +90,13 @@ public class SpeedChartElementTests
 
     // @spec UI-149
     [Fact]
-    public void Repaints_at_least_15_times_a_second_only_while_shown_and_a_disc_is_being_read() => OnUiThread(() =>
+    public void Repaints_at_least_15_times_a_second_only_while_shown_and_something_on_it_moves() => OnUiThread(() =>
     {
         Assert.InRange(SpeedChartElement.RedrawInterval.TotalSeconds, 0, 1.0 / 15);
-        var element = new SpeedChartElement { Width = Width, Height = Height, Chart = Chart(true, new SpeedEntry(1, 4, false)) };
+        var element = new SpeedChartElement
+        {
+            Width = Width, Height = Height, Now = () => TakenAt, Chart = Chart(new SpeedEntry(1, 4, false)),
+        };
         Assert.False(element.IsRedrawing);
 
         // A window source that is never shown on screen.
@@ -110,10 +113,11 @@ public class SpeedChartElementTests
         Settle();
         Assert.True(element.IsRedrawing);
 
-        element.Chart = Chart(false, new SpeedEntry(1, 4, false));
+        // Everything on it has scrolled off.
+        element.Chart = Chart(new SpeedEntry(301, 4, false));
         Assert.False(element.IsRedrawing);
 
-        element.Chart = Chart(true, new SpeedEntry(1, 4, false));
+        element.Chart = Chart(new SpeedEntry(1, 4, false));
         source.RootVisual = null;
         Settle();
         Assert.False(element.IsRedrawing);
