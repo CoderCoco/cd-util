@@ -63,12 +63,37 @@ public class RatedDamageTests
 
     // @spec NAME-140
     [Fact]
-    public async Task Ratings_of_1_and_2_on_every_section_take_everything_off()
+    public async Task Ratings_of_1_on_every_section_take_everything_off()
     {
-        var h = Disc(new[] { First(2, 900), Second(1) }, first: 900, mark: new DamageMark(940, false, Damage.Unrated));
+        var h = Disc(new[] { First(1, 900), Second(1) }, first: 900, mark: new DamageMark(940, false, Damage.Unrated));
 
         Assert.Null(await Marked(h));
         Assert.All(h.TagWriter.Calls, c => Assert.Equal("", c.Request.TitleSuffix));
+        Assert.All(h.TagWriter.Calls, c => Assert.Null(c.Request.Fields.Comment));
+    }
+
+    // @spec NAME-146
+    [Fact]
+    public async Task A_worst_rating_of_2_notes_slight_defects_and_names_nothing()
+    {
+        var h = Disc(new[] { First(2, 900), Second(1) }, first: 900, mark: new DamageMark(940, false, Damage.Unrated));
+
+        var mark = await Marked(h);
+
+        Assert.Equal(new DamageMark(0, false, "", true), mark);
+        Assert.All(h.TagWriter.Calls, c => Assert.Equal("", c.Request.TitleSuffix));
+        Assert.All(h.TagWriter.Calls, c => Assert.Equal(
+            "Slight defects, nothing major: rated 2 of 5, where 5 is the worst.", c.Request.Fields.Comment));
+        Assert.True(Damage.IsOurComment(Damage.NoteOf(mark)));
+    }
+
+    // @spec NAME-146, NAME-142
+    [Fact]
+    public async Task The_slight_defects_note_goes_when_the_rating_changes()
+    {
+        var h = Disc(new[] { First(1), Second(1) }, mark: new DamageMark(0, false, "", true));
+
+        Assert.Null(await Marked(h));
         Assert.All(h.TagWriter.Calls, c => Assert.Null(c.Request.Fields.Comment));
     }
 

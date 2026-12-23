@@ -29,6 +29,7 @@ public sealed partial class NamingService
                 var target = mark ? Damage.Of(item) : new DamageMark(0, false, "");
                 if (target.Sectors == (item.Mark?.Sectors ?? 0)
                     && Damage.SuffixOf(target) == Damage.SuffixOf(item.Mark)
+                    && target.Slight == (item.Mark?.Slight ?? false)
                     && item.Mark?.Pending != true)
                 {
                     continue;
