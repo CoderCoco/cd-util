@@ -258,3 +258,19 @@ Design: `window-design.md`
 - [x] **UI-262**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the recent activity meanwhile so that the rest of the view stays in the window.
 - [x] **UI-263**: While a pick made in the main view is being fetched, the window shall not take another, and if it fails shall say so beside the choices, which can be pressed again.
 - [x] **UI-264**: When the person presses `None of these`, the window shall ask Session to open the naming question for the disc's audio tracks, and a click on the notification of SES-241 shall bring the main view forward without opening it.
+
+## Disc cards
+
+- [ ] **UI-280**: The main view shall show each entry of the Finishing, Needs a name, Problems, Unfinished and Finished lists as a card of its own, with a cover, the disc's name, a tag saying how the disc stands, and the entry's actions.
+- [ ] **UI-281**: Where a list entry's name holds ` – `, its card shall show what follows the first one as the title and what precedes it beneath; otherwise it shall show the whole name as the title.
+- [ ] **UI-282**: A Finishing card shall say how many of the disc's items are still to finish and show a bar of the share finished.
+- [ ] **UI-283**: A Needs a name card shall show the title `Unknown disc`, its count of tracks or files, their length and when the disc was inserted, and `Name it…` as a filled button.
+- [ ] **UI-284**: A card's tag shall be: `N tracks still to finish` in the good tone for Finishing; `Waiting for a name` in the attention tone for Needs a name; the damaged disc's reason in the attention tone, or the problem's reason in the problem tone, for Problems; `Not finished` in the plain tone for Unfinished; and for Finished, `Verified` in the good tone when every audio track is verified, the count of tracks that differ from other rips in the attention tone when any does, and no tag otherwise.
+- [ ] **UI-285**: The Finished list shall open the card of the newest finished disc and fold every other card to its cover, title, artist, insertion time and tag.
+- [ ] **UI-286**: When the person presses a Finished card's chevron, the card shall open if folded and fold if open, and it shall stay so while the app runs, whether or not the list is filtered or closed meanwhile.
+- [ ] **UI-287**: The window shall show each play button as a rounded chip with a round play mark, a stop mark while its clip plays, and the chips of a track shall wrap side by side.
+- [ ] **UI-288**: Each count button that opens a list shall show the list's count in a badge beside its name.
+- [ ] **UI-289**: A card's cover shall be the front picture embedded in a saved file of the disc, a FLAC file where there is one and an MP3 file otherwise.
+- [ ] **UI-290**: While a card has no cover to show, because no file is saved, the save drive is not connected, the file has no picture or it cannot be read, the card shall show a plain disc in its place.
+- [ ] **UI-291**: The window shall read covers off its own thread, at most one at a time, and only for cards that have been shown, showing the plain disc until the picture arrives.
+- [ ] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.

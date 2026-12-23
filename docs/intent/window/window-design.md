@@ -219,6 +219,37 @@ A track can have hundreds of spots. Wherever a row lists them, its play buttons 
 
 A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their play buttons, and counts it. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
 
+### Disc cards
+
+The five lists (Finishing, Needs a name, Problems, Unfinished and Finished) are where a person picks a disc out of many, so each disc is a card of its own on the window's background, recognised by its cover before its words are read.
+
+```
+┌──────────────────────────────────────────────────────┐
+│ ┌────┐ Album title                   [Try all again] │
+│ │    │ Artist                                        │
+│ └────┘ (2 tracks do not match other rips)            │
+│ ──────────────────────────────────────────────────── │
+│ 02  Track name           [Try again] [✓ Sounds fine] │
+│     (▶ 4:07 – 4:18 · 3 spots) (▶ 4:21 – 4:31)        │
+└──────────────────────────────────────────────────────┘
+```
+
+A card's head is the cover, the album, the artist, and a tag that says in words and colour how the disc stands: amber for something to check, red for something that failed, green for good, grey for the rest. The disc's actions sit at the head's right. A list entry's name is shown as album over artist where it has the form `Artist – Album`, and as one line where it does not.
+
+- **Finishing**: how many tracks are still to finish, and a bar of those done.
+- **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button.
+- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are rows of its card, each with its play buttons and its own actions.
+- **Unfinished**: when the disc was inserted, and **Forget this disc** as a plain link.
+- **Finished**: the newest disc's card is open, showing its figures, ring, tracks and actions. The others are folded to their head, and each opens and folds with a chevron. A person with hundreds of finished discs looks for one by its cover and name, and wants the figures of that one only.
+
+Play buttons are rounded chips with a round play mark, wrapping side by side under their track. The same chips are used wherever a clip is offered. The count buttons that open the lists carry their count in a badge.
+
+### Covers
+
+A cover is the front picture embedded in the disc's saved audio, the same one a music player shows, so the window keeps no store of art and shows a changed cover once the files are rewritten. A card with no picture to show (the disc has none, nothing is saved yet, the save drive is away, the file cannot be read) shows a plain disc.
+
+Reading a picture means opening a file on the save drive, which may be slow. Cards are drawn at once with the plain disc and take their covers as they arrive: pictures are read off the window's thread, one at a time so that saving a rip is not crowded out, only for cards that are on screen, scaled down to the size shown, and kept for the run. A file that could not be read is tried again when its card is next shown.
+
 ### Appearance
 
 The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.
@@ -303,6 +334,8 @@ and no pop-up replaces them.
 | Painting the disc map | A picture computed pixel by pixel | Stroking the spiral as lines; keeping a stroked picture and scaling it while dragging | Stroking tens of thousands of line segments takes 60 to 140 ms a redraw, whatever the joins. A scaled picture only hides that while dragging, and still stalls on every update of a rip. |
 | Where the drive is, on the disc map | A fixed-size ringed dot on its own layer | Colouring the sector in the picture; moving the view to follow | One sector is far smaller than a pixel, a colour would compete with the status colours, and a view that moves by itself takes the disc away from the person looking at it. |
 | Moving the mark between updates | Travel to each new position after it arrives | Guessing ahead from the read speed; handing the window views more often | A guess runs past a spot the drive has stopped on. More views cost the whole window work, and the drive reports only once a chunk, which at slow speeds is a few times a second. |
+| Where covers come from | The picture embedded in the saved files | Keeping a thumbnail in the disc record; fetching it online again | The files already hold it, for discs ripped before covers were shown too. A stored thumbnail goes stale when a disc is renamed, and fetching again needs a connection. |
+| Older finished discs | Folded to their head | Every card open | Open cards are tall, so a few discs fill the window and the covers cannot be scanned. |
 
 ## Open Questions & Future Decisions
 

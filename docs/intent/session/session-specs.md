@@ -250,3 +250,8 @@ Design: `session-design.md`
 
 - [x] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, when a name is applied to it, and every finished disc's tracks at start and when a save folder becomes reachable.
 - [x] **SES-233**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.
+
+## Covers of list entries
+
+- [ ] **SES-280**: With each entry of the Finishing, Unfinished and Problems lists, Session shall provide the full path of a saved audio file of that disc, a FLAC file where there is one, and none while nothing is saved or the save folder's volume is not attached.
+- [ ] **SES-281**: With each Finishing entry, Session shall provide the disc's count of items as well as the count still to finish.
