@@ -269,7 +269,7 @@ public sealed partial class NamingService
         {
             var item = items[i];
             var fields = kind == PartKind.AudioTracks
-                ? TagPlan.Ripped(result, item.TrackNumber ?? 0, trackCount, default)
+                ? Marked(TagPlan.Ripped(result, item.TrackNumber ?? 0, trackCount, default), item)
                 : TagPlan.Copied(result, i);
             var mode = kind == PartKind.AudioTracks ? TagWriteMode.EncodedByApp : TagWriteMode.FillEmptyFieldsOnly;
             foreach (var file in item.LibraryFiles.Where(f => remaining.Contains(f.RelativePath)))
@@ -303,7 +303,8 @@ public sealed partial class NamingService
         TagFields fields,
         byte[]? cover,
         TagWriteMode mode,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool damagedTitle = false)
     {
         // The copy ends in .part, so the format is told from the library path.
         var scaled = await ScaledAsync(disc, cover, TagPlan.CoverLimit(relativePath), cancellationToken);
@@ -313,7 +314,7 @@ public sealed partial class NamingService
             var error = await library.RewriteFileAsync(
                 disc,
                 relativePath,
-                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode), token),
+                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode, damagedTitle), token),
                 cancellationToken);
             if (error is not null)
             {

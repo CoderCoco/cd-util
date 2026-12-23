@@ -17,7 +17,7 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
     private readonly string _path = Path.Combine(folder, "settings.json");
 
     private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true, OutputFormats OutputFormats = OutputFormats.Both,
-        bool CompareWithOtherRips = true);
+        bool CompareWithOtherRips = true, bool LabelDamagedTracks = true);
 
     public async Task<AppSettings?> LoadAsync(CancellationToken cancellationToken)
     {
@@ -54,7 +54,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
                 stored.EjectWhenRead,
                 // Settings naming neither format count as naming none, which is both.
                 (stored.OutputFormats & OutputFormats.Both) is var chosen && chosen != 0 ? chosen : OutputFormats.Both,
-                stored.CompareWithOtherRips);
+                stored.CompareWithOtherRips,
+                stored.LabelDamagedTracks);
         }
         finally
         {
@@ -72,7 +73,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
             settings.Verify,
             settings.EjectWhenRead,
             settings.OutputFormats,
-            settings.CompareWithOtherRips);
+            settings.CompareWithOtherRips,
+            settings.LabelDamagedTracks);
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

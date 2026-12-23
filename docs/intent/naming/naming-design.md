@@ -263,6 +263,40 @@ ones are used as they are. Non-JPEG covers are converted.
 Copied files in other formats are tagged in whatever native form the tagging
 library writes for that format.
 
+## Marking damaged tracks
+
+A track the app had to guess at says so to whoever plays it. Only tracks are
+marked; album titles, artist names and folders never are.
+
+**What counts** is audio that was voted on (the reads disagreed and the most
+common was kept) or left silent because it could not be read. Audio read once and
+never compared is not known to be wrong and does not count. A track that matches
+other rips, one rebuilt from the repair database included, has correct audio and
+counts nothing, as does a track the person has said sounds fine.
+
+| Damaged audio in the track | Marking |
+|---|---|
+| None | None |
+| Under 10 seconds | A note in the comment tag |
+| 10 seconds or more | The note, and ` (SONG DAMAGED)` after the song title and the file name |
+
+The note reads `Damaged rip: about 36 s of this track is guessed or missing, so
+it may click or skip.`, in minutes from one minute up.
+
+A disc's tracks are marked once its reading has finished, never while tracks are
+still being checked. Marking is brought up to date when a disc finishes, when the
+person says a track sounds fine, when the app starts and when a save folder
+returns, so it also covers discs ripped earlier and takes a mark off a track that
+has since improved.
+
+The disc record holds, for each track, what its files are marked with, so names
+given later (a rename, a re-read) carry the mark until it is brought up to date.
+Marking a file already in the library changes its title and the app's own comment
+and leaves every other tag as it is, so taking the mark off restores the file.
+
+`LabelDamagedTracks` in `settings.json`, true unless set otherwise, turns marking
+off: set to false, the app takes every mark off at its next start.
+
 ## Online etiquette
 
 - At most one request per second across the whole app.

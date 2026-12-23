@@ -231,6 +231,14 @@ public sealed partial class DiscSession
         }
 
         _namingWait?.TrySetResult();
+
+        // A rename still pending when the disc finished held its marking back.
+        // @spec SES-232
+        if (e.Part == PartKind.AudioTracks && e.Status != NamingStatus.LookingUp)
+        {
+            MarkDamage(e.Disc);
+        }
+
         // Renaming and retagging change what the placed files are and how big they are.
         _fileSizes.Clear();
         if (_records.Get(e.Disc)?.Parts.All(p => p.Naming.Status

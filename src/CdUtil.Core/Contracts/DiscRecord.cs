@@ -104,6 +104,12 @@ public sealed record TrackReadAgain(
 public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked, TrackVerdict? Verdict = null);
 
 /// <summary>
+/// The damaged audio a track's files are marked as having, in sectors. <see cref="Pending"/> says
+/// the files may not all carry it yet. Serves REC-057, NAME-135.
+/// </summary>
+public sealed record DamageMark(int Sectors, bool Pending);
+
+/// <summary>
 /// One track or copied file of a part. Exactly one of <see cref="TrackNumber"/> and
 /// <see cref="DiscPath"/> is set. <see cref="TagsNotWritable"/> says its tags could not be
 /// written because of its format. <see cref="Given"/> is what a naming result gave an audio-file
@@ -114,7 +120,7 @@ public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions
 /// <see cref="RecoveredRegions"/> is empty for an item stored without them.
 /// <see cref="HardToReadRegions"/> likewise.
 /// <see cref="ReadingAgain"/> is null unless the track is being read again on its own.
-/// <see cref="SoundsFine"/> says the person has listened to a repaired track and said so.
+/// <see cref="SoundsFine"/> says the person has listened to a repaired or damaged track and said it sounds fine.
 /// <see cref="RegionsSoFar"/> holds what a read not yet taken into <see cref="FlaggedRegions"/> has
 /// recorded; null where there is no such read.
 /// Serves REC-053, REC-052, REC-046, REC-047, REC-048, REC-012, REC-014, REC-041, REC-042, RIP-025, RIP-031, COPY-045, COPY-065, NAME-059.
@@ -138,6 +144,9 @@ public sealed record DiscItem(
     IReadOnlyList<FlaggedRegion>? RegionsSoFar = null)
 {
     public bool StillChecking { get; init; }
+
+    /// <summary>What the library files are marked with as damaged; null where they carry no mark.</summary>
+    public DamageMark? Mark { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();

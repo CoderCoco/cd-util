@@ -169,6 +169,39 @@ internal sealed class FakeLibrary : ILibrary
         return null;
     }
 
+    public List<(int Track, bool Damaged)> Marks { get; } = new();
+
+    public Task<LibraryError?> MarkTrackAsync(DiscIdentity disc, int trackNumber, bool damaged, CancellationToken cancellationToken)
+    {
+        Marks.Add((trackNumber, damaged));
+        var moved = records.Part(disc, PartKind.AudioTracks).Items.Single(i => i.TrackNumber == trackNumber).LibraryFiles
+            .ToDictionary(f => f.RelativePath, f => Path.ChangeExtension(f.RelativePath, null) is var stem
+                ? Damage.Marked(stem, damaged) + Path.GetExtension(f.RelativePath)
+                : f.RelativePath);
+        lock (gate)
+        {
+            foreach (var move in moved.Where(m => m.Key != m.Value))
+            {
+                if (originalOf.Remove(move.Key, out var original))
+                {
+                    originalOf[move.Value] = original;
+                }
+            }
+        }
+
+        records.Poke(disc, entry => entry with
+        {
+            Parts = entry.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with
+                {
+                    LibraryFiles = i.LibraryFiles.Select(f => f with { RelativePath = moved[f.RelativePath] }).ToList(),
+                }).ToList(),
+            }).ToList(),
+        });
+        return Task.FromResult<LibraryError?>(null);
+    }
+
     public Task<bool> IsReachableAsync(SaveFolder saveFolder, CancellationToken cancellationToken) => Task.FromResult(Reachable);
 
     public Task<SaveFolderSpace> GetSpaceAsync(SaveFolder saveFolder, OutputFormats formats, CancellationToken cancellationToken)

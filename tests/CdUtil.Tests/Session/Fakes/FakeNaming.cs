@@ -16,6 +16,14 @@ internal sealed class FakeNaming : INaming
     /// <summary>When true a retry stays running until the test calls <see cref="FinishRetries"/>.</summary>
     public bool HoldRetries { get; set; }
 
+    public List<(DiscIdentity Disc, bool Mark)> MarkCalls { get; } = new();
+
+    public Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken)
+    {
+        MarkCalls.Add((disc, mark));
+        return Task.CompletedTask;
+    }
+
     public int CompletePendingCalls { get; private set; }
 
     public Dictionary<(DiscIdentity, PartKind), SuggestedText> Suggested { get; } = new();

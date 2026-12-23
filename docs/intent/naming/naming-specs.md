@@ -136,3 +136,15 @@ Design: `naming-design.md`
 - [x] **NAME-115**: When two or more releases whose tracks a search needs share a release group, Naming shall request them by listing that group's releases with their tracks, up to 100 to a request.
 - [x] **NAME-116**: When a release group's list runs past one request, Naming shall request the next part only while the last part supplied at least two needed releases and at least two are still missing, and shall request each release still missing by its identifier.
 - [x] **NAME-117**: When an online request is answered with HTTP status 500, 503 or 429 and the answer says why, Naming shall log that explanation with the request.
+
+## Marking damaged tracks
+
+- [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
+- [x] **NAME-131**: When asked to mark a disc's tracks, Naming shall give each ripped track of a finished disc that has damaged audio a comment tag saying how much of it is guessed or missing, in seconds under one minute and in minutes from one minute, on every library file of the track.
+- [x] **NAME-132**: When asked to mark a disc's tracks and a track has 750 sectors or more of damaged audio, Naming shall also end its title tag and each of its file names with ` (SONG DAMAGED)`, and shall leave the album title, artist names and folder names unchanged.
+- [x] **NAME-133**: When asked to mark a disc's tracks and a marked track calls for less marking than it has, Naming shall take off what it no longer calls for.
+- [x] **NAME-134**: Naming shall not mark or unmark the tracks of a disc whose state is not `finished`, whose save folder is not reachable, or that has a pending rename or retag.
+- [x] **NAME-135**: When marking a track is interrupted, Naming shall complete it the next time it is asked to mark that disc's tracks.
+- [x] **NAME-136**: When Naming marks or unmarks a library file, it shall change only the title tag's ending and the app's own `Damaged rip:` comment, and shall leave every other tag and picture as it was.
+- [x] **NAME-137**: When Naming writes all the tags of a ripped track that is marked, it shall include the track's mark.
+- [x] **NAME-138**: When asked to mark a disc's tracks with marking turned off, Naming shall take off every mark.

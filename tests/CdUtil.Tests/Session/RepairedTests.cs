@@ -53,7 +53,7 @@ public class RepairedTests
 
     // @spec SES-213
     [Theory]
-    [InlineData(TrackVerdictKind.Differs, 1)]
+    [InlineData(TrackVerdictKind.CannotCompare, 2)]
     [InlineData(TrackVerdictKind.Matches, 2)]
     public void Only_a_repaired_track_can_be_taken_as_sounding_fine(TrackVerdictKind kind, int track)
     {
@@ -62,5 +62,27 @@ public class RepairedTests
         h.ActExpectingRefusal(() => h.Session.SoundsFineAsync(Disc.Id, track, None));
 
         Assert.All(h.Records.Get(Disc.Id)!.Parts[0].Items, i => Assert.False(i.SoundsFine));
+    }
+
+    // @spec SES-233, SES-232
+    [Fact]
+    public void A_damaged_track_can_be_taken_as_sounding_fine_and_is_marked_again()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+        h.Naming.MarkCalls.Clear();
+
+        h.Act(() => h.Session.SoundsFineAsync(Disc.Id, 1, None));
+
+        Assert.True(h.Records.Get(Disc.Id)!.Parts[0].Items[0].SoundsFine);
+        Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
+    }
+
+    // @spec SES-232
+    [Fact]
+    public void Finished_discs_are_marked_at_start()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+
+        Assert.Contains((Disc.Id, true), h.Naming.MarkCalls);
     }
 }

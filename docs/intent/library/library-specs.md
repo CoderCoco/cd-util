@@ -83,3 +83,8 @@ Design: `library-design.md`
 - [x] **LIB-077**: When free space on a save folder's volume increases, Library shall raise an event.
 - [x] **LIB-078**: While a placement is held for `SaveFull`, Library shall check the free space of that volume every 30 seconds and raise the free-space event when it has increased.
 - [x] **LIB-079**: Library shall do the file-system work of starting, of reporting space, of checking that a save folder is reachable and of checking that it has room on a background thread, and shall not block the thread that asked while that work runs, however quick the work is expected to be.
+
+## Damaged tracks
+
+- [x] **LIB-082**: When asked to mark or unmark a track's file names, Library shall rename each of the track's files in its own folder, adding or removing ` (SONG DAMAGED)` at the end of the name, without replacing any other file, and record the new paths.
+- [x] **LIB-083**: While a track is marked as damaged, Library shall end the file names it places or renames that track under with ` (SONG DAMAGED)`, shortening the title rather than the marker where the name must be shortened.

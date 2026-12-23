@@ -235,3 +235,8 @@ Design: `session-design.md`
 - [x] **SES-227**: When the person takes up the offer, Session shall stop the reading, have the rip pipeline set the disc aside, and go on as SES-228.
 - [x] **SES-228**: When a disc is set aside to be cleaned, Session shall provide its name, the tracks saved and what was wrong until a disc is put in, ask for the NeedsName sound and a notification asking for the disc to be cleaned and put back, and eject it whether or not ejecting when read is on.
 - [x] **SES-229**: When the person turns the offer down, Session shall record the request as answered and go on reading.
+
+## Marking damaged tracks
+
+- [x] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, when a name is applied to it, and every finished disc's tracks at start and when a save folder becomes reachable.
+- [x] **SES-233**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.

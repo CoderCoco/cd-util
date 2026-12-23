@@ -8,7 +8,7 @@ namespace CdUtil.App.Media;
 /// Writes tags into a local file or a <c>.part</c> copy. Returns false, leaving the file as it
 /// was, when the format's tags cannot be written.
 /// </summary>
-// @spec NAME-059, NAME-070, NAME-071, NAME-072, NAME-073, NAME-074, NAME-077, NAME-078, NAME-079
+// @spec NAME-136, NAME-137, NAME-059, NAME-070, NAME-071, NAME-072, NAME-073, NAME-074, NAME-077, NAME-078, NAME-079
 public sealed class TagLibTagWriter : ITagWriter
 {
     private const byte CarStereoVersion = 3;
@@ -58,6 +58,15 @@ public sealed class TagLibTagWriter : ITagWriter
             return true;
         }
 
+        if (request.Mode == TagWriteMode.DamageMarkOnly)
+        {
+            if (extension is not ("mp3" or "flac"))
+                return false;
+            MarkDamage(file, extension, request);
+            file.Save();
+            return true;
+        }
+
         switch (extension)
         {
             case "mp3":
@@ -82,6 +91,7 @@ public sealed class TagLibTagWriter : ITagWriter
         var id3v2 = (TagLib.Id3v2.Tag)file.GetTag(TagTypes.Id3v2, true);
         id3v2.Version = CarStereoVersion;
         Set(id3v2, request);
+        id3v2.Comment = request.Fields.Comment;
         id3v2.IsCompilation = request.Fields.IsCompilation;
         foreach (var frame in id3v2.GetFrames<TagLib.Id3v2.TextInformationFrame>())
             frame.TextEncoding = StringType.UTF16;
@@ -95,11 +105,56 @@ public sealed class TagLibTagWriter : ITagWriter
 
         var comment = (TagLib.Ogg.XiphComment)file.GetTag(TagTypes.Xiph, true);
         Set(comment, request with { FrontCoverJpeg = null });
+        SetComment(comment, request.Fields.Comment);
         comment.IsCompilation = request.Fields.IsCompilation;
 
         // FLAC keeps pictures in their own blocks, reached through the file's combined tag.
         if (request.FrontCoverJpeg is { } cover)
             file.Tag.Pictures = [FrontCover(cover)];
+    }
+
+    // Only the title's marker and the app's own comment change; a comment of the person's stays.
+    private static void MarkDamage(TagLib.File file, string extension, TagWriteRequest request)
+    {
+        var note = request.Fields.Comment;
+        if (extension == "flac")
+        {
+            var xiph = (TagLib.Ogg.XiphComment)file.GetTag(TagTypes.Xiph, true);
+            if (xiph.Title is { } title)
+                xiph.Title = Damage.Marked(title, request.DamagedTitle);
+            SetComment(xiph, note);
+            return;
+        }
+
+        var id3v2 = (TagLib.Id3v2.Tag)file.GetTag(TagTypes.Id3v2, true);
+        if (id3v2.Title is { } name)
+            id3v2.Title = Damage.Marked(name, request.DamagedTitle);
+        if (id3v2.Comment is null || Damage.IsOurComment(id3v2.Comment))
+            id3v2.Comment = note;
+        foreach (var frame in id3v2.GetFrames<TagLib.Id3v2.TextInformationFrame>())
+            frame.TextEncoding = StringType.UTF16;
+
+        if (file.GetTag(TagTypes.Id3v1, false) is { } id3v1)
+        {
+            // ID3v1 holds 30 characters, too few for the marker after a title or for the note.
+            id3v1.Title = id3v2.Title;
+            if (id3v1.Comment is null || Damage.IsOurComment(id3v1.Comment))
+                id3v1.Comment = note;
+        }
+    }
+
+    // COMMENT is the field players read; TagLib's own Comment property writes DESCRIPTION.
+    private static void SetComment(TagLib.Ogg.XiphComment xiph, string? note)
+    {
+        foreach (var field in new[] { "DESCRIPTION", "COMMENT" })
+        {
+            var kept = (xiph.GetField(field) ?? []).Where(c => !Damage.IsOurComment(c)).ToArray();
+            xiph.RemoveField(field);
+            if (field == "COMMENT" && note is not null)
+                kept = [.. kept, note];
+            if (kept.Length > 0)
+                xiph.SetField(field, kept);
+        }
     }
 
     private static void Set(Tag tag, TagWriteRequest request)

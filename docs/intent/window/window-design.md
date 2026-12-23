@@ -181,7 +181,7 @@ Selecting a track's row shows a Read this track again button when Session offers
 
 ### A repaired track
 
-A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and play buttons, since they are where to listen. Selecting the row shows a **Sounds fine** button; once pressed, the row reads `verified`.
+A repaired track's row, in the Now view and in the Finished list, reads `repaired` in place of flagged, with its count of matching rips. Its spots keep their kinds, colours and play buttons, since they are where to listen. Selecting the row shows a **Sounds fine** button; once pressed, the row reads `verified`. A track marked as damaged has the same button; pressing it takes the mark off its files, and the row stays flagged.
 
 ### Stages and rebuilt audio
 
