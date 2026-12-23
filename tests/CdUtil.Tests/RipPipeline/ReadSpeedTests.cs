@@ -174,7 +174,6 @@ public class ReadSpeedTests
     [Theory]
     [InlineData("\"SpeedLevel\":1", 1411)]
     [InlineData("\"SpeedLevel\":2", 706)]
-    [InlineData("\"SpeedReduced\":true", 706)] // a checkpoint that only says the speed was lowered
     public async Task Asks_for_the_level_of_a_track_continued_from_its_checkpoint(string recorded, int asked)
     {
         var rig = new RipRig().Tracks(260, 260);

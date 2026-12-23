@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using CdUtil.Core.Contracts;
 
@@ -6,6 +7,15 @@ namespace CdUtil.Core.RipPipeline;
 /// <summary>The content of a track's checkpoint file.</summary>
 internal sealed class TrackCheckpoint
 {
+    // @spec DATA-001
+    [JsonPropertyName(DataVersions.DataVersion.PropertyName)]
+    public int SchemaVersion { get; set; } = DataVersions.DataVersion.Current;
+
+    /// <summary>What this build does not know, written back as it was.</summary>
+    // @spec DATA-003
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; set; }
+
     public ReadPass Pass { get; set; } = ReadPass.First;
 
     /// <summary>The next sector to read, counted from the start of the track.</summary>
@@ -21,20 +31,6 @@ internal sealed class TrackCheckpoint
 
     /// <summary>The read speed level in force.</summary>
     public ReadSpeedLevel SpeedLevel { get; set; }
-
-    /// <summary>
-    /// Read only: a checkpoint may say just that the speed was lowered, to 4x. Never written.
-    /// </summary>
-    // @spec RIP-060
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? SpeedReduced
-    {
-        get => null;
-        set
-        {
-            if (value == true) SpeedLevel = ReadSpeedLevel.Four;
-        }
-    }
 
     /// <summary>Sectors the last skip for repeated drops asked for; 0 once 10 seconds have been read cleanly.</summary>
     public int LastSkip { get; set; }

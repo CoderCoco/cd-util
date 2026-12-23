@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CdUtil.Core.Contracts;
+using CdUtil.Core.DataVersions;
 
 namespace CdUtil.App.Platform;
 
@@ -17,7 +19,15 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
     private readonly string _path = Path.Combine(folder, "settings.json");
 
     private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true, OutputFormats OutputFormats = OutputFormats.Both,
-        bool CompareWithOtherRips = true, bool LabelDamagedTracks = true, int? DriveReadRetries = null, bool Repair = true);
+        bool CompareWithOtherRips = true, bool LabelDamagedTracks = true, int? DriveReadRetries = null, bool Repair = true)
+    {
+        [JsonPropertyName(DataVersion.PropertyName)]
+        public int SchemaVersion { get; init; } = DataVersion.Current;
+
+        /// <summary>Settings this build does not know, written back as they were.</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? Unknown { get; set; }
+    }
 
     public async Task<AppSettings?> LoadAsync(CancellationToken cancellationToken)
     {
@@ -85,6 +95,15 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Settings of another data version are not this build's to write over.
+            // @spec DATA-017, DATA-020
+            var (version, unknown) = await ReadKeptAsync(cancellationToken).ConfigureAwait(false);
+            if (version is { } found && found != DataVersion.Current)
+            {
+                return;
+            }
+
+            stored.Unknown = unknown;
             Directory.CreateDirectory(folder);
             var temporary = _path + ".tmp";
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -98,6 +117,30 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
         finally
         {
             _turn.Release();
+        }
+    }
+
+    /// <summary>The version of the file there is, and what it holds that this build does not know.</summary>
+    // @spec DATA-002, DATA-003
+    private async Task<(int? Version, Dictionary<string, JsonElement>? Unknown)> ReadKeptAsync(CancellationToken cancellationToken)
+    {
+        if (!File.Exists(_path))
+        {
+            return (null, null);
+        }
+
+        var bytes = await File.ReadAllBytesAsync(_path, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var document = JsonDocument.Parse(bytes);
+            var versioned = document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty(DataVersion.PropertyName, out _);
+            var stored = JsonSerializer.Deserialize<Stored>(bytes, Options);
+            return stored is null ? (null, null) : (versioned ? stored.SchemaVersion : 1, stored.Unknown);
+        }
+        catch (JsonException)
+        {
+            return (null, null);
         }
     }
 }

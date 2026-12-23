@@ -339,6 +339,9 @@ public interface IDiscRecordStore
     /// </summary>
     bool IsFromNewerVersion(DiscIdentity identity);
 
+    /// <summary>Whether the disc's record is still at an older data version, and so is not loaded. Serves DATA-016.</summary>
+    bool IsNotUpgraded(DiscIdentity identity) => false;
+
     /// <summary>
     /// Creates the entry in state reading with every item pending; throws
     /// <see cref="InvalidOperationException"/> if the identity already has one. Serves REC-028,

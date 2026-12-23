@@ -1,4 +1,5 @@
 using CdUtil.Core.Contracts;
+using CdUtil.Core.DataVersions;
 
 namespace CdUtil.Core.Session;
 
@@ -29,6 +30,7 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
     private readonly IFileSystem _files;
     private readonly ISleepBlocker _sleep;
     private readonly ISingleInstance _singleInstance;
+    private readonly IDataUpgrade? _dataUpgrade;
 
     private readonly CancellationTokenSource _closing = new();
 
@@ -57,8 +59,10 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         IClock clock,
         IFileSystem fileSystem,
         ISleepBlocker sleepBlocker,
-        ISingleInstance singleInstance)
+        ISingleInstance singleInstance,
+        IDataUpgrade? dataUpgrade = null)
     {
+        _dataUpgrade = dataUpgrade;
         _opticalDrives = opticalDrives;
         _handlers = discHandlers;
         _records = discRecord;
@@ -93,6 +97,10 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         _context = SynchronizationContext.Current;
         _singleInstance.SecondInstanceStarted += (_, _) => Run(() => _events!.BringToFront());
 
+        // Before anything reads the saved data.
+        // @spec DATA-010
+        var upgrade = _dataUpgrade is null ? null : await _dataUpgrade.RunAsync(cancellationToken);
+
         var remembered = await _settingsStore.LoadAsync(cancellationToken);
         _settings = remembered ?? _settings;
         _diagnostics.LogAppStart(_settings);
@@ -126,9 +134,31 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         }
 
         await CheckSaveFoldersAsync();
+        ReportUpgrade(upgrade);
         Changed();
         ArriveIfPresent();
         return true;
+    }
+
+    // @spec DATA-012, DATA-016, DATA-017, DATA-021
+    private void ReportUpgrade(UpgradeResult? upgrade)
+    {
+        if (upgrade is null) return;
+
+        void Say(string text) => _events!.ShowNotification(new NotificationRequest(NotificationKind.Problem, text, null));
+
+        if (upgrade.BackupFailed) Say("Your saved data could not be backed up, so it was not upgraded");
+        if (upgrade.SettingsFailed) Say("Your settings could not be upgraded and are left as they were");
+        if (upgrade.FailedDiscs.Count > 0)
+        {
+            var discs = upgrade.FailedDiscs.Count == 1 ? "disc's" : "discs'";
+            Say($"{upgrade.FailedDiscs.Count} {discs} saved data could not be upgraded");
+        }
+
+        if (upgrade.Retired.Count > 0)
+        {
+            Say($"Some saved data is too old: open it with the data-v{DataVersion.Oldest} build first");
+        }
     }
 
     // @spec SES-122, SES-123, SES-127

@@ -107,7 +107,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         _diagnostics.Attach(diagnostics);
         var session = new DiscSession(
             drives, handlers, records, library, naming, ripPipeline, fileDiscCopy, working, _diagnostics,
-            settings, clock, fileSystem, sleepBlocker, singleInstance);
+            settings, clock, fileSystem, sleepBlocker, singleInstance, new CdUtil.Core.DataVersions.DataUpgrader(fileSystem, systemInfo, _diagnostics, () => clock.Now));
         pipelineEvents.Attach(session);
         _session = new SessionHost(
             session, new WindowContext(dispatcher), clock, onSessionError ?? (error => _ = ReportUnhandledErrorAsync(error)));

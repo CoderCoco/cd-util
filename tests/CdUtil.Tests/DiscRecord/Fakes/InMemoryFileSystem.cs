@@ -151,6 +151,11 @@ internal sealed class InMemoryFileSystem : IFileSystem
     {
         path = Normalize(path);
         Change(new FsOp(FsOpKind.CreateFolder, path));
+        if (_files.Keys.Any(f => SamePath(f, path) || IsUnder(path, f)))
+        {
+            throw new FileSystemException(FileFailureKind.Other, "A file has this name: " + path);
+        }
+
         AddFolderWithParents(path);
     }
 
