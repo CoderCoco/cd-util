@@ -9,9 +9,10 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     // @spec UI-255
     internal static DamagedDisc? For(FinishedEntry entry, ClipPlayback playback)
     {
-        // A flagged track that matches other rips is repaired, and is no problem.
+        // A flagged track that matches other rips is repaired, and one the person says sounds fine is
+        // settled: neither is a problem.
         var damaged = entry.Items
-            .Where(i => i.Verdict?.Kind != TrackVerdictKind.Matches
+            .Where(i => !i.SoundsFine && i.Verdict?.Kind != TrackVerdictKind.Matches
                 && (i.Verdict?.Kind == TrackVerdictKind.Differs || i.State == ItemDisplayState.Flagged))
             .ToArray();
         if (damaged.Length == 0)
@@ -32,12 +33,31 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
             reasons.Add($"{Tracked(unchecked_)} {(unchecked_.Length == 1 ? "has" : "have")} spots to listen to");
         }
 
-        return new DamagedDisc(entry.Name, string.Join(". ", reasons), ListenCard.TracksOf(entry, damaged, playback));
+        var tracks = damaged.Select(i => TrackOf(entry, i, playback))
+            .Where(t => t.Clips.Count > 0 || t.OffersSoundsFine)
+            .ToArray();
+        return new DamagedDisc(entry.Name, string.Join(". ", reasons), tracks);
+    }
+
+    /// <summary>A track's spots to hear, or the whole of it where there is no spot to point at.</summary>
+    // @spec UI-272, UI-273
+    private static ListenTrack TrackOf(FinishedEntry entry, ItemView item, ClipPlayback playback)
+    {
+        var clips = item.FlaggedRegions.Count > 0
+            ? playback.ClipsFor(entry.Disc, item, item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))
+            : playback.WholeTrack(entry.Disc, item);
+        return new ListenTrack(
+            $"{item.TrackNumber:00}  {item.Title}",
+            clips,
+            entry.Disc,
+            item.TrackNumber ?? 0,
+            item is { TrackNumber: not null, Audio.Files.Count: > 0 } && RipWords.OffersSoundsFine(item));
     }
 
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
         a.Name == b.Name && a.Reason == b.Reason && a.Tracks.Count == b.Tracks.Count
-        && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.Clips.SequenceEqual(p.Second.Clips));
+        && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.OffersSoundsFine == p.Second.OffersSoundsFine
+            && p.First.Clips.SequenceEqual(p.Second.Clips));
 
     private static string Tracked(IReadOnlyList<ItemView> items)
     {

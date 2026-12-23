@@ -417,18 +417,34 @@ public sealed partial class DiscSession
     // @spec SES-213
     public async Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
     {
-        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { } track || !(Repaired(track) || HasDamage(track)))
+        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { } track || !(Repaired(track) || HasDamage(track) || SavedWithProblem(track)))
         {
             return;
         }
 
+        await RecordSoundsFineAsync(disc, trackNumber, true);
+    }
+
+    // @spec SES-269
+    public async Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { SoundsFine: true })
+        {
+            return;
+        }
+
+        await RecordSoundsFineAsync(disc, trackNumber, false);
+    }
+
+    private async Task RecordSoundsFineAsync(DiscIdentity disc, int trackNumber, bool soundsFine)
+    {
         await _records.UpdateAsync(
             disc,
             e => e with
             {
                 Parts = e.Parts.Select(p => p.Kind != PartKind.AudioTracks ? p : p with
                 {
-                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = true }).ToList(),
+                    Items = p.Items.Select(i => i.TrackNumber != trackNumber ? i : i with { SoundsFine = soundsFine }).ToList(),
                 }).ToList(),
             },
             _closing.Token);
@@ -439,6 +455,12 @@ public sealed partial class DiscSession
     // @spec SES-233
     private static bool HasDamage(DiscItem item) =>
         !item.StillChecking && Damage.Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine) > 0;
+
+    /// <summary>A saved track with spots to check, or audio that differs from other rips.</summary>
+    // @spec SES-265
+    private static bool SavedWithProblem(DiscItem item) =>
+        item is { State: ItemState.Placed, StillChecking: false }
+        && (item.FlaggedRegions.Count > 0 || item.Verdict is { Kind: TrackVerdictKind.Differs });
 
     // @spec SES-232
     private void MarkDamage(DiscIdentity disc) =>
@@ -671,9 +693,7 @@ public sealed partial class DiscSession
             return;
         }
 
-        _completed.Remove(disc);
-        _tryingAgain.Add(disc);
-        Log(disc, "Trying failed items again");
+        StartTryingAgain(disc, "Trying failed items again");
         foreach (var kind in failed)
         {
             await (kind == PartKind.AudioTracks
@@ -681,6 +701,31 @@ public sealed partial class DiscSession
                 : _copy.TryFailedAgainAsync(disc, cancellationToken));
         }
 
+        TriedAgain(disc);
+    }
+
+    // @spec SES-266
+    public async Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc) is not { } entry || AudioTrack(entry, trackNumber) is not { State: ItemState.Failed })
+        {
+            return;
+        }
+
+        StartTryingAgain(disc, $"Trying to save track {trackNumber} again");
+        await _rip.TryFailedTrackAgainAsync(disc, trackNumber, cancellationToken);
+        TriedAgain(disc);
+    }
+
+    private void StartTryingAgain(DiscIdentity disc, string message)
+    {
+        _completed.Remove(disc);
+        _tryingAgain.Add(disc);
+        Log(disc, message);
+    }
+
+    private void TriedAgain(DiscIdentity disc)
+    {
         // The work may only be queued; anything still failed here is reported when the disc completes.
         if (_records.Get(disc) is { State: DiscState.Finished } done && done.Parts.All(p => p.Items.All(i => i.State != ItemState.Failed)))
         {

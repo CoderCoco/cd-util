@@ -85,4 +85,42 @@ public class RepairedTests
 
         Assert.Contains((Disc.Id, true), h.Naming.MarkCalls);
     }
+
+    // @spec SES-267
+    [Fact]
+    public void A_track_said_to_sound_fine_no_longer_needs_checking()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+        h.Act(() => h.Session.SoundsFineAsync(Disc.Id, 1, None));
+
+        h.Insert(Disc);
+
+        Assert.DoesNotContain(h.Shown, l => l.Contains("need checking"));
+        Assert.DoesNotContain(DiscAction.TryThoseAgain, h.OfferedActions);
+    }
+
+    // @spec SES-266
+    [Fact]
+    public void Only_a_failed_track_is_saved_again()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+
+        h.ActExpectingRefusal(() => h.Session.SaveTrackAgainAsync(Disc.Id, 1, None));
+
+        Assert.Empty(h.Rip.TriedTracks);
+    }
+
+    // @spec SES-269
+    [Fact]
+    public void Taking_it_back_marks_the_track_again()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+        h.Act(() => h.Session.SoundsFineAsync(Disc.Id, 1, None));
+        h.Naming.MarkCalls.Clear();
+
+        h.Act(() => h.Session.UndoSoundsFineAsync(Disc.Id, 1, None));
+
+        Assert.False(h.Records.Get(Disc.Id)!.Parts[0].Items[0].SoundsFine);
+        Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
+    }
 }

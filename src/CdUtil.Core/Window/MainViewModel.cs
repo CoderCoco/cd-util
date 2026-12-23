@@ -68,7 +68,7 @@ public sealed class ItemViewModel : ViewModelBase
     // @spec UI-186, UI-221
     public ItemDisplayState State =>
         RipWords.IsRepaired(_item) ? ItemDisplayState.Repaired
-        : RipWords.IsVerified(_item) ? ItemDisplayState.PlacedChecked
+        : RipWords.IsVerified(_item) || RipWords.IsTakenAsFine(_item) ? ItemDisplayState.PlacedChecked
         : _item.State;
 
     /// <summary>The state in words.</summary>
@@ -78,6 +78,7 @@ public sealed class ItemViewModel : ViewModelBase
         : _item.Rebuilt is { } rebuilt && RipWords.IsPlaced(State)
             ? string.Create(CultureInfo.InvariantCulture, $"repaired: {rebuilt.Places.Count} {(rebuilt.Places.Count == 1 ? "spot" : "spots")}")
         : RipWords.IsVerified(_item) ? "verified"
+        : RipWords.IsTakenAsFine(_item) ? "sounds fine"
         : State switch
     {
         ItemDisplayState.NotStarted => "not started",
@@ -123,7 +124,7 @@ public sealed class ItemViewModel : ViewModelBase
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
     // @spec UI-128
     public string? SpotsText => ManySpots
-        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) ? "" : " to check")}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) || _item.SoundsFine ? "" : " to check")}")
         : null;
 
     /// <summary>The regions written on the row itself.</summary>
@@ -153,13 +154,31 @@ public sealed class ItemViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Whether the row offers to read its track again: while selected and Session offers it.</summary>
-    // @spec UI-146, UI-147
-    public bool ShowReadAgain => _selected && _item.CanReadAgain;
+    /// <summary>
+    /// Whether the row offers to try its track again: while selected, and either its save failed or
+    /// Session offers reading it again.
+    /// </summary>
+    // @spec UI-146, UI-147, UI-270
+    public bool ShowReadAgain => _selected && (NeedsSaving || _item.CanReadAgain);
+
+    /// <summary>A track whose save failed is saved again from the audio kept, without the disc.</summary>
+    internal bool NeedsSaving => _item is { State: ItemDisplayState.Failed, Part: PartKind.AudioTracks };
+
+    /// <summary>What the button that tries the track again says.</summary>
+    // @spec UI-270
+    public string ReadAgainText =>
+        NeedsSaving
+        || State is ItemDisplayState.Flagged or ItemDisplayState.Unreadable
+        || _item is { SoundsFine: false, Verdict.Kind: TrackVerdictKind.Differs }
+            ? "Try again"
+            : "Read this track again";
 
     /// <summary>Whether the row offers Sounds fine: while selected and still to be listened to.</summary>
     // @spec UI-220
     public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
+
+    // @spec UI-275
+    public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
 
     /// <summary>How the track compares with other people's rips; null where there is nothing to say.</summary>
     // @spec UI-185
@@ -196,6 +215,7 @@ public sealed class ItemViewModel : ViewModelBase
             Raise(nameof(RebuiltText));
             Raise(nameof(ShowReadAgain));
             Raise(nameof(ShowSoundsFine));
+            Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
         }
     }
@@ -210,9 +230,16 @@ public sealed class ItemViewModel : ViewModelBase
         var oldPercent = Percent;
         _item = item;
 
-        if (old.CanReadAgain != item.CanReadAgain)
+        if (old.CanReadAgain != item.CanReadAgain || old.State != item.State)
         {
             Raise(nameof(ShowReadAgain));
+        }
+
+        if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
+        {
+            Raise(nameof(ReadAgainText));
+            Raise(nameof(SpotsText));
+            Raise(nameof(ShowUndoSoundsFine));
         }
 
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
@@ -505,6 +532,26 @@ public sealed class MainViewModel : ViewModelBase
     public bool CanTryThoseAgain => _actions.Contains(DiscAction.TryThoseAgain);
     public bool CanTryAgain => _actions.Contains(DiscAction.TryAgain);
 
+    // @spec UI-271
+    public bool CanTryAllAgain => CanTryThoseAgain || CanTryAgain;
+
+    /// <summary>Saves what failed to save, then reads again what has spots to check.</summary>
+    // @spec UI-271
+    public async Task TryAllAgainAsync()
+    {
+        // Both are asked before the first changes what Session offers.
+        var (save, read) = (CanTryAgain, CanTryThoseAgain);
+        if (save && _disc is { } disc)
+        {
+            await _session.TryAgainAsync(disc, CancellationToken.None);
+        }
+
+        if (read)
+        {
+            await _session.TryThoseAgainAsync(CancellationToken.None);
+        }
+    }
+
     public Task RipAgainAsync() =>
         CanRipAgain ? _session.RipAgainAsync(CancellationToken.None) : Task.CompletedTask;
 
@@ -545,9 +592,10 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Try again for the disc in the drive.</summary>
     // @spec UI-146
     public Task ReadTrackAgainAsync(ItemViewModel row) =>
-        row is { ShowReadAgain: true, TrackNumber: { } track }
-            ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
-            : Task.CompletedTask;
+        row is not { ShowReadAgain: true, TrackNumber: { } track } ? Task.CompletedTask
+        : !row.NeedsSaving ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
+        : _disc is { } disc ? _session.SaveTrackAgainAsync(disc, track, CancellationToken.None)
+        : Task.CompletedTask;
 
     // @spec UI-220
     public Task SoundsFineAsync(ItemViewModel row) =>
@@ -934,6 +982,7 @@ public sealed class MainViewModel : ViewModelBase
             Sync(_actions, actions);
             Raise(nameof(CanRipAgain));
             Raise(nameof(CanTryThoseAgain));
+            Raise(nameof(CanTryAllAgain));
             Raise(nameof(CanTryAgain));
             Raise(nameof(CanStartOver));
         }
@@ -1192,6 +1241,59 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
+
+    private (DiscIdentity Disc, int Track, string Text)? _cleared;
+
+    /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
+    // @spec UI-274
+    public string? ClearedText => _cleared?.Text;
+
+    /// <summary>Sounds fine, on a track of the Problems list.</summary>
+    // @spec UI-273, UI-274
+    public async Task SoundsFineAsync(ListenTrack track)
+    {
+        if (!track.OffersSoundsFine
+            || _damaged.FirstOrDefault(d => d.Tracks.Contains(track)) is not { } disc)
+        {
+            return;
+        }
+
+        SetCleared((track.Disc, track.TrackNumber, $"{disc.Name}, track {track.TrackNumber}: marked as sounding fine"));
+        await _session.SoundsFineAsync(track.Disc, track.TrackNumber, CancellationToken.None);
+    }
+
+    /// <summary>Undo, beside what was last said to sound fine.</summary>
+    // @spec UI-274
+    public async Task UndoClearedAsync()
+    {
+        if (_cleared is not { } cleared)
+        {
+            return;
+        }
+
+        SetCleared(null);
+        await _session.UndoSoundsFineAsync(cleared.Disc, cleared.Track, CancellationToken.None);
+    }
+
+    private void SetCleared((DiscIdentity, int, string)? cleared)
+    {
+        _cleared = cleared;
+        Raise(nameof(ClearedText));
+    }
+
+    /// <summary>Undo sounds fine, on a track's row in the Now view.</summary>
+    // @spec UI-275
+    public Task UndoSoundsFineAsync(ItemViewModel row) =>
+        row is { ShowUndoSoundsFine: true, TrackNumber: { } track } && _disc is { } disc
+            ? _session.UndoSoundsFineAsync(disc, track, CancellationToken.None)
+            : Task.CompletedTask;
+
+    /// <summary>Undo sounds fine, on a track of a disc in the Finished list.</summary>
+    // @spec UI-275
+    public Task UndoSoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
+        row is { ShowUndoSoundsFine: true, TrackNumber: { } track }
+            ? _session.UndoSoundsFineAsync(disc.Disc, track, CancellationToken.None)
+            : Task.CompletedTask;
 
     // @spec UI-255
     private void UpdateDamaged(SessionView view)

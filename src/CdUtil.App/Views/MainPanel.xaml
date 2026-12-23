@@ -148,10 +148,8 @@
                 <WrapPanel Grid.Column="2" MaxWidth="140" Margin="12,0,0,0" VerticalAlignment="Top">
                     <Button Content="Rip again" Margin="0,0,0,6" Width="136" Click="OnRipAgain"
                             Visibility="{Binding CanRipAgain, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Try those again" Margin="0,0,0,6" Width="136" Click="OnTryThoseAgain"
-                            Visibility="{Binding CanTryThoseAgain, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Try again" Margin="0,0,0,6" Width="136" Click="OnTryAgain"
-                            Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Try all again" Margin="0,0,0,6" Width="136" Click="OnTryAllAgain"
+                            Visibility="{Binding CanTryAllAgain, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="Start over" Margin="0,0,0,6" Width="136" Click="OnStartOver"
                             Visibility="{Binding CanStartOver, Converter={StaticResource BoolToVisibility}}" />
                 </WrapPanel>
@@ -449,7 +447,10 @@
                                             <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnSoundsFine"
                                                     HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                     Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="Read this track again" Style="{StaticResource ActionButton}" Click="OnReadTrackAgain"
+                                            <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Click="OnUndoSoundsFine"
+                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                    Visibility="{Binding ShowUndoSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                            <Button Content="{Binding ReadAgainText, Mode=OneWay}" Style="{StaticResource ActionButton}" Click="OnReadTrackAgain"
                                                     HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                     Visibility="{Binding ShowReadAgain, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
@@ -776,7 +777,7 @@
                     <DataTemplate>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                                <Button Content="Try again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
+                                <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
                                         Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
                                 <Button Content="Details…" Style="{StaticResource ActionButton}" Margin="0" Click="OnProblemDetails" />
                             </StackPanel>
@@ -788,6 +789,12 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <!-- @spec UI-274 -->
+            <WrapPanel Margin="0,8,0,0" Visibility="{Binding ClearedText, Converter={StaticResource PresentToVisibility}}">
+                <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
+            </WrapPanel>
 
             <!-- Discs that finished with tracks that are not right. @spec UI-255 -->
             <ItemsControl ItemsSource="{Binding DamagedDiscs}" Focusable="False">
@@ -808,6 +815,10 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <!-- @spec UI-273 -->
+                                            <Button Content="Sounds fine" Style="{StaticResource ActionButton}" FontSize="13"
+                                                    HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnProblemSoundsFine"
+                                                    Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -997,6 +1008,9 @@
                                                                 HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                                 Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                        <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Click="OnFinishedUndoSoundsFine" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
+                                                                Visibility="{Binding ShowUndoSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </DataTemplate>
