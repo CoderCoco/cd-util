@@ -25,6 +25,11 @@ public sealed class FakeRipCheck : IRipCheck
     /// <summary>The comparisons that gave a verdict, with the track's audio as it was then.</summary>
     public List<Comparison> Compared { get; } = new();
 
+    /// <summary>What each comparison cost, by this count, up to having all its audio.</summary>
+    public Func<int>? Counting { get; set; }
+
+    public List<int> Costs { get; } = new();
+
     public CancellationToken LookUpToken { get; private set; }
 
     public Task<RipLookup> LookUpAsync(TableOfContents tableOfContents, CancellationToken cancellationToken)
@@ -57,8 +62,10 @@ public sealed class FakeRipCheck : IRipCheck
         var end = lookup.TableOfContents.Tracks.Max(t => t.StartSector + t.LengthSectors);
         var from = Math.Max(0, track.StartSector - 10);
         var to = Math.Min(end, track.StartSector + track.LengthSectors + 10);
+        var before = Counting?.Invoke() ?? 0;
         var lacking = Enumerable.Range(from, to - from).Where(s => !audio.Has(s))
             .Select(s => new SectorRange(s, 1)).ToList();
+        lock (_gate) Costs.Add((Counting?.Invoke() ?? 0) - before);
         if (lacking.Count > 0) return Task.FromResult(new TrackComparison(null, lacking));
 
         var all = new byte[(to - from) * Sector];

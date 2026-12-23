@@ -369,7 +369,17 @@ public sealed partial class AudioRipPipeline
             _pcm = pcm;
         }
 
-        public bool Has(int sector) => Where(sector) is not null;
+        /// <summary>The sectors last found, so that a run of them is looked for once and not a sector at a time.</summary>
+        private (int From, int To) _held;
+
+        // @spec RIP-226
+        public bool Has(int sector)
+        {
+            if (sector >= _held.From && sector < _held.To) return true;
+            if (Where(sector) is not { } found) return false;
+            _held = (sector, sector + found.Available);
+            return true;
+        }
 
         public void Read(int startSector, int sectorCount, Span<byte> into)
         {

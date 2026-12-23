@@ -375,6 +375,8 @@ Besides progress, the pipeline reports the moments of reading a person watching 
 
 ## Comparing after a restart
 
+The next track waits while a finished one is compared, so the comparison has to be short. The working files are therefore looked in once for each run of sectors they hold: asking file by file for each sector of a track costs a second or more, and a pause that long lets the drive fall idle between tracks.
+
 A disc can finish reading before the rip database has answered, or the app can close first. When the app starts, such a disc is looked up where comparing was on for it, every track has been read, and a track without a verdict still has its working audio. The disc need not be in the drive, and the request carries only its track layout.
 
 ## Hard-to-read regions
@@ -417,6 +419,7 @@ Drives give no reason for their speed, so these are worked out from what the pip
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|
 | Order of work | Whole disc once, then second reads, then re-reads in rounds | Finish each track before the next | Every track gets a version early, proven tracks cost one read, the amount of trouble is known, and repair can spare most re-reading. |
+| Comparing a finished track | Before the next track starts, made quick | At the same time as the next track is read | A match decides whether the track is read again and how it is saved, so one order of events keeps the checkpoint and the record in step. What waiting still costs is about a quarter of a second. |
 | Re-reading spots | One read per spot per round | All 8 at one spot before moving on | Repair is tried between rounds, so easy spots are not held behind hard ones, and neighbouring spots defeat the cache for each other. |
 | Catching concealed errors | Two full passes compared | Read each chunk twice in succession; C2 error pointers; online checksum databases | Successive reads hit the drive cache. C2 is inconsistently supported. Checksum databases need per-drive offset calibration and say nothing about discs they do not list. |
 | Settling a disagreement | Accept any two identical reads out of up to 8 | Majority vote over a fixed number of reads on every damaged chunk; give up at once | Two identical reads of damaged data are unlikely to both be wrong; voting first would cost more reads on every damaged chunk. |
