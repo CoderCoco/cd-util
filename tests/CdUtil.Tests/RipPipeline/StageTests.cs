@@ -254,6 +254,28 @@ public class StageTests
         Assert.All(rig.Pipeline.AsReadFiles(RipRig.Disc, 1, rebuilt), path => Assert.True(rig.Fs.FileExists(path)));
     }
 
+    // @spec RIP-091
+    [Fact]
+    public async Task A_track_placed_while_its_second_read_is_being_recorded_stays_placed()
+    {
+        var rig = new RipRig().Insert(verify: true, 60);
+        var place = new TaskCompletionSource();
+        rig.Library.Gate = _ => place.Task;
+        rig.Record.Changing = (now, next) =>
+        {
+            var before = now.Parts[0].Items[0];
+            if (before is not { State: ItemState.Read, StillChecking: true } || next.Parts[0].Items[0].StillChecking) return;
+            rig.Record.Changing = null;
+            place.SetResult();
+            Assert.True(SpinWait.SpinUntil(() => rig.ItemOf(1).State == ItemState.Placed, TimeSpan.FromSeconds(5)));
+        };
+
+        await rig.ReadToEnd();
+
+        Assert.True(place.Task.IsCompleted);
+        Assert.Equal(ItemState.Placed, rig.ItemOf(1).State);
+    }
+
     // @spec RIP-187
     [Fact]
     public async Task After_a_restart_a_differing_track_is_still_told_from_one_that_cannot_be_compared()

@@ -424,10 +424,11 @@ public sealed partial class AudioRipPipeline
             if (updated.State != item.State || updated.Checked != item.Checked || updated.StillChecking != item.StillChecking
                 || item.RegionsSoFar is not null || !updated.FlaggedRegions.SequenceEqual(item.FlaggedRegions))
             {
+                // Its files may be placed meanwhile, so only a first save says what state it is in.
                 await _pipeline.UpdateItemAsync(_disc, track,
                     i => i with
                     {
-                        State = updated.State, Checked = updated.Checked, FlaggedRegions = updated.FlaggedRegions,
+                        State = first ? updated.State : i.State, Checked = updated.Checked, FlaggedRegions = updated.FlaggedRegions,
                         RegionsSoFar = null, StillChecking = updated.StillChecking,
                     },
                     _cancellation);

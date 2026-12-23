@@ -44,8 +44,12 @@ public sealed class FakeDiscRecordStore : IDiscRecordStore
     public Task<DiscRecordEntry> CreateAsync(NewDiscRecord newDisc, CancellationToken cancellationToken)
         => throw new InvalidOperationException("The rip pipeline does not create disc entries.");
 
+    /// <summary>Sees the entry and what it would become, before the change is made to it.</summary>
+    public Action<DiscRecordEntry, DiscRecordEntry>? Changing { get; set; }
+
     public Task<DiscRecordEntry> UpdateAsync(DiscIdentity identity, Func<DiscRecordEntry, DiscRecordEntry> change, CancellationToken cancellationToken)
     {
+        if (Changing is { } seen && Get(identity) is { } current) seen(current, change(current));
         lock (_gate)
         {
             var entry = change(_entries[identity]);
