@@ -173,6 +173,7 @@ Design: `window-design.md`
 - [x] **UI-217**: While Session provides audio read and audio total, the dashboard shall show beside the speedometer `Read from this disc` with `R of T`, R being the audio read and T the audio total, leaving out R's unit where it is T's and writing R as T once the audio read reaches the total.
 - [x] **UI-248**: While Session provides audio read again, the dashboard and the read speed line shall give that amount in place of the audio read out of the total: beside the speedometer under `Read again to check`, and in the line as `· A read again`.
 - [x] **UI-218**: While Session provides a read speed, the read speed line shall follow `Reading at Nx` with the speed in bytes in parentheses.
+- [x] **UI-276**: Where a line of the window holds a number that changes while a disc is processed, being the read speed line, the stage line, the time left, the tracks line or the run line, the window shall give the number the width it can grow to, so that the words after it do not move. Every digit of the main view and the dashboard shall be as wide as every other.
 - [x] **UI-219**: While Session provides a read speed and audio read and total, the read speed line shall follow the speed with ` · R of T read`.
 
 
