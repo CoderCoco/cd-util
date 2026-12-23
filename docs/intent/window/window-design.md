@@ -210,7 +210,11 @@ A hard-to-read spot waiting for the check is drawn in pale blue and named `hard 
 
 A disc ejects when it is read, which is when the person wants to hear how its hard spots came out. While no disc is shown, the main view offers the spots of the disc it last showed: the disc's name, and under each track with an unsettled or rebuilt spot its play buttons. After the app starts, before any disc has been shown, it offers the newest finished disc that has such spots. Spots that reading settled are left to the Finished list.
 
-A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list.
+A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list. A Finished row shows the play buttons of its unsettled and rebuilt spots without being clicked; clicking it lists every spot and offers them all. An open list takes the room of the offered spots, which return when it closes.
+
+### Damaged discs under Problems
+
+A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their play buttons, and counts it. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
 
 ### Appearance
 

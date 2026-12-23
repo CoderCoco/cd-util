@@ -1037,6 +1037,70 @@ public class ViewRenderTests
         Assert.Contains("11  Lonely Grill", shown);
     }
 
+    // @spec UI-254, UI-255
+    [Fact]
+    public void Damaged_discs_are_listed_under_problems_and_finished_tracks_offer_their_spots()
+    {
+        Exception? failure = null;
+        var problems = new List<string>();
+        var finished = 0;
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                AppTheme.Dark = false;
+                var flac = new[] { new LibraryFile(LibraryTree.Flac, "track.flac") };
+                ItemView Track(int number, string title, params int[] spots) =>
+                    new(PartKind.AudioTracks, number, title, spots.Length > 0 ? ItemDisplayState.Flagged : ItemDisplayState.PlacedChecked, null,
+                        spots.Select(s => new FlaggedRegion(FlaggedRegionKind.Disagreement, s, 26, false)).ToArray(),
+                        Audio: new TrackAudio(75 * 300, flac, @"I:\"),
+                        Spots: spots.Select(s => new TrackSpot(RingMarkKind.Voted, s, 26)).ToArray(),
+                        Verdict: new TrackVerdict(TrackVerdictKind.Differs));
+                var disc = new FinishedEntry(Disc, "Lonestar – Lonely Grill", Now, new[]
+                {
+                    Track(7, "I've Gotta Find You"),
+                    Track(11, "Lonely Grill", 1500, 1600, 12000, 12400),
+                    Track(12, "Everything's Changed", 5200, 5600, 6000, 6400),
+                });
+                var view = MidRead() with
+                {
+                    Now = null, Finished = new[] { disc }, Problems = Array.Empty<ProblemView>(), SaveDriveMessage = null,
+                    Activities = null, Status = MidRead().Status with { Text = "Ready for a disc" },
+                };
+
+                var listed = Model(view);
+                listed.Main.OpenList(MainList.Problems);
+                var panel = new MainPanel { DataContext = listed.Main };
+                Paint("damaged-problems", panel, 620, 760);
+                problems = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
+
+                var all = Model(view);
+                all.Main.OpenList(MainList.Finished);
+                var open = new MainPanel { DataContext = all.Main };
+                Paint("damaged-finished-closed", open, 620, 1100);
+                Tree(open).OfType<Expander>().First().IsExpanded = true;
+                Paint("damaged-finished", open, 620, 1100);
+                finished = Tree(open).OfType<ClipControl>().Count(Shows);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Contains("Tracks 7, 11 and 12 do not match other rips", problems);
+        Assert.Contains("11  Lonely Grill", problems);
+        Assert.True(finished > 0);
+    }
+
     // @spec UI-184, UI-185, UI-186, UI-187, UI-221
     [Fact]
     public void The_window_shows_how_the_rip_compares_with_others()

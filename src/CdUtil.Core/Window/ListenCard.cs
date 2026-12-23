@@ -16,15 +16,19 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
             return null;
         }
 
-        var tracks = entry.Items
+        var tracks = TracksOf(entry, entry.Items, playback);
+        return tracks.Count == 0 ? null : new ListenCard(entry.Name, tracks);
+    }
+
+    /// <summary>The play buttons of those of these tracks that have an unsettled or rebuilt spot.</summary>
+    internal static IReadOnlyList<ListenTrack> TracksOf(FinishedEntry entry, IEnumerable<ItemView> items, ClipPlayback playback) =>
+        items
             .Where(i => i.FlaggedRegions.Count > 0 || i.Rebuilt is not null)
             .Select(i => new ListenTrack(
                 $"{i.TrackNumber:00}  {i.Title}",
                 playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))))
             .Where(t => t.Clips.Count > 0)
             .ToArray();
-        return tracks.Length == 0 ? null : new ListenCard(entry.Name, tracks);
-    }
 
     /// <summary>Whether two cards show the same thing, so the one on screen can stay.</summary>
     internal static bool Same(ListenCard? a, ListenCard? b) =>

@@ -44,6 +44,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     private IReadOnlyList<SpotLine> _spots;
     private bool _selected;
     private IReadOnlyList<ClipViewModel> _clips = Array.Empty<ClipViewModel>();
+    private IReadOnlyList<ClipViewModel> _unsettled = Array.Empty<ClipViewModel>();
 
     public FinishedTrackViewModel(ItemView item)
     {
@@ -78,16 +79,21 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     // @spec UI-157
     public IReadOnlyList<SpotLine> SpotsUnder => _selected ? _spots : Array.Empty<SpotLine>();
 
-    /// <summary>The play buttons of those spots, under them while the row is selected.</summary>
-    // @spec UI-177, UI-178
-    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : Array.Empty<ClipViewModel>();
+    /// <summary>
+    /// The play buttons under the row: of its unsettled and rebuilt spots, and of every spot while
+    /// it is selected.
+    /// </summary>
+    // @spec UI-177, UI-178, UI-254
+    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : _unsettled;
 
     internal void Hear(DiscIdentity disc, ClipPlayback playback)
     {
         var clips = playback.ClipsFor(disc, _item, _item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)));
-        if (!_clips.SequenceEqual(clips))
+        var unsettled = playback.ClipsFor(disc, _item, _item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
+        if (!_clips.SequenceEqual(clips) || !_unsettled.SequenceEqual(unsettled))
         {
             _clips = clips;
+            _unsettled = unsettled;
             Raise(nameof(ClipsUnder));
         }
     }
