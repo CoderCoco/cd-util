@@ -68,7 +68,12 @@ public sealed class CoverView : Border
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
-        var across = Math.Min(ActualWidth, ActualHeight);
+        FitDisc(ActualWidth, ActualHeight);
+    }
+
+    private void FitDisc(double width, double height)
+    {
+        var across = Math.Min(width, height);
         _ring.Width = _ring.Height = across * 0.54;
         _hub.Width = _hub.Height = across * 0.13;
     }
@@ -77,6 +82,11 @@ public sealed class CoverView : Border
     protected override Size MeasureOverride(Size constraint)
     {
         Load();
+        if (!double.IsInfinity(constraint.Width) && !double.IsInfinity(constraint.Height))
+        {
+            FitDisc(constraint.Width, constraint.Height);
+        }
+
         return base.MeasureOverride(constraint);
     }
 

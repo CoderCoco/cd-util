@@ -11,18 +11,31 @@ public partial class LastDiscCard : UserControl
     public LastDiscCard()
     {
         InitializeComponent();
-        SizeChanged += (_, _) => Place();
-        Place();
     }
+
+    private bool? _roomy;
 
     /// <summary>The main view's model, which carries out what is asked.</summary>
     public MainViewModel? Main { get; set; }
 
     private FinishedDiscViewModel? Disc => (DataContext as LastDiscViewModel)?.Disc;
 
-    private void Place()
+    // @spec UI-520
+    protected override Size MeasureOverride(Size constraint)
     {
-        var roomy = ActualWidth >= DiscHeader.RoomyFrom;
+        var roomy = constraint.Width >= DiscHeader.RoomyFrom;
+        if (roomy != _roomy)
+        {
+            _roomy = roomy;
+            Place(roomy);
+            Steady.Reach(this, Ring, Album);
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
+    private void Place(bool roomy)
+    {
         Surface.Padding = roomy ? new Thickness(18, 16, 18, 16) : new Thickness(14);
         Cover.Width = Cover.Height = roomy ? 104 : 76;
         Ring.Width = Ring.Height = roomy ? 96 : 80;

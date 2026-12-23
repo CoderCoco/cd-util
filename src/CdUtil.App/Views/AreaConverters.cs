@@ -5,13 +5,6 @@ using CdUtil.Core.Window;
 
 namespace CdUtil.App.Views;
 
-/// <summary>The height a half-circle dial needs at a width.</summary>
-public sealed class DialHeightConverter : OneWayConverter
-{
-    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is double width and > 0 ? width / 2 + 5 : 0d;
-}
-
 /// <summary>The current step under a heading that already says "Right now".</summary>
 // @spec UI-412
 public sealed class StepWordsConverter : OneWayConverter

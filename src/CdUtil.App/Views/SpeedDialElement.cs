@@ -88,6 +88,10 @@ public sealed class SpeedDialElement : FrameworkElement
         return new Point(centre.X + radius * Math.Cos(angle), centre.Y - radius * Math.Sin(angle));
     }
 
+    /// <summary>As tall as a half circle of its width needs.</summary>
+    protected override Size MeasureOverride(Size availableSize) =>
+        new(0, double.IsInfinity(availableSize.Width) || availableSize.Width <= 0 ? 0 : availableSize.Width / 2 + HubRadius);
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         var centre = Centre(RenderSize);

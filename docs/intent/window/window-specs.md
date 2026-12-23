@@ -357,6 +357,7 @@ Design: `window-design.md`
 - [x] **UI-300**: The lists shall lay their cards in as many equal columns as fit at 560 units each, one where fewer fit, 20 units apart and none wider than 720 units, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
 - [x] **UI-519**: While the width of a list that scrolls on its own is changing, the list shall keep the cards it has built, dropping those out of view once it is next laid out at an unchanged width.
+- [x] **UI-522**: While the width of a list that scrolls on its own is changing, the list shall lay out only the cards in view, and shall lay out the other cards it keeps once the width has stood still for 200 ms.
 
 ## The disc's cover
 
@@ -401,6 +402,8 @@ Design: `window-design.md`
 - [x] **UI-405**: While the main view is at least 1,900 units wide and no list is open, it shall open the Finished list.
 - [x] **UI-406**: When the tab of the open list is pressed, the main view shall leave the list open.
 - [x] **UI-407**: While the main view is less than 1,000 units wide, a list is open, and the disc is asking for a name (UI-262) or to be cleaned (UI-256, UI-257), the `This disc` tab shall be shown in the needs-attention colour.
+- [x] **UI-520**: When the main view is given a new width, it shall choose what that width calls for (its areas, the sizes in the disc's heading and the last disc's, and how the figures stand) before anything is laid out, so that everything is laid out once for that width.
+- [x] **UI-521**: When the width of a disc card or of a track row in the disc's area changes, a title, line or fact that fits on one line at both widths shall be neither laid out nor drawn again.
 
 ## The disc's area
 
