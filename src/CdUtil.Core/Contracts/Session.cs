@@ -317,6 +317,9 @@ public enum DiscMapStatus
 
     /// <summary>Both reads agreed.</summary>
     Agreed,
+
+    /// <summary>Read more than once, the reads not agreeing yet.</summary>
+    Unsettled,
     HardToReadPending,
     MatchedOnReread,
     ThreeReads,

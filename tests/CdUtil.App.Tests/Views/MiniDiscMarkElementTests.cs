@@ -25,7 +25,7 @@ public class MiniDiscMarkElementTests
                 {
                     Width = Size,
                     Height = Size,
-                    Bands = Enumerable.Repeat(DiscMapStatus.Agreed, 40).ToArray(),
+                    Overview = new DiscMapStroke[] { new(0, 1, DiscMapStatus.Agreed) },
                 };
                 element.Measure(new Size(Size, Size));
                 element.Arrange(new Rect(0, 0, Size, Size));

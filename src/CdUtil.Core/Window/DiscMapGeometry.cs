@@ -151,7 +151,7 @@ public static class DiscMapGeometry
             var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
             var from = Math.Clamp((int)Math.Floor((run.StartSector - first) / perPixel + 1e-6), 0, pixels - 1);
             var to = Math.Clamp((int)Math.Ceiling((end - first) / perPixel - 1e-6), from + 1, pixels);
-            if (run.Status >= DiscMapStatus.HardToReadPending && to - from < ShortestSpot)
+            if (run.Status >= DiscMapStatus.Unsettled && to - from < ShortestSpot)
             {
                 to = Math.Min(pixels, from + ShortestSpot);
                 from = Math.Max(0, to - ShortestSpot);
@@ -194,42 +194,92 @@ public static class DiscMapGeometry
         return strokes;
     }
 
-    /// <summary>The bands of the small disc map: few enough that each shows at its size.</summary>
-    public const int OverviewBands = 40;
+    /// <summary>How finely the small disc map places things: parts of one turn of the spiral.</summary>
+    private const int OverviewSteps = 36;
 
-    /// <summary>The radius of an edge between bands, edge 0 being the inmost.</summary>
-    public static double BandRadius(int edge, int count) => InnerRadius + edge * (1 - InnerRadius) / count;
+    /// <summary>How many turns of the spiral lie before a share of the line.</summary>
+    public static double TurnsAt(double share) => (RadiusAt(share) - InnerRadius) / TurnSpacing;
 
     /// <summary>
-    /// The disc as so many concentric bands, inmost first, each in the status latest in the order
-    /// of precedence among the sectors the spiral puts at its radius.
+    /// What the small disc map draws: first the audio as stretches of one status that together cover
+    /// the disc, a spot taking on the status around it, then each spot and each stretch not agreed
+    /// yet, a later one in the order of precedence after the ones it is to lie over. Places are
+    /// rounded to 10 degrees of a turn, so the result changes only when the picture would.
     /// </summary>
     // @spec UI-203, UI-204
-    public static IReadOnlyList<DiscMapStatus> Bands(DiscMap map, int count)
+    public static IReadOnlyList<DiscMapStroke> Overview(DiscMap map)
     {
         var first = map.Runs[0].StartSector;
         double total = map.EndSector - first;
-        var ranks = new int[count];
-        if (total > 0)
+        if (total <= 0)
         {
-            for (var i = 0; i < map.Runs.Count; i++)
+            return Array.Empty<DiscMapStroke>();
+        }
+
+        var ground = new List<DiscMapStroke>();
+        var marks = new List<DiscMapStroke>();
+        var under = map.Runs.Select(r => r.Status).FirstOrDefault(s => s < DiscMapStatus.Unsettled);
+        for (var i = 0; i < map.Runs.Count; i++)
+        {
+            var status = map.Runs[i].Status;
+            var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
+            var from = (map.Runs[i].StartSector - first) / total;
+            var to = (end - first) / total;
+            if (status >= DiscMapStatus.Unsettled)
             {
-                var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
-                var from = BandAt((map.Runs[i].StartSector - first) / total);
-                var to = BandAt((end - first) / total);
-                var rank = Precedence(map.Runs[i].Status);
-                for (var band = Math.Clamp((int)Math.Floor(from + 1e-6), 0, count - 1);
-                     band < Math.Min(count, Math.Max(to - 1e-6, from + 1e-6));
-                     band++)
-                {
-                    ranks[band] = Math.Max(ranks[band], rank);
-                }
+                var low = Step(from, Math.Floor);
+                var high = Math.Max(Step(to, Math.Ceiling), low + 1);
+                marks.Add(new DiscMapStroke(Share(low), Share(high), status));
+            }
+            else
+            {
+                under = status;
+            }
+
+            var (begins, ends) = (Share(Step(from, Math.Round)), Share(Step(to, Math.Round)));
+            if (ends <= begins)
+            {
+                continue;
+            }
+
+            if (ground.Count > 0 && ground[^1].Status == under)
+            {
+                ground[^1] = ground[^1] with { To = ends };
+            }
+            else
+            {
+                ground.Add(new DiscMapStroke(begins, ends, under));
             }
         }
 
-        return ranks.Select(OfPrecedence).ToArray();
+        foreach (var sameStatus in marks.GroupBy(m => m.Status).OrderBy(g => Precedence(g.Key)))
+        {
+            DiscMapStroke? held = null;
+            foreach (var mark in sameStatus)
+            {
+                if (held is { } open && mark.From <= open.To)
+                {
+                    held = open with { To = Math.Max(open.To, mark.To) };
+                    continue;
+                }
 
-        double BandAt(double share) => (RadiusAt(share) - InnerRadius) / (1 - InnerRadius) * count;
+                if (held is { } done)
+                {
+                    ground.Add(done);
+                }
+
+                held = mark;
+            }
+
+            ground.Add(held!);
+        }
+
+        return ground;
+
+        static int Step(double share, Func<double, double> round) =>
+            (int)round(TurnsAt(share) * OverviewSteps + (round == Math.Floor ? 1e-6 : round == Math.Ceiling ? -1e-6 : 0));
+
+        static double Share(int step) => Math.Min(1, ShareOfTurn((double)step / OverviewSteps));
     }
 
     // Both reads agreed ranks below the statuses of audio no check has passed, against their order.

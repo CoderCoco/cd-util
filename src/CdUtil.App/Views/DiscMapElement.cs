@@ -42,12 +42,13 @@ public sealed class DiscMapElement : FrameworkElement
     }
 
     /// <summary>The colour of a status, also used to name it in the legend.</summary>
-    // @spec UI-152, UI-166, UI-172, UI-175, UI-176
+    // @spec UI-152, UI-166, UI-172, UI-175, UI-176, UI-277
     public static Brush BrushFor(DiscMapStatus status) => status switch
     {
         DiscMapStatus.NotRead => AppTheme.Brush("NotReadBrush"),
         DiscMapStatus.ReadOnce or DiscMapStatus.ReadNotVerified => AppTheme.Brush("ReadOnceBrush"),
         DiscMapStatus.Agreed => DiscRingElement.BrushFor(RingArcKind.Fill),
+        DiscMapStatus.Unsettled => AppTheme.Brush("UnsettledBrush"),
         _ => DiscRingElement.BrushFor(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 

@@ -40,7 +40,9 @@ public sealed partial class DiscSession
             {
                 var reference = new ItemRef(entry.Identity, part.Kind, item.TrackNumber, item.DiscPath);
                 var progress = live ? LiveProgress(reference, item) : null;
-                AddTrack(entry, item, track.StartSector, track.LengthSectors, progress, SpotsOf(entry, item, live), Add);
+                AddTrack(
+                    entry, item, track.StartSector, track.LengthSectors, progress, SecondReadOf(entry, item, live),
+                    SpotsOf(entry, item, live), Add);
             }
 
             next = track.StartSector + track.LengthSectors;
@@ -57,6 +59,24 @@ public sealed partial class DiscSession
         }
     }
 
+    /// <summary>
+    /// How far the track's second read has got, while the track is not yet known to have passed a
+    /// check: as the reading under way last said, or else as the record holds it.
+    /// </summary>
+    // @spec SES-246
+    private SecondReadSoFar? SecondReadOf(DiscRecordEntry entry, DiscItem item, bool live)
+    {
+        if (!entry.VerifyOn || item.State == ItemState.Unreadable || (!item.StillChecking && Checked(entry, item)))
+        {
+            return null;
+        }
+
+        return live && _reading is { Stage.SecondReads: { } reads } run && run.Identity == entry.Identity
+            && item.TrackNumber is { } track && reads.TryGetValue(track, out var soFar)
+                ? soFar
+                : item.SecondRead;
+    }
+
     /// <summary>One track's stretches, the spots that needed extra checking over what the passes have done.</summary>
     // @spec SES-188, SES-190
     private static void AddTrack(
@@ -65,13 +85,21 @@ public sealed partial class DiscSession
         int start,
         int length,
         (ReadPass Pass, double Percent)? progress,
+        SecondReadSoFar? second,
         IReadOnlyList<TrackSpot> spots,
         Action<int, DiscMapStatus> add)
     {
         // Sectors below the mark have one status and those from it on another.
         int mark;
         DiscMapStatus below, above;
-        if (progress is { } reading)
+        IReadOnlyList<UnsettledRange> unsettled = Array.Empty<UnsettledRange>();
+        if (second is not null)
+        {
+            mark = Math.Clamp(second.Sectors, 0, length);
+            (below, above) = (DiscMapStatus.Agreed, DiscMapStatus.ReadOnce);
+            unsettled = second.Unsettled;
+        }
+        else if (progress is { } reading)
         {
             mark = (int)(length * Math.Clamp(reading.Percent / 100, 0, 1));
             (below, above) = reading.Pass == ReadPass.First
@@ -103,6 +131,7 @@ public sealed partial class DiscSession
 
         var edges = spots
             .SelectMany(s => new[] { s.StartSector, s.StartSector + s.LengthSectors })
+            .Concat(unsettled.SelectMany(r => new[] { r.StartSector, r.StartSector + r.LengthSectors }))
             .Append(0)
             .Append(mark)
             .Select(edge => Math.Clamp(edge, 0, length))
@@ -111,7 +140,9 @@ public sealed partial class DiscSession
             .Order();
         foreach (var edge in edges)
         {
-            var status = edge < mark ? below : above;
+            var status = unsettled.Any(r => r.StartSector <= edge && edge < r.StartSector + r.LengthSectors)
+                ? DiscMapStatus.Unsettled
+                : edge < mark ? below : above;
             foreach (var spot in spots)
             {
                 if (spot.StartSector <= edge && edge < spot.StartSector + spot.LengthSectors)

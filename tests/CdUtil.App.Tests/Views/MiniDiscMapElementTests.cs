@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using CdUtil.App.Views;
 using CdUtil.Core.Contracts;
+using CdUtil.Core.Window;
 
 namespace CdUtil.App.Tests.Views;
 
@@ -10,16 +11,16 @@ public class MiniDiscMapElementTests
     [Fact]
     public void A_second_change_within_a_second_waits_for_the_second_to_pass()
     {
-        DiscMapStatus[] first = { DiscMapStatus.NotRead };
-        DiscMapStatus[] second = { DiscMapStatus.ReadOnce };
-        DiscMapStatus[] third = { DiscMapStatus.Agreed };
-        IReadOnlyList<DiscMapStatus>? atOnce = null, held = null, later = null;
+        DiscMapStroke[] first = { new(0, 1, DiscMapStatus.NotRead) };
+        DiscMapStroke[] second = { new(0, 1, DiscMapStatus.ReadOnce) };
+        DiscMapStroke[] third = { new(0, 1, DiscMapStatus.Agreed) };
+        IReadOnlyList<DiscMapStroke>? atOnce = null, held = null, later = null;
         var thread = new Thread(() =>
         {
-            var element = new MiniDiscMapElement { Bands = first };
+            var element = new MiniDiscMapElement { Overview = first };
             atOnce = element.Shown;
-            element.Bands = second;
-            element.Bands = third;
+            element.Overview = second;
+            element.Overview = third;
             held = element.Shown;
 
             var frame = new DispatcherFrame();
