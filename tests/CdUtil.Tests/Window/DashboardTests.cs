@@ -37,17 +37,16 @@ public class DashboardTests
     private static SpeedChart Chart(double? maximum, params SpeedSample[] samples) =>
         Show(Figures(), new SpeedHistory(samples, maximum, Now)).Chart;
 
-    // @spec UI-118
+    // @spec UI-118, UI-402, UI-403
     [Theory]
-    [InlineData(1100, true, true)]
-    [InlineData(1600, true, true)]
-    [InlineData(1099.5, true, false)]
-    [InlineData(1600, false, false)]
-    public void The_dashboard_shows_from_1100_pixels_when_there_are_figures(double width, bool figures, bool shown)
-    {
-        Assert.Equal(shown, DashboardLayout.Shows(width, figures));
-        Assert.Equal(0.4, DashboardLayout.ListShare);
-    }
+    [InlineData(2560, WindowAreas.Wide)]
+    [InlineData(1900, WindowAreas.Wide)]
+    [InlineData(1899.5, WindowAreas.Normal)]
+    [InlineData(1000, WindowAreas.Normal)]
+    [InlineData(999.5, WindowAreas.Narrow)]
+    [InlineData(460, WindowAreas.Narrow)]
+    public void The_window_shows_as_many_areas_as_its_width_has_room_for(double width, WindowAreas areas) =>
+        Assert.Equal(areas, DashboardLayout.For(width));
 
     // @spec UI-118
     [Fact]

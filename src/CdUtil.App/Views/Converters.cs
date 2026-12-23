@@ -46,9 +46,9 @@ public sealed class StatusToneBrushConverter : OneWayConverter
     public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         AppTheme.Brush(value switch
         {
-            StatusTone.WaitingOnPerson => "AttentionBrush",
-            StatusTone.Problem => "ProblemBrush",
-            _ => "GoodBrush",
+            StatusTone.WaitingOnPerson => "AttentionTextBrush",
+            StatusTone.Problem => "ProblemTextBrush",
+            _ => "GoodTextBrush",
         });
 }
 
@@ -71,7 +71,7 @@ public sealed class ItemMarkConverter : OneWayConverter
 public sealed class ArcBrushConverter : OneWayConverter
 {
     public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        DiscRingElement.BrushFor(value is RingArcKind kind ? kind : RingArcKind.Track);
+        value is RingArcKind kind and not RingArcKind.Track ? DiscRingElement.BrushFor(kind) : AppTheme.Brush("RingTrackBrush");
 }
 
 /// <summary>A moment as a time of day, with the date when it is not today.</summary>

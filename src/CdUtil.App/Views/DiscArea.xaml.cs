@@ -1,0 +1,191 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using CdUtil.Core.Window;
+
+namespace CdUtil.App.Views;
+
+/// <summary>
+/// The disc's area: the disc in the drive, what it asks of the person, its tracks and what is
+/// happening right now; or, with the drive empty, the last disc.
+/// </summary>
+// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416
+public partial class DiscArea : UserControl
+{
+    /// <summary>The least and the most a track row is tall, unless its contents need more.</summary>
+    public const double LeastRow = 24, MostRow = 38;
+
+    /// <summary>Under these heights the Right now card gives its room to the tracks.</summary>
+    private const double RightNowFrom = 560, RightNowBesideQuestionFrom = 780;
+
+    public static readonly DependencyProperty RowHeightProperty = DependencyProperty.Register(
+        nameof(RowHeight), typeof(double), typeof(DiscArea), new PropertyMetadata(MostRow));
+
+    private MainViewModel? _model;
+
+    public DiscArea()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => Follow();
+        SizeChanged += (_, _) => Place();
+        LayoutUpdated += (_, _) => FitRows();
+    }
+
+    /// <summary>How tall each track row is.</summary>
+    public double RowHeight
+    {
+        get => (double)GetValue(RowHeightProperty);
+        set => SetValue(RowHeightProperty, value);
+    }
+
+    private void Follow()
+    {
+        if (_model is not null)
+        {
+            _model.PropertyChanged -= OnModelChanged;
+        }
+
+        _model = DataContext as MainViewModel;
+        Last.Main = _model;
+        if (_model is not null)
+        {
+            _model.PropertyChanged += OnModelChanged;
+        }
+
+        Place();
+    }
+
+    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.Naming) or nameof(MainViewModel.Cleaning))
+        {
+            // A question has to be seen, however far down the tracks the person was.
+            Scroller.ScrollToTop();
+            Place();
+        }
+    }
+
+    private void Place()
+    {
+        var roomy = ActualWidth >= DiscHeader.RoomyFrom + 48;
+        NextDiscNote.Visibility = roomy ? Visibility.Visible : Visibility.Collapsed;
+        NextDiscText.FontSize = roomy ? 18 : 15;
+        var asking = _model is { Naming: not null } or { Cleaning: not null };
+        RightNow.Visibility = ActualHeight < (asking ? RightNowBesideQuestionFrom : RightNowFrom) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>
+    /// Shares the height left among the rows, in whole pixels of the screen: layout rounds a part of
+    /// one either way, and the rows would never settle.
+    /// </summary>
+    // @spec UI-411
+    private void FitRows()
+    {
+        var rows = _model is null ? 0 : _model.LastDisc?.Disc.Tracks.Count ?? _model.Items.Count;
+        if (rows == 0 || Scroller.ViewportHeight <= 0 || Scroller.Content is not Grid content)
+        {
+            return;
+        }
+
+        var needed = content.Children.OfType<FrameworkElement>().Sum(c => c.DesiredSize.Height);
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
+        var height = Math.Clamp(RowHeight + (Scroller.ViewportHeight - needed) / rows, LeastRow, MostRow);
+        // The hair's breadth keeps a height already in whole pixels from losing one to a rounding error.
+        height = Math.Floor(height * scale + 0.001) / scale;
+        if (Math.Abs(height - RowHeight) > 0.001)
+        {
+            RowHeight = height;
+        }
+    }
+
+    private static T? Entry<T>(object sender) where T : class => (sender as FrameworkElement)?.DataContext as T;
+
+    private async void OnReadTrackAgain(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model && Entry<ItemViewModel>(sender) is { } row)
+        {
+            await model.ReadTrackAgainAsync(row);
+        }
+    }
+
+    private async void OnSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model && Entry<ItemViewModel>(sender) is { } row)
+        {
+            await model.SoundsFineAsync(row);
+        }
+    }
+
+    private async void OnUndoSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model && Entry<ItemViewModel>(sender) is { } row)
+        {
+            await model.UndoSoundsFineAsync(row);
+        }
+    }
+
+    private async void OnLastSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await FinishedDiscActions.SoundsFine(model, sender, true);
+        }
+    }
+
+    private async void OnLastUndoSoundsFine(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await FinishedDiscActions.SoundsFine(model, sender, false);
+        }
+    }
+
+    private async void OnPickName(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model && Entry<NameChoice>(sender) is { } choice)
+        {
+            await model.PickNameAsync(choice);
+        }
+    }
+
+    private void OnNoneOfThese(object sender, RoutedEventArgs e) => _model?.NoneOfThese();
+
+    private async void OnEjectToClean(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await model.EjectToCleanAsync();
+        }
+    }
+
+    private async void OnCarryOnWithoutCleaning(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await model.CarryOnWithoutCleaningAsync();
+        }
+    }
+
+    private void OnStopHere(object sender, RoutedEventArgs e) => _model?.AskStopHere();
+
+    private void OnCancelStopHere(object sender, RoutedEventArgs e) => _model?.CancelStopHere();
+
+    private async void OnConfirmStopHere(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await model.ConfirmStopHereAsync();
+        }
+    }
+
+    private void OnCancelStartOver(object sender, RoutedEventArgs e) => _model?.CancelStartOver();
+
+    private async void OnConfirmStartOver(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await model.ConfirmStartOverAsync();
+        }
+    }
+}

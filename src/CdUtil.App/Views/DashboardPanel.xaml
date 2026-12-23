@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:CdUtil.App.Views"
+             Foreground="{DynamicResource TextBrush}"
              Typography.NumeralAlignment="Tabular">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -11,171 +12,216 @@
 
             <DataTemplate x:Key="Tile">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Label}" />
-                    <TextBlock Text="{Binding Value}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,2"
-                               TextWrapping="Wrap" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Detail}" />
+                    <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Value}" FontSize="20" FontWeight="SemiBold" Margin="0,3,0,2"
+                               FontFamily="{StaticResource DisplayFont}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Text="{Binding Detail}" />
                 </StackPanel>
             </DataTemplate>
+            <Style x:Key="FigureCard" TargetType="Border" BasedOn="{StaticResource Card}">
+                <Setter Property="Padding" Value="18,16" />
+            </Style>
+            <Style x:Key="TileCard" TargetType="Border" BasedOn="{StaticResource Card}">
+                <Setter Property="Padding" Value="16,14" />
+                <Setter Property="Margin" Value="6,0" />
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-        <!-- At least as tall as the window, the map and the chart taking up what is left over. -->
-        <Grid MinHeight="{Binding ViewportHeight, ElementName=Scroller}">
-            <Grid.RowDefinitions>
-                <RowDefinition MaxHeight="440" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+    <Grid x:Name="Body">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-                <!-- The disc map -->
-                <Border Style="{StaticResource Card}" Padding="20">
-                    <StackPanel VerticalAlignment="Center">
-                    <Button Style="{StaticResource RingButton}" Click="OnDiscMap" HorizontalAlignment="Center"
-                            IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
-                    <Grid Width="180" Height="180" AutomationProperties.Name="Disc map">
-                        <views:DiscRingElement Stroke="16" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
-                                               TrackBrush="{DynamicResource RingTrackBrush}" />
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
-                                       HorizontalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="FontSize" Value="32" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Checking, Converter={StaticResource PresentToVisibility}}" Value="Visible">
-                                                <Setter Property="FontSize" Value="22" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding RingInWords, Mode=OneWay}" Value="True">
-                                                <Setter Property="FontSize" Value="22" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock Style="{StaticResource Muted}" Text="{Binding RingCountText, Mode=OneWay}"
-                                       HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Grid>
-                    </Button>
-                    <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnDiscMap" Margin="0,6,0,0"
-                            Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
-                    <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend}" Width="180" Margin="0,10,0,0" />
+        <DockPanel x:Name="Heading" Margin="0,0,0,16" LastChildFill="True">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource CardHeadline}" Margin="0,0,16,0" />
+            <TextBlock Style="{StaticResource Muted}" Text="{Binding Named, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+
+        <TextBlock Grid.Row="1" Style="{StaticResource Muted}" Text="The figures of a disc appear here while it is read, and stay until the next one goes in."
+                   Visibility="{Binding HasNone, Mode=OneWay, FallbackValue=Collapsed, Converter={StaticResource BoolToVisibility}}" />
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                      Visibility="{Binding HasDisc, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+            <!-- At least as tall as the area, the chart taking up what is left over. -->
+            <Grid MinHeight="{Binding ViewportHeight, ElementName=Scroller}">
+                <Grid.RowDefinitions>
+                    <RowDefinition MaxHeight="900" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="First" Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition x:Name="Third" Width="0" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition x:Name="Upper" Height="Auto" />
+                        <RowDefinition x:Name="Lower" Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border x:Name="RingCard" Style="{StaticResource FigureCard}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardHeading}" Text="Disc ring" Margin="0,0,0,12" />
+                            <ItemsControl DockPanel.Dock="Bottom" Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend, Mode=OneWay}" Margin="0,14,0,0" />
+                            <Button x:Name="Ring" Style="{StaticResource RingButton}" Click="OnDiscMap" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                    IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
+                                <Viewbox Stretch="Uniform">
+                                    <Grid Width="230" Height="230" AutomationProperties.Name="Disc ring">
+                                        <views:DiscRingElement Stroke="23" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
+                                                               TrackBrush="{DynamicResource RingTrackBrush}" />
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock x:Name="Percent" Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
+                                                       HorizontalAlignment="Center" FontFamily="{StaticResource DisplayFont}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontSize" Value="52" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding RingInWords, Mode=OneWay}" Value="True">
+                                                                <Setter Property="FontSize" Value="26" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Style="{StaticResource Muted}" FontSize="15" Text="{Binding RingCountText, Mode=OneWay}"
+                                                       HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Viewbox>
+                            </Button>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- @spec UI-201, UI-202, UI-419 -->
+                    <Border x:Name="MapCard" Grid.Column="1" Style="{StaticResource FigureCard}"
+                            Visibility="{Binding HasDiscMap, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                <Button DockPanel.Dock="Right" Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnDiscMap" Margin="0,-2" />
+                                <TextBlock Style="{StaticResource CardHeading}" Text="Disc map" />
+                            </DockPanel>
+                            <ItemsControl DockPanel.Dock="Bottom" Focusable="False" ItemsSource="{Binding MapLegend, Mode=OneWay}" Margin="0,14,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                                            <Rectangle Width="10" Height="10" RadiusX="3" RadiusY="3" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                            <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button x:Name="Map" Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Top" Click="OnDiscMap">
+                                <views:MiniDiscMapElement MinWidth="160"
+                                                          Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}"
+                                                          Spiral="{Binding DiscMapSpiral, Mode=OneWay}" Overview="{Binding DiscMapOverview, Mode=OneWay}"
+                                                          Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
+                            </Button>
+                        </DockPanel>
+                    </Border>
+
+                    <Border x:Name="SpeedCard" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource FigureCard}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,14" Style="{StaticResource CardHeading}" Text="Read speed" />
+
+                            <!-- The speedometer, and beside it how much of the disc has been read -->
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="220" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,20,0">
+                                    <views:SpeedDialElement Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource DialHeight}}"
+                                                            Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
+                                                            Top="{Binding Dashboard.DialTop, Mode=OneWay}"
+                                                            Limit="{Binding Dashboard.DialLimit, Mode=OneWay}"
+                                                            TrackBrush="{DynamicResource RingTrackBrush}"
+                                                            FillBrush="{DynamicResource GoodBrush}"
+                                                            NeedleBrush="{DynamicResource TextBrush}"
+                                                            TickBrush="{DynamicResource SecondaryBrush}"
+                                                            AutomationProperties.Name="Read speed dial" />
+                                    <TextBlock Text="{Binding Dashboard.DialValue, Mode=OneWay}" FontSize="24" FontFamily="{StaticResource DisplayFont}"
+                                               FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding Dashboard.DialDetail, Mode=OneWay}" HorizontalAlignment="Center" TextAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Dashboard.DialNeedsAttention}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                                            Visibility="{Binding Dashboard.AudioRead, Converter={StaticResource PresentToVisibility}}">
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Dashboard.AudioReadLabel, Mode=OneWay}" />
+                                    <TextBlock x:Name="AudioRead" Text="{Binding Dashboard.AudioRead, Mode=OneWay}" FontSize="22" TextWrapping="Wrap"
+                                               FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock DockPanel.Dock="Bottom" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                                       Text="Last 5 minutes · dashed: this disc's limit · shaded: re-reading a damaged spot" />
+                            <views:SpeedChartElement MinHeight="64" Chart="{Binding Dashboard.Chart, Mode=OneWay}"
+                                                     LineBrush="{DynamicResource GoodTextBrush}"
+                                                     LimitBrush="{DynamicResource SecondaryBrush}"
+                                                     ShadeBrush="{DynamicResource UnsettledTintBrush}"
+                                                     AxisBrush="{DynamicResource HairlineBrush}"
+                                                     AutomationProperties.Name="Read speed chart" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <UniformGrid Grid.Row="1" Rows="1" Margin="-6,16,-6,0">
+                    <Border Style="{StaticResource TileCard}"
+                            Visibility="{Binding Dashboard.TimeTile, Converter={StaticResource PresentToVisibility}}">
+                        <ContentControl Content="{Binding Dashboard.TimeTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
+                    </Border>
+                    <Border Style="{StaticResource TileCard}"
+                            Visibility="{Binding Dashboard.TroubleTile, Converter={StaticResource PresentToVisibility}}">
+                        <ContentControl Content="{Binding Dashboard.TroubleTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
+                    </Border>
+                    <Border Style="{StaticResource TileCard}"
+                            Visibility="{Binding Dashboard.ExtraReadsTile, Converter={StaticResource PresentToVisibility}}">
+                        <ContentControl Content="{Binding Dashboard.ExtraReadsTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
+                    </Border>
+                    <Border Style="{StaticResource TileCard}">
+                        <ContentControl Content="{Binding Dashboard.SpinTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
+                    </Border>
+                </UniformGrid>
+
+                <!-- What has been saved -->
+                <Border Grid.Row="2" Margin="0,16,0,0" Style="{StaticResource FigureCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardHeading}" Text="Saving" Margin="0,0,0,6" />
+                        <ItemsControl ItemsSource="{Binding Dashboard.Saved}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" FontWeight="Medium" />
+                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" Text="{Binding Dashboard.TracksLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" Text="{Binding Dashboard.RunLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
+                                   Visibility="{Binding Dashboard.RunLine, Converter={StaticResource PresentToVisibility}}" />
                     </StackPanel>
-                </Border>
-
-                <!-- The speed chart -->
-                <Border Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource Card}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{StaticResource Muted}" Text="Read speed" />
-
-                        <!-- The speedometer, and beside it how much of the disc has been read -->
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <StackPanel Width="150" Margin="0,0,24,0">
-                                <views:SpeedDialElement Height="80"
-                                                        Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
-                                                        Top="{Binding Dashboard.DialTop, Mode=OneWay}"
-                                                        Limit="{Binding Dashboard.DialLimit, Mode=OneWay}"
-                                                        TrackBrush="{DynamicResource RingTrackBrush}"
-                                                        FillBrush="{DynamicResource GoodBrush}"
-                                                        NeedleBrush="{DynamicResource TextBrush}"
-                                                        TickBrush="{DynamicResource MutedBrush}"
-                                                        AutomationProperties.Name="Read speed dial" />
-                                <TextBlock Text="{Binding Dashboard.DialValue, Mode=OneWay}" FontSize="20"
-                                           FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0" />
-                                <TextBlock Text="{Binding Dashboard.DialDetail, Mode=OneWay}" HorizontalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Dashboard.DialNeedsAttention}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
-                            <StackPanel VerticalAlignment="Center"
-                                        Visibility="{Binding Dashboard.AudioRead, Converter={StaticResource PresentToVisibility}}">
-                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Dashboard.AudioReadLabel, Mode=OneWay}" />
-                                <TextBlock Text="{Binding Dashboard.AudioRead, Mode=OneWay}" FontSize="24"
-                                           FontWeight="SemiBold" Margin="0,4,0,0" />
-                            </StackPanel>
-                        </WrapPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
-                                   Text="Last 5 minutes · dashed: this disc's limit · shaded: re-reading a damaged spot" />
-                        <views:SpeedChartElement MinHeight="120" Chart="{Binding Dashboard.Chart, Mode=OneWay}"
-                                                 LineBrush="{DynamicResource GoodBrush}"
-                                                 LimitBrush="{DynamicResource MutedBrush}"
-                                                 ShadeBrush="{DynamicResource AttentionTintBrush}"
-                                                 AxisBrush="{DynamicResource HairlineBrush}"
-                                                 AutomationProperties.Name="Read speed chart" />
-                    </DockPanel>
                 </Border>
             </Grid>
-
-            <UniformGrid Grid.Row="1" Rows="1" Margin="-6,12,-6,0">
-                <Border Style="{StaticResource Card}" Margin="6,0"
-                        Visibility="{Binding Dashboard.TimeTile, Converter={StaticResource PresentToVisibility}}">
-                    <ContentControl Content="{Binding Dashboard.TimeTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
-                </Border>
-                <Border Style="{StaticResource Card}" Margin="6,0"
-                        Visibility="{Binding Dashboard.TroubleTile, Converter={StaticResource PresentToVisibility}}">
-                    <ContentControl Content="{Binding Dashboard.TroubleTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
-                </Border>
-                <Border Style="{StaticResource Card}" Margin="6,0"
-                        Visibility="{Binding Dashboard.ExtraReadsTile, Converter={StaticResource PresentToVisibility}}">
-                    <ContentControl Content="{Binding Dashboard.ExtraReadsTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
-                </Border>
-                <Border Style="{StaticResource Card}" Margin="6,0">
-                    <ContentControl Content="{Binding Dashboard.SpinTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
-                </Border>
-            </UniformGrid>
-
-            <!-- What has been saved -->
-            <DockPanel Grid.Row="2" Margin="0,12,0,0">
-                <!-- The disc map in small -->
-                <Border DockPanel.Dock="Left" Style="{StaticResource Card}" Margin="0,0,12,0"
-                        Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Muted}" Text="Disc map" Margin="0,0,0,8" />
-                        <Button Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
-                                HorizontalAlignment="Center" Click="OnDiscMap">
-                            <views:MiniDiscMapElement Width="180" Height="180" Spiral="{Binding DiscMapSpiral, Mode=OneWay}" Overview="{Binding DiscMapOverview, Mode=OneWay}" Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
-                        </Button>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
-                            <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" VerticalAlignment="Center" Fill="{DynamicResource NoAudioBrush}" />
-                            <TextBlock Margin="6,0,0,0" FontSize="13" Text="No audio" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Muted}" Text="Saving" />
-                    <ItemsControl ItemsSource="{Binding Dashboard.Saved}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DockPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" Text="{Binding Dashboard.TracksLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}" />
-                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding Dashboard.RunLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
-                               Visibility="{Binding Dashboard.RunLine, Converter={StaticResource PresentToVisibility}}" />
-                </StackPanel>
-            </Border>
-            </DockPanel>
-        </Grid>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

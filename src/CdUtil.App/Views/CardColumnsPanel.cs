@@ -7,7 +7,7 @@ using System.Windows.Media;
 namespace CdUtil.App.Views;
 
 /// <summary>
-/// A list's cards in as many equal columns as fit. A card's column follows from its place in the
+/// A list's cards in as many equal columns as fit, none wider than a card is easy to read at. A card's column follows from its place in the
 /// list, so opening one moves only the cards under it. Inside a scrolling list it builds only the
 /// cards in or near what is in view.
 /// </summary>
@@ -15,7 +15,8 @@ namespace CdUtil.App.Views;
 public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
 {
     private const double MinColumn = 560;
-    private const double Gap = 10;
+    private const double MaxColumn = 720;
+    private const double Gap = 20;
     private const double Line = 16;
     private const double Wheel = 48;
     private const double UnmeasuredHeight = 100;
@@ -33,7 +34,7 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
     {
         var width = double.IsInfinity(availableSize.Width) ? MinColumn : availableSize.Width;
         _columns = Math.Max(1, (int)((width + Gap) / (MinColumn + Gap)));
-        _columnWidth = Math.Max(0, (width - (_columns - 1) * Gap) / _columns);
+        _columnWidth = Math.Clamp((width - (_columns - 1) * Gap) / _columns, 0, MaxColumn);
         var virtualizing = ScrollOwner is not null && !double.IsInfinity(availableSize.Height);
 
         // One guess for every card not yet built, held while placing again. Most cards are folded,

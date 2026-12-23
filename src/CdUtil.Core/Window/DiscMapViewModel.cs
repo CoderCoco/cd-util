@@ -276,7 +276,8 @@ public sealed class DiscMapViewModel : ViewModelBase
             $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector} · {words}");
     }
 
-    private static string Name(DiscMapStatus status, bool unverified) => status switch
+    /// <summary>A status as a legend names it.</summary>
+    public static string Name(DiscMapStatus status, bool unverified) => status switch
     {
         DiscMapStatus.NotRead => "not read",
         DiscMapStatus.ReadOnce => "read once",

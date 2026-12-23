@@ -49,716 +49,299 @@
                 </Setter>
             </Style>
 
-            <!-- A row of an opened list: the text wraps, the actions stay on the right. -->
-            <Style x:Key="RowList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-                <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
-                <Setter Property="ItemContainerStyle">
-                    <Setter.Value>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Focusable" Value="False" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                                            <ContentPresenter />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid x:Name="Layout">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="ListColumn" Width="*" />
-            <ColumnDefinition x:Name="DashboardColumn" Width="0" />
-        </Grid.ColumnDefinitions>
-
-        <!-- Beside everything else in a wide window. -->
-        <views:DashboardPanel x:Name="Dashboard" Grid.Column="1" Margin="0,20,20,20" Visibility="Collapsed" />
-
-    <Grid Margin="20">
         <Grid.RowDefinitions>
+            <RowDefinition Height="56" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="80" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition>
-                <RowDefinition.Style>
-                    <Style TargetType="RowDefinition">
-                        <Setter Property="Height" Value="*" />
-                        <Setter Property="MinHeight" Value="120" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding OpenedList}" Value="{x:Null}">
-                                <Setter Property="Height" Value="Auto" />
-                                <Setter Property="MinHeight" Value="0" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </RowDefinition.Style>
-            </RowDefinition>
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Header: the disc ring, what is happening to which disc, and what can be done. -->
-        <StackPanel Grid.Row="0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+        <!-- The top bar: what the app is doing, and where the music goes. @spec UI-400 -->
+        <Border x:Name="TopBar" Padding="24,0,20,0" Background="{DynamicResource SideBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <ToggleButton x:Name="SettingsButton" DockPanel.Dock="Right" Content="&#xE713;"
+                              FontFamily="{StaticResource IconFont}" FontSize="16" Width="36" Height="36"
+                              VerticalAlignment="Center" AutomationProperties.Name="Settings" ToolTip="Settings" />
+                <ContentControl x:Name="PlacesInBar" DockPanel.Dock="Right" Focusable="False" VerticalAlignment="Center" />
+                <Grid Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <Ellipse Stroke="{DynamicResource GoodBrush}" StrokeThickness="2" />
+                    <Ellipse Width="7" Height="7" Stroke="{DynamicResource GoodBrush}" StrokeThickness="2" />
+                </Grid>
+                <TextBlock x:Name="AppName" Text="CD Ripper" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <Border Background="{DynamicResource RaisedBrush}" CornerRadius="13" Padding="11,4,12,4" Margin="0,0,16,0"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="{Binding StatusText}">
+                    <DockPanel>
+                        <Ellipse Width="8" Height="8" Margin="0,1,8,0" VerticalAlignment="Center" Fill="{Binding Foreground, ElementName=Status}" />
+                        <TextBlock x:Name="Status" Text="{Binding StatusText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{Binding StatusTone, Converter={StaticResource ToneBrush}}" />
+                                    <Style.Triggers>
+                                        <!-- Waiting for a disc is not work. -->
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding StatusTone}" Value="Working" />
+                                                <Condition Binding="{Binding DiscName}" Value="{x:Null}" />
+                                                <Condition Binding="{Binding RingPercentText}" Value="{x:Null}" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+        </Border>
 
-                <!-- The disc ring, with the overall progress inside it. -->
-                <StackPanel Grid.RowSpan="2" Margin="0,0,16,0" VerticalAlignment="Top">
-                <Button Style="{StaticResource RingButton}"
-                        Click="OnDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}"
-                        Visibility="{Binding RingPercentText, Converter={StaticResource PresentToVisibility}}">
-                    <Grid Width="64" Height="64">
-                    <views:DiscRingElement Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" TrackBrush="{DynamicResource RingTrackBrush}" />
-                    <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
-                               HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Grid.Row="1">
+            <!-- In the bar where there is room for it, otherwise under it. -->
+            <ContentControl x:Name="PlacesUnderBar" Focusable="False" Margin="24,10,20,0">
+            <WrapPanel x:Name="Places">
+                <StackPanel Orientation="Horizontal" Margin="0,0,20,0" VerticalAlignment="Center"
+                            Visibility="{Binding SelectedDriveLetter, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock Text="Drive" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding SelectedDriveLetter, StringFormat={}{0}:}" FontSize="13" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,20,0" VerticalAlignment="Center"
+                            Visibility="{Binding SaveFolderPath, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock Text="Save to" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding SaveFolderPath}" ToolTip="{Binding SaveFolderPath}" FontSize="13" MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,20,0" VerticalAlignment="Center"
+                            Visibility="{Binding FreeBytes, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock Text="Free" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding FreeBytes, Converter={StaticResource FileSize}}" FontSize="13" />
+                    <TextBlock Text="{Binding EstimatedDiscsRemaining, StringFormat={} · ~{0} discs}" FontSize="13"
+                               Visibility="{Binding EstimatedDiscsRemaining, Converter={StaticResource PresentToVisibility}}" />
+                </StackPanel>
+            </WrapPanel>
+            </ContentControl>
+            <Border Margin="24,12,24,12" Style="{StaticResource AttentionCard}" Padding="14,10"
+                    Visibility="{Binding SaveDriveBanner, Converter={StaticResource PresentToVisibility}}">
+                <TextBlock Text="{Binding SaveDriveBanner}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            </Border>
+        </StackPanel>
+
+        <!-- The disc in the drive, the lists, and the disc's figures. @spec UI-118, UI-402, UI-403 -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="DiscColumn" Width="0" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="FiguresColumn" Width="0" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border x:Name="DiscSide" Background="{DynamicResource SideBrush}" BorderBrush="{DynamicResource HairlineBrush}">
+                <views:DiscArea x:Name="Disc" />
+            </Border>
+
+            <DockPanel x:Name="Tabs" Grid.Column="1" Margin="28,20,28,10">
+                <Grid x:Name="Filter" Width="260" Height="36" VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding OpenedList}" Value="Finished">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <TextBox x:Name="FilterBox" Padding="32,4,8,4" AutomationProperties.Name="Filter finished discs by artist or album"
+                             Text="{Binding FinishedFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Margin="13,0,0,0" VerticalAlignment="Center"
+                               IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}" />
+                    <TextBlock Text="Filter by artist or album" Margin="37,0,0,1" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Foreground="{DynamicResource MutedBrush}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="15" />
+                                <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Converter={StaticResource PresentToVisibility}, Path=Checking}" Value="Visible">
-                                        <Setter Property="FontSize" Value="10" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding RingInWords, Mode=OneWay}" Value="True">
-                                        <Setter Property="FontSize" Value="10" />
+                                    <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    </Grid>
-                </Button>
-                    <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnDiscMap"
-                            Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock FontSize="13" TextWrapping="Wrap"
-                               Foreground="{Binding StatusTone, Converter={StaticResource ToneBrush}}"
-                               AutomationProperties.LiveSetting="Polite">
-                        <Run Text="● " /><Run Text="{Binding StatusText, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding DiscName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
-                               Visibility="{Binding DiscName, Converter={StaticResource PresentToVisibility}}" />
-                    <TextBlock Style="{StaticResource Muted}" Text="{Binding RingCountText, Mode=OneWay}"
-                               Visibility="{Binding RingCountText, Converter={StaticResource PresentToVisibility}}" />
-                </StackPanel>
-
-                <!-- Under the name and the actions, so it has their whole width. -->
-                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
-                    <TextBlock Style="{StaticResource Muted}" Text="{Binding ReadSpeedLine, Converter={StaticResource SteadyNumbers}}"
-                               Visibility="{Binding ReadSpeedLine, Converter={StaticResource PresentToVisibility}}" />
-                    <!-- @spec UI-229, UI-235, UI-236 -->
-                    <WrapPanel>
-                        <TextBlock Margin="0,0,12,0" Text="{Binding StageLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
-                                   Visibility="{Binding StageLine, Converter={StaticResource PresentToVisibility}}" />
-                        <TextBlock Margin="0,0,12,0" Text="{Binding TimeLeftLine, Mode=OneWay, Converter={StaticResource SteadyNumbers}}"
-                                   Visibility="{Binding TimeLeftLine, Converter={StaticResource PresentToVisibility}}" />
-                        <TextBlock Style="{StaticResource Muted}" Text="{Binding RepairLine, Mode=OneWay}"
-                                   Visibility="{Binding RepairLine, Converter={StaticResource PresentToVisibility}}" />
-                    </WrapPanel>
-                </StackPanel>
-
-                <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" Style="{StaticResource Legend}" ItemsSource="{Binding RingLegend}"
-                              Margin="0,6,0,0" />
-
-                <!-- Narrow, so several actions stand one above another and leave the name room. -->
-                <WrapPanel Grid.Column="2" MaxWidth="140" Margin="12,0,0,0" VerticalAlignment="Top">
-                    <Button Content="Rip again" Margin="0,0,0,6" Width="136" Click="OnRipAgain"
-                            Visibility="{Binding CanRipAgain, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Try all again" Margin="0,0,0,6" Width="136" Click="OnTryAllAgain"
-                            Visibility="{Binding CanTryAllAgain, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Start over" Margin="0,0,0,6" Width="136" Click="OnStartOver"
-                            Visibility="{Binding CanStartOver, Converter={StaticResource BoolToVisibility}}" />
-                </WrapPanel>
-
-                <ToggleButton x:Name="SettingsButton" Grid.Column="3" Content="&#xE713;"
-                              FontFamily="{StaticResource IconFont}" FontSize="16" Width="32" Height="32" Margin="8,0,0,0"
-                              VerticalAlignment="Top" AutomationProperties.Name="Settings" ToolTip="Settings" />
-            </Grid>
-
-            <Border Margin="0,8,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource AttentionTintBrush}"
-                    Visibility="{Binding StartOverQuestion, Converter={StaticResource PresentToVisibility}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding StartOverQuestion}" TextWrapping="Wrap" />
-                    <WrapPanel Margin="0,8,0,0">
-                        <Button Content="Start over" Style="{StaticResource ActionButton}" Click="OnConfirmStartOver" />
-                        <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancelStartOver" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Margin="0,8,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource AttentionTintBrush}"
-                    Visibility="{Binding StopHereQuestion, Converter={StaticResource PresentToVisibility}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding StopHereQuestion}" TextWrapping="Wrap" />
-                    <WrapPanel Margin="0,8,0,0">
-                        <Button Content="Stop" Style="{StaticResource ActionButton}" Click="OnConfirmStopHere" />
-                        <Button Content="Cancel" Style="{StaticResource ActionButton}" Click="OnCancelStopHere" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-
-        <!-- Outside the scrolling list, so that the choices are in sight. -->
-        <StackPanel Grid.Row="1">
-            <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource AttentionTintBrush}"
-                    Visibility="{Binding SaveDriveBanner, Converter={StaticResource PresentToVisibility}}">
-                <TextBlock Text="{Binding SaveDriveBanner}" TextWrapping="Wrap"
-                           AutomationProperties.LiveSetting="Assertive" />
-            </Border>
-
-            <!-- @spec UI-262, UI-263, UI-264 -->
-            <Border x:Name="NameCard" Margin="0,12,0,0" Padding="12,10" CornerRadius="10"
-                    Background="{DynamicResource AttentionTintBrush}" DataContext="{Binding Naming}"
-                    Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
-                <StackPanel>
-                    <TextBlock Text="Which album is this?" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Assertive" />
-                    <TextBlock Margin="0,4,0,6" Text="Pick it now, or later. Reading carries on either way." TextWrapping="Wrap" />
-                    <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" Focusable="False">
-                        <ItemsControl ItemsSource="{Binding Choices}" Focusable="False" IsEnabled="{Binding CanPick}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Margin="0,2,6,2" Style="{StaticResource ActionButton}" Click="OnPickName">
-                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <Button HorizontalAlignment="Left" Margin="0,6,0,0" Content="None of these"
-                            Style="{StaticResource ActionButton}" Click="OnNoneOfThese" />
-                    <TextBlock Margin="0,6,0,0" Text="{Binding Problem}" TextWrapping="Wrap"
-                               Visibility="{Binding Problem, Converter={StaticResource PresentToVisibility}}" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
-
-        <!-- Settings -->
-        <Border Grid.Row="2" Margin="0,12,0,0" Style="{StaticResource Card}"
-                Visibility="{Binding IsChecked, ElementName=SettingsButton, Converter={StaticResource BoolToVisibility}}">
-            <StackPanel>
-                <Button Content="Change drive and save folder…" HorizontalAlignment="Left"
-                        IsEnabled="{Binding CanChangeDriveAndSaveFolder, Mode=OneWay}" Click="OnChangeDriveAndSaveFolder" />
-                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding ChangeDriveAndSaveFolderDisabledReason}"
-                           Visibility="{Binding ChangeDriveAndSaveFolderDisabledReason, Converter={StaticResource PresentToVisibility}}" />
-                <CheckBox Content="_Verify" Margin="0,12,0,0" IsChecked="{Binding Verify, Mode=OneWay}" Click="OnVerify" />
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" Text="{Binding VerifyNote}"
-                           Visibility="{Binding VerifyNote, Converter={StaticResource PresentToVisibility}}" />
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <CheckBox Content="MP3" Margin="0,0,20,0" IsChecked="{Binding Mp3Chosen, Mode=OneWay}"
-                              IsEnabled="{Binding CanChangeMp3, Mode=OneWay}" Click="OnMp3" />
-                    <CheckBox Content="FLAC" IsChecked="{Binding FlacChosen, Mode=OneWay}"
-                              IsEnabled="{Binding CanChangeFlac, Mode=OneWay}" Click="OnFlac" />
-                </StackPanel>
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" Text="{Binding OutputFormatsNote}"
-                           Visibility="{Binding OutputFormatsNote, Converter={StaticResource PresentToVisibility}}" />
-                <CheckBox Content="_Eject when a disc is read" Margin="0,8,0,0"
-                          IsChecked="{Binding EjectWhenRead, Mode=OneWay}" Click="OnEjectWhenRead" />
-                <!-- @spec UI-184 -->
-                <CheckBox Margin="0,8,0,0" IsChecked="{Binding CompareWithOtherRips, Mode=OneWay}" Click="OnCompareWithOtherRips">
-                    <AccessText Text="_Compare with other people's rips (CUETools Database)" TextWrapping="Wrap" />
-                </CheckBox>
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap"
-                           Text="Sends the disc's track layout. No audio is sent or received." />
-                <!-- @spec UI-234 -->
-                <CheckBox Margin="0,8,0,0" IsChecked="{Binding Repair, Mode=OneWay}" Click="OnRepair">
-                    <AccessText Text="_Repair from the CUETools Database" TextWrapping="Wrap" />
-                </CheckBox>
-                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap" Text="{Binding RepairNote}"
-                           Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
-                <WrapPanel Margin="0,12,0,0">
-                    <Button Content="Open reports folder" Style="{StaticResource ActionButton}" Click="OnOpenReports" />
-                    <Button Content="Open log folder" Style="{StaticResource ActionButton}" Click="OnOpenLogs" />
-                </WrapPanel>
-            </StackPanel>
-        </Border>
-
-        <!-- The disc in the drive: what Session says about it, then its tracks or files. -->
-        <Border Grid.Row="3" Margin="0,12,0,0">
-            <Border.Style>
-                <Style TargetType="Border" BasedOn="{StaticResource Card}">
-                    <Setter Property="Padding" Value="4" />
-                    <Style.Triggers>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Items.Count}" Value="0" />
-                                <Condition Binding="{Binding Messages.Count}" Value="0" />
-                                <Condition Binding="{Binding Listen}" Value="{x:Null}" />
-                                <Condition Binding="{Binding Cleaning}" Value="{x:Null}" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter Property="Visibility" Value="Hidden" />
-                        </MultiDataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel>
-                    <!-- @spec UI-256, UI-257 -->
-                    <Border x:Name="CleaningCard" Margin="4" Padding="12,10" CornerRadius="10"
-                            Background="{DynamicResource AttentionTintBrush}" DataContext="{Binding Cleaning}"
-                            Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
-                                       AutomationProperties.LiveSetting="Assertive" />
-                            <TextBlock Margin="0,4,0,0" Text="{Binding Explanation}" TextWrapping="Wrap" />
-                            <TextBlock Margin="0,8,0,0" Text="{Binding How}" TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,8,0,0"
-                                       Visibility="{Binding Offer, Converter={StaticResource BoolToVisibility}}">
-                                <Button Content="Eject to clean it" Style="{StaticResource ActionButton}" Click="OnEjectToClean" />
-                                <Button Content="Carry on without cleaning" Style="{StaticResource ActionButton}" Click="OnCarryOnWithoutCleaning" />
-                            </WrapPanel>
-                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" Text="{Binding Footer}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Scrolls with the tracks, so a short window loses nothing below it.
-                         @spec UI-239, UI-242, UI-243 -->
-                    <Border Margin="4" Padding="12,10" CornerRadius="10" BorderThickness="1"
-                            BorderBrush="{DynamicResource HairlineBrush}" DataContext="{Binding Checking}"
-                            Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Margin="0,4,0,8" Text="{Binding Explanation}" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,2">
-                                            <TextBlock x:Name="Step" TextWrapping="Wrap">
-                                                <Run Text="{Binding Mark, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Text, Mode=OneWay}" />
-                                            </TextBlock>
-                                            <ProgressBar Margin="18,4,0,2" Height="6" Maximum="1" Value="{Binding Share, Mode=OneWay}"
-                                                         Visibility="{Binding Share, Converter={StaticResource PresentToVisibility}}" />
-                                            <TextBlock Margin="18,0,0,2" Style="{StaticResource Muted}" Text="{Binding TimeLeft}"
-                                                       Visibility="{Binding TimeLeft, Converter={StaticResource PresentToVisibility}}" />
-                                        </StackPanel>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter TargetName="Step" Property="FontWeight" Value="SemiBold" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding State}" Value="ToCome">
-                                                <Setter TargetName="Step" Property="Foreground" Value="{DynamicResource MutedBrush}" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Matching}"
-                                       Visibility="{Binding Matching, Converter={StaticResource PresentToVisibility}}" />
-                            <TextBlock TextWrapping="Wrap" Text="{Binding StillChecking}"
-                                       Visibility="{Binding StillChecking, Converter={StaticResource PresentToVisibility}}" />
-                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="{Binding Repair}"
-                                       Visibility="{Binding Repair, Converter={StaticResource PresentToVisibility}}" />
-                            <Button Content="Stop checking and finish" Style="{StaticResource ActionButton}" HorizontalAlignment="Left"
-                                    Margin="0,8,0,0" Click="OnStopHere"
-                                    Visibility="{Binding DataContext.CanStopHere, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
-                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" Text="{Binding Footer}"
-                                       Visibility="{Binding Footer, Converter={StaticResource PresentToVisibility}}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- With the disc out, the spots of the one just read are still one press away.
-                         @spec UI-252 -->
-                    <StackPanel x:Name="Listen" Margin="8,4" DataContext="{Binding Listen}"
-                                Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
-                        <TextBlock Text="Listen to the hard spots" FontSize="15" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Name}" TextWrapping="Wrap" />
-                        <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,10,0,0">
-                                        <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
-                                        <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <views:ClipControl />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-
-                    <ItemsControl ItemsSource="{Binding Messages}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="8,4" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <!-- @spec UI-187 -->
-                    <TextBlock Style="{StaticResource Muted}" Margin="8,4" TextWrapping="Wrap" Text="{Binding RipLine}"
-                               Visibility="{Binding RipLine, Converter={StaticResource PresentToVisibility}}" />
-
-                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
-                             HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             AutomationProperties.Name="Tracks and files">
-                        <!-- No scroller of its own: the card around it scrolls. -->
-                        <ListBox.Template>
-                            <ControlTemplate TargetType="ListBox">
-                                <ItemsPresenter />
-                            </ControlTemplate>
-                        </ListBox.Template>
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Cursor" Value="Hand" />
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource InsetFocusRing}" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Surface" Background="Transparent" CornerRadius="6">
-                                                <ContentPresenter />
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverBrush}" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
+                </Grid>
+                <WrapPanel DockPanel.Dock="Top">
+                <!-- @spec UI-404, UI-407 -->
+                <StackPanel x:Name="ThisDiscTab" Orientation="Horizontal">
+                    <ToggleButton x:Name="ThisDisc" Click="OnThisDisc" Padding="16,0" Content="This disc">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource Pill}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AsksAboutDisc, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AttentionTintBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AttentionBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
                             </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Border x:Name="Row" CornerRadius="6" Padding="8,4" MinHeight="32" Background="Transparent">
-                                    <Grid x:Name="Cells" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextBrush}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="24" />
-                                            <ColumnDefinition Width="28" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2">
-                                            <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
-                                            <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <views:ClipControl />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <ItemsControl Focusable="False"
-                                                          ItemsSource="{Binding RegionsUnder}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="0,2,0,0" FontSize="13"
-                                                                   Style="{StaticResource SpotOnRow}" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
-                                                       Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
-                                            <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnSoundsFine"
-                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
-                                                    Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Click="OnUndoSoundsFine"
-                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
-                                                    Visibility="{Binding ShowUndoSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="{Binding ReadAgainText, Mode=OneWay}" Style="{StaticResource ActionButton}" Click="OnReadTrackAgain"
-                                                    HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
-                                                    Visibility="{Binding ShowReadAgain, Converter={StaticResource BoolToVisibility}}" />
-                                        </StackPanel>
-                                        <TextBlock x:Name="Mark" Text="{Binding Mark}" FontFamily="Segoe UI Symbol" VerticalAlignment="Center"
-                                                   AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding StateText}" />
-                                        <TextBlock x:Name="Number" Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock x:Name="Title" Grid.Column="2" Text="{Binding Title}" TextWrapping="Wrap"
-                                                   VerticalAlignment="Center" />
-                                        <WrapPanel Grid.Column="3" Margin="12,0,0,0" MaxWidth="300" VerticalAlignment="Center">
-                                            <TextBlock x:Name="State" Text="{Binding StateText}" VerticalAlignment="Center">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding State}" Value="NotStarted">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding State}" Value="PlacedChecked">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                            <!-- @spec UI-230, UI-231 -->
-                                                            <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding StateText}" Value="saved, still checking">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center"
-                                                        Visibility="{Binding Percent, Converter={StaticResource PresentToVisibility}}">
-                                                <ProgressBar Width="90" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}"
-                                                             AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center" />
-                                                <TextBlock Width="40" FontSize="13" TextAlignment="Right"
-                                                           Text="{Binding Percent, StringFormat={}{0:0}%}" />
-                                            </StackPanel>
-                                            <!-- @spec UI-185, UI-186 -->
-                                            <TextBlock x:Name="Verified" Text="{Binding VerifiedText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
-                                                       VerticalAlignment="Center" Foreground="{DynamicResource GoodBrush}"
-                                                       Visibility="{Binding VerifiedText, Converter={StaticResource PresentToVisibility}}" />
-                                            <TextBlock Text="{Binding RipText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
-                                                       VerticalAlignment="Center" Style="{StaticResource RipBadge}"
-                                                       Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
-                                            <TextBlock Text="{Binding SpotsText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
-                                                       VerticalAlignment="Center" Style="{StaticResource SpotOnRow}"
-                                                       Visibility="{Binding SpotsText, Converter={StaticResource PresentToVisibility}}" />
-                                            <ItemsControl ItemsSource="{Binding RowRegions}" Focusable="False" VerticalAlignment="Center">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <WrapPanel />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding Text, Mode=OneWay}" Margin="12,0,0,0" FontSize="13"
-                                                                   Style="{StaticResource SpotOnRow}" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </WrapPanel>
-                                    </Grid>
-                                </Border>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding State}" Value="Reading">
-                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource GoodTintBrush}" />
-                                        <Setter TargetName="Title" Property="FontWeight" Value="SemiBold" />
-                                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource GoodBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="Checking">
-                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource GoodTintBrush}" />
-                                        <Setter TargetName="Title" Property="FontWeight" Value="SemiBold" />
-                                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource GoodBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="PlacedChecked">
-                                        <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource SecondaryBrush}" />
-                                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource GoodBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="PlacedNotChecked">
-                                        <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource SecondaryBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="Flagged">
-                                        <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource AttentionBrush}" />
-                                        <Setter TargetName="State" Property="Foreground" Value="{DynamicResource AttentionBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="Unreadable">
-                                        <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource ProblemBrush}" />
-                                        <Setter TargetName="State" Property="Foreground" Value="{DynamicResource ProblemBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="Failed">
-                                        <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource ProblemBrush}" />
-                                        <Setter TargetName="State" Property="Foreground" Value="{DynamicResource ProblemBrush}" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    <Rectangle Width="1" Height="22" Margin="0,0,10,8" Fill="{DynamicResource HairlineBrush}" />
                 </StackPanel>
-            </ScrollViewer>
-        </Border>
-
-        <StackPanel Grid.Row="4">
-            <!-- Activity strip: empty, it takes no space. The current step, when there is one, is its
-                 first line; the read speed line follows. Neither is muted. -->
-            <Border Margin="0,12,0,0" Padding="12,4,12,8" CornerRadius="10" BorderThickness="1"
-                    BorderBrush="{DynamicResource HairlineBrush}" Background="{DynamicResource WindowBrush}">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding ActivityLines.Count}" Value="0" />
-                                    <Condition Binding="{Binding CurrentStepLine}" Value="{x:Null}" />
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </MultiDataTrigger>
-                            <!-- The question takes its room, so that the counts below stay in the window. -->
-                            <DataTrigger Binding="{Binding Naming, Converter={StaticResource PresentToVisibility}}" Value="{x:Static Visibility.Visible}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <StackPanel>
-                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding CurrentStepLine}"
-                           Visibility="{Binding CurrentStepLine, Converter={StaticResource PresentToVisibility}}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding CurrentStepNeedsAttention}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <ItemsControl ItemsSource="{Binding ActivityLines}" Focusable="False"
-                              AlternationCount="2147483647"
-                              AutomationProperties.Name="Recent activity">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Margin="0,4,0,0">
-                                <TextBlock Width="68" FontSize="12" Foreground="{DynamicResource MutedBrush}"
-                                           VerticalAlignment="Center"
-                                           Text="{Binding Converter={StaticResource ActivityPart}, ConverterParameter=Time}"
-                                           Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource PresentToVisibility}}" />
-                                <TextBlock Text="{Binding Converter={StaticResource ActivityPart}, ConverterParameter=Words}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                            <Style.Triggers>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}"
-                                                                   Value="0" />
-                                                        <Condition Binding="{Binding DataContext.ReadSpeedLine, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource PresentToVisibility}}"
-                                                                   Value="{x:Static Visibility.Visible}" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </DockPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <!-- Footer: where the music goes, then the five counts. -->
-            <WrapPanel Margin="0,12,0,8">
-                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,16,0"
-                           Text="{Binding SelectedDriveLetter, StringFormat=Drive {0}:}"
-                           Visibility="{Binding SelectedDriveLetter, Converter={StaticResource PresentToVisibility}}" />
-                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,16,0"
-                           Text="{Binding SaveFolderPath, StringFormat=Save to {0}}"
-                           Visibility="{Binding SaveFolderPath, Converter={StaticResource PresentToVisibility}}" />
-                <StackPanel Orientation="Horizontal" TextElement.FontSize="12"
-                            TextElement.Foreground="{DynamicResource SecondaryBrush}"
-                            Visibility="{Binding FreeBytes, Converter={StaticResource PresentToVisibility}}">
-                    <TextBlock Text="{Binding FreeBytes, Converter={StaticResource FileSize}}" />
-                    <TextBlock Text=" free · ~" />
-                    <TextBlock Text="{Binding EstimatedDiscsRemaining}" />
-                    <TextBlock Text=" discs" />
-                </StackPanel>
-            </WrapPanel>
-
-            <WrapPanel>
-                <ToggleButton Style="{StaticResource Pill}" Tag="Finishing" Click="OnCount" AutomationProperties.Name="{Binding FinishingCount, StringFormat=Finishing ({0})}"
-                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finishing}">
+                <ToggleButton Tag="Finishing" Click="OnCount" AutomationProperties.Name="{Binding FinishingCount, StringFormat=Finishing ({0})}"
+                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finishing}"
+                              Style="{StaticResource Pill}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Finishing" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource CountBadge}">
-                            <TextBlock Text="{Binding FinishingCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CountBadge}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding FinishingCount}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         </Border>
                     </StackPanel>
                 </ToggleButton>
-                <ToggleButton Tag="NeedsName" Click="OnCount"
+                <ToggleButton Tag="NeedsName" Click="OnCount" AutomationProperties.Name="{Binding NeedsNameCount, StringFormat=Needs a name ({0})}"
                               IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=NeedsName}">
                     <ToggleButton.Style>
                         <Style TargetType="ToggleButton" BasedOn="{StaticResource Pill}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding NeedsNameEmphasised}" Value="True">
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding NeedsNameEmphasised}" Value="True" />
+                                        <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource AttentionTintBrush}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource AttentionBrush}" />
-                                </DataTrigger>
+                                    <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </ToggleButton.Style>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Needs a name" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource CountBadge}">
-                            <TextBlock Text="{Binding NeedsNameCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CountBadge}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding NeedsNameEmphasised}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AttentionBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="White" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding NeedsNameCount}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         </Border>
                     </StackPanel>
                 </ToggleButton>
-                <ToggleButton Tag="Problems" Click="OnCount"
+                <ToggleButton Tag="Problems" Click="OnCount" AutomationProperties.Name="{Binding ProblemsCount, StringFormat=Problems ({0})}"
                               IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Problems}">
                     <ToggleButton.Style>
                         <Style TargetType="ToggleButton" BasedOn="{StaticResource Pill}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding ProblemsEmphasised}" Value="True">
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ProblemsEmphasised}" Value="True" />
+                                        <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource ProblemTintBrush}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource ProblemBrush}" />
-                                </DataTrigger>
+                                    <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </ToggleButton.Style>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Problems" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource CountBadge}">
-                            <TextBlock Text="{Binding ProblemsCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CountBadge}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ProblemsEmphasised}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource ProblemBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="White" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding ProblemsCount}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         </Border>
                     </StackPanel>
                 </ToggleButton>
-                <ToggleButton Style="{StaticResource Pill}" Tag="Unfinished" Click="OnCount"
-                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Unfinished}">
+                <ToggleButton Tag="Unfinished" Click="OnCount" AutomationProperties.Name="{Binding UnfinishedCount, StringFormat=Unfinished ({0})}"
+                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Unfinished}"
+                              Style="{StaticResource Pill}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Unfinished" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource CountBadge}">
-                            <TextBlock Text="{Binding UnfinishedCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CountBadge}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding UnfinishedCount}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         </Border>
                     </StackPanel>
                 </ToggleButton>
-                <ToggleButton Style="{StaticResource Pill}" Tag="Finished" Click="OnCount"
-                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finished}">
+                <ToggleButton Tag="Finished" Click="OnCount" AutomationProperties.Name="{Binding FinishedCount, StringFormat=Finished ({0})}"
+                              IsChecked="{Binding OpenedList, Mode=OneWay, Converter={StaticResource EqualsName}, ConverterParameter=Finished}"
+                              Style="{StaticResource Pill}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Finished" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource CountBadge}">
-                            <TextBlock Text="{Binding FinishedCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CountBadge}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding FinishedCount}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         </Border>
                     </StackPanel>
                 </ToggleButton>
-            </WrapPanel>
-        </StackPanel>
+                </WrapPanel>
+            </DockPanel>
 
-        <!-- The opened list -->
-        <Border Grid.Row="5" Margin="0,6,0,0">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding OpenedList}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-            <Grid>
+            <!-- The open list -->
+            <Grid x:Name="Lists" Grid.Row="1" Grid.Column="1" Margin="28,0,16,0">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding OpenedList}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
             <ListBox x:Name="FinishingList" ItemsSource="{Binding Finishing}"
                      AutomationProperties.Name="Finishing">
                 <ListBox.Style>
@@ -897,7 +480,7 @@
                                                                                 <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
                                                                                     <Style.Triggers>
                                                                                         <DataTrigger Binding="{Binding IsFine}" Value="True">
-                                                                                            <Setter Property="Foreground" Value="{DynamicResource GoodBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
                                                                                             <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
                                                                                         </DataTrigger>
                                                                                     </Style.Triggers>
@@ -909,7 +492,7 @@
                                                                                 <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
                                                                                     <Style.Triggers>
                                                                                         <DataTrigger Binding="{Binding IsNotFine}" Value="True">
-                                                                                            <Setter Property="Foreground" Value="{DynamicResource ProblemBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
                                                                                             <Setter Property="BorderBrush" Value="{DynamicResource ProblemBrush}" />
                                                                                         </DataTrigger>
                                                                                     </Style.Triggers>
@@ -1004,16 +587,6 @@
                         </Style.Triggers>
                     </Style>
                 </DockPanel.Style>
-                <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition MaxWidth="560" />
-                    </Grid.ColumnDefinitions>
-                <DockPanel>
-                    <Label Content="_Filter:" Target="{Binding ElementName=FilterBox}" Padding="0,2,8,2" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryBrush}" />
-                    <TextBox x:Name="FilterBox" AutomationProperties.Name="Filter finished discs by artist or album"
-                             Text="{Binding FinishedFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                </DockPanel>
-                </Grid>
                 <ListBox Style="{StaticResource CardList}" ItemsSource="{Binding FinishedDiscs}" AutomationProperties.Name="Finished">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -1046,7 +619,9 @@
                                     </StackPanel>
                                 </DockPanel>
 
-                                <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
+                                <Border Margin="0,14,0,0" Padding="0,4,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
+                                        Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
                                 <!-- The summary: what the rip was like and how damaged the disc is. -->
                                 <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
@@ -1056,30 +631,27 @@
                                     <StackPanel DockPanel.Dock="Left" Margin="0,0,16,0" VerticalAlignment="Top">
                                     <Button Style="{StaticResource RingButton}"
                                             Click="OnFinishedDiscMap" IsEnabled="{Binding HasDiscMap, Mode=OneWay}">
-                                        <views:DiscRingElement Width="72" Height="72" Stroke="8" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
-                                                               TrackBrush="{DynamicResource RingTrackBrush}" />
+                                        <Grid Width="84" Height="84">
+                                            <views:DiscRingElement Stroke="8.4" Arcs="{Binding RingArcs, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}"
+                                                                   TrackBrush="{DynamicResource RingTrackBrush}" />
+                                            <TextBlock Text="{Binding Entry.Ring.Percent, Mode=OneWay, StringFormat={}{0}%}" FontSize="18" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Grid>
                                     </Button>
                                         <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnFinishedDiscMap"
                                                 Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
                                     </StackPanel>
-                                    <ItemsControl ItemsSource="{Binding Facts}" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactTile}" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Margin="0,0,8,8" Padding="10,5,12,6" CornerRadius="8" Background="{DynamicResource HoverBrush}">
-                                                    <StackPanel>
-                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Label}" />
-                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Value}" />
-                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Detail}"
-                                                                   Visibility="{Binding Detail, Converter={StaticResource PresentToVisibility}}" />
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Margin" Value="0,0,8,8" />
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
                                     </ItemsControl>
                                 </DockPanel>
                                 <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding Legend}" Margin="0,4,0,0" />
@@ -1102,9 +674,8 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Left" Width="24" FontFamily="Segoe UI Symbol"
-                                                               Text="{Binding Mark}" ToolTip="{Binding StateText}"
-                                                               AutomationProperties.Name="{Binding StateText}" />
+                                                    <views:TrackMarkElement DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Top" State="{Binding State, Mode=OneWay}"
+                                                               ToolTip="{Binding StateText}" AutomationProperties.Name="{Binding StateText}" />
                                                     <TextBlock DockPanel.Dock="Left" Width="28" Text="{Binding TrackNumber, StringFormat=00}" />
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
@@ -1181,10 +752,11 @@
                                     </ListBox>
                                 </Expander>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                                    <Button Content="Wrong album?" Style="{StaticResource QuietButton}" Click="OnWrongAlbum" />
-                                    <Button Content="Make report" Style="{StaticResource QuietButton}" Click="OnMakeReport" />
+                                    <Button Content="Wrong album?" Style="{StaticResource LinkButton}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" Click="OnWrongAlbum" />
+                                    <Button Content="Make report" Style="{StaticResource ActionButton}" FontSize="13" Margin="0" Click="OnMakeReport" />
                                 </StackPanel>
                                 </StackPanel>
+                                </Border>
                             </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -1192,7 +764,53 @@
                 </ListBox>
             </DockPanel>
             </Grid>
+
+            <Border x:Name="FiguresSide" BorderBrush="{DynamicResource HairlineBrush}">
+                <views:DashboardPanel x:Name="Dashboard" />
+            </Border>
+        </Grid>
+
+        <!-- Settings, over what is beneath. -->
+        <Border Grid.Row="1" Grid.RowSpan="2" MaxWidth="420" Margin="12,8,20,12" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource Card}"
+                Padding="0" Background="{DynamicResource SurfaceBrush}"
+                Visibility="{Binding IsChecked, ElementName=SettingsButton, Converter={StaticResource BoolToVisibility}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="16">
+            <StackPanel>
+                <Button Content="Change drive and save folder…" HorizontalAlignment="Left"
+                        IsEnabled="{Binding CanChangeDriveAndSaveFolder, Mode=OneWay}" Click="OnChangeDriveAndSaveFolder" />
+                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding ChangeDriveAndSaveFolderDisabledReason}"
+                           Visibility="{Binding ChangeDriveAndSaveFolderDisabledReason, Converter={StaticResource PresentToVisibility}}" />
+                <CheckBox Content="_Verify" Margin="0,12,0,0" IsChecked="{Binding Verify, Mode=OneWay}" Click="OnVerify" />
+                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" Text="{Binding VerifyNote}"
+                           Visibility="{Binding VerifyNote, Converter={StaticResource PresentToVisibility}}" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <CheckBox Content="MP3" Margin="0,0,20,0" IsChecked="{Binding Mp3Chosen, Mode=OneWay}"
+                              IsEnabled="{Binding CanChangeMp3, Mode=OneWay}" Click="OnMp3" />
+                    <CheckBox Content="FLAC" IsChecked="{Binding FlacChosen, Mode=OneWay}"
+                              IsEnabled="{Binding CanChangeFlac, Mode=OneWay}" Click="OnFlac" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" Text="{Binding OutputFormatsNote}"
+                           Visibility="{Binding OutputFormatsNote, Converter={StaticResource PresentToVisibility}}" />
+                <CheckBox Content="_Eject when a disc is read" Margin="0,8,0,0"
+                          IsChecked="{Binding EjectWhenRead, Mode=OneWay}" Click="OnEjectWhenRead" />
+                <!-- @spec UI-184 -->
+                <CheckBox Margin="0,8,0,0" IsChecked="{Binding CompareWithOtherRips, Mode=OneWay}" Click="OnCompareWithOtherRips">
+                    <AccessText Text="_Compare with other people's rips (CUETools Database)" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap"
+                           Text="Sends the disc's track layout. No audio is sent or received." />
+                <!-- @spec UI-234 -->
+                <CheckBox Margin="0,8,0,0" IsChecked="{Binding Repair, Mode=OneWay}" Click="OnRepair">
+                    <AccessText Text="_Repair from the CUETools Database" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Muted}" Margin="26,2,0,0" TextWrapping="Wrap" Text="{Binding RepairNote}"
+                           Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
+                <WrapPanel Margin="0,12,0,0">
+                    <Button Content="Open reports folder" Style="{StaticResource ActionButton}" Click="OnOpenReports" />
+                    <Button Content="Open log folder" Style="{StaticResource ActionButton}" Click="OnOpenLogs" />
+                </WrapPanel>
+            </StackPanel>
+            </ScrollViewer>
         </Border>
-    </Grid>
     </Grid>
 </UserControl>

@@ -23,25 +23,37 @@ public sealed class CoverView : Border
         "Store", typeof(CoverStore), typeof(CoverView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits, (d, _) => (d as CoverView)?.Load()));
 
+    /// <summary>A picture already at hand, shown instead of one from <see cref="File"/>.</summary>
+    // @spec UI-408
+    public static readonly DependencyProperty PictureProperty = DependencyProperty.Register(
+        nameof(Picture), typeof(object), typeof(CoverView),
+        new PropertyMetadata(null, (d, e) => ((CoverView)d).Show(e.NewValue as byte[])));
+
     private readonly Grid _disc = new();
+    private readonly Ellipse _ring = new() { StrokeThickness = 1.5 };
+    private readonly Ellipse _hub = new();
 
     /// <summary>The file whose picture is shown or being asked for.</summary>
     private string? _asked;
 
+    // As defaults, so that a style or a template can still give another size.
+    static CoverView()
+    {
+        WidthProperty.OverrideMetadata(typeof(CoverView), new FrameworkPropertyMetadata(64d, FrameworkPropertyMetadataOptions.AffectsMeasure));
+        HeightProperty.OverrideMetadata(typeof(CoverView), new FrameworkPropertyMetadata(64d, FrameworkPropertyMetadataOptions.AffectsMeasure));
+    }
+
     public CoverView()
     {
-        Width = Height = 56;
-        CornerRadius = new CornerRadius(8);
+        CornerRadius = new CornerRadius(6);
         VerticalAlignment = VerticalAlignment.Top;
         Focusable = false;
-        var ring = new Ellipse { Width = 30, Height = 30, StrokeThickness = 1.5 };
-        var hub = new Ellipse { Width = 7, Height = 7 };
-        ring.SetResourceReference(Shape.StrokeProperty, "MutedBrush");
-        hub.SetResourceReference(Shape.FillProperty, "MutedBrush");
-        _disc.Children.Add(ring);
-        _disc.Children.Add(hub);
+        _ring.SetResourceReference(Shape.StrokeProperty, "MutedBrush");
+        _hub.SetResourceReference(Shape.FillProperty, "MutedBrush");
+        _disc.Children.Add(_ring);
+        _disc.Children.Add(_hub);
         Child = _disc;
-        SetResourceReference(BackgroundProperty, "HoverBrush");
+        SetResourceReference(BackgroundProperty, "RaisedBrush");
         IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true && !HasPicture)
@@ -51,6 +63,14 @@ public sealed class CoverView : Border
                 Load();
             }
         };
+    }
+
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        var across = Math.Min(ActualWidth, ActualHeight);
+        _ring.Width = _ring.Height = across * 0.54;
+        _hub.Width = _hub.Height = across * 0.13;
     }
 
     // A card that is folded away or in a closed list is never measured, so only shown cards ask.
@@ -66,6 +86,13 @@ public sealed class CoverView : Border
         set => SetValue(FileProperty, value);
     }
 
+    /// <summary>The bytes of a picture file. Untyped, since a template cannot set an array.</summary>
+    public object? Picture
+    {
+        get => GetValue(PictureProperty);
+        set => SetValue(PictureProperty, value);
+    }
+
     public bool HasPicture { get; private set; }
 
     public static CoverStore? GetStore(DependencyObject element) => (CoverStore?)element.GetValue(StoreProperty);
@@ -74,6 +101,11 @@ public sealed class CoverView : Border
 
     private async void Load()
     {
+        if (Picture is not null)
+        {
+            return;
+        }
+
         var file = File;
         if (file != _asked)
         {
@@ -119,7 +151,7 @@ public sealed class CoverView : Border
         _disc.Visibility = HasPicture ? Visibility.Hidden : Visibility.Visible;
         if (image is null)
         {
-            SetResourceReference(BackgroundProperty, "HoverBrush");
+            SetResourceReference(BackgroundProperty, "RaisedBrush");
         }
         else
         {

@@ -532,15 +532,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public void CloseList() => ShowList(null);
 
-    // An open list takes the room of the spots offered after a disc.
-    // @spec UI-252
-    private void ShowList(MainList? list)
-    {
-        if (Set(ref _openedList, list, nameof(OpenedList)))
-        {
-            Raise(nameof(Listen));
-        }
-    }
+    private void ShowList(MainList? list) => Set(ref _openedList, list, nameof(OpenedList));
 
     /// <summary>The person picked an entry of the Needs a name list.</summary>
     public void AskForName(NeedsNameEntry entry) => _session.OpenNamingQuestion(entry.Disc, entry.Part);
@@ -1266,7 +1258,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// The unsettled spots of the disc last shown, offered once no disc is shown; null when there
     /// is nothing to offer.
     /// </summary>
-    public ListenCard? Listen => _openedList is null ? _listen : null;
+    public ListenCard? Listen => _listen;
 
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
