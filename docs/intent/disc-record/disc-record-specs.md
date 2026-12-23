@@ -23,8 +23,9 @@ Design: `disc-record-design.md`
 - [x] **REC-014**: An item's state shall be exactly one of `pending`, `reading`, `read`, `placed`, `unreadable`, `failed`.
 - [x] **REC-015**: A part's naming status shall be exactly one of `looking-up`, `confident`, `by-person`, `awaiting-answer`, `needs-name`, `not-applicable`.
 - [x] **REC-036**: When a disc's entry is created, the disc record shall give each part the naming status `looking-up`, which stands until Naming reports another status for that part.
-- [x] **REC-016**: The disc record shall set a disc's state to `read` when no item of any part is `pending` or `reading` and at least one item is `read`.
-- [x] **REC-017**: The disc record shall set a disc's state to `finished` when every item is `placed`, `unreadable` or `failed`.
+- [x] **REC-016**: The disc record shall set a disc's state to `read` when no item of any part is `pending` or `reading`, at least one item is `read` and no stage of reading is under way.
+- [x] **REC-017**: The disc record shall set a disc's state to `finished` when every item is `placed`, `unreadable` or `failed` and no stage of reading is under way.
+- [x] **REC-056**: While the entry names a stage of reading, the disc record shall keep the disc's state at `reading`.
 - [x] **REC-028**: When a disc is started, the disc record shall create its entry in state `reading` with one part for each claiming handler and every item of every part present in state `pending`.
 - [x] **REC-038**: If asked to create an entry for a disc identity that already has one, then the disc record shall throw `InvalidOperationException`.
 - [x] **REC-039**: If asked to update the entry of a disc identity that has none, then the disc record shall throw `InvalidOperationException`.

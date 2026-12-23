@@ -53,7 +53,7 @@ or to update an entry for a disc that has none, throws
 
 | State | Meaning |
 |---|---|
-| `reading` | Some items are still to be read from the disc |
+| `reading` | Some items are still to be read from the disc, or a stage of reading is under way |
 | `read` | Reading complete; some items are still to be placed |
 | `finished` | Every item is in a final state |
 
@@ -67,6 +67,10 @@ or to update an entry for a disc that has none, throws
 | `placed` | ✔ | In the library |
 | `unreadable` | ✔ | A file that could not be copied off the disc. For an audio track, this means no sector of it could be read at all. |
 | `failed` | ✔ | Read, but could not be encoded or placed; its working file is kept |
+
+While a disc is read in stages every track has a file from the first read on, so
+the stage, and not the items alone, says that there is still reading to do and
+that the disc is to be continued when it is next seen.
 
 A `finished` disc may therefore contain `unreadable` or `failed` items; it
 carries a problem reason when it does.

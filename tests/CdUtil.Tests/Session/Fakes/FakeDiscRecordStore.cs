@@ -29,7 +29,11 @@ internal sealed class FakeDiscRecordStore : IDiscRecordStore
     {
         var items = entry.Parts.SelectMany(p => p.Items).ToList();
         DiscState state;
-        if (items.All(i => i.State is ItemState.Placed or ItemState.Unreadable or ItemState.Failed))
+        if (entry.Stage is not null)
+        {
+            state = DiscState.Reading;
+        }
+        else if (items.All(i => i.State is ItemState.Placed or ItemState.Unreadable or ItemState.Failed))
         {
             state = DiscState.Finished;
         }

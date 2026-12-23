@@ -54,7 +54,8 @@ public sealed class FakeDiscRecordStore : IDiscRecordStore
         {
             var entry = change(_entries[identity]);
             var items = entry.Parts.SelectMany(p => p.Items).ToList();
-            var state = items.All(i => i.State is ItemState.Placed or ItemState.Unreadable or ItemState.Failed) ? DiscState.Finished
+            var state = entry.Stage is not null ? DiscState.Reading
+                : items.All(i => i.State is ItemState.Placed or ItemState.Unreadable or ItemState.Failed) ? DiscState.Finished
                 : items.All(i => i.State is not (ItemState.Pending or ItemState.Reading)) ? DiscState.Read
                 : DiscState.Reading;
             entry = entry with { State = state };

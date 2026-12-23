@@ -256,9 +256,13 @@ public sealed class DiscRecordStore : IDiscRecordStore
         }
     }
 
-    /// <summary>The disc state the items give; a problem plays no part in it.</summary>
+    /// <summary>The disc state the items and the stage give; a problem plays no part in it.</summary>
+    // @spec REC-016, REC-017, REC-056
     private static DiscState StateOf(DiscRecordEntry entry)
     {
+        // Tracks have files from the first read on, while later stages still have reading to do.
+        if (entry.Stage is not null) return DiscState.Reading;
+
         var states = entry.Parts.SelectMany(p => p.Items).Select(i => i.State).ToList();
         if (states.All(s => s is ItemState.Placed or ItemState.Unreadable or ItemState.Failed))
         {

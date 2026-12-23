@@ -497,6 +497,24 @@ public class ContentTests
         Assert.Equal(DiscState.Finished, (await world.StartAppAsync()).Get(Sample.DiscA)!.State);
     }
 
+    // @spec REC-056
+    [Theory]
+    [InlineData(ItemState.Placed)]
+    [InlineData(ItemState.Read)]
+    public async Task A_disc_with_a_stage_of_reading_under_way_is_still_reading(ItemState state)
+    {
+        var world = new World();
+        var store = await world.StartAppAsync();
+        await store.CreateAsync(Sample.NewDisc(Sample.DiscA), None);
+        var tracks = new[] { state, ItemState.Placed, ItemState.Placed };
+
+        var under = await store.UpdateAsync(
+            Sample.DiscA, e => WithStates(e, tracks, Array.Empty<ItemState>()) with { Stage = ReadStage.Rounds }, None);
+
+        Assert.Equal(DiscState.Reading, under.State);
+        Assert.Equal(DiscState.Reading, (await world.StartAppAsync()).Get(Sample.DiscA)!.State);
+    }
+
     // @spec REC-016, REC-017
     [Fact]
     public async Task The_state_follows_the_items_whatever_state_the_change_itself_put_on_the_entry()
