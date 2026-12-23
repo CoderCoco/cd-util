@@ -223,6 +223,14 @@ Resuming is the default for an unfinished disc, and almost always right. Start o
 
 Session keeps the last three things that happened to the disc being read, newest first, each stamped with the time: the activities the rip pipeline reports, a track being read and handed to encoding, a track being saved, and the drive dropping away and coming back. It is a glance at what the app is doing now, not a history: it is not stored, starts empty each run, and on a rough stretch of disc older entries simply fall off. Entries are structured; the window words them.
 
+## The last disc
+
+A disc ejects when it is read, which is when the person wants to see how it went. While no disc is in the drive and none is being read, Session provides the last disc: the disc that left the drive last, as a finished disc is described (name, items, ring, figures, sizes, disc map, lookup outcome), with the time it came out, the figures of the disc being read and its read speeds. It need not be complete: a disc just out is often still being encoded.
+
+A disc whose drive stopped being attached has no time it came out. A disc with no record (unrecognised, or held for lack of space) leaves no last disc, and neither does a disc set aside by Forget this disc. A disc taken out before Session has identified it leaves the one before it in place. Before any disc has left the drive since the app started, the last disc is the finished disc inserted most recently, with no time it came out.
+
+Time on disc, time spent re-reading and extra reads are the totals in the disc's rip figures, over every run of the app, where the record has them. The read speeds are those of the last five minutes of the disc's reading, as they stood at its last report in this run; they do not age.
+
 ## Disc ring
 
 For the disc in the Now view Session provides the makings of a progress ring: one segment per track or file, weighted by its size so a long track is a long arc, each with how much of its work is done and where on it reading was troubled. A track's work is reading, checking and saving, so its share grows through all three: with Verify on, the first pass takes it to 0.45 and the check to 0.9; without, reading takes it to 0.9; being placed completes it. Marks come from the disc record, recovered regions and flagged regions alike, so a disc looked at again after a restart draws the same ring. While a track is being read, its marks come from what that read has found, the regions it has set aside as well as the spots it has matched, so a spot settled by vote shows as voted from the moment it is settled and never as agreed. On a track being read again, the earlier read's flagged regions are left out of the marks until the new files are placed or the new read is given up.

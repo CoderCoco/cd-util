@@ -62,6 +62,9 @@ public sealed partial class DiscSession
 
         public double? Maximum { get; set; }
 
+        /// <summary>The history as it stood at the last report, which does not age.</summary>
+        public ImmutableList<SpeedSecond> LastRead { get; set; } = ImmutableList<SpeedSecond>.Empty;
+
         /// <summary>The maximum the drive last stated for the disc.</summary>
         public double? Stated { get; set; }
 
@@ -211,6 +214,7 @@ public sealed partial class DiscSession
         }
 
         tally.Speeds = Recent(speeds);
+        tally.LastRead = tally.Speeds;
         tally.DriveBest = speed.DriveBest ?? tally.DriveBest;
         // What a drive states for a disc can be less than it then reads it at. Nothing above its
         // best is off the disc, so a measurement over that is not believed.

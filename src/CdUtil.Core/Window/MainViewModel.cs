@@ -289,7 +289,7 @@ public sealed class ItemViewModel : ViewModelBase
 
 /// <summary>The main view: status line, banner, the disc being read, the lists, settings.</summary>
 // @spec UI-001, UI-002
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
     private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
@@ -894,6 +894,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateDamaged(view);
         Sync(_problemCards, _problems.Cast<object>().Concat(_damaged).ToArray());
         UpdateListen(view);
+        UpdateLastDisc(view);
         Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
         UpdateNaming(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());

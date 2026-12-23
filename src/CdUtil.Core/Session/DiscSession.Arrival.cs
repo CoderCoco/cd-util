@@ -77,6 +77,7 @@ public sealed partial class DiscSession
     {
         if (drive == _settings.Drive)
         {
+            NoteLeaving(removed: true);
             ForgetMedia();
         }
     }
@@ -88,6 +89,7 @@ public sealed partial class DiscSession
         if (drive == _settings.Drive)
         {
             _driveAttached = false;
+            NoteLeaving(removed: false);
             ForgetMedia();
         }
     }

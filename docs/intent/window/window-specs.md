@@ -294,3 +294,15 @@ Design: `window-design.md`
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
 - [x] **UI-300**: While the window is wide enough for two or more columns of cards at least 560 units wide, the lists shall lay their cards in as many equal columns as fit, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
+
+## The last disc
+
+- [x] **UI-370**: While Session provides a last disc, the window shall keep its name, cover, tracks, ring, disc map, figures and dashboard available to show, until Session provides none.
+- [x] **UI-371**: The window shall say of the last disc `Came out at H:MM am · K of N saved`, the time in local time and left out with its separator where there is none.
+- [x] **UI-372**: The window shall show for the last disc the tag of the damaged disc it would be under Problems, else the tag of its Finished card.
+- [x] **UI-373**: The window shall show for the last disc tiles for time on disc, trouble spots, extra reads, average read speed and drive drop-outs where there were any, trouble spots detailed as `N settled · M left`.
+- [x] **UI-374**: The window shall offer the play buttons of the last disc's unsettled and rebuilt spots, under each track that has one.
+- [x] **UI-375**: The window shall offer on the last disc's tracks what it offers on a finished disc's tracks, keeping the selected row from one view to the next.
+- [x] **UI-376**: While the last disc is out of the drive, the window shall show `Rip again` unavailable with `Put it back in to rip it again`.
+- [x] **UI-377**: The read speed chart of the last disc shall be drawn as at the time of its history, not moving.
+- [x] **UI-378**: The disc map opened from the last disc shall show it whether or not it is listed as finished.

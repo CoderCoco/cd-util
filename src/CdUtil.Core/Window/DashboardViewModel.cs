@@ -35,6 +35,10 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     private const double NarrowestSpan = 0.005;
     private const double LongestBridgedSeconds = 10;
 
+    /// <summary>A chart of a disc at rest, drawn as at the time of its history.</summary>
+    // @spec UI-377
+    public bool Still { get; init; }
+
     public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), default, ScaleStep, null);
 
     /// <summary>Where the maximum for the loaded disc is drawn, when known.</summary>
@@ -78,7 +82,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     // @spec UI-140, UI-149, UI-265
     public SpeedDrawing At(DateTimeOffset now)
     {
-        var elapsedSeconds = (now - AsOf).TotalSeconds;
+        var elapsedSeconds = Still ? 0 : (now - AsOf).TotalSeconds;
         double Across(SpeedEntry e) => 1 - (e.SecondsAgo + elapsedSeconds) / Seconds;
 
         var lines = new List<IReadOnlyList<ChartPoint>>();
@@ -138,7 +142,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     /// <summary>Whether anything on the chart is still moving left at <paramref name="now"/>.</summary>
     // @spec UI-149
     public bool MovesAt(DateTimeOffset now) =>
-        Entries.Count > 0 && Entries[^1].SecondsAgo + (now - AsOf).TotalSeconds < Seconds;
+        !Still && Entries.Count > 0 && Entries[^1].SecondsAgo + (now - AsOf).TotalSeconds < Seconds;
 
     /// <summary>A report covers the reading since the one before it, so a stretch starts there.</summary>
     // @spec UI-120
@@ -253,6 +257,9 @@ public sealed class DashboardViewModel : ViewModelBase
 
     public string AudioReadLabel => _audioReadLabel;
 
+    /// <summary>Set for the dashboard of a disc at rest, whose chart does not move.</summary>
+    internal bool AtRest { get; init; }
+
     internal void Update(NowView? now, RunTotals? run)
     {
         var figures = now?.Figures;
@@ -282,7 +289,7 @@ public sealed class DashboardViewModel : ViewModelBase
             _scaleTop = 0;
         }
 
-        var chart = SpeedChart.From(now?.Speeds, _scaleTop);
+        var chart = SpeedChart.From(now?.Speeds, _scaleTop) with { Still = AtRest };
         if (now?.Speeds is not null)
         {
             _scaleTop = chart.Top;

@@ -234,6 +234,14 @@ A disc ejects when it is read, which is when the person wants to hear how its ha
 
 A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list. A Finished row shows the play buttons of its unsettled and rebuilt spots without being clicked; clicking it lists every spot and offers them all. An open list takes the room of the offered spots, which return when it closes.
 
+### The last disc
+
+While Session provides a last disc, the window keeps it in view until another disc goes in: its cover and name, when it came out and how many of its items are saved, how it stands, its ring and disc map, its figures, its tracks with what can be done to each, the play buttons of its unsettled and rebuilt spots, `Wrong album?`, `Make report` and `Rip again`, and the dashboard of the disc being read, at rest. Its tracks, ring and actions are those of a finished disc's card, so nothing offered there is lost here. Trouble spots are told as settled (matched on re-reading or confirmed by three reads) and left (voted, not checked or silent).
+
+Ripping again needs the disc in the drive, so with it out `Rip again` is shown unavailable and says to put the disc back. Once it is back, the Now view offers Rip again and Read this track again as for any finished disc.
+
+The read speed chart of a disc at rest stands still, so that how it read can still be seen.
+
 ### Damaged discs under Problems
 
 A finished disc is a problem while a track of it differs from other rips, or is flagged without matching them. A flagged track that matches is repaired and is no problem. The Problems list shows such a disc under its problems, with its name, which tracks and why, and their play buttons, and counts it. It is worked out from what the Finished list holds, so it plays no sound, sends no notification and writes no report, and the disc stays in Finished.
@@ -357,6 +365,9 @@ and no pop-up replaces them.
 | Moving the mark between updates | Travel to each new position after it arrives | Guessing ahead from the read speed; handing the window views more often | A guess runs past a spot the drive has stopped on. More views cost the whole window work, and the drive reports only once a chunk, which at slow speeds is a few times a second. |
 | Where covers come from | The picture embedded in the saved files | Keeping a thumbnail in the disc record; fetching it online again | The files already hold it, for discs ripped before covers were shown too. A stored thumbnail goes stale when a disc is renamed, and fetching again needs a connection. |
 | Older finished discs | Folded to their head | Every card open | Open cards are tall, so a few discs fill the window and the covers cannot be scanned. |
+| `Rip again` for a disc that is out | Shown unavailable, saying to put the disc back | Hidden; a press that rips the disc when it next goes in | Ripping again needs the disc, and a remembered request would start a long read the person may no longer want |
+| The last disc after a restart | The finished disc inserted most recently | Nothing until a disc leaves the drive | The details of the last disc stay until a new one goes in, across a restart too |
+| Speed chart of a disc at rest | Stands still at the disc's last report | Keeps scrolling until empty | A chart that empties itself would lose the figure the disc is kept on screen for |
 
 ## Open Questions & Future Decisions
 
