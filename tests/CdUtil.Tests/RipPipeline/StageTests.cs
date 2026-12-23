@@ -345,7 +345,8 @@ public class StageTests
         var reads = next.Drive.Reads.ToList();
         var first = reads.FindIndex(r => r.Start == 520);
         Assert.True(reads.Take(first).Sum(r => (long)r.Count * RipRig.Sector) >= 2_000_000);
-        Assert.Equal(new[] { 520, 546 }, reads.Skip(first).Select(r => r.Start).ToArray());
+        // The first spot, the little read past it, then the second with its run-up and the same after it.
+        Assert.Equal(new[] { 520, 546, 538, 546, 572 }, reads.Skip(first).Select(r => r.Start).ToArray());
     }
 
     // @spec RIP-187

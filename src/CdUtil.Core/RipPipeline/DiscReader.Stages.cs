@@ -550,14 +550,19 @@ internal sealed partial class DiscReader
         // A chunk held to three reads whose reads all match so far is not damaged.
         if (spot.Differed || spot.Unread > 0) await HoldAtFourAsync();
 
+        var (lead, tail) = RunUp(spot);
         byte[]? data;
         bool slow;
         try
         {
+            var ranUp = await ReadAroundAsync(spot, spot.Start - lead, lead);
             (data, slow) = await ReadTimedAsync(start, spot.Length);
+            if (data is null) spot.NoRunUp = true;
+            else if (ranUp && !slow) await ReadAroundAsync(spot, spot.Start + spot.Length, tail);
         }
         catch (DriveDropException)
         {
+            spot.NoRunUp = true;
             SetAside(spot); // saved by the checkpoint the drop writes
             throw;
         }
@@ -619,6 +624,55 @@ internal sealed partial class DiscReader
             if (spot.Tries >= Retries) Vote(spot);
         }
         await SettleSpeedAsync(work, spot.Length);
+    }
+
+    /// <summary>
+    /// How many sectors to read before and after this re-read of a spot, so that each re-read comes
+    /// at it differently. Nothing for a spot that has given real trouble, and neither reaches into
+    /// audio that has.
+    /// </summary>
+    // @spec RIP-246, RIP-247, RIP-248
+    private (int Lead, int Tail) RunUp(Spot spot)
+    {
+        if (!spot.Differed || spot.SetAside || spot.NoRunUp || spot.OneMore || spot.Unread > 0) return default;
+        for (var s = spot.Start; s < spot.Start + spot.Length; s++)
+            if (Troubled(spot, s)) return default;
+
+        var lead = 0;
+        var wanted = RunUpLeads[spot.Tries % RunUpLeads.Length];
+        while (lead < wanted && spot.Start - lead - 1 >= 0 && !Troubled(spot, spot.Start - lead - 1)) lead++;
+        var tail = 0;
+        var end = spot.Start + spot.Length;
+        wanted = RunUpTails[spot.Tries % RunUpTails.Length];
+        while (tail < wanted && end + tail < _track.LengthSectors && !Troubled(spot, end + tail)) tail++;
+        return (lead, tail);
+    }
+
+    /// <summary>Whether a sector of the track is one the drive has had, or may have had, real difficulty with.</summary>
+    private bool Troubled(Spot spot, int sector)
+        => _checkpoint.Slow.Any(r => sector >= r[0] && sector < r[1])
+            || _checkpoint.Regions.Any(r => (r.Kind == FlaggedRegionKind.Unreadable || r.SkippedForDrops)
+                && sector >= r.StartSector && sector < r.StartSector + r.LengthSectors)
+            || _checkpoint.OverlapsHardRegion(sector, 1)
+            || _checkpoint.DropCounts.ContainsKey((_track.StartSector + sector) / StretchSectors)
+            || _checkpoint.Spots.Any(s => s != spot && (s.SetAside || s.NoRunUp || s.Unread > 0)
+                && sector >= s.ChunkStart && sector < s.ChunkStart + s.ChunkLength);
+
+    /// <summary>
+    /// Reads audio around a spot, only to bring the drive to it; nothing is kept. False when a read
+    /// failed, after which the spot is read alone.
+    /// </summary>
+    private async Task<bool> ReadAroundAsync(Spot spot, int first, int count)
+    {
+        for (var done = 0; done < count; done += ChunkSectors)
+        {
+            var (data, slow) = await ReadTimedAsync(_track.StartSector + first + done, Math.Min(ChunkSectors, count - done));
+            if (data is not null) continue;
+            spot.NoRunUp = true;
+            if (slow) SetAside(spot);
+            return false;
+        }
+        return true;
     }
 
     /// <summary>Builds a spot that never settled by vote over the reads that returned audio, and flags it.</summary>

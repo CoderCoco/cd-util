@@ -81,6 +81,19 @@ recent read's. It is recorded as a **disagreement region** with the number of
 reads voted on, and stays flagged, a vote being a better guess and not a
 confirmed read.
 
+A drive reading damaged audio gets it right more often when it comes to the
+spot already reading than when asked for the spot alone. So the re-read of a spot
+whose reads differ is preceded by a **run-up**, a read of the sectors leading to
+it, and followed by a short read past its end. Their lengths change from one
+re-read to the next, so the drive does not meet the spot the same way each time.
+The spot is still asked for by itself, and only its audio is kept.
+
+The extra reads are not made where the drive has had real difficulty: a spot that
+has been answered unreadable, was hard to read, is set aside, or whose extra
+reads once failed is read alone, and a run-up never reaches into unreadable,
+skipped or drop-prone audio. A place that stalls the drive is asked for no more
+than it has to be.
+
 A later read never makes stored audio worse. If a chunk cannot be read at all
 after the first read, or has to be skipped because of repeated drops, what is
 stored is kept and the chunk is recorded as an **unchecked region**.
@@ -433,6 +446,7 @@ Drives give no reason for their speed, so these are worked out from what the pip
 | Order of work | Whole disc once, then second reads, then re-reads in rounds | Finish each track before the next | Every track gets a version early, proven tracks cost one read, the amount of trouble is known, and repair can spare most re-reading. |
 | Comparing a finished track | While the next track is read, with every verdict in before the first read ends | Before the next track starts | Waiting idles the drive for a fifth of a second or more a track. During the first read nothing changes a finished track, so its working audio can be compared as it lies, without a copy. |
 | Re-reading spots | One read per spot per round | All 8 at one spot before moving on | Repair is tried between rounds, so easy spots are not held behind hard ones, and neighbouring spots defeat the cache for each other. |
+| Coming at a differing spot | A run-up of varying length before the spot and a short read past it | Ask for the spot alone each time; read one long stretch and cut the spot out | A run-up gives fewer wrong samples than asking alone, for a fraction of a second a read. Keeping the spot's own request unchanged leaves what a failure or a slow answer means unchanged. Damage that hangs the drive is left alone, as nothing shows a run-up is safe there. |
 | Catching concealed errors | Two full passes compared | Read each chunk twice in succession; C2 error pointers; online checksum databases | Successive reads hit the drive cache. C2 is inconsistently supported. Checksum databases need per-drive offset calibration and say nothing about discs they do not list. |
 | Settling a disagreement | Accept any two identical reads out of up to 8 | Majority vote over a fixed number of reads on every damaged chunk; give up at once | Two identical reads of damaged data are unlikely to both be wrong; voting first would cost more reads on every damaged chunk. |
 | A chunk whose reads never agree | Vote sample by sample over the reads already made | Keep the most recent read; fewer re-reads in a badly damaged stretch | The reads are already paid for, and a per-sample vote recovers audio no whole read got right. Cutting re-reads would trade certainty for speed, against *Intact audio over speed*. |
