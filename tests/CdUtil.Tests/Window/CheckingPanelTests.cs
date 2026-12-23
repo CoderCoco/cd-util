@@ -130,11 +130,21 @@ public class CheckingPanelTests
     [InlineData(RepairStatus.NotNeeded, false, null)]
     [InlineData(RepairStatus.NotNeeded, true, "Repair from other copies: trying now")]
     [InlineData(RepairStatus.Rebuilt, false, "Repair from other copies: rebuilt")]
-    [InlineData(RepairStatus.NotYetPossible, false, "Repair from other copies: not possible yet, too much differs")]
+    [InlineData(RepairStatus.NotYetPossible, false, "Tried a repair from other copies: too much damage so far, will try again")]
     [InlineData(RepairStatus.NotAvailable, false, "Repair from other copies: not available for this disc")]
     public void The_repair_is_spoken_of_only_when_there_is_something_to_say(RepairStatus status, bool repairing, string? line)
     {
         Assert.Equal(line, Panel(View(Stage(ReadStage.SecondRead, repair: status, repairing: repairing))).Repair);
+    }
+
+    // @spec UI-250
+    [Theory]
+    [InlineData(ReadStage.SecondRead, "Tried a repair from other copies: too much damage so far, will try again")]
+    [InlineData(ReadStage.Rounds, "Tried a repair from other copies: too much damage so far, will try again")]
+    [InlineData(ReadStage.Finish, "Tried a repair from other copies: too much damage to fix")]
+    public void A_repair_that_fell_short_promises_another_only_where_one_is_coming(ReadStage stage, string line)
+    {
+        Assert.Equal(line, Panel(View(Stage(stage, repair: RepairStatus.NotYetPossible))).Repair);
     }
 
     // @spec UI-236

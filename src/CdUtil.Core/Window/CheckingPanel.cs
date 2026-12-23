@@ -70,7 +70,7 @@ public sealed record CheckingPanel(
         var repair = stage.Repairing ? "trying now" : stage.Repair switch
         {
             RepairStatus.Rebuilt => "rebuilt",
-            RepairStatus.NotYetPossible => "not possible yet, too much differs",
+            RepairStatus.NotYetPossible => null,
             RepairStatus.NotAvailable => "not available for this disc",
             _ => null,
         };
@@ -83,12 +83,20 @@ public sealed record CheckingPanel(
                 ? Text($"{matching.Count} {(matching.Count == 1 ? "matches" : "match")}: {Numbers(matching)}")
                 : null,
             checking.Count > 0 ? "Still checking: " + Numbers(checking) : null,
-            repair is null ? null : "Repair from other copies: " + repair,
+            repair is not null ? "Repair from other copies: " + repair
+                : stage.Repair == RepairStatus.NotYetPossible ? TriedRepair(stage.Stage)
+                : null,
             saved
                 ? "If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back."
                 : null,
             Text($"{tracks.Count - checking.Count} of {tracks.Count}\nchecked"));
     }
+
+    /// <summary>Says that a repair was tried and fell short, and promises another only where one is coming.</summary>
+    // @spec UI-250
+    internal static string TriedRepair(ReadStage stage) => stage == ReadStage.Finish
+        ? "Tried a repair from other copies: too much damage to fix"
+        : "Tried a repair from other copies: too much damage so far, will try again";
 
     private static IReadOnlyList<CheckingStep> StepsOf(NowView now, StageProgress stage, bool found)
     {

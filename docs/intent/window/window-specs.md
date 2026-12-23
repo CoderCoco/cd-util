@@ -217,7 +217,7 @@ Design: `window-design.md`
 
 ## Stages and rebuilt audio
 
-- [x] **UI-235**: While the disc being read is in its first read or repairing before a later stage is known, the window shall show under the disc's name the stage line, worded as `Reading every track — N of M`.
+- [x] **UI-235**: While the disc being read is in its first read or repairing before a later stage is known, the window shall show under the disc's name the stage line, worded as `Reading every track — N of M`, or `Trying a repair from other copies` while a repair is being worked out.
 - [x] **UI-236**: While the disc is being read in stages and Session provides the time left, the window shall show it as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes, beside the stage line under the disc's name or under the current step of the checking panel, and in the dashboard's time tile.
 - [x] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it in the checking panel as a `Stop checking and finish` button, which asks `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
 - [x] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
@@ -231,6 +231,7 @@ Design: `window-design.md`
 - [x] **UI-242**: The checking panel shall list the steps `Read and save every track`, `Read the ones that don't match again` (`Read every track again` where the disc was not found), `Re-read the bad spots (up to 8 rounds)` and `Finish`, marking each as done, current or still to come.
 - [x] **UI-243**: The checking panel's current step shall add `— track T, N left` in the second read and `— round R of up to 8, N spots left` in the rounds, with a bar showing the share of the second read's reads made or of the 8 rounds done.
 - [x] **UI-244**: The checking panel shall list the tracks that match other rips and the tracks still being checked, with runs of track numbers joined as `1–6`.
-- [x] **UI-245**: The checking panel shall state the repair outcome only when it is `trying now`, `rebuilt`, `not possible yet, too much differs` or `not available for this disc`.
+- [x] **UI-245**: The checking panel shall state the repair outcome only when it is `trying now`, `rebuilt` or `not available for this disc`, or as UI-250 words a try that fell short.
 - [x] **UI-246**: While every track is placed and the checking panel is shown, it shall say `If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back.`
 - [x] **UI-247**: While the checking panel is shown, the disc ring's middle shall read `N of M checked`, counting the tracks no longer being checked, and the line counting saved tracks shall not be shown.
+- [x] **UI-250**: Where the last repair try fell short, the window shall say `Tried a repair from other copies: too much damage so far, will try again` before the finish, and `Tried a repair from other copies: too much damage to fix` at the finish.

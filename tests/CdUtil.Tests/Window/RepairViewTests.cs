@@ -67,6 +67,15 @@ public class RepairViewTests
 
     // @spec UI-235
     [Fact]
+    public void A_repair_tried_as_the_first_read_ends_is_named_as_one()
+    {
+        var h = Showing(Reading(Stage(ReadStage.FirstRead, repairing: true)));
+
+        Assert.Equal("Trying a repair from other copies", h.Window.Main.StageLine);
+    }
+
+    // @spec UI-235
+    [Fact]
     public void Without_a_stage_there_are_no_lines()
     {
         var h = Showing(Reading(null));

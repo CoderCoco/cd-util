@@ -227,10 +227,13 @@ The Now view names the stage the disc is in and what is left of it:
 | First read | `Reading every track — 4 of 10` |
 | Second read | `Second read — 2 of 5 tracks left` |
 | Rounds | `Re-reading 37 spots — round 2 of up to 8` |
-| Finish | `Repairing` or `Saving` |
+| Finish | `Saving` |
 
-Beside it, the last repair try in words: not needed, rebuilt, not yet possible,
-or not available for this disc.
+While a repair is being worked out, at the end of any stage, the drive is idle
+and the view says a repair from other copies is being tried.
+
+With it, the outcome of the last repair try: not needed, rebuilt, not yet
+possible, or not available for this disc.
 
 Time left is for the current stage, from the average time its reads have taken so
 far; in the rounds it is the reads still possible at that average, and is worded

@@ -633,7 +633,7 @@ public sealed class MainViewModel : ViewModelBase
         // The panel says all of this itself.
         var stage = _checking is null ? now?.Stage : null;
         Set(ref _stageLine, stage is null ? null : StageText(stage), nameof(StageLine));
-        Set(ref _repairLine, stage is null || stage.Repair == RepairStatus.NotNeeded ? null : $"Repair: {RepairWords(stage.Repair)}", nameof(RepairLine));
+        Set(ref _repairLine, stage is null || stage.Repair == RepairStatus.NotNeeded ? null : stage.Repair == RepairStatus.NotYetPossible ? CheckingPanel.TriedRepair(stage.Stage) : $"Repair: {RepairWords(stage.Repair)}", nameof(RepairLine));
         Set(
             ref _timeLeftLine,
             stage is not null && now!.Figures is { TimeLeft: { } left } figures
@@ -649,7 +649,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private static string StageText(StageProgress stage) => stage switch
     {
-        { Repairing: true } => "Repairing",
+        { Repairing: true } => "Trying a repair from other copies",
         { Stage: ReadStage.FirstRead } => string.Create(
             CultureInfo.InvariantCulture, $"Reading every track — {stage.TracksRead} of {stage.TracksTotal}"),
         { Stage: ReadStage.SecondRead } => string.Create(
@@ -663,7 +663,6 @@ public sealed class MainViewModel : ViewModelBase
     private static string RepairWords(RepairStatus status) => status switch
     {
         RepairStatus.Rebuilt => "rebuilt",
-        RepairStatus.NotYetPossible => "not yet possible",
         RepairStatus.NotAvailable => "not available for this disc",
         _ => "not needed",
     };
