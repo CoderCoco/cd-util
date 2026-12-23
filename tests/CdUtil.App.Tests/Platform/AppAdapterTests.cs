@@ -96,6 +96,21 @@ public class AppAdapterTests
         Assert.Equal(settings, await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None));
     }
 
+    // @spec SES-245
+    [Fact]
+    public async Task A_drive_retry_limit_is_kept_and_is_none_where_the_settings_name_none()
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        var store = new JsonSettingsStore(temp.Path);
+        var loaded = await store.LoadAsync(CancellationToken.None);
+        Assert.Null(loaded!.DriveReadRetries);
+
+        await store.SaveAsync(loaded with { DriveReadRetries = 1 }, CancellationToken.None);
+
+        Assert.Equal(1, (await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.DriveReadRetries);
+    }
+
     // @spec SES-142
     [Theory]
     [InlineData("""{ "Verify": false }""")]

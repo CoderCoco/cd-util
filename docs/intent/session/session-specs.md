@@ -21,6 +21,7 @@ Design: `session-design.md`
 - [x] **SES-015**: When setup that was shown at the person's request is closed with Start or Cancel, Session shall treat a disc that is in the selected drive and not being read as arriving media.
 - [x] **SES-016**: When the Verify setting is changed, Session shall apply the new value to discs started afterwards and not to a disc already started.
 - [x] **SES-126**: When starting a disc, Session shall store the Verify setting in effect as that disc's Verify mode.
+- [x] **SES-245**: Session shall remember between runs the limit on the drive's read retries named in the settings file, with none by default.
 - [x] **SES-142**: Session shall remember between runs which of MP3 and FLAC are chosen as output formats, with both chosen by default.
 - [x] **SES-143**: If a change to the output formats would leave neither MP3 nor FLAC chosen, then Session shall refuse the change and leave the setting as it was.
 - [x] **SES-144**: When starting a disc, Session shall store the output formats in effect as that disc's output formats.

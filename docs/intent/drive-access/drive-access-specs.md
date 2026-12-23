@@ -34,7 +34,7 @@ Design: `drive-access-design.md`
 - [x] **DRIVE-052**: If the drive does not answer the maximum read speed question or states a speed of zero, then Drive access shall report that the maximum is not known, without reporting a failure.
 - [x] **DRIVE-053**: When asked for a drive's best read speed, Drive access shall report the maximum read speed stated in the drive's capabilities record (MMC mode page 2Ah), in kilobytes per second, whether or not a disc is loaded.
 - [x] **DRIVE-054**: If the capabilities question is refused by Windows or by the drive, is not answered, or states a speed of zero, then Drive access shall report that the drive's best read speed is not known, without reporting a failure, and shall log why.
-- [x] **DRIVE-055**: Drive access shall use SCSI pass-through for the capabilities question only, and shall send no other command by that route.
+- [x] **DRIVE-055**: Drive access shall use SCSI pass-through only for the capabilities question and for reading and setting the read error recovery page (MMC mode page 01h), and shall send no other command by that route.
 - [x] **DRIVE-056**: When a request to the drive is cancelled or the drive's handle is closed, Drive access shall not hold the caller until the drive responds.
 - [x] **DRIVE-025**: When asked to eject, Drive access shall request that the drive open its tray and report success or failure.
 - [x] **DRIVE-026**: When asked for volume information, Drive access shall return the file system name, label, serial number and total size as Windows reports them, or an explicit "no volume" when Windows mounts none.
@@ -56,3 +56,14 @@ Design: `drive-access-design.md`
 - [x] **DRIVE-046**: Drive access shall attach the original Windows error code and the probe result to every reported failure.
 - [x] **DRIVE-048**: Drive access shall give a failure caused by a request timing out the Windows error code 121.
 - [x] **DRIVE-049**: Drive access shall give the failure of an operation on a drive that is not attached the Windows error code 1167.
+
+## Drive read retries
+
+- [x] **DRIVE-057**: When asked to limit a drive's read retries to a count, and the drive holds a higher read retry count that it says can be changed, Drive access shall set the count in the drive's read error recovery page to that count.
+- [x] **DRIVE-058**: If a drive's read retry count is already no higher than the count asked for, then Drive access shall not write the page, and shall report that the limit is not of its making, except as DRIVE-061 and DRIVE-062 say.
+- [x] **DRIVE-059**: When writing the read error recovery page, Drive access shall change no value in it but the read retry count, and shall not have the drive save the page.
+- [x] **DRIVE-060**: If the drive or Windows refuses to read or set the page, or the drive says the count cannot be changed, or it holds a higher count after being set, then Drive access shall report that the limit is not in force, without reporting a failure, and shall log why.
+- [x] **DRIVE-061**: When a drive holds exactly the count asked for, Drive access has no earlier count for it, and the drive's default read retry count is higher, Drive access shall report the limit in force and take the default as the count to give back.
+- [x] **DRIVE-062**: When asked to limit a drive it has already limited, Drive access shall keep the first count as the one to give back, and shall set the limit again if the drive no longer holds it.
+- [x] **DRIVE-063**: When asked to restore a limited drive's read retries, Drive access shall give the drive the read error recovery page it had before the limit, and shall send a drive it has not limited nothing.
+- [x] **DRIVE-064**: When the app closes, Drive access shall restore the read retries of every drive it still has limited.

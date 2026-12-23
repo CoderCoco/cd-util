@@ -15,6 +15,8 @@ public enum DeviceOp
     ReadVolumeInfo,
     ListDirectory,
     ReadFile,
+    ReadRecoveryPage,
+    WriteRecoveryPage,
 }
 
 /// <summary>One request a fake device received.</summary>
@@ -81,6 +83,39 @@ public sealed class FakeDevice
     public int? MaxReadSpeed { get; set; }
     /// <summary>What the drive's capabilities record says; by default it names no speed.</summary>
     public BestReadSpeedAnswer BestReadSpeed { get; set; } = new(null, "the drive did not say");
+    // The read error recovery page: page code, length, recovery bits, read retry count.
+    public byte ReadRetries { get; set; } = 20;
+    public byte DefaultReadRetries { get; set; } = 20;
+    public bool RetriesChangeable { get; set; } = true;
+    public bool HasRecoveryPage { get; set; } = true;
+
+    /// <summary>Takes a new page and keeps the count it had, as some drives do.</summary>
+    public bool IgnoresRecoveryPage { get; set; }
+
+    public string? RefusesRecoveryPage { get; set; }
+    public List<byte[]> PagesWritten { get; } = new();
+
+    public ModePageAnswer RecoveryPage(ModePageValues values)
+    {
+        if (!HasRecoveryPage) return new ModePageAnswer(null, "the drive answered SCSI status 0x02, sense 5/24/00");
+        var retries = values switch
+        {
+            ModePageValues.Changeable => RetriesChangeable ? (byte)0xFF : (byte)0,
+            ModePageValues.Default => DefaultReadRetries,
+            _ => ReadRetries,
+        };
+        var bits = values == ModePageValues.Changeable ? (byte)0 : (byte)0xC0;
+        return new ModePageAnswer(new byte[] { 0x81, 0x0A, bits, retries, 0, 0, 0, 0, 5, 0, 0, 0 }, null);
+    }
+
+    public string? TakeRecoveryPage(byte[] page)
+    {
+        PagesWritten.Add(page.ToArray());
+        if (RefusesRecoveryPage is { } why) return why;
+        if (!IgnoresRecoveryPage) ReadRetries = page[3];
+        return null;
+    }
+
     public VolumeInfo? Volume { get; set; } = new VolumeInfo("CDFS", "Audio CD", 0x1234ABCD, 0);
     public Dictionary<string, List<DeviceDirectoryEntry>> Directories { get; } = new(StringComparer.OrdinalIgnoreCase) { [""] = new() };
     public Dictionary<string, byte[]> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -311,6 +346,14 @@ public sealed class FakeDeviceLayer : IOpticalDeviceLayer
         public Task<DeviceResult<BestReadSpeedAnswer>> GetBestReadSpeedAsync(CancellationToken cancellationToken) =>
             _device.RunAsync(new DeviceRequest(DeviceOp.GetBestReadSpeed, _id), IsValid, cancellationToken,
                 () => new DeviceResult<BestReadSpeedAnswer>(0, _device.BestReadSpeed));
+
+        public Task<DeviceResult<ModePageAnswer>> ReadErrorRecoveryPageAsync(ModePageValues values, CancellationToken cancellationToken) =>
+            _device.RunAsync(new DeviceRequest(DeviceOp.ReadRecoveryPage, _id), IsValid, cancellationToken,
+                () => new DeviceResult<ModePageAnswer>(0, _device.RecoveryPage(values)));
+
+        public Task<DeviceResult<string?>> WriteErrorRecoveryPageAsync(byte[] page, CancellationToken cancellationToken) =>
+            _device.RunAsync(new DeviceRequest(DeviceOp.WriteRecoveryPage, _id), IsValid, cancellationToken,
+                () => new DeviceResult<string?>(0, _device.TakeRecoveryPage(page)));
 
         public async Task<int> EjectAsync(CancellationToken cancellationToken)
         {

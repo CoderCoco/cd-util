@@ -225,4 +225,12 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-223**: When a track read afresh after cleaning does not match other rips and has more unreadable or skipped audio than before, the rip pipeline shall take up the earlier read of it in its place.
 - [x] **RIP-224**: When a track read afresh after cleaning is kept, the rip pipeline shall discard the earlier reads of its unsettled spots.
 - [x] **RIP-225**: When a disc is started over, the rip pipeline shall forget that cleaning was asked for.
-- [x] **RIP-226**: While a repair is being tried, the rip pipeline shall report with the stage progress how far the try has got.
+- [x] **RIP-227**: While a repair is being tried, the rip pipeline shall report with the stage progress how far the try has got.
+
+## The drive's own retries
+
+- [x] **RIP-228**: While the settings name no drive retry limit, the rip pipeline shall not ask Drive access to limit or restore a drive's read retries.
+- [x] **RIP-229**: Where the settings name a drive retry limit, the rip pipeline shall ask Drive access for it before the first read of each reading of a disc.
+- [x] **RIP-230**: When a reading for which a limit was asked ends, whether it finishes, stops, is cancelled or fails, the rip pipeline shall ask Drive access to restore the drive's read retries.
+- [x] **RIP-231**: When reading continues after a drop, the rip pipeline shall ask for the limit again.
+- [x] **RIP-232**: While a limit is in force, the rip pipeline shall treat an `Unreadable` result that took 3 seconds or longer as a slow failure, in place of the 10 seconds of RIP-126.

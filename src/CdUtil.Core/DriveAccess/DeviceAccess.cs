@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.DriveAccess;
@@ -17,6 +18,12 @@ internal sealed class DeviceAccess
     private readonly IOpticalDeviceLayer _layer;
     private readonly IClock _clock;
     private volatile IReadOnlyList<AttachedOpticalDevice> _lastSeen = Array.Empty<AttachedOpticalDevice>();
+
+    /// <summary>
+    /// The error recovery page each drive held before its retry count was lowered, for as long
+    /// as it has not been given back.
+    /// </summary>
+    public ConcurrentDictionary<DriveKey, (byte[] Page, char Letter)> LoweredRetries { get; } = new();
 
     public DeviceAccess(IOpticalDeviceLayer layer, IClock clock)
     {

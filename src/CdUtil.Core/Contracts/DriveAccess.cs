@@ -126,6 +126,9 @@ public interface IOpticalDrives
     /// </summary>
     IOpticalDrive Open(DriveKey driveKey, char? lastKnownLetter);
 
+    /// <summary>Gives every drive still held to a lower retry count its own back. Serves DRIVE-064.</summary>
+    Task RestoreReadRetriesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     event EventHandler<DriveArrivedEvent>? DriveArrived;
     event EventHandler<DriveLostEvent>? DriveLost;
     event EventHandler<MediaArrivedEvent>? MediaArrived;
@@ -163,6 +166,16 @@ public interface IOpticalDrive
 
     /// <summary>The drive's best read speed in kB/s, whatever the disc or with none; a null value with no failure means not known. Serves DRIVE-053..055, RIP-142.</summary>
     Task<DriveResult<int?>> GetBestReadSpeedAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Holds the drive's own retries of a sector it cannot read down to <paramref name="retries"/>.
+    /// True when the drive now holds that count or fewer because of the app; false, with nothing
+    /// else affected, when it will not or has no need to. Serves DRIVE-057..062.
+    /// </summary>
+    Task<bool> LimitReadRetriesAsync(int retries, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>Gives the drive back the retry count it had. Serves DRIVE-063.</summary>
+    Task RestoreReadRetriesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>Asks the drive to open its tray; null on success. Serves DRIVE-025, SES-074.</summary>
     Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken);

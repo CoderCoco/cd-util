@@ -17,6 +17,20 @@ public readonly record struct DeviceResult<T>(int ErrorCode, T? Value)
 /// </summary>
 public sealed record BestReadSpeedAnswer(int? KbPerSec, string? WhyUnknown);
 
+/// <summary>Which of a mode page's values a MODE SENSE asks for.</summary>
+public enum ModePageValues
+{
+    Current,
+    Changeable,
+    Default,
+}
+
+/// <summary>
+/// The drive's read error recovery page (MMC mode page 01h), from its page code byte on, or null
+/// with <see cref="WhyUnknown"/> saying what the answer lacked.
+/// </summary>
+public sealed record ModePageAnswer(byte[]? Page, string? WhyUnknown);
+
 /// <summary>
 /// One optical drive as Windows currently reports it. Strings come from the storage device
 /// descriptor, trimmed; <see cref="SerialNumber"/> is null when the device reports none.
@@ -85,6 +99,17 @@ public interface IOpticalDeviceHandle : IDisposable
 
     /// <summary>The maximum read speed in the drive's capabilities record (MMC mode page 2Ah). An error code means Windows did not carry the question.</summary>
     Task<DeviceResult<BestReadSpeedAnswer>> GetBestReadSpeedAsync(CancellationToken cancellationToken);
+
+    /// <summary>The read error recovery page. An error code means Windows did not carry the question.</summary>
+    Task<DeviceResult<ModePageAnswer>> ReadErrorRecoveryPageAsync(ModePageValues values, CancellationToken cancellationToken)
+        => Task.FromResult(new DeviceResult<ModePageAnswer>(0, new ModePageAnswer(null, "not supported")));
+
+    /// <summary>
+    /// Sets the read error recovery page, without saving it in the drive. The value is null when the
+    /// drive took it, and otherwise says why not.
+    /// </summary>
+    Task<DeviceResult<string?>> WriteErrorRecoveryPageAsync(byte[] page, CancellationToken cancellationToken)
+        => Task.FromResult(new DeviceResult<string?>(0, "not supported"));
 
     /// <summary>Asks the drive to open its tray. Returns the Windows error code, 0 on success.</summary>
     Task<int> EjectAsync(CancellationToken cancellationToken);

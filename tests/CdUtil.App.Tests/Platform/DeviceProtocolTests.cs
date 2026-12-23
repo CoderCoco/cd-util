@@ -135,6 +135,67 @@ public class DeviceProtocolTests
         Assert.Equal(new BestReadSpeedAnswer(8467, null), DeviceProtocol.PassThroughAnswer(response));
     }
 
+    // @spec DRIVE-055
+    [Theory]
+    [InlineData(ModePageValues.Current, 0x01)]
+    [InlineData(ModePageValues.Changeable, 0x41)]
+    [InlineData(ModePageValues.Default, 0x81)]
+    public void The_error_recovery_question_is_a_mode_sense_of_page_01h(ModePageValues values, int pageByte)
+    {
+        var request = DeviceProtocol.ErrorRecoverySenseRequest(values);
+
+        Assert.Equal(1, request[8]); // data in
+        Assert.Equal(0x5A, request[36]);
+        Assert.Equal(0x08, request[37]); // no block descriptors
+        Assert.Equal(pageByte, request[38]);
+    }
+
+    // @spec DRIVE-055, DRIVE-059
+    [Fact]
+    public void The_error_recovery_page_is_selected_without_saving_it_in_the_drive()
+    {
+        byte[] page = [0x81, 0x0A, 0xC0, 1, 0, 0, 0, 0, 5, 0, 0, 0];
+
+        var request = DeviceProtocol.ErrorRecoverySelectRequest(page);
+
+        Assert.Equal(56 + 32 + 8 + 12, request.Length);
+        Assert.Equal(0, request[8]); // data out
+        Assert.Equal(20u, BinaryPrimitives.ReadUInt32LittleEndian(request.AsSpan(12)));
+        Assert.Equal(0x55, request[36]);
+        Assert.Equal(0x10, request[37]); // page format set, save pages clear
+        Assert.Equal(20, BinaryPrimitives.ReadUInt16BigEndian(request.AsSpan(43)));
+        Assert.All(request[88..96], b => Assert.Equal(0, b)); // mode parameter header
+        Assert.Equal(new byte[] { 0x01, 0x0A, 0xC0, 1, 0, 0, 0, 0, 5, 0, 0, 0 }, request[96..]);
+    }
+
+    // @spec DRIVE-057
+    [Fact]
+    public void The_error_recovery_page_is_taken_from_the_answer()
+    {
+        byte[] page = [0x81, 0x0A, 0xC0, 20, 0, 0, 0, 0, 5, 0, 0, 0];
+        var response = new byte[56 + 32 + 256];
+        BinaryPrimitives.WriteUInt32LittleEndian(response.AsSpan(12), 20);
+        BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(88), 18);
+        page.CopyTo(response, 96);
+
+        Assert.Equal(page, DeviceProtocol.ErrorRecoveryAnswer(response).Page);
+    }
+
+    // @spec DRIVE-060
+    [Fact]
+    public void A_refused_error_recovery_question_gives_no_page_and_says_why()
+    {
+        var response = new byte[56 + 32 + 256];
+        response[2] = 0x02;
+        response[56 + 2] = 0x05;
+        response[56 + 12] = 0x24;
+
+        var answer = DeviceProtocol.ErrorRecoveryAnswer(response);
+
+        Assert.Null(answer.Page);
+        Assert.Contains("sense 5/24/00", answer.WhyUnknown);
+    }
+
     // @spec DRIVE-054
     [Fact]
     public void A_capabilities_page_naming_a_speed_of_zero_gives_no_speed()

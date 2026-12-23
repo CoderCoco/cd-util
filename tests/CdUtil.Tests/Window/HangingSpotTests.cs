@@ -17,7 +17,7 @@ public class HangingSpotTests
         return h.Window.Main.CurrentStepLine!;
     }
 
-    // @spec UI-262
+    // @spec UI-266
     [Fact]
     public void A_re_read_that_goes_quiet_in_the_rounds_is_said_to_be_hanging()
     {

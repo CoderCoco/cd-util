@@ -590,7 +590,7 @@ public sealed partial class AudioRipPipeline
             {
                 var result = await _pipeline._discRepair.TryAsync(
                     lookup, new WorkingAudio(_pipeline, _comparing, -1, "", whole: true), _pipeline._working.GetDiscFolder(_disc), Entry.RepairOn,
-                    // @spec RIP-226
+                    // @spec RIP-227
                     new Report(progress =>
                     {
                         _trying = progress;
