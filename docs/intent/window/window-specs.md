@@ -96,7 +96,7 @@ Design: `window-design.md`
 - [x] **UI-177**: Wherever the window lists a track's spots, it shall join spots into clips, two spots belonging to the same clip where the later starts less than 10 seconds after the earlier ends, each clip running from 5 seconds before its first spot to 5 seconds after its last, and never beyond the start or end of the track.
 - [x] **UI-178**: The window shall show for each clip a play button worded `▶ M:SS – M:SS`, followed by `· N spots` where the clip holds more than one spot.
 - [x] **UI-179**: When a clip's play button is pressed, the window shall play that stretch of the track's saved file through the default audio output, from the FLAC file where the track has one in the library and otherwise the MP3 file, and shall stop at the clip's end.
-- [x] **UI-180**: While a clip is playing, the window shall show its button as a stop button, shall show how far through the clip playback is with a mark at each spot's place, and shall stop playing when that button is pressed or another clip is started.
+- [x] **UI-180**: While a clip is playing, the window shall show its button as a stop button, shall show how far through the clip playback is with a mark at each spot's place and a playhead drawn over the marks, and shall stop playing when that button is pressed or another clip is started.
 - [x] **UI-181**: While a track has no saved file that can be opened, the window shall disable the track's play buttons and give the reason: `not saved yet`, or `the save drive is not connected`.
 - [x] **UI-182**: When a spot on the disc map is clicked, the disc map shall play the clip that holds that spot.
 - [x] **UI-222**: The disc map shall redraw a view of 800 by 800 pixels in no more than 33 milliseconds at every zoom.

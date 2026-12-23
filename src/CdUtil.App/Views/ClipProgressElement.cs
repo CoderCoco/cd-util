@@ -10,12 +10,15 @@ public sealed class ClipProgressElement : FrameworkElement
 {
     private const double BarHeight = 6;
     private const double NarrowestMark = 2;
+    private const double HeadRadius = 6;
 
     public static readonly DependencyProperty ProgressProperty = Painted<double>(nameof(Progress), 0);
     public static readonly DependencyProperty MarksProperty = Painted<IReadOnlyList<ClipMark>?>(nameof(Marks), null);
     public static readonly DependencyProperty TrackBrushProperty = Painted<Brush?>(nameof(TrackBrush), null);
     public static readonly DependencyProperty FillBrushProperty = Painted<Brush?>(nameof(FillBrush), null);
     public static readonly DependencyProperty MarkBrushProperty = Painted<Brush?>(nameof(MarkBrush), null);
+
+    public static readonly DependencyProperty PlayheadBrushProperty = Painted<Brush?>(nameof(PlayheadBrush), null);
 
     public double Progress
     {
@@ -47,6 +50,12 @@ public sealed class ClipProgressElement : FrameworkElement
         set => SetValue(MarkBrushProperty, value);
     }
 
+    public Brush? PlayheadBrush
+    {
+        get => (Brush?)GetValue(PlayheadBrushProperty);
+        set => SetValue(PlayheadBrushProperty, value);
+    }
+
     private static DependencyProperty Painted<T>(string name, T none) => DependencyProperty.Register(
         name, typeof(T), typeof(ClipProgressElement),
         new FrameworkPropertyMetadata(none, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -65,5 +74,9 @@ public sealed class ClipProgressElement : FrameworkElement
             var left = Math.Clamp(mark.Start * width, 0, Math.Max(0, width - wide));
             drawingContext.DrawRectangle(MarkBrush, null, new Rect(left, 0, wide, ActualHeight));
         }
+
+        // Drawn last: a stretch with many spots is nearly solid marks, which would hide the fill's end.
+        var head = Math.Clamp(width * Math.Clamp(Progress, 0, 1), HeadRadius, Math.Max(HeadRadius, width - HeadRadius));
+        drawingContext.DrawEllipse(PlayheadBrush, new Pen(FillBrush, 2), new Point(head, ActualHeight / 2), HeadRadius, HeadRadius);
     }
 }
