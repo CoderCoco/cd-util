@@ -1,4 +1,4 @@
-using CdUtil.Core.Contracts;
+﻿using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 using CdUtil.Tests.Window.Fakes;
 
@@ -14,7 +14,9 @@ public class MiniDiscMapTests
         runs.Select(r => new DiscMapRun(r.Start, r.Status)).ToArray(),
         Total);
 
-    private static double Turns(double sector) => DiscMapGeometry.TurnsAt(sector / Total);
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, Total);
+
+    private static double Turns(double sector) => DiscMapGeometry.TurnsAt(Spiral, sector / Total);
 
     // @spec UI-203
     [Fact]
@@ -25,7 +27,7 @@ public class MiniDiscMapTests
         Assert.Equal(new[] { DiscMapStatus.Agreed, DiscMapStatus.NotRead }, rings.Select(r => r.Status));
         Assert.Equal(0, rings[0].From, 6);
         Assert.Equal(rings[0].To, rings[1].From);
-        Assert.InRange(DiscMapGeometry.TurnsAt(rings[0].To), Turns(150_000) - 0.02, Turns(150_000) + 0.02);
+        Assert.InRange(DiscMapGeometry.TurnsAt(Spiral, rings[0].To), Turns(150_000) - 0.02, Turns(150_000) + 0.02);
         Assert.Equal(1, rings[1].To, 6);
     }
 
@@ -43,7 +45,7 @@ public class MiniDiscMapTests
         Assert.Equal(new[] { DiscMapStatus.Unsettled, DiscMapStatus.MatchedOnReread }, strokes.Skip(1).Select(s => s.Status));
         foreach (var (arc, sector) in strokes.Skip(1).Zip(new[] { 110_000, 100_000 }))
         {
-            var (from, to) = (DiscMapGeometry.TurnsAt(arc.From), DiscMapGeometry.TurnsAt(arc.To));
+            var (from, to) = (DiscMapGeometry.TurnsAt(Spiral, arc.From), DiscMapGeometry.TurnsAt(Spiral, arc.To));
             Assert.InRange(Turns(sector), from - 1e-6, to + 1e-6);
             Assert.InRange(to - from, 1.0 / 36 - 1e-6, 2.0 / 36 + 1e-6);
         }

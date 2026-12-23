@@ -20,7 +20,8 @@ public static class DiscMapRaster
         DiscMap map, DiscMapView view, double pixelsPerUnit, int width, int height, int[] colours, int[] pixels)
     {
         Array.Clear(pixels, 0, width * height);
-        var linePixels = DiscMapGeometry.LineLength * view.Scale;
+        var spiral = DiscSpiral.Of(map);
+        var linePixels = DiscMapGeometry.LineLength(spiral) * view.Scale;
         var strokes = DiscMapGeometry.Strokes(map, linePixels).ToArray();
         if (strokes.Length == 0)
         {
@@ -35,8 +36,8 @@ public static class DiscMapRaster
         var spot = Math.Max(NarrowestSpot, line);
         var pixel = 1 / pixelsPerUnit;
         var reach = spot / 2 + pixel / 2;
-        var inner = DiscMapGeometry.InnerRadius - reach / view.Scale;
-        var outer = 1 + reach / view.Scale;
+        var inner = spiral.Inner - reach / view.Scale;
+        var outer = spiral.Outer + reach / view.Scale;
         // Worked out once: these are asked of every pixel.
         var step = pixel / view.Scale;
         var left = view.ToDisc(new MapPoint(pixel / 2, pixel / 2));
@@ -64,13 +65,13 @@ public static class DiscMapRaster
                     turned += 1;
                 }
 
-                var at = (radius - DiscMapGeometry.InnerRadius) / DiscMapGeometry.TurnSpacing - turned;
+                var at = (radius - spiral.Inner) / DiscMapGeometry.TurnSpacing - turned;
                 var from = Math.Max(0, (int)Math.Ceiling(at - reach / spacing));
-                var to = Math.Min(DiscMapGeometry.Turns - 1, (int)Math.Floor(at + reach / spacing));
+                var to = (int)Math.Floor(Math.Min(spiral.TurnCount - turned, at + reach / spacing));
                 var count = 0;
                 for (var turn = from; turn <= to && count < found.Length; turn++)
                 {
-                    var share = DiscMapGeometry.ShareOfTurn(turn + turned);
+                    var share = DiscMapGeometry.ShareOfTurn(spiral, turn + turned);
                     // Neighbouring pixels mostly lie in the same stroke.
                     if (share < starts[index] || (index + 1 < starts.Length && share >= starts[index + 1]))
                     {

@@ -1,4 +1,4 @@
-using CdUtil.Core.Contracts;
+﻿using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 using CdUtil.Tests.Window.Fakes;
 
@@ -8,6 +8,8 @@ namespace CdUtil.Tests.Window;
 public class DiscMapTests
 {
     private const int Total = 300_000;
+
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, Total);
 
     private static DiscMap Map(params (int Start, DiscMapStatus Status)[] runs) => new(
         new[] { new DiscMapTrack(1, 0), new DiscMapTrack(2, 100_000) },
@@ -24,23 +26,23 @@ public class DiscMapTests
 
     // @spec UI-166
     [Fact]
-    public void The_spiral_runs_from_the_centre_outward_in_150_turns()
+    public void The_spiral_runs_from_the_inner_radius_of_the_audio_outward()
     {
-        Assert.Equal(0, DiscMapGeometry.PointAt(0).X, 9);
-        Assert.Equal(-DiscMapGeometry.InnerRadius, DiscMapGeometry.PointAt(0).Y, 9);
-        Assert.Equal(1, Radius(DiscMapGeometry.PointAt(1)), 9);
+        Assert.Equal(0, DiscMapGeometry.PointAt(Spiral, 0).X, 9);
+        Assert.Equal(-Spiral.Inner, Radius(DiscMapGeometry.PointAt(Spiral, 0)) * -1, 9);
+        Assert.Equal(Spiral.Outer, Radius(DiscMapGeometry.PointAt(Spiral, 1)), 9);
 
         var turned = 0d;
-        var before = DiscMapGeometry.PointAt(0);
+        var before = DiscMapGeometry.PointAt(Spiral, 0);
         for (var i = 1; i <= 20_000; i++)
         {
-            var point = DiscMapGeometry.PointAt(i / 20_000d);
+            var point = DiscMapGeometry.PointAt(Spiral, i / 20_000d);
             Assert.True(Radius(point) > Radius(before));
             turned += Math.Atan2(before.X * point.Y - before.Y * point.X, before.X * point.X + before.Y * point.Y);
             before = point;
         }
 
-        Assert.Equal(150, turned / (2 * Math.PI), 6);
+        Assert.Equal(Spiral.TurnCount, turned / (2 * Math.PI), 6);
     }
 
     // @spec UI-166
@@ -50,10 +52,10 @@ public class DiscMapTests
         const int Steps = 300_000;
         var length = 0d;
         var quarter = 0d;
-        var before = DiscMapGeometry.PointAt(0);
+        var before = DiscMapGeometry.PointAt(Spiral, 0);
         for (var i = 1; i <= Steps; i++)
         {
-            var point = DiscMapGeometry.PointAt(i / (double)Steps);
+            var point = DiscMapGeometry.PointAt(Spiral, i / (double)Steps);
             length += Distance(before, point);
             before = point;
             if (i == Steps / 4)
@@ -63,7 +65,7 @@ public class DiscMapTests
         }
 
         Assert.InRange(quarter / length, 0.2499, 0.2501);
-        Assert.InRange(DiscMapGeometry.LineLength / length, 0.999, 1.001);
+        Assert.InRange(DiscMapGeometry.LineLength(Spiral) / length, 0.999, 1.001);
     }
 
     // @spec UI-169
@@ -74,15 +76,15 @@ public class DiscMapTests
     [InlineData(0.999)]
     public void A_point_of_the_spiral_gives_back_its_place(double share)
     {
-        Assert.Equal(share, DiscMapGeometry.ShareAt(DiscMapGeometry.PointAt(share))!.Value, 5);
+        Assert.Equal(share, DiscMapGeometry.ShareAt(Spiral, DiscMapGeometry.PointAt(Spiral, share))!.Value, 5);
     }
 
     // @spec UI-169
     [Fact]
     public void Off_the_spiral_there_is_no_place()
     {
-        Assert.Null(DiscMapGeometry.ShareAt(new MapPoint(0, 0)));
-        Assert.Null(DiscMapGeometry.ShareAt(new MapPoint(1.1, 0)));
+        Assert.Null(DiscMapGeometry.ShareAt(Spiral, new MapPoint(0, 0)));
+        Assert.Null(DiscMapGeometry.ShareAt(Spiral, new MapPoint(1.1, 0)));
     }
 
     // @spec UI-166
@@ -199,7 +201,7 @@ public class DiscMapTests
     {
         var view = Square.ZoomedAbout(new MapPoint(300, 80), notches);
 
-        var lines = DiscMapGeometry.Path(view, 0, 1);
+        var lines = DiscMapGeometry.Path(Spiral, view, 0, 1);
 
         var points = lines.SelectMany(l => l).ToList();
         Assert.NotEmpty(points);
@@ -215,10 +217,10 @@ public class DiscMapTests
     [Fact]
     public void A_short_stretch_is_one_line_from_its_start_to_its_end()
     {
-        var line = DiscMapGeometry.Path(Square, 0.5, 0.50001).Single();
+        var line = DiscMapGeometry.Path(Spiral, Square, 0.5, 0.50001).Single();
 
-        Assert.Equal(Square.ToScreen(DiscMapGeometry.PointAt(0.5)).X, line[0].X, 6);
-        Assert.Equal(Square.ToScreen(DiscMapGeometry.PointAt(0.50001)).Y, line[^1].Y, 6);
+        Assert.Equal(Square.ToScreen(DiscMapGeometry.PointAt(Spiral, 0.5)).X, line[0].X, 6);
+        Assert.Equal(Square.ToScreen(DiscMapGeometry.PointAt(Spiral, 0.50001)).Y, line[^1].Y, 6);
     }
 
     // @spec UI-168
@@ -228,7 +230,7 @@ public class DiscMapTests
         var marks = DiscMapGeometry.TrackMarks(Clean, Square);
 
         Assert.Equal(new[] { 1, 2 }, marks.Select(m => m.Number));
-        var start = Square.ToScreen(DiscMapGeometry.PointAt(1 / 3d));
+        var start = Square.ToScreen(DiscMapGeometry.PointAt(Spiral, 1 / 3d));
         var mark = marks[1];
         // The start is half way along the line across.
         Assert.Equal(start.X, (mark.From.X + mark.To.X) / 2, 6);
@@ -270,7 +272,7 @@ public class DiscMapTests
     private static MapPoint Over(DiscMapViewModel model, int sector)
     {
         model.Resize(600, 600);
-        return model.View.ToScreen(DiscMapGeometry.PointAt((sector + 0.5) / Total));
+        return model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (sector + 0.5) / Total));
     }
 
     // @spec UI-169

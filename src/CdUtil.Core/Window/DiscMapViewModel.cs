@@ -69,7 +69,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         if (_repairShare is not { } share || _map is null) return null;
         var centre = _view.ToScreen(new MapPoint(0, 0));
-        var out1 = DiscMapGeometry.PointAt(share);
+        var out1 = DiscMapGeometry.PointAt(DiscSpiral.Of(_map), share);
         var edge = _view.ToScreen(new MapPoint(Math.Sqrt(out1.X * out1.X + out1.Y * out1.Y), 0));
         return (centre, edge.X - centre.X);
     }
@@ -87,7 +87,7 @@ public sealed class DiscMapViewModel : ViewModelBase
 
         var first = map.Runs[0].StartSector;
         var share = (sector - first + 0.5) / (map.EndSector - first);
-        return _view.ToScreen(DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1)));
+        return _view.ToScreen(DiscMapGeometry.PointAt(DiscSpiral.Of(map), Math.Clamp(share, 0, 1)));
     }
 
     /// <summary>The sector under the pointer in words; null while it is not over the spiral.</summary>
@@ -234,7 +234,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     // @spec UI-169
     private string? TextAt(MapPoint? pointer)
     {
-        if (pointer is not { } at || _map is not { } map || DiscMapGeometry.ShareAt(_view.ToDisc(at)) is not { } share)
+        if (pointer is not { } at || _map is not { } map || DiscMapGeometry.ShareAt(DiscSpiral.Of(map), _view.ToDisc(at)) is not { } share)
         {
             return null;
         }

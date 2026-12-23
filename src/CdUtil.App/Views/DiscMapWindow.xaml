@@ -19,6 +19,7 @@
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Style="{StaticResource Muted}" Text="Click a spot to hear it · wheel to zoom · drag to move · double-click for the whole disc" />
+            <TextBlock Style="{StaticResource Muted}" Text="Distance from the centre is as on the disc. The angle round it is not." TextWrapping="Wrap" />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -43,6 +44,10 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <StackPanel Orientation="Horizontal">
+                <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" VerticalAlignment="Center" Fill="{DynamicResource NoAudioBrush}" />
+                <TextBlock Margin="6,0,0,0" FontSize="13" Text="No audio" />
+            </StackPanel>
         </StackPanel>
 
         <Border Style="{StaticResource Card}" Padding="4">

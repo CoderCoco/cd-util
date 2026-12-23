@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -525,9 +525,9 @@ public class ViewRenderTests
 
                 var (zoomed, model) = DiscMapOf(Disc);
                 Assert.True(Paint($"discmap-zoomed-{look}", zoomed, 744, 801));
-                var spot = model.View.ToScreen(DiscMapGeometry.PointAt((3 * 18_000 + 11_030) / 216_000d));
+                var spot = model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (3 * 18_000 + 11_030) / 216_000d));
                 model.Wheel(spot, 12);
-                model.Hover(model.View.ToScreen(DiscMapGeometry.PointAt((3 * 18_000 + 11_030) / 216_000d)));
+                model.Hover(model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (3 * 18_000 + 11_030) / 216_000d)));
                 Assert.True(Paint($"discmap-zoomed-{look}", zoomed, 744, 801));
                 Assert.Contains("pieced together by vote", model.HoverText);
                 voted.Add(Painted(zoomed, 744, 801, Color.FromRgb(0xF5, 0xD2, 0x1F)));
@@ -572,6 +572,8 @@ public class ViewRenderTests
     }
 
     /// <summary>A player that makes no sound.</summary>
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, 216_000);
+
     private sealed class SilentPlayer : IAudioPlayer
     {
         public List<string> Played { get; } = new();
@@ -685,7 +687,7 @@ public class ViewRenderTests
                 root.Main.OpenDiscMap(new DiscIdentity("done"));
                 var window = Unwindowed(new DiscMapWindow(map!, () => { }));
                 Paint($"hearing-map-{look}", window, 744, 801);
-                map!.Click(map.View.ToScreen(DiscMapGeometry.PointAt((3 * 18_000 + 11_030) / 216_000d)));
+                map!.Click(map.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (3 * 18_000 + 11_030) / 216_000d)));
                 player.MoveTo(map.Clip!.From.TotalSeconds + 4);
                 Assert.True(Paint($"hearing-map-{look}", window, 744, 801));
                 onMap = Tree(window).OfType<Button>().Where(Shows)

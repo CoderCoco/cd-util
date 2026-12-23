@@ -1,4 +1,4 @@
-using CdUtil.Core.Contracts;
+﻿using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
 
@@ -10,6 +10,33 @@ public sealed record DiscMapStroke(double From, double To, DiscMapStatus Status)
 
 /// <summary>Where a track starts: the line across the spiral and the place of its number, on screen.</summary>
 public sealed record DiscMapTrackMark(int Number, MapPoint From, MapPoint To, MapPoint Label);
+
+/// <summary>
+/// Where a disc's audio lies on it: the radii at which it starts and ends, the edge of a full disc
+/// being 1. A CD is written outwards at one length of track to a sector, so the square of the
+/// radius grows with the sector's number.
+/// </summary>
+// @spec UI-302
+public readonly record struct DiscSpiral(double Inner, double Outer)
+{
+    /// <summary>The audio of a disc from its first audio sector up to its end, as sectors of the disc.</summary>
+    public static DiscSpiral Of(int first, int end)
+    {
+        const double Start = DiscMapGeometry.AudioStartMm * DiscMapGeometry.AudioStartMm;
+        const double Edge = DiscMapGeometry.DiscRadiusMm * DiscMapGeometry.DiscRadiusMm;
+
+        // A disc holding more than fits at the usual density was written more tightly.
+        var perSector = Math.Min(DiscMapGeometry.SquareMmPerSector, (Edge - Start) / Math.Max(1, end));
+        return new DiscSpiral(Radius(Math.Max(0, first)), Radius(Math.Max(first + 1, end)));
+
+        double Radius(int sector) => Math.Sqrt(Start + sector * perSector) / DiscMapGeometry.DiscRadiusMm;
+    }
+
+    public static DiscSpiral Of(DiscMap map) => Of(map.Runs[0].StartSector, map.EndSector);
+
+    /// <summary>How many turns of the drawn spiral the audio takes.</summary>
+    public double TurnCount => (Outer - Inner) / DiscMapGeometry.TurnSpacing;
+}
 
 /// <summary>
 /// Which part of the disc is shown in a view of a given size: how far it is zoomed in, and the
@@ -66,47 +93,54 @@ public sealed record DiscMapView(double Width, double Height, double Zoom = 1, d
 /// </summary>
 public static class DiscMapGeometry
 {
-    public const int Turns = 150;
-    public const double InnerRadius = 0.2;
+    /// <summary>Where a CD's audio starts and where the last of it can lie, from the centre.</summary>
+    public const double AudioStartMm = 25, DiscRadiusMm = 58;
+
+    /// <summary>The square of the radius in mm that one sector adds, at a CD's usual density.</summary>
+    public const double SquareMmPerSector = 0.00883;
+
+    /// <summary>The turns the spiral of a full disc is drawn with.</summary>
+    public const int Turns = 110;
+    public const double InnerRadius = AudioStartMm / DiscRadiusMm;
     public const double MaximumZoom = 40;
     public const double TurnSpacing = (1 - InnerRadius) / Turns;
 
     private const double FullTurn = 2 * Math.PI;
     private const int ShortestSpot = 3;
 
-    // Length of line to the square of the radius: the line between two radii covers the ring between
-    // them, the turns being close enough together to be taken for circles.
-    private const double SquareSpan = 1 - InnerRadius * InnerRadius;
+    // Length of line grows with the square of the radius: the line between two radii covers the ring
+    // between them, the turns being close enough together to be taken for circles.
+    private static double SquareSpan(DiscSpiral spiral) => spiral.Outer * spiral.Outer - spiral.Inner * spiral.Inner;
 
-    /// <summary>The length of the whole line, the disc's radius being 1.</summary>
-    public static double LineLength => Math.PI * SquareSpan / TurnSpacing;
+    /// <summary>The length of the whole line, a full disc's radius being 1.</summary>
+    public static double LineLength(DiscSpiral spiral) => Math.PI * SquareSpan(spiral) / TurnSpacing;
 
-    private static double RadiusAt(double share) => Math.Sqrt(InnerRadius * InnerRadius + share * SquareSpan);
+    private static double RadiusAt(DiscSpiral spiral, double share) =>
+        Math.Sqrt(spiral.Inner * spiral.Inner + share * SquareSpan(spiral));
 
-    private static double ShareOfRadius(double radius) =>
-        Math.Clamp((radius * radius - InnerRadius * InnerRadius) / SquareSpan, 0, 1);
+    private static double ShareOfRadius(DiscSpiral spiral, double radius) =>
+        Math.Clamp((radius * radius - spiral.Inner * spiral.Inner) / SquareSpan(spiral), 0, 1);
+    private static double AngleAt(DiscSpiral spiral, double radius) => (radius - spiral.Inner) / TurnSpacing * FullTurn;
 
-    private static double AngleAt(double radius) => (radius - InnerRadius) / TurnSpacing * FullTurn;
-
-    private static double RadiusOfAngle(double angle) => InnerRadius + angle / FullTurn * TurnSpacing;
+    private static double RadiusOfAngle(DiscSpiral spiral, double angle) => spiral.Inner + angle / FullTurn * TurnSpacing;
 
     private static MapPoint Polar(double radius, double angle) =>
         new(radius * Math.Sin(angle), -radius * Math.Cos(angle));
 
     /// <summary>The share of the line so many turns from its start.</summary>
-    internal static double ShareOfTurn(double turns) => ShareOfRadius(InnerRadius + turns * TurnSpacing);
+    internal static double ShareOfTurn(DiscSpiral spiral, double turns) => ShareOfRadius(spiral, spiral.Inner + turns * TurnSpacing);
 
     /// <summary>The point of the disc at a share of the line.</summary>
     // @spec UI-166
-    public static MapPoint PointAt(double share)
+    public static MapPoint PointAt(DiscSpiral spiral, double share)
     {
-        var radius = RadiusAt(share);
-        return Polar(radius, AngleAt(radius));
+        var radius = RadiusAt(spiral, share);
+        return Polar(radius, AngleAt(spiral, radius));
     }
 
     /// <summary>The share of the line at a point of the disc; null off the spiral.</summary>
     // @spec UI-169
-    public static double? ShareAt(MapPoint disc)
+    public static double? ShareAt(DiscSpiral spiral, MapPoint disc)
     {
         var radius = Math.Sqrt(disc.X * disc.X + disc.Y * disc.Y);
         var turned = Math.Atan2(disc.X, -disc.Y) / FullTurn;
@@ -116,16 +150,16 @@ public static class DiscMapGeometry
         }
 
         // The turn of the spiral nearest the point at its angle.
-        var turn = Math.Round((radius - InnerRadius) / TurnSpacing - turned);
+        var turn = Math.Round((radius - spiral.Inner) / TurnSpacing - turned);
         var angle = (turn + turned) * FullTurn;
         const double Slack = 1e-6;
-        if (angle < -Slack || angle > Turns * FullTurn + Slack
-            || Math.Abs(radius - RadiusOfAngle(angle)) > TurnSpacing / 2 + Slack)
+        if (angle < -Slack || angle > spiral.TurnCount * FullTurn + Slack
+            || Math.Abs(radius - RadiusOfAngle(spiral, angle)) > TurnSpacing / 2 + Slack)
         {
             return null;
         }
 
-        return ShareOfRadius(RadiusOfAngle(angle));
+        return ShareOfRadius(spiral, RadiusOfAngle(spiral, angle));
     }
 
     /// <summary>
@@ -198,7 +232,7 @@ public static class DiscMapGeometry
     private const int OverviewSteps = 36;
 
     /// <summary>How many turns of the spiral lie before a share of the line.</summary>
-    public static double TurnsAt(double share) => (RadiusAt(share) - InnerRadius) / TurnSpacing;
+    public static double TurnsAt(DiscSpiral spiral, double share) => (RadiusAt(spiral, share) - spiral.Inner) / TurnSpacing;
 
     /// <summary>
     /// What the small disc map draws: first the audio as stretches of one status that together cover
@@ -216,6 +250,9 @@ public static class DiscMapGeometry
             return Array.Empty<DiscMapStroke>();
         }
 
+        var spiral = DiscSpiral.Of(map);
+        // A disc's audio does not end on a whole step, so the last step is its end.
+        var last = (int)Math.Round(TurnsAt(spiral, 1) * OverviewSteps);
         var ground = new List<DiscMapStroke>();
         var marks = new List<DiscMapStroke>();
         var under = map.Runs.Select(r => r.Status).FirstOrDefault(s => s < DiscMapStatus.Unsettled);
@@ -227,7 +264,7 @@ public static class DiscMapGeometry
             var to = (end - first) / total;
             if (status >= DiscMapStatus.Unsettled)
             {
-                var low = Step(from, Math.Floor);
+                var low = Math.Min(Step(from, Math.Floor), last - 1);
                 var high = Math.Max(Step(to, Math.Ceiling), low + 1);
                 marks.Add(new DiscMapStroke(Share(low), Share(high), status));
             }
@@ -276,10 +313,10 @@ public static class DiscMapGeometry
 
         return ground;
 
-        static int Step(double share, Func<double, double> round) =>
-            (int)round(TurnsAt(share) * OverviewSteps + (round == Math.Floor ? 1e-6 : round == Math.Ceiling ? -1e-6 : 0));
+        int Step(double share, Func<double, double> round) =>
+            (int)round(TurnsAt(spiral, share) * OverviewSteps + (round == Math.Floor ? 1e-6 : round == Math.Ceiling ? -1e-6 : 0));
 
-        static double Share(int step) => Math.Min(1, ShareOfTurn((double)step / OverviewSteps));
+        double Share(int step) => step >= last ? 1 : ShareOfTurn(spiral, (double)step / OverviewSteps);
     }
 
     // Both reads agreed ranks below the statuses of audio no check has passed, against their order.
@@ -310,12 +347,13 @@ public static class DiscMapGeometry
 
         var first = map.Runs[0].StartSector;
         double total = map.EndSector - first;
-        var under = ShareAt(view.ToDisc(pointer));
+        var spiral = DiscSpiral.Of(map);
+        var under = ShareAt(spiral, view.ToDisc(pointer));
         var nearest = Math.Max(Reach, TurnSpacing * view.Scale / 2);
         int? found = null;
-        foreach (var stroke in Strokes(map, LineLength * view.Scale).Where(s => s.Status >= DiscMapStatus.HardToReadPending))
+        foreach (var stroke in Strokes(map, LineLength(spiral) * view.Scale).Where(s => s.Status >= DiscMapStatus.HardToReadPending))
         {
-            foreach (var line in Path(view, stroke.From, stroke.To))
+            foreach (var line in Path(spiral, view, stroke.From, stroke.To))
             {
                 for (var i = 1; i < line.Count; i++)
                 {
@@ -355,7 +393,7 @@ public static class DiscMapGeometry
     /// of view are left out, so zooming in costs no more than the whole disc.
     /// </summary>
     // @spec UI-166, UI-170
-    public static IReadOnlyList<IReadOnlyList<MapPoint>> Path(DiscMapView view, double from, double to)
+    public static IReadOnlyList<IReadOnlyList<MapPoint>> Path(DiscSpiral spiral, DiscMapView view, double from, double to)
     {
         const double Spare = 20;
         const double LongestChord = 4;
@@ -366,21 +404,21 @@ public static class DiscMapGeometry
         var high = view.ToDisc(new MapPoint(view.Width + Spare, view.Height + Spare));
         var nearest = Length(Math.Clamp(0, low.X, high.X), Math.Clamp(0, low.Y, high.Y));
         var farthest = Length(Math.Max(Math.Abs(low.X), Math.Abs(high.X)), Math.Max(Math.Abs(low.Y), Math.Abs(high.Y)));
-        from = Math.Max(from, ShareOfRadius(Math.Max(InnerRadius, nearest - TurnSpacing)));
-        to = Math.Min(to, ShareOfRadius(Math.Max(InnerRadius, farthest + TurnSpacing)));
+        from = Math.Max(from, ShareOfRadius(spiral, Math.Max(spiral.Inner, nearest - TurnSpacing)));
+        to = Math.Min(to, ShareOfRadius(spiral, Math.Max(spiral.Inner, farthest + TurnSpacing)));
         if (from >= to)
         {
             return lines;
         }
 
-        var angle = AngleAt(RadiusAt(from));
-        var last = AngleAt(RadiusAt(to));
-        var before = view.ToScreen(Polar(RadiusOfAngle(angle), angle));
+        var angle = AngleAt(spiral, RadiusAt(spiral, from));
+        var last = AngleAt(spiral, RadiusAt(spiral, to));
+        var before = view.ToScreen(Polar(RadiusOfAngle(spiral, angle), angle));
         var line = new List<MapPoint>();
         while (angle < last)
         {
-            angle = Math.Min(last, angle + Math.Min(WidestStep, LongestChord / (RadiusOfAngle(angle) * view.Scale)));
-            var point = view.ToScreen(Polar(RadiusOfAngle(angle), angle));
+            angle = Math.Min(last, angle + Math.Min(WidestStep, LongestChord / (RadiusOfAngle(spiral, angle) * view.Scale)));
+            var point = view.ToScreen(Polar(RadiusOfAngle(spiral, angle), angle));
             if (InView(before) || InView(point))
             {
                 if (line.Count == 0)
@@ -421,9 +459,10 @@ public static class DiscMapGeometry
 
         var first = map.Runs[0].StartSector;
         double total = map.EndSector - first;
+        var spiral = DiscSpiral.Of(map);
         return map.Tracks.Select(track =>
         {
-            var disc = PointAt(Math.Clamp((track.StartSector - first) / total, 0, 1));
+            var disc = PointAt(spiral, Math.Clamp((track.StartSector - first) / total, 0, 1));
             var length = Math.Sqrt(disc.X * disc.X + disc.Y * disc.Y);
             var (x, y) = (disc.X / length, disc.Y / length);
             var at = view.ToScreen(disc);

@@ -18,6 +18,7 @@
     <SolidColorBrush x:Key="NotReadBrush" Color="#4A4A47" />
     <!-- Read more than once and not agreed yet. -->
     <SolidColorBrush x:Key="UnsettledBrush" Color="#E0619F" />
+    <SolidColorBrush x:Key="NoAudioBrush" Color="#34325C" />
     <SolidColorBrush x:Key="HoverBrush" Color="#14FFFFFF" />
     <!-- Text in the colour of a kind of spot, readable on the surface. -->
     <SolidColorBrush x:Key="SpotMatchedBrush" Color="#5FD6E4" />

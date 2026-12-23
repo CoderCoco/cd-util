@@ -22,6 +22,20 @@ public sealed class MiniDiscMapElement : FrameworkElement
         nameof(Overview), typeof(IReadOnlyList<DiscMapStroke>), typeof(MiniDiscMapElement),
         new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).OnOverviewChanged()));
 
+    public static readonly DependencyProperty SpiralProperty = DependencyProperty.Register(
+        nameof(Spiral), typeof(DiscSpiral?), typeof(MiniDiscMapElement),
+        new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element).OnOverviewChanged()));
+
+    /// <summary>Where the audio lies on the disc; a full disc's where not said.</summary>
+    // @spec UI-302
+    public DiscSpiral? Spiral
+    {
+        get => (DiscSpiral?)GetValue(SpiralProperty);
+        set => SetValue(SpiralProperty, value);
+    }
+
+    private DiscSpiral Placed => Spiral ?? new DiscSpiral(DiscMapGeometry.InnerRadius, 1);
+
     private DispatcherTimer? _waiting;
     private long? _shownAt;
 
@@ -80,7 +94,7 @@ public sealed class MiniDiscMapElement : FrameworkElement
     {
         using var context = _repair.RenderOpen();
         if (RepairShare is not { } share) return;
-        var point = DiscMapGeometry.PointAt(Math.Clamp(share, 0, 1));
+        var point = DiscMapGeometry.PointAt(Placed, Math.Clamp(share, 0, 1));
         var radius = Math.Sqrt(point.X * point.X + point.Y * point.Y) * Math.Min(ActualWidth, ActualHeight) / 2;
         context.DrawEllipse(null, new Pen(AppTheme.Brush("TextBrush"), 3),
             new Point(ActualWidth / 2, ActualHeight / 2), radius, radius);
@@ -93,7 +107,8 @@ public sealed class MiniDiscMapElement : FrameworkElement
             return null;
         }
 
-        var point = DiscMapGeometry.PointAt(Math.Clamp((sector - mark.First + 0.5) / (mark.End - mark.First), 0, 1));
+        var point = DiscMapGeometry.PointAt(
+            DiscSpiral.Of(mark.First, mark.End), Math.Clamp((sector - mark.First + 0.5) / (mark.End - mark.First), 0, 1));
         var scale = Math.Min(ActualWidth, ActualHeight) / 2;
         return new MapPoint(ActualWidth / 2 + point.X * scale, ActualHeight / 2 + point.Y * scale);
     }
@@ -142,12 +157,21 @@ public sealed class MiniDiscMapElement : FrameworkElement
 
         var centre = new Point(ActualWidth / 2, ActualHeight / 2);
         var scale = Math.Min(ActualWidth, ActualHeight) / 2;
+        var spiral = Placed;
+        // The part of a full disc past the end of this one's audio.
+        // @spec UI-303
+        var empty = (1 - spiral.Outer) * scale;
+        if (empty > 0)
+        {
+            drawingContext.DrawEllipse(null, new Pen(AppTheme.Brush("NoAudioBrush"), empty), centre, scale - empty / 2, scale - empty / 2);
+        }
+
         foreach (var stroke in strokes)
         {
-            var from = DiscMapGeometry.TurnsAt(stroke.From);
-            var to = DiscMapGeometry.TurnsAt(stroke.To);
-            var inner = (DiscMapGeometry.InnerRadius + from * DiscMapGeometry.TurnSpacing) * scale;
-            var outer = (DiscMapGeometry.InnerRadius + to * DiscMapGeometry.TurnSpacing) * scale;
+            var from = DiscMapGeometry.TurnsAt(spiral, stroke.From);
+            var to = DiscMapGeometry.TurnsAt(spiral, stroke.To);
+            var inner = (spiral.Inner + from * DiscMapGeometry.TurnSpacing) * scale;
+            var outer = (spiral.Inner + to * DiscMapGeometry.TurnSpacing) * scale;
             var middle = (inner + outer) / 2;
             var spot = stroke.Status >= DiscMapStatus.Unsettled;
             var brush = DiscMapElement.BrushFor(stroke.Status);

@@ -116,6 +116,7 @@ public sealed class DiscMapElement : FrameworkElement
         }
 
         var view = model.View;
+        DrawNoAudio(drawingContext, DiscSpiral.Of(map), view);
         DrawDisc(drawingContext, map, view);
         DrawTracks(drawingContext, map, view);
     }
@@ -147,6 +148,22 @@ public sealed class DiscMapElement : FrameworkElement
             var colour = ((SolidColorBrush)BrushFor(status)).Color;
             return (colour.A << 24) | (colour.R << 16) | (colour.G << 8) | colour.B;
         }
+    }
+
+    // The part of a full disc past the end of this one's audio.
+    // @spec UI-303
+    private static void DrawNoAudio(DrawingContext drawingContext, DiscSpiral spiral, DiscMapView view)
+    {
+        var from = (spiral.Outer + DiscMapGeometry.TurnSpacing / 2) * view.Scale;
+        var thick = view.Scale - from;
+        if (thick <= 0)
+        {
+            return;
+        }
+
+        var centre = view.ToScreen(new MapPoint(0, 0));
+        var middle = from + thick / 2;
+        drawingContext.DrawEllipse(null, new Pen(AppTheme.Brush("NoAudioBrush"), thick), new Point(centre.X, centre.Y), middle, middle);
     }
 
     // @spec UI-168

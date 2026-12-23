@@ -147,8 +147,12 @@
                         <TextBlock Style="{StaticResource Muted}" Text="Disc map" Margin="0,0,0,8" />
                         <Button Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
                                 HorizontalAlignment="Center" Click="OnDiscMap">
-                            <views:MiniDiscMapElement Width="180" Height="180" Overview="{Binding DiscMapOverview, Mode=OneWay}" Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
+                            <views:MiniDiscMapElement Width="180" Height="180" Spiral="{Binding DiscMapSpiral, Mode=OneWay}" Overview="{Binding DiscMapOverview, Mode=OneWay}" Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
                         </Button>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                            <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" VerticalAlignment="Center" Fill="{DynamicResource NoAudioBrush}" />
+                            <TextBlock Margin="6,0,0,0" FontSize="13" Text="No audio" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             <Border Style="{StaticResource Card}">

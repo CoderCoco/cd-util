@@ -341,6 +341,7 @@ public sealed class MainViewModel : ViewModelBase
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private DiscIdentity? _discMapDisc;
     private DiscMapStroke[]? _discMapOverview;
+    private DiscSpiral? _discMapSpiral;
     private DiscMark? _discMark;
     private string? _ringPercentText;
     private string? _ringCountText;
@@ -466,6 +467,10 @@ public sealed class MainViewModel : ViewModelBase
     /// </summary>
     // @spec UI-201, UI-202, UI-206
     public IReadOnlyList<DiscMapStroke>? DiscMapOverview => _discMapOverview;
+
+    /// <summary>Where the audio lies on the disc the small disc map shows.</summary>
+    // @spec UI-302
+    public DiscSpiral? DiscMapSpiral => _discMapSpiral;
 
     /// <summary>Where the small disc map marks the drive.</summary>
     // @spec UI-237
@@ -927,6 +932,8 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(HasDiscMap));
         }
 
+        // Given before what it places.
+        Set(ref _discMapSpiral, now?.Map is { } placed ? DiscSpiral.Of(placed) : (DiscSpiral?)null, nameof(DiscMapSpiral));
         var overview = now?.Map is { } map ? DiscMapGeometry.Overview(map).ToArray() : null;
         if (overview is null
             ? _discMapOverview is not null
@@ -1026,7 +1033,7 @@ public sealed class MainViewModel : ViewModelBase
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
         // A repair that worked is what the ring says, until another disc is shown.
-        // @spec UI-295
+        // @spec UI-302
         var repaired = _repairShare is null ? items.Count(i => i.Rebuilt is not null) : 0;
         Set(ref _ringPercentText, ring is null ? null
             : repaired > 0 ? string.Create(CultureInfo.InvariantCulture, $"Repaired\n{repaired} {(repaired == 1 ? "track" : "tracks")}")

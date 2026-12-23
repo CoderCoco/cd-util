@@ -1,4 +1,4 @@
-using CdUtil.Core.Contracts;
+﻿using CdUtil.Core.Contracts;
 using CdUtil.Core.Window;
 using CdUtil.Tests.Window.Fakes;
 
@@ -314,6 +314,8 @@ public class HearingASpotTests
         Assert.True(clip.IsPlaying);
     }
 
+    private static readonly DiscSpiral Spiral = DiscSpiral.Of(0, 2 * TrackSectors);
+
     private const int TrackSectors = 4 * 60 * Second;
 
     /// <summary>A finished disc of two tracks whose second has spots at 1:00, 1:06 and 3:00.</summary>
@@ -345,7 +347,7 @@ public class HearingASpotTests
     }
 
     private static MapPoint OnScreen(DiscMapViewModel map, double trackTwoSeconds) =>
-        map.View.ToScreen(DiscMapGeometry.PointAt((TrackSectors + trackTwoSeconds * Second) / (2 * TrackSectors)));
+        map.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (TrackSectors + trackTwoSeconds * Second) / (2 * TrackSectors)));
 
     // @spec UI-182
     [Fact]
