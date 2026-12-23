@@ -137,6 +137,17 @@ Design: `naming-design.md`
 - [x] **NAME-116**: When a release group's list runs past one request, Naming shall request the next part only while the last part supplied at least two needed releases and at least two are still missing, and shall request each release still missing by its identifier.
 - [x] **NAME-117**: When an online request is answered with HTTP status 500, 503 or 429 and the answer says why, Naming shall log that explanation with the request.
 
+## The cover of an audio CD
+
+- [x] **NAME-160**: Naming shall give the cover standing of an audio CD's tracks as found, with the picture, where their applied naming result has a cover; else downloading while a cover is coming; else looking while Naming's work for them is running; else not found where they have a naming result; and as none otherwise.
+- [x] **NAME-161**: While a cover is downloading and the site states its length, Naming shall say what whole percentage has arrived, and shall report each change of cover standing.
+- [x] **NAME-162**: When asked to search for a cover by a text, Naming shall ask MusicBrainz for releases in which every word of the text is in the release title or the artist, and shall take one release of each release group before the others.
+- [x] **NAME-163**: When searching for a cover, Naming shall ask the Cover Art Archive for each release's front cover at 1200 pixels and shall offer each different picture at least 600 pixels wide and 600 high as it arrives, ending after 8 pictures or 12 releases.
+- [x] **NAME-164**: If two requests in a row of a cover search get no answer, or the release search gets none, then Naming shall end the search, and shall say it was not answered where it offered no picture.
+- [x] **NAME-165**: When asked to use a picture as a disc's cover, Naming shall record it, converted to a JPEG of at most 1200 by 1200, as the cover of the audio tracks' applied naming result, leaving its names, source and status, and shall write it into the disc's library files as a tag change.
+- [x] **NAME-166**: If the picture given cannot be converted, or the audio tracks have no naming result, then Naming shall change nothing and say the picture was not used.
+- [x] **NAME-167**: Naming shall not replace a cover the person used with one from an online answer for the same name.
+
 ## Marking damaged tracks
 
 - [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.

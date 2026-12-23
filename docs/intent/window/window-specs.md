@@ -294,3 +294,15 @@ Design: `window-design.md`
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
 - [x] **UI-300**: While the window is wide enough for two or more columns of cards at least 560 units wide, the lists shall lay their cards in as many equal columns as fit, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
+
+## The disc's cover
+
+- [x] **UI-350**: While the cover of the disc in the drive is downloading, the window shall show its percentage in the cover's place and the line `Cover: downloading from MusicBrainz · 60%`, leaving the percentage out where it is not known.
+- [x] **UI-351**: While the disc in the drive has a cover, the window shall show it in the disc header.
+- [x] **UI-352**: While no cover was found for the disc in the drive, the window shall show `No cover found online` and offer `Search for a cover…`.
+- [x] **UI-353**: When the person asks to search for a cover, the window shall open the search with the disc's album and artist as its text and search at once, unless it has already searched for this disc.
+- [x] **UI-354**: The window shall show each picture as the search finds it, select the first until the person selects another, and say how many were found, that none was, or that the search got no answer.
+- [x] **UI-355**: When the person chooses a picture file, the window shall add the picture to those shown and select it, and shall say so where the file cannot be read.
+- [x] **UI-356**: When the person presses `Use this cover`, the window shall ask Session to use the selected picture for the disc, and shall say so where it could not be used.
+- [x] **UI-357**: When the person presses `Later`, the window shall close the search and stop a search under way.
+- [x] **UI-358**: When the disc in the drive changes or gets a cover, the window shall close the cover search, and on a change of disc shall forget its text and pictures.

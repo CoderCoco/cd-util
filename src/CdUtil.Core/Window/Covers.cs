@@ -26,6 +26,15 @@ public sealed class CoverStore
         return OrNone(_covers[path] = ReadAsync(path));
     }
 
+    /// <summary>Has the files found without a picture read again, for one may since have been written into them.</summary>
+    public void ForgetMissing()
+    {
+        foreach (var path in _covers.Where(c => c.Value is { IsCompletedSuccessfully: true, Result: null }).Select(c => c.Key).ToList())
+        {
+            _covers.Remove(path);
+        }
+    }
+
     private async Task<byte[]?> ReadAsync(string path)
     {
         await _one.WaitAsync();

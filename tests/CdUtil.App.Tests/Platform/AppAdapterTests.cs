@@ -207,6 +207,25 @@ public class AppAdapterTests
         }
     }
 
+    // @spec NAME-161
+    [Fact]
+    public async Task A_request_that_tells_of_its_progress_ends_at_the_whole_body()
+    {
+        using var server = new LoopbackServer("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
+        using var transport = new HttpClientTransport();
+        var shares = new List<double>();
+
+        var response = await transport.GetWithProgressAsync(server.Address, "CdUtil/1.0.0", new Shares(shares), CancellationToken.None);
+
+        Assert.Equal("abcd", Encoding.ASCII.GetString(response.Body));
+        Assert.Equal(1.0, shares[^1]);
+    }
+
+    private sealed class Shares(List<double> into) : IProgress<double>
+    {
+        public void Report(double value) => into.Add(value);
+    }
+
     // @spec NAME-040
     [Fact]
     public async Task Cancellation_is_honoured_while_the_body_is_still_coming()

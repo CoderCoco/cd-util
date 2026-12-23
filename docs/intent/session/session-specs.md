@@ -265,3 +265,9 @@ Design: `session-design.md`
 - [x] **SES-280**: With each entry of the Finishing, Unfinished and Problems lists, Session shall provide the full path of a saved audio file of that disc, a FLAC file where there is one, and none while nothing is saved or the save folder's volume is not attached.
 - [x] **SES-281**: With each Finishing entry, Session shall provide the disc's count of items as well as the count still to finish.
 - [x] **SES-282**: With each entry of the Problems list that has a disc record, Session shall provide the disc's name as the other lists give it.
+
+## The disc's cover
+
+- [x] **SES-310**: With the Now view, Session shall provide the cover standing Naming gives for its disc.
+- [x] **SES-311**: When a cover standing changes, Session shall tell the Window the view has changed.
+- [x] **SES-312**: When asked to search for a cover or to use a picture for a disc, Session shall pass that to Naming and shall leave the reading as it is.

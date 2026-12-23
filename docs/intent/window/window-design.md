@@ -271,6 +271,21 @@ A cover is the front picture embedded in the disc's saved audio, the same one a 
 
 Reading a picture means opening a file on the save drive, which may be slow. Cards are drawn at once with the plain disc and take their covers as they arrive: pictures are read off the window's thread, one at a time so that saving a rip is not crowded out, only for cards that are on screen, scaled down to the size shown, and kept for the run. A file that could not be read is tried again when its card is next shown.
 
+### The disc's cover
+
+The header of the disc in the drive shows its cover as Session gives it: a
+downloading cover with its percentage and `Cover: downloading from MusicBrainz ·
+60%`, the picture once found, and `No cover found online` with `Search for a
+cover…` where there is none.
+
+`Search for a cover…` opens *Find a cover* and searches at once for the disc's
+album and artist, which the person can change and search again. Pictures appear
+as they are found; pressing one selects it, and the first found is selected until
+then. `Choose a picture file…` adds a picture of the person's own and selects
+it. `Use this cover` uses the selected one. `Later` closes the panel, stopping a
+search under way; what was found is there when it is opened again. The panel
+closes by itself once the disc has a cover or leaves the view.
+
 ### Appearance
 
 The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.
@@ -357,6 +372,9 @@ and no pop-up replaces them.
 | Moving the mark between updates | Travel to each new position after it arrives | Guessing ahead from the read speed; handing the window views more often | A guess runs past a spot the drive has stopped on. More views cost the whole window work, and the drive reports only once a chunk, which at slow speeds is a few times a second. |
 | Where covers come from | The picture embedded in the saved files | Keeping a thumbnail in the disc record; fetching it online again | The files already hold it, for discs ripped before covers were shown too. A stored thumbnail goes stale when a disc is renamed, and fetching again needs a connection. |
 | Older finished discs | Folded to their head | Every card open | Open cards are tall, so a few discs fill the window and the covers cannot be scanned. |
+
+| When a cover search starts | On opening the panel | Only on pressing `Search` | The disc's own album and artist are the likely search, and opening the panel is asking for it. |
+| A picture from a file | Selected, then used with `Use this cover` | Used as soon as it is chosen | The person sees it beside the others before it is written into the files. |
 
 ## Open Questions & Future Decisions
 

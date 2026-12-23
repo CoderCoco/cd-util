@@ -3,7 +3,7 @@ using CdUtil.Core.Contracts;
 namespace CdUtil.Tests.Window.Fakes;
 
 /// <summary>Session as the Window sees it: a view the test sets and a record of every request.</summary>
-internal sealed class FakeSession : ISession
+internal sealed partial class FakeSession : ISession
 {
     public SessionView View { get; set; } = Views.MainView();
 

@@ -410,6 +410,13 @@ A disc is named in lists, messages and notifications as artist and album. A disc
 of a set has its number after them, `Artist – Album – Disc 1 of 2`, so that the
 discs of one album can be told apart.
 
+## The disc's cover
+
+The Now view carries the cover standing Naming gives for its disc, and is renewed
+whenever that standing changes. A search for a cover, and the use of a picture,
+go from the Window through Session to Naming, naming the disc. Neither stops,
+slows or restarts the reading.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

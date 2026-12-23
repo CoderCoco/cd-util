@@ -205,6 +205,7 @@ public sealed partial class DiscSession
             entry?.RipLookup)
         {
             Stage = _reading?.Stage,
+            Cover = CoverOf(identity),
             NameChoices = choices,
             CanStopHere = _reading is { } run && CanStopHere(run),
             CleaningOffered = _reading is { } offering && offering.Identity == identity && CleaningOnOffer(offering),

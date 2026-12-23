@@ -9,7 +9,7 @@ namespace CdUtil.Core.Session;
 /// through <c>window</c>. Its members are used on the window's thread only.
 /// </summary>
 // @spec SES-204
-public sealed class SessionHost : ISession, IDisposable
+public sealed partial class SessionHost : ISession, IDisposable
 {
     private static readonly TimeSpan BetweenViews = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(1);

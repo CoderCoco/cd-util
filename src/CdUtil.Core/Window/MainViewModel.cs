@@ -365,9 +365,11 @@ public sealed class MainViewModel : ViewModelBase
     private bool _discBeingRead;
     private string? _startOverQuestion;
 
-    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback, ICoverReader? covers)
+    internal MainViewModel(ISession session, IDiagnostics diagnostics, IWindowShell shell, ClipPlayback playback, ICoverReader? covers,
+        IPictureChooser? pictures = null)
     {
         Covers = new CoverStore(covers);
+        DiscCover = new CoverViewModel(session as ICoverRequests, pictures, () => Covers.ForgetMissing());
         _playback = playback;
         _session = session;
         _diagnostics = diagnostics;
@@ -376,6 +378,9 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>The covers of the lists' cards.</summary>
     public CoverStore Covers { get; }
+
+    /// <summary>The cover of the disc in the drive, and the search for one.</summary>
+    public CoverViewModel DiscCover { get; }
 
     // @spec UI-020
     public string StatusText => _statusText;
@@ -875,6 +880,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Shows what Session gives.</summary>
     internal void Update(SessionView view)
     {
+        DiscCover.Update(view.Now);
         Set(ref _statusText, view.Status.Text, nameof(StatusText));
         Set(ref _statusTone, view.Status.Tone, nameof(StatusTone));
         Set(ref _saveDriveBanner, view.SaveDriveMessage?.Text, nameof(SaveDriveBanner));

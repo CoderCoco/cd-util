@@ -152,7 +152,7 @@ public sealed partial class NamingService
                 byte[]? cover = null;
                 if (coverWanted)
                 {
-                    (cover, failed) = await CoverAsync(matches[0], cancellationToken);
+                    (cover, failed) = await CoverAsync(disc, matches[0], cancellationToken);
                 }
 
                 var year = NameRules.Year(matches[0]);

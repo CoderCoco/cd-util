@@ -162,6 +162,44 @@ run of the app. Opening the disc's naming question retries it too.
 When a retry produces a confident result it is applied;
 when it produces "not confident", the disc joins the needs-a-name list.
 
+## The cover of an audio CD
+
+The cover of an audio CD's tracks is the front cover of their applied naming
+result, kept in the disc record with it. While Naming gets one it says how the
+disc stands:
+
+| Standing | When |
+|---|---|
+| Found | The applied result has a cover |
+| Downloading | A cover is coming, with the share received where the site states its length |
+| Looking | Naming's work for the disc is running and no cover is coming yet |
+| Not found | The disc has a name, no cover, and no work for it is running |
+
+A disc with no name, and none being looked up, has no standing: there is nothing
+to attach a picture to.
+
+### Searching for a picture
+
+The person can look for a cover while the disc is read. They give an album and
+artist as one text. MusicBrainz is asked for releases in which every word of the
+text appears, each in the release title or the artist. One release of each
+release group comes first, then the rest. Each is asked for its front cover at
+1200 pixels from the Cover Art Archive, and a picture at least 600 pixels wide
+and 600 high is offered as soon as it arrives. The search ends after 8 pictures,
+12 releases, or two requests in a row with no answer. The same picture is offered
+once. Requests leave through the shared gate under the rules of *Online
+etiquette*, and reading never waits for them.
+
+### Using a picture
+
+A picture the person uses, found by the search or read from a file of theirs, is
+converted to a JPEG of at most 1200 by 1200 and recorded as the cover of the
+applied naming result. The name, its source and the naming status stay as they
+are. It is applied as a tag change (*Applying a naming result*), so files already
+in the library are rewritten and files placed later carry it. An online answer
+for the same name never replaces it; a different album picked by the person
+brings that album's cover.
+
 ## Audio-file discs
 
 ### Information already in the files
@@ -377,6 +415,11 @@ tested without real image work.
 | A disc also listed inside a box set | Set the multi-disc release aside when a single-disc release has the same artist and track titles | Ask the person whenever titles differ; always prefer the earliest release | The disc in hand carries its own album's name, not the set's; asking for every reissued album stalls the stack. Requiring the same artist and track titles keeps a different recording from being set aside. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |
 | Online source | MusicBrainz and Cover Art Archive | Commercial metadata services | No account or key, lookup by disc layout, open data. |
+
+| Which discs can have a cover searched for | Audio CDs that have a name | Also unnamed discs; also audio-file discs | A picture is part of a naming result, so an unnamed disc has nowhere to keep it. Audio files come with their own art, which is never overwritten. |
+| Size of a searched picture | At least 600×600, fetched as the 1200 thumbnail | Offer any size; fetch originals | 600 is the MP3 cover size; 1200 is the FLAC one, and originals can be many megabytes. The Archive's listing gives no sizes, so each picture is measured after it arrives. |
+| Size of a picture from the person's file | Any size | Refuse under 600×600 | It is the person's own choice of picture. |
+| Search text | One text, each word matched against title or artist | Two boxes; the text as a title only | The words of an album and its artist can be typed in any order into one box. |
 
 ## Open Questions & Future Decisions
 

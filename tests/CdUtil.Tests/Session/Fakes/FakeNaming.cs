@@ -2,7 +2,7 @@ using CdUtil.Core.Contracts;
 
 namespace CdUtil.Tests.Session.Fakes;
 
-internal sealed class FakeNaming : INaming
+internal sealed partial class FakeNaming : INaming
 {
     private readonly List<string> _log;
     private readonly List<TaskCompletionSource<bool>> _heldRetries = new();

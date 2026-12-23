@@ -151,6 +151,9 @@ public sealed record NowView(
     RipLookupResult? RipLookup = null)
 {
     public StageProgress? Stage { get; init; }
+
+    /// <summary>The disc's cover; null where there is nothing to say of one. Serves SES-310.</summary>
+    public DiscCover? Cover { get; init; }
     public bool CanStopHere { get; init; }
 
     /// <summary>The disc is struggling, and can be ejected to be cleaned. Serves SES-226.</summary>

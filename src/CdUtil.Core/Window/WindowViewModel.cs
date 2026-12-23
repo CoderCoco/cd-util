@@ -23,13 +23,13 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
 
     public WindowViewModel(
         ISession session, ISpeechToText speech, IDiagnostics diagnostics, IWindowShell shell, IAudioPlayer player,
-        ICoverReader? covers = null)
+        ICoverReader? covers = null, IPictureChooser? pictures = null)
     {
         _session = session;
         _speech = speech;
         _shell = shell;
         _playback = new ClipPlayback(player);
-        Main = new MainViewModel(session, diagnostics, shell, _playback, covers);
+        Main = new MainViewModel(session, diagnostics, shell, _playback, covers, pictures);
         Main.DiscMapAsked += OpenDiscMap;
     }
 
