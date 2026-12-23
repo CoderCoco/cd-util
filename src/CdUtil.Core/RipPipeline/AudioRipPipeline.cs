@@ -209,6 +209,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Verdict = null,
                 SoundsFine = false,
                 Heard = null,
+                Splits = null,
                 StillChecking = false,
                 Rebuilt = null,
             }, cancellationToken);

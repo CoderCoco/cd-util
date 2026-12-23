@@ -274,7 +274,9 @@ marked; album titles, artist names and folders never are.
 common was kept) or left silent because it could not be read. Audio read once and
 never compared is not known to be wrong and does not count. A track that matches
 other rips, one rebuilt from the repair database included, has correct audio and
-counts nothing, as does a track the person has said sounds fine.
+counts nothing, as does a track the person has said sounds fine. A section of a
+track rated 1 counts nothing either, while one rated 2 to 5, or not rated, counts
+in full. A section split into pieces counts in full until every piece is rated 1.
 
 | Damaged audio in the track | Marking |
 |---|---|

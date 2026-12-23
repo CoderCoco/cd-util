@@ -107,7 +107,11 @@ read has less flagged audio in total.
 
 The person can say that a saved track with a flagged region or a verdict of differs **sounds fine**, with or without the disc. This settles it: it needs no checking, Try all again does not read it, its ring shows no voted, unchecked or silent spot, and its files carry no damage label. The verdict and regions stay in the disc record, so the app still knows the track differs from other rips. Taking it back marks the files again.
 
-The person can also say how one stretch of a saved track sounds. The disc record keeps the stretch by its sectors, so it holds however the window groups spots into clips. A region inside a stretch said to sound fine counts as no damaged audio for the track's label, and once every flagged region is inside one the track sounds fine as a whole. Reading the track afresh drops what was said.
+The person can also rate a section of a saved track from 1 to 5, where a section is a stretch of flagged spots, a rebuilt place, or the whole of a track that differs from other rips with no spot to point at. A rating of 1 says it sounds fine; 2 to 5 say how bad it is, and are kept for a later repair. The disc record keeps the stretch by its sectors, so it holds however the window groups spots into clips. A region inside a stretch said to sound fine counts as no damaged audio for the track's label, and once every flagged region is inside one the track sounds fine as a whole. Reading the track afresh drops what was said.
+
+A section can be split into pieces, each rated on its own. Until every piece is rated 1, the whole section counts as damaged: a spot may lie across a divider, and a piece with no spot in it may still have been heard to be bad. A piece keeps its rating when a divider is moved; dividing a piece gives both parts its rating; joining two pieces keeps the rating they share and otherwise leaves the joined piece unrated. Splitting alone therefore never settles a track or unsettles it.
+
+Ratings are taken for a finished disc that is not being read, since a reading under way may replace the very audio that was heard.
 
 A failed item needs only its save, which uses the kept working files, so it is left out of "need checking" counts and is never read from the disc while those files are kept.
 
@@ -418,6 +422,9 @@ discs of one album can be told apart.
 | Second signal at disc complete | None unless something failed | A second "finished" sound | Two sounds per disc teach the person to ignore them. |
 | A needs-name disc ignores the eject setting | Always ejects | Honour the setting | The question is only answerable with the label visible. |
 | A disc whose lookup got no answer | Ask at eject; withdraw the question if a retry succeeds | Retry silently later | If the retry comes back uncertain, the label is needed and the disc is gone. |
+| Joining pieces rated differently | The joined piece is unrated | The worse of the two; the first one's | The person has not said how the two sound together, and the app does not make up a rating. |
+| A partly fine split section | Counts as damaged in full | Count only the pieces not rated 1 | One rule covers spots cut by a divider and pieces without a spot. |
+| Rating a split section as a whole | The split goes | Give every piece the rating | What was said is about the section, so pieces no longer say anything. |
 | Several discs needing names | One question on screen, always for the disc just ejected | One window per disc | With several windows open, a label is easily typed into the wrong one. |
 | Re-inserting a finished disc | Show "already ripped", do not eject | Eject at once; rip again | The person may have inserted it on purpose; ejecting takes the choice away. |
 | Replacing files on a re-read | Only when the new version is placed, and for flagged retries only if it is better | Delete the old files first | A failed second attempt must not cost the result of the first. |

@@ -166,6 +166,24 @@ internal sealed class FakeSession : ISession
         return Other();
     }
 
+    public List<(DiscIdentity Disc, int Track, int Start, int Length, int? Rating)> RatingRequests { get; } = new();
+
+    public Task RateSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken)
+    {
+        RatingRequests.Add((disc, trackNumber, startSector, lengthSectors, rating));
+        return Other();
+    }
+
+    public List<(DiscIdentity Disc, int Track, SectionSplit Split)> SplitRequests { get; } = new();
+
+    public Task SplitSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken)
+    {
+        SplitRequests.Add((disc, trackNumber, new SectionSplit(startSector, lengthSectors, dividers)));
+        return Other();
+    }
+
     public List<(DiscIdentity Disc, int Track)> SaveTrackRequests { get; } = new();
 
     public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)

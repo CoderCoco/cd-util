@@ -174,6 +174,22 @@ The window speaks as an app, never as "I". A person asked for a name needs to kn
 
 Whether a spot matters is decided by ear, so each can be played from the saved file — what a player will actually get — with five seconds either side for context. Spots close together are heard as one clip, since a cluster is one audible event and playing ten overlapping clips would tell nothing more. Playback uses the operating system's own player, which reads both saved formats.
 
+### Rating a section
+
+A section is what is heard as one clip and judged as one: a cluster of spots, a rebuilt place, or a whole track that differs with no spot to point at. On finished discs (the Problems and Finished lists, the last disc, the disc map) each is rated from 1 to 5:
+
+| Rating | Name | What is heard |
+|---|---|---|
+| 1 | Sounds fine | Nothing wrong, even on headphones. Clears the damage note. |
+| 2 | Barely there | One faint tick or soft dull moment, caught only by listening for it. |
+| 3 | Noticeable | A clear click, pop or short fizz; the music stays in time. |
+| 4 | Bad | Several clicks, a stutter, a dropout, a jump or a repeat. |
+| 5 | Ruined | Long silence, harsh noise or garbled sound. |
+
+A long section can be bad in one place and fine elsewhere, so it can be split. The split editor shows the section alone, zoomed to its width, with a divider between pieces. A divider is added at the playhead or where the bar is double-clicked, moved by dragging, and removed by joining a piece with the next. Pieces are at least a second long, since times are shown in seconds. A divider being dragged moves on screen at once and is recorded when it is let go.
+
+A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two rebuilt places overlaps, each section ends half way between them.
+
 ### Read speed dial
 
 The speed is what a person checks from across the room, so a wide window shows it as a speedometer above the chart: a needle on an arc, the speed in bytes under it, and the familiar multiple beneath that. The dial and the chart share one scale, so the needle's height and the line's end always agree, and a tick on the arc marks the disc's limit where it is known. The needle glides to each new value in a quarter of a second, so a reading that arrives in steps does not jump. A drive stuck on a spot shows the needle at rest with `stalled on a spot` in the needs-attention tone.
@@ -341,6 +357,16 @@ and no pop-up replaces them.
   request. The window never decides to raise one itself.
 
 ## Decisions & Alternatives
+
+Rating a section:
+
+| Decision | Chosen | Alternatives Considered | Rationale |
+|----------|--------|------------------------|-----------|
+| Pressing the rating a section already has | Does nothing; Undo takes it back | Takes it back | A double click must not lose a rating. |
+| When the Undo line of the Problems list appears | When a 1 settles the track, which then leaves the list | After every rating | Every section still listed has its own Undo. |
+| What the Undo line brings back | What was said before the 1 | No rating | A slip must not cost the rating it replaced. |
+
+The rest of the window:
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|

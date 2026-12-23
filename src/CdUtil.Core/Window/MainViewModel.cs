@@ -289,7 +289,7 @@ public sealed class ItemViewModel : ViewModelBase
 
 /// <summary>The main view: status line, banner, the disc being read, the lists, settings.</summary>
 // @spec UI-001, UI-002
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private const string BeingReadReason = "A disc is being read. The drive and save folder can be changed once it has been read.";
     private const string StartOverText = "Start this disc over? Everything read so far will be read again.";
@@ -369,6 +369,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         Covers = new CoverStore(covers);
         _playback = playback;
+        _playback.Sections.Settled += (text, undo) => SetCleared((default, 0, text, undo));
         _session = session;
         _diagnostics = diagnostics;
         _shell = shell;
@@ -890,6 +891,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateCurrentStep(view.Now?.Step);
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
         Dashboard.Update(view.Now, view.Run);
+        _playback.Sections.BeingRead = view.DiscBeingRead ? view.Now?.Disc : null;
         UpdateLists(view);
         UpdateDamaged(view);
         Sync(_problemCards, _problems.Cast<object>().Concat(_damaged).ToArray());
@@ -1261,7 +1263,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The finished discs the Problems list shows beside its problems.</summary>
     public IReadOnlyList<DamagedDisc> DamagedDiscs => _damaged;
 
-    private (DiscIdentity Disc, int Track, string Text, ListenSection? Last)? _cleared;
+    private (DiscIdentity Disc, int Track, string Text, Func<Task>? Undo)? _cleared;
 
     /// <summary>What was last said to sound fine in the Problems list; null when there is nothing to take back.</summary>
     // @spec UI-274
@@ -1292,10 +1294,9 @@ public sealed class MainViewModel : ViewModelBase
 
         SetCleared(null);
         // Where the last stretch settled the track, only that stretch is taken back.
-        if (cleared.Last is { } last)
+        if (cleared.Undo is { } undo)
         {
-            await _session.HearSectionAsync(
-                last.Disc, last.TrackNumber, last.StartSector, last.LengthSectors, null, CancellationToken.None);
+            await undo();
         }
         else
         {
@@ -1317,14 +1318,15 @@ public sealed class MainViewModel : ViewModelBase
         bool? said = section.Fine == fine ? null : fine;
         if (said == true && track.Sections.All(s => !s.CanJudge || s == section || s.IsFine))
         {
-            SetCleared((section.Disc, section.TrackNumber, $"{disc.Name}, track {section.TrackNumber}: marked as sounding fine", section));
+            SetCleared((section.Disc, section.TrackNumber, $"{disc.Name}, track {section.TrackNumber}: marked as sounding fine", () => _session.HearSectionAsync(
+                section.Disc, section.TrackNumber, section.StartSector, section.LengthSectors, null, CancellationToken.None)));
         }
 
         await _session.HearSectionAsync(
             section.Disc, section.TrackNumber, section.StartSector, section.LengthSectors, said, CancellationToken.None);
     }
 
-    private void SetCleared((DiscIdentity, int, string, ListenSection?)? cleared)
+    private void SetCleared((DiscIdentity, int, string, Func<Task>?)? cleared)
     {
         _cleared = cleared;
         Raise(nameof(ClearedText));
@@ -1435,5 +1437,7 @@ public sealed class MainViewModel : ViewModelBase
         && a.Items.Zip(b.Items).All(p =>
             p.First.State == p.Second.State && p.First.Title == p.Second.Title && p.First.Verdict == p.Second.Verdict && p.First.SoundsFine == p.Second.SoundsFine
             && p.First.FlaggedRegions.SequenceEqual(p.Second.FlaggedRegions)
+            && p.First.Mark == p.Second.Mark
+            && (p.First.Splits ?? Array.Empty<SectionSplit>()).SequenceEqual(p.Second.Splits ?? Array.Empty<SectionSplit>())
             && (p.First.Heard ?? Array.Empty<HeardSection>()).SequenceEqual(p.Second.Heard ?? Array.Empty<HeardSection>()));
 }

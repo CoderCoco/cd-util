@@ -14,6 +14,21 @@ public sealed record ListenTrack(
     /// <summary>The same clips as the Problems list shows them, each with what was said of it.</summary>
     public IReadOnlyList<ListenSection> Sections { get; init; } = Array.Empty<ListenSection>();
 
+    /// <summary>The track's title, as its files are marked.</summary>
+    public string Title { get; init; } = "";
+
+    /// <summary>The track's sections, each to be heard and rated.</summary>
+    // @spec UI-314
+    public IReadOnlyList<SectionViewModel> RatedSections { get; init; } = Array.Empty<SectionViewModel>();
+
+    /// <summary>What is left to hear, or what is wrong, in a few words.</summary>
+    // @spec UI-330
+    public string? SummaryText { get; init; }
+
+    /// <summary>That the files carry a damage mark; null where they carry none.</summary>
+    // @spec UI-331
+    public string? DamageText { get; init; }
+
     /// <summary>The words of the button for the track as a whole.</summary>
     // @spec UI-298
     public string FineText => Sections.Count(s => s.CanJudge) > 1 ? "All sounds fine" : "Sounds fine";
@@ -59,7 +74,8 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
             .Where(i => i.FlaggedRegions.Count > 0 && !i.SoundsFine || i.Rebuilt is not null)
             .Select(i => new ListenTrack(
                 $"{i.TrackNumber:00}  {i.Title}",
-                playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))))
+                playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors))))
+                .WithSections(entry, i, playback))
             .Where(t => t.Clips.Count > 0)
             .ToArray();
 
@@ -68,5 +84,6 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
         a is null || b is null
             ? a is null && b is null
             : a.Name == b.Name && a.Tracks.Count == b.Tracks.Count
-              && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.Clips.SequenceEqual(p.Second.Clips));
+              && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.Clips.SequenceEqual(p.Second.Clips)
+                  && ListenWords.SameSections(p.First, p.Second));
 }

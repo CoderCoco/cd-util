@@ -91,8 +91,31 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     // @spec UI-177, UI-178, UI-267
     public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : _unsettled;
 
-    internal void Hear(DiscIdentity disc, ClipPlayback playback)
+    private IReadOnlyList<SectionViewModel> _sections = Array.Empty<SectionViewModel>();
+
+    /// <summary>
+    /// The sections to hear and rate under the row: of its unsettled and rebuilt spots, and every
+    /// section while it is selected.
+    /// </summary>
+    // @spec UI-314
+    public IReadOnlyList<SectionViewModel> SectionsUnder =>
+        _selected || _item.Rebuilt is not null || _item is { SoundsFine: false, FlaggedRegions.Count: > 0 }
+            ? _sections
+            : Array.Empty<SectionViewModel>();
+
+    /// <summary>That the track's files carry a damage mark; null where they carry none.</summary>
+    // @spec UI-331
+    public string? DamageText => ListenWords.DamageNote(_item.Mark);
+
+    internal void Hear(DiscIdentity disc, string name, ClipPlayback playback)
     {
+        var sections = playback.Sections.SectionsFor(disc, name, _item);
+        if (!_sections.SequenceEqual(sections))
+        {
+            _sections = sections;
+            Raise(nameof(SectionsUnder));
+        }
+
         var clips = playback.ClipsFor(disc, _item, _item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)));
         var unsettled = playback.ClipsFor(disc, _item, (_item.SoundsFine ? Array.Empty<FlaggedRegion>() : _item.FlaggedRegions).Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
         if (!_clips.SequenceEqual(clips) || !_unsettled.SequenceEqual(unsettled))
@@ -113,6 +136,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(ShowSoundsFine));
             Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
+            Raise(nameof(SectionsUnder));
         }
     }
 
@@ -126,6 +150,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
         {
             Raise(nameof(ShowSoundsFine));
             Raise(nameof(ShowUndoSoundsFine));
+            Raise(nameof(SectionsUnder));
             Raise(nameof(State));
             Raise(nameof(Mark));
             Raise(nameof(StateText));
@@ -141,6 +166,11 @@ public sealed class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
             Raise(nameof(RebuiltText));
+        }
+
+        if (old.Mark != item.Mark)
+        {
+            Raise(nameof(DamageText));
         }
 
         if (!old.Spots.SequenceEqual(item.Spots))
@@ -290,7 +320,7 @@ public sealed class FinishedDiscViewModel : ViewModelBase
 
         foreach (var track in _tracks)
         {
-            track.Hear(entry.Disc, _playback);
+            track.Hear(entry.Disc, entry.Name, _playback);
         }
 
         if (_selectedTrack is not null && !_tracks.Contains(_selectedTrack))

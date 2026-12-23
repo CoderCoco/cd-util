@@ -745,6 +745,12 @@ public class SessionHostTests
         public Task HearSectionAsync(
             DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken) => Done("HearSection");
 
+        public Task RateSectionAsync(
+            DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken) => Done("RateSection");
+
+        public Task SplitSectionAsync(
+            DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken) => Done("SplitSection");
+
         public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("Forget");
 
         public void OpenNamingQuestion(DiscIdentity disc, PartKind part) => Note("OpenNamingQuestion");

@@ -5,7 +5,7 @@ namespace CdUtil.Core.Naming;
 // Marking the library files of tracks with damaged audio.
 public sealed partial class NamingService
 {
-    // @spec NAME-131, NAME-132, NAME-133, NAME-134, NAME-135, NAME-138
+    // @spec NAME-131, NAME-132, NAME-133, NAME-134, NAME-135, NAME-138, NAME-140, NAME-141
     public async Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken)
     {
         var turn = TurnOf(disc);
@@ -26,7 +26,7 @@ public sealed partial class NamingService
                     continue;
                 }
 
-                var sectors = mark ? Damage.Sectors(HeardSection.Unsettled(item.FlaggedRegions, item.Heard), item.Verdict, item.SoundsFine) : 0;
+                var sectors = mark ? Damage.Sectors(SectionRatings.Unsettled(item.FlaggedRegions, item.Heard, item.Splits), item.Verdict, item.SoundsFine) : 0;
                 if (sectors == (item.Mark?.Sectors ?? 0) && item.Mark?.Pending != true)
                 {
                     continue;

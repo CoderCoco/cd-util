@@ -260,6 +260,19 @@ Design: `session-design.md`
 - [x] **SES-283**: When told how a stretch of a saved track with flagged regions sounds, or that nothing is to be said of it, Session shall have that recorded in the disc record in place of what was said of any stretch it overlaps, and have the track's files marked again (SES-232), a region within a stretch said to sound fine counting as no damaged audio.
 - [x] **SES-284**: When every flagged region of a track lies within a stretch said to sound fine, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of it is said not to be fine or is taken back, Session shall no longer do so.
 
+## Rating sections
+
+- [x] **SES-290**: When told a rating from 1 to 5 for a stretch of a placed track of a finished disc that holds part of a flagged region or a rebuilt place, or that is the whole of a track that differs from other rips and has neither, Session shall have it recorded in the disc record in place of what was said of any stretch it overlaps, whether or not the disc is in the drive, and have the track's files marked again (SES-232).
+- [x] **SES-291**: When told to take a stretch's rating back, Session shall have what was said of it removed from the disc record and the track's files marked again (SES-232).
+- [x] **SES-292**: When a rating of 1 leaves every flagged region and rebuilt place of a track within a section rated 1, or the whole of a track with neither is rated 1, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of the track is rated 2 to 5 or its rating is taken back, Session shall no longer do so.
+- [x] **SES-293**: Session shall take a section split into pieces as rated 1 only while every piece of it is rated 1.
+- [x] **SES-294**: When told the dividers of a section that may be rated (SES-290), Session shall have the section's start, length and dividers recorded in the disc record, leaving out dividers outside the section, or the split removed where no divider is left.
+- [x] **SES-295**: When a section's dividers change and their number does not, Session shall leave each piece its rating; when their number changes, each new piece shall have the rating shared by all the pieces it is made from, and none where they differ.
+- [x] **SES-296**: Session shall refuse a rating or a split for a disc that is being read, and for a track that is still being checked or is being read again.
+- [x] **SES-297**: When a split section is rated as a whole, Session shall have the split removed.
+- [x] **SES-298**: Session shall provide for each track its rated stretches, its splits and what its files are marked with.
+- [x] **SES-299**: When a track's recorded regions are replaced by those of a fresh read or cleared for one, its ratings and splits shall be dropped with them.
+
 ## Covers of list entries
 
 - [x] **SES-280**: With each entry of the Finishing, Unfinished and Problems lists, Session shall provide the full path of a saved audio file of that disc, a FLAC file where there is one, and none while nothing is saved or the save folder's volume is not attached.

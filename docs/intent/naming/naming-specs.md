@@ -148,3 +148,5 @@ Design: `naming-design.md`
 - [x] **NAME-136**: When Naming marks or unmarks a library file, it shall change only the title tag's ending and the app's own `Damaged rip:` comment, and shall leave every other tag and picture as it was.
 - [x] **NAME-137**: When Naming writes all the tags of a ripped track that is marked, it shall include the track's mark.
 - [x] **NAME-138**: When asked to mark a disc's tracks with marking turned off, Naming shall take off every mark.
+- [x] **NAME-140**: Naming shall count no damaged audio (NAME-130) for a flagged region within a stretch rated 1, and shall count it in full where the stretch is rated 2 to 5 or not rated.
+- [x] **NAME-141**: Naming shall count a flagged region in a section split into pieces in full until every piece of that section is rated 1.

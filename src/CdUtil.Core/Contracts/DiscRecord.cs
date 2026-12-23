@@ -54,25 +54,6 @@ public enum FlaggedRegionKind
 public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops, int VotedReads = 0);
 
 /// <summary>
-/// A stretch of a track the person has listened to, by its start and length in sectors within the
-/// track, and whether it sounded fine.
-/// </summary>
-public sealed record HeardSection(int StartSector, int LengthSectors, bool Fine)
-{
-    public bool Holds(int startSector, int lengthSectors) =>
-        startSector >= StartSector && startSector + lengthSectors <= StartSector + LengthSectors;
-
-    public bool Overlaps(int startSector, int lengthSectors) =>
-        startSector < StartSector + LengthSectors && StartSector < startSector + lengthSectors;
-
-    /// <summary>Those of a track's regions that no stretch heard as fine holds.</summary>
-    public static IReadOnlyList<FlaggedRegion> Unsettled(IReadOnlyList<FlaggedRegion> regions, IReadOnlyList<HeardSection>? heard) =>
-        heard is null
-            ? regions
-            : regions.Where(r => !heard.Any(h => h.Fine && h.Holds(r.StartSector, r.LengthSectors))).ToArray();
-}
-
-/// <summary>
 /// A spot of a track where the two passes differed and re-reading produced two identical reads:
 /// its start offset within the track and its length, both in sectors. Serves RIP-161, REC-046.
 /// </summary>
@@ -170,6 +151,9 @@ public sealed record DiscItem(
 
     /// <summary>What the library files are marked with as damaged; null where they carry no mark.</summary>
     public DamageMark? Mark { get; init; }
+
+    /// <summary>The sections of the track split into pieces rated separately. Serves REC-063.</summary>
+    public IReadOnlyList<SectionSplit>? Splits { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();

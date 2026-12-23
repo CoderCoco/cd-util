@@ -367,6 +367,9 @@ public sealed partial class DiscSession
             // @spec SES-221
             StillChecking = item.StillChecking,
             Rebuilt = item.Rebuilt,
+            // @spec SES-298
+            Splits = item.Splits,
+            Mark = item.Mark,
             AsReadFiles = item is { Rebuilt: { } rebuilt, TrackNumber: { } track } ? _rip.AsReadFiles(disc, track, rebuilt) : Array.Empty<string>(),
         };
     }

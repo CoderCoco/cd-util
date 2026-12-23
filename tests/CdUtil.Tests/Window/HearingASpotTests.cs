@@ -394,4 +394,35 @@ public class HearingASpotTests
         Assert.Empty(h.Player.Plays);
         Assert.Equal("the save drive is not connected", map.Clip!.DisabledReason);
     }
+
+    // @spec UI-315
+    [Fact]
+    public async Task A_spot_clicked_on_the_map_of_a_finished_disc_can_be_rated()
+    {
+        var (h, map) = MapOfADamagedDisc(Audio());
+        var entry = h.Session.View.Finished[0];
+        h.Show(h.Session.View with
+        {
+            Finished = new[]
+            {
+                entry with
+                {
+                    Items = entry.Items.Select(i => i with
+                    {
+                        State = ItemDisplayState.Flagged,
+                        FlaggedRegions = i.Spots.Where(s => s.Kind == RingMarkKind.Voted)
+                            .Select(s => new FlaggedRegion(FlaggedRegionKind.Disagreement, s.StartSector, s.LengthSectors, false)).ToArray(),
+                    }).ToArray(),
+                },
+            },
+        });
+        Assert.Null(map.Section);
+
+        map.Click(OnScreen(map, 180.5));
+
+        Assert.Same(map.Clip, map.Section!.Clip);
+        Assert.True(map.Clip!.IsPlaying);
+        await map.Section.RateAsync(2);
+        Assert.Equal(2, Assert.Single(h.Session.RatingRequests).Rating);
+    }
 }

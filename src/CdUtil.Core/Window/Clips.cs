@@ -94,6 +94,9 @@ public sealed class ClipViewModel : ViewModelBase
 
     public IReadOnlyList<ClipSpot> Spots => _clip.Spots;
 
+    /// <summary>What is played, in sectors within the file.</summary>
+    internal TrackStretch Heard => new(_clip.FromSector, _clip.ToSector - _clip.FromSector);
+
     /// <summary>"As read" or "Rebuilt" on a rebuilt place; null on any other clip.</summary>
     // @spec UI-232
     public string? Label { get; }
@@ -227,9 +230,28 @@ internal sealed class ClipPlayback
     public ClipPlayback(IAudioPlayer player)
     {
         _player = player;
+        Sections = new SectionBook(this);
         _player.Moved += (_, _) => _current?.At(_player.Position);
         _player.Ended += (_, _) => Finish(null);
         _player.Failed += (_, reason) => Finish(reason);
+    }
+
+    /// <summary>The sections the clips are rated in.</summary>
+    public SectionBook Sections { get; }
+
+    /// <summary>The clip of a piece of a split section: that piece and nothing either side.</summary>
+    // @spec UI-324
+    public ClipViewModel Piece(DiscIdentity disc, ItemView item, TrackStretch piece, IReadOnlyList<ClipSpot> spots)
+    {
+        var audio = item.Audio!;
+        var key = (disc, item.TrackNumber!.Value, piece.StartSector, piece.EndSector, string.Join(';', spots), "piece");
+        if (_clips.TryGetValue(key, out var known))
+        {
+            known.Offer(audio);
+            return known;
+        }
+
+        return _clips[key] = new ClipViewModel(this, new Clip(piece.StartSector, piece.EndSector, spots), audio);
     }
 
     /// <summary>The clips of these spots of a track; none where its saved audio is not told.</summary>

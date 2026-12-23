@@ -25,6 +25,9 @@ public sealed class DiscMapViewModel : ViewModelBase
     private IReadOnlyList<ItemView> _items = Array.Empty<ItemView>();
     private ClipViewModel? _clip;
 
+    /// <summary>Whether the disc is a finished one that is not being read.</summary>
+    private bool _finished;
+
     /// <summary>The spot last clicked: its track and its start within it.</summary>
     private (int Track, int Start)? _spot;
 
@@ -97,6 +100,12 @@ public sealed class DiscMapViewModel : ViewModelBase
     /// <summary>The clip of the spot last clicked, whose button is shown beside the map; null before one is.</summary>
     public ClipViewModel? Clip => _clip;
 
+    private SectionViewModel? _section;
+
+    /// <summary>The section to rate that the spot last clicked is in; null where there is none.</summary>
+    // @spec UI-315
+    public SectionViewModel? Section => _section;
+
     /// <summary>The map was clicked: a spot there has its clip played.</summary>
     // @spec UI-182
     public void Click(MapPoint pointer)
@@ -126,8 +135,17 @@ public sealed class DiscMapViewModel : ViewModelBase
     private ItemView? ItemOf(int track) =>
         _items.FirstOrDefault(i => i.Part == PartKind.AudioTracks && i.TrackNumber == track);
 
+    // @spec UI-315
+    private void FollowSection() => Set(
+        ref _section,
+        _spot is { } spot && _finished && ItemOf(spot.Track) is { } item
+            ? _playback.Sections.SectionsFor(Disc, _title, item).FirstOrDefault(s => s.HasSpot(spot.Start))
+            : null,
+        nameof(Section));
+
     private void FollowSpot(bool clicked = false)
     {
+        FollowSection();
         // A clip still playing keeps its button, though the spots have since changed.
         if (_spot is not { } spot || (!clicked && _clip is { IsPlaying: true }))
         {
@@ -137,7 +155,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         var clips = ItemOf(spot.Track) is { } item
             ? _playback.ClipsFor(Disc, item, item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)))
             : Array.Empty<ClipViewModel>();
-        Set(ref _clip, clips.FirstOrDefault(c => c.Spots.Any(s => s.StartSector == spot.Start)), nameof(Clip));
+        Set(ref _clip, _section?.Clip ?? clips.FirstOrDefault(c => c.Spots.Any(s => s.StartSector == spot.Start)), nameof(Clip));
     }
 
     public void Resize(double width, double height) => Show(_view with { Width = width, Height = height });
@@ -177,6 +195,7 @@ public sealed class DiscMapViewModel : ViewModelBase
 
         Set(ref _title, now?.Name ?? finished!.Name, nameof(Title));
         _items = now?.Items ?? finished!.Items;
+        _finished = !_beingProcessed && view.Finished.Any(e => e.Disc == Disc);
         FollowSpot();
         MarkAt(now, map);
         if (_map is { } old && old.EndSector == map.EndSector
