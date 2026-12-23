@@ -29,6 +29,7 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
         _speech = speech;
         _shell = shell;
         _playback = new ClipPlayback(player);
+        _playback.Sections.Session = session;
         Main = new MainViewModel(session, diagnostics, shell, _playback, covers, pictures);
         Main.DiscMapAsked += OpenDiscMap;
     }

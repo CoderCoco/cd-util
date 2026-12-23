@@ -105,6 +105,10 @@ public sealed record ItemView(
     public bool StillChecking { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
 
+    /// <summary>The sections of the track split into pieces, and what its files are marked with. Serves SES-298.</summary>
+    public IReadOnlyList<SectionSplit>? Splits { get; init; }
+    public DamageMark? Mark { get; init; }
+
     /// <summary>The kept as-read clips, one for each rebuilt place; empty once they are gone.</summary>
     public IReadOnlyList<string> AsReadFiles { get; init; } = Array.Empty<string>();
 
@@ -599,6 +603,19 @@ public interface ISession
     /// Serves SES-283, SES-284.
     /// </summary>
     Task HearSectionAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Records how the person rated a section of a finished disc's track, or a piece of one, from 1 to
+    /// 5; null takes the rating back. Serves SES-290..292, SES-296, SES-297.
+    /// </summary>
+    Task RateSectionAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Records where a section of a finished disc's track is divided into pieces rated separately,
+    /// as sectors within the track; none joins it into one. Serves SES-294..296.
+    /// </summary>
+    Task SplitSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken);
 
     /// <summary>Forget this disc. Serves SES-106.</summary>
     Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken);

@@ -144,6 +144,13 @@ version of the app: inserted, it is reported as a problem disc with the reason
 - **Verify mode and set aside.** The entry holds the Verify mode the disc was
   started with, and whether the person has set the disc aside with Forget this
   disc.
+- **What was heard.** An item holds the stretches of its track the person has
+  listened to, each by its start and length in sectors with its rating from 1 to
+  5. A stretch marked fine with no number is a 1. One marked not fine with no
+  number stays not fine and has no number. An item also holds each section split
+  into pieces: the section's start and length and the sector of every divider.
+  Both are in sectors within the track, so a repair can take them up without
+  knowing how the window groups spots.
 - **Output formats.** The entry holds which of MP3 and FLAC the disc is made
   in. An entry stored without them reads as both.
 - **Stages and repair.** The entry holds the disc's stage, whether repair was on
@@ -171,6 +178,8 @@ them.
 | Where it lives | The computer's local data folder | On the save drive beside the music | The save drive is the least reliable device involved; the record must be readable while it is absent. |
 | Writing | Whole-file replace by rename | Append-only journal | Entries are small; replace-by-rename is the simplest scheme that survives power loss. |
 | A damaged entry | Set aside, treat the disc as new | Refuse to start; repair | One bad file must not stop the app. Treating the disc as new is safe because existing output is protected by folder ownership. |
+| A rating beside the fine mark | Both are stored; fine is exactly a rating of 1 | The number alone | Records that hold only the mark load as they are, under the same schema version. |
+| A not-fine mark with no number | Kept without one | Taken as a 3 | The person never gave a number, and a repair that starts with the easy sections would be misled by an invented one. |
 | Keeping the layout | Stored in the entry | Re-read from the disc when needed | Late naming and text search must work with the disc back on the shelf. |
 
 ## Open Questions & Future Decisions

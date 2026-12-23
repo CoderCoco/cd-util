@@ -56,7 +56,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         return new ListenTrack($"{item.TrackNumber:00}  {item.Title}", clips, entry.Disc, item.TrackNumber ?? 0, offers)
         {
             Sections = clips.Select(c => SectionOf(entry, item, c, offers)).ToArray(),
-        };
+        }.WithSections(entry, item, playback);
     }
 
     // @spec UI-297
@@ -69,7 +69,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
         var length = judged ? spots.Max(s => s.StartSector + s.LengthSectors) - start : 0;
         var heard = item.Heard ?? Array.Empty<HeardSection>();
         bool? fine = !judged ? null
-            : spots.All(s => heard.Any(h => h.Fine && h.Holds(s.StartSector, s.LengthSectors))) ? true
+            : spots.All(s => SectionRatings.IsFine(new TrackStretch(s.StartSector, s.LengthSectors), heard, item.Splits)) ? true
             : heard.Any(h => !h.Fine && h.Overlaps(start, length)) ? false
             : null;
         return new ListenSection(clip, entry.Disc, item.TrackNumber ?? 0, start, length, judged, fine);
@@ -78,7 +78,8 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
         a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Tracks.Count == b.Tracks.Count
         && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.OffersSoundsFine == p.Second.OffersSoundsFine
-            && p.First.Clips.SequenceEqual(p.Second.Clips) && p.First.Sections.SequenceEqual(p.Second.Sections));
+            && p.First.Clips.SequenceEqual(p.Second.Clips) && p.First.Sections.SequenceEqual(p.Second.Sections)
+            && ListenWords.SameSections(p.First, p.Second));
 
     private static string Tracked(IReadOnlyList<ItemView> items)
     {

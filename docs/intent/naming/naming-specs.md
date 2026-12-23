@@ -166,3 +166,5 @@ Design: `naming-design.md`
 - [x] **NAME-151**: When asked to look again at an audio disc that needs a name or awaits an answer, Naming shall make the disc-ID lookup again, apply its answer as for any lookup, and complete when it has.
 - [x] **NAME-152**: If looking again at a disc that needs a name gets no answer, then Naming shall keep the status and the candidates, record the cause, and set no retry.
 - [x] **NAME-153**: If asked to look again at a disc whose audio part neither needs a name nor awaits an answer, then Naming shall make no request.
+- [x] **NAME-140**: Naming shall count no damaged audio (NAME-130) for a flagged region within a stretch rated 1, and shall count it in full where the stretch is rated 2 to 5 or not rated.
+- [x] **NAME-141**: Naming shall count a flagged region in a section split into pieces in full until every piece of that section is rated 1.

@@ -159,6 +159,14 @@ public sealed partial class SessionHost : ISession, IDisposable
         DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, bool? fine, CancellationToken cancellationToken) =>
         Ask(() => _session.HearSectionAsync(disc, trackNumber, startSector, lengthSectors, fine, cancellationToken));
 
+    public Task RateSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, int? rating, CancellationToken cancellationToken) =>
+        Ask(() => _session.RateSectionAsync(disc, trackNumber, startSector, lengthSectors, rating, cancellationToken));
+
+    public Task SplitSectionAsync(
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, IReadOnlyList<int> dividers, CancellationToken cancellationToken) =>
+        Ask(() => _session.SplitSectionAsync(disc, trackNumber, startSector, lengthSectors, dividers, cancellationToken));
+
     public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.ForgetDiscAsync(disc, cancellationToken));
 

@@ -266,6 +266,34 @@ Design: `window-design.md`
 - [x] **UI-298**: While a listed track has more than one clip that can be judged, the button for the whole track shall read `All sounds fine`.
 - [x] **UI-299**: When `Sounds fine` on a clip leaves no clip of its track unsettled, the list shall offer the Undo of UI-274, which takes back that clip alone.
 
+## Rating sections
+
+- [x] **UI-310**: For each saved track of a finished disc, the window's model shall provide as sections its clusters of flagged spots (UI-177), each of its rebuilt places, and, where it differs from other rips and has neither, the whole track.
+- [x] **UI-311**: Each section shall offer the ratings 1 `Sounds fine`, 2 `Barely there`, 3 `Noticeable`, 4 `Bad` and 5 `Ruined`, telling which is chosen, and choosing one shall ask Session to record it for the section.
+- [x] **UI-312**: While something has been said of a section, it shall give the name of its rating, or `Not fine` where it was said to be not fine without a rating, and offer an Undo that asks Session to take it back.
+- [x] **UI-313**: While a track's disc is being read, the track is still being checked, or none of its files is saved, its sections shall offer no rating and no splitting.
+- [x] **UI-314**: The Problems list, the finished list and the offered spots of the last disc (UI-252) shall provide the sections of the tracks they show; a finished row said to sound fine, with no rebuilt place, or with no spot to point at, shall provide them only while selected.
+- [x] **UI-315**: When a spot of a finished disc is clicked on its disc map, the map shall provide the section the spot is in and play that section's clip.
+- [x] **UI-316**: When a rating of 1 leaves every section of a track rated 1, the window shall say `<album>, track N, <times> rated 1 · Sounds fine` in the line of UI-274, whose Undo shall restore what was said of that section before.
+- [x] **UI-317**: The window shall provide the help card `What to listen for`, with its introduction and the name and description of each of the five ratings, open at first and foldable.
+- [x] **UI-318**: A section shall give its times with its count of spots, `rebuilt` for a rebuilt place, or `Whole track` before the times of a whole track.
+- [x] **UI-319**: A section shall give the place last played in it as a share of its length and as `elapsed / length`, keeping it when playing stops.
+
+## Splitting a section
+
+- [x] **UI-320**: A section shall open its split editor on `Split…` and close it on `Done`, and the editor shall stay as it is while the lists are brought up to date.
+- [x] **UI-321**: When asked to split a section at the playhead or at a place on its bar, the window shall ask Session to add a divider there, unless a piece would be shorter than one second.
+- [x] **UI-322**: While a divider is dragged, it and the times of the pieces beside it shall follow, staying at least one second from the neighbouring divider or end; when it is let go, the window shall ask Session to record it.
+- [x] **UI-323**: When asked to join a piece with the next, the window shall ask Session to remove the divider between them; the last piece shall not offer it.
+- [x] **UI-324**: A split section shall provide each piece with its times, count of spots, own clip, rating and Undo, and shall offer no rating as a whole.
+- [x] **UI-325**: A section shall provide the times to write under its bar: its start, and round times within it.
+- [x] **UI-326**: Sections of one track shall not overlap: where the audio heard around two of them does, each shall end half way between their spots.
+
+## What a listed track says
+
+- [x] **UI-330**: A listed track shall say `repaired: N places · matches M other rips` where it is rebuilt, `does not match other rips · no spot to point at` where it has no section but the whole track, the seconds of guessed audio where it has one unrated section with damaged audio, and otherwise how many sections are still to hear, or that all are rated.
+- [x] **UI-331**: While a listed track's files carry a damage mark, it shall say so and that rating every section 1 takes it off, and give the track's title as it is marked.
+
 ## Asking for a dirty disc to be cleaned
 
 - [x] **UI-256**: While cleaning is offered, the window shall show above the tracks that the disc is struggling and how to wipe it, with `Eject to clean it` and `Carry on without cleaning`.
