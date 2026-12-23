@@ -155,6 +155,12 @@ public sealed record DiscItem(
     /// <summary>The sections of the track split into pieces rated separately. Serves REC-063.</summary>
     public IReadOnlyList<SectionSplit>? Splits { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
+
+    /// <summary>The attempts a repair too damaged to prove kept for the track. Serves RIP-254.</summary>
+    public IReadOnlyList<TrackAttempt>? Attempts { get; init; }
+
+    /// <summary>The attempt the person chose by ear for the track; null while it is as read. Serves RIP-256.</summary>
+    public int? ChosenAttempt { get; init; }
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();
 }
@@ -284,6 +290,9 @@ public sealed record DiscRecordEntry(
 /// differ from other rips while other tracks match. Serves RIP-218..225, SES-225..229.
 /// </summary>
 public sealed record CleaningAsk(bool Answered, IReadOnlyList<int> Unreadable, IReadOnlyList<int> Differing);
+
+/// <summary>An attempt kept for a track: its number, the places it changes, counted from the track's start, and how many words.</summary>
+public sealed record TrackAttempt(int Number, IReadOnlyList<RecoveredRegion> Places, int WordsChanged);
 
 /// <summary>What repair changed in a track.</summary>
 public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead);

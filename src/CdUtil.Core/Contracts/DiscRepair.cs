@@ -13,7 +13,20 @@ public enum RepairOutcome
 public sealed record Correction(int Sector, int Byte, ushort Value);
 
 /// <summary>The outcome of a try, the words to change and the number of rips the result matches.</summary>
-public sealed record RepairResult(RepairOutcome Outcome, IReadOnlyList<Correction> Corrections, int Rips = 0);
+public sealed record RepairResult(RepairOutcome Outcome, IReadOnlyList<Correction> Corrections, int Rips = 0)
+{
+    /// <summary>What a try too damaged to prove worked out, for the person to hear. Serves REPAIR-040.</summary>
+    public IReadOnlyList<RepairAttempt> Attempts { get; init; } = Array.Empty<RepairAttempt>();
+}
+
+/// <summary>One word an attempt changes: the disc sector, the byte offset within it, its value as read and the attempt's.</summary>
+public sealed record AttemptWord(int Sector, int Byte, ushort AsRead, ushort Value);
+
+/// <summary>
+/// Corrections worked out but not proven: 1 holds those of the columns solved, 2 those and every
+/// suspect of the columns left open set to what the sound around it calls for.
+/// </summary>
+public sealed record RepairAttempt(int Number, IReadOnlyList<AttemptWord> Words);
 
 /// <summary>
 /// How far a try at repairing has got: the copy it is on, from 1, out of how many, and the share of

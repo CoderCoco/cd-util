@@ -54,6 +54,8 @@ public class SuspectTests
         Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
         Assert.Empty(result.Corrections);
         Assert.Contains(rig.Diagnostics.Lines, l => l.Message.Contains("suspect words solved 0 of 500 columns"));
+        // @spec REPAIR-040, REPAIR-041
+        Assert.Empty(result.Attempts);
     }
 
     // @spec REPAIR-036
@@ -70,6 +72,39 @@ public class SuspectTests
         Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
         Assert.Empty(result.Corrections);
     }
+
+    // @spec REPAIR-040, REPAIR-042
+    [Fact]
+    public async Task A_try_that_solves_some_columns_offers_what_it_solved_and_that_with_the_rest_filled_in()
+    {
+        var rig = new RepairRig(tuneful: true);
+        rig.Smooth(Beyond(rig)).Smooth(Within(rig));
+        var bad = Enumerable.Range(0, 10).Select(r => rig.WordAt(r, 9001)).ToHashSet();
+        foreach (var w in bad) rig.Audio[w * 2 + 1] ^= 0x35;
+        // Drive-filled words in the column that stays open, which the second attempt fills from the sound.
+        rig.Smooth(new[] { rig.WordAt(12, 9001), rig.WordAt(14, 9001) });
+
+        var result = await rig.Try();
+
+        Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
+        Assert.Equal(new[] { 1, 2 }, result.Attempts.Select(a => a.Number));
+        foreach (var attempt in result.Attempts)
+        {
+            foreach (var word in attempt.Words)
+                Assert.Equal(BitConverter.ToUInt16(rig.Audio, word.Sector * 2352 + word.Byte), word.AsRead);
+        }
+
+        // What the first attempt changes, it changes to the music as it was, and that is most of the scratch.
+        var first = result.Attempts[0].Words;
+        Assert.All(first, w => Assert.Equal(BitConverter.ToUInt16(rig.Truth, w.Sector * 2352 + w.Byte), w.Value));
+        Assert.True(first.Count > 4500, $"{first.Count} words");
+        Assert.DoesNotContain(first, w => bad.Contains(w.Sector * 1176 + w.Byte / 2));
+
+        var second = result.Attempts[1].Words;
+        Assert.Superset(result.Attempts[0].Words.ToHashSet(), second.ToHashSet());
+        Assert.Contains(second, w => w.Sector * 1176 + w.Byte / 2 == rig.WordAt(12, 9001));
+    }
+
 
     // @spec REPAIR-037
     [Fact]

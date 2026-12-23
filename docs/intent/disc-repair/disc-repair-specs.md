@@ -35,9 +35,9 @@ Design: `disc-repair-design.md`
 
 ## Attempts
 
-- [ ] **REPAIR-040**: When a try with suspects ends without a repair and has solved at least one column, Disc repair shall answer too damaged with up to two attempts from the entry with the most columns solved: the corrections of its solved columns, and those with every suspect of its open columns set to what the sound around it calls for.
-- [ ] **REPAIR-041**: Disc repair shall offer an attempt only where it changes at least one word and changes only tracks whose checksum differs from the entry's.
-- [ ] **REPAIR-042**: Disc repair shall give each correction of an attempt with the word's value as read.
+- [x] **REPAIR-040**: When a try with suspects ends without a repair and has solved at least one column, Disc repair shall answer too damaged with up to two attempts from the entry with the most columns solved: the corrections of its solved columns, and those with every suspect of its open columns set to what the sound around it calls for.
+- [x] **REPAIR-041**: Disc repair shall offer an attempt only where it changes at least one word and changes only tracks whose checksum differs from the entry's.
+- [x] **REPAIR-042**: Disc repair shall give each correction of an attempt with the word's value as read.
 
 ## The graphics card
 

@@ -51,6 +51,16 @@ is proven, and no more is read for them. It is also tried after stage 1 where
 the first read left audio unreadable or skipped, since that is known damage which
 repair may make needless to read again.
 
+When a try ends too damaged with attempts, each track an attempt changes keeps,
+beside its as-read clips, the audio of every changed place with 5 seconds
+either side, as read and as each attempt makes it, and the attempt's words. A
+later try that repairs the disc or brings attempts of its own replaces them.
+Once the disc's reading has ended, the person may choose an attempt for a track
+after hearing it: its words are written into the track's audio, decoded from
+its FLAC where the working audio is gone, and its files are made again. The
+track keeps its regions and verdict, so its files stay marked as damaged and it
+never counts as matching. Going back to as read writes the as-read words back.
+
 Where every unproven track's two reads agree and none has a spot or a region,
 there is nothing to mend and no repair is tried, whether or not the tracks match
 another rip: many discs have none to match, or one.

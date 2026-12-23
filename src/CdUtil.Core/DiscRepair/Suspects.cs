@@ -93,17 +93,24 @@ internal sealed class Suspects
     /// where it is beyond the plain calculation.
     /// </summary>
     // @spec REPAIR-030, REPAIR-032, REPAIR-033, REPAIR-034, REPAIR-035
-    public static Answer?[] Solve(
+    /// <summary>
+    /// What a search came to: each column's answer, and every suspect of the columns left open with
+    /// what the sound around it calls for, as the last round predicted it.
+    /// </summary>
+    public sealed record Outcome(Answer?[] Answers, IReadOnlyList<(long Word, ushort Value)> Filled);
+
+    public static Outcome Solve(
         Problem problem, IReadOnlyList<(long Word, ushort Error)>?[] plain, long start, ushort[] asRead,
         IReadOnlyList<(long From, long To)> considered, RepairMath math, TimeSpan allowed, CancellationToken cancellationToken)
         => new Suspects(problem, start, asRead, considered, math).Run(plain, allowed, cancellationToken);
 
-    private Answer?[] Run(IReadOnlyList<(long Word, ushort Error)>?[] plain, TimeSpan allowed, CancellationToken cancellationToken)
+    private Outcome Run(IReadOnlyList<(long Word, ushort Error)>?[] plain, TimeSpan allowed, CancellationToken cancellationToken)
     {
         var watch = Stopwatch.StartNew();
         var answers = new Answer?[Stride];
         var open = Enumerable.Range(0, Stride).Where(c => plain[c] is null).ToList();
-        if (open.Count == 0 || _at.Length == 0) return answers;
+        if (open.Count == 0 || _at.Length == 0) return new Outcome(answers, Array.Empty<(long, ushort)>());
+        float[]? lastGuess = null;
 
         var levels = _problem.Levels;
         var mended = (ushort[])_asRead.Clone();
@@ -112,6 +119,7 @@ internal sealed class Suspects
             cancellationToken.ThrowIfCancellationRequested();
             var known = Known(plain, answers);
             var (guess, scale) = Predict(mended);
+            lastGuess = guess;
             var fit = Learn(known, guess, scale, out var rate, out var p0);
             var most = Math.Min(levels + 2, levels + round - 1);
             var deep = round == Rounds || round > 1 && watch.Elapsed > allowed / 2;
@@ -145,7 +153,16 @@ internal sealed class Suspects
                         if (word >= _start && word < _start + mended.Length) mended[word - _start] ^= error;
         }
 
-        return answers;
+        var filled = new List<(long Word, ushort Value)>();
+        if (lastGuess is not null)
+        {
+            var left = open.Where(c => answers[c] is null).ToHashSet();
+            for (var k = 0; k < _at.Length; k++)
+                if (left.Contains(ColumnOf(_at[k])))
+                    filled.Add((_at[k], (ushort)(short)Math.Clamp(Math.Round(lastGuess[k]), short.MinValue, short.MaxValue)));
+        }
+
+        return new Outcome(answers, filled);
     }
 
     /// <summary>The words known to be wrong, and the columns whose wrong words are all known.</summary>

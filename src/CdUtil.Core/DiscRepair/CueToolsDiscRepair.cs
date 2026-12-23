@@ -168,6 +168,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         }
 
         var tried = false;
+        var kept = new Kept();
         foreach (var (entry, index) in candidates)
         {
             meter.Next(candidates.Count);
@@ -198,12 +199,15 @@ public sealed class CueToolsDiscRepair : IDiscRepair
                 return Nothing(RepairOutcome.AlreadyMatches);
             }
 
-            var (result, checkedData) = await Repair(disc, audio, math, entry, offset, read, folder, syndrome, cancellationToken);
+            var (result, checkedData) = await Repair(disc, audio, math, entry, offset, read, folder, syndrome, kept, cancellationToken);
             tried |= checkedData;
             if (result is not null) return result;
         }
 
-        return Nothing(tried ? RepairOutcome.TooDamaged : RepairOutcome.NotAvailable);
+        // @spec REPAIR-040
+        return tried
+            ? Nothing(RepairOutcome.TooDamaged) with { Attempts = kept.Attempts }
+            : Nothing(RepairOutcome.NotAvailable);
     }
 
     /// <summary>
@@ -481,6 +485,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         Pass read,
         string folder,
         ushort[]? syndrome,
+        Kept kept,
         CancellationToken cancellationToken)
     {
         var address = Allowed(entry.ParityAddress)!;
@@ -504,16 +509,22 @@ public sealed class CueToolsDiscRepair : IDiscRepair
 
             checkedData = true;
             var (columns, errors) = Columns(disc, math, read, data, levels, offset, cancellationToken);
+            var guessed = false;
             if (columns.Any(c => c is null))
             {
                 // @spec REPAIR-030
                 if (levels < strength && Steps.Any(s => s > levels)) continue;
-                columns = WithSuspects(disc, audio, math, entry, read, columns, errors, levels, offset, cancellationToken);
+                columns = WithSuspects(disc, audio, math, entry, read, columns, errors, levels, offset, kept, cancellationToken);
                 if (columns is null) return (null, checkedData);
+                guessed = true;
             }
 
             var changes = Changes(disc, audio, columns!);
-            if (changes.Count == 0 || !Matches(entry, read, changes)) continue;
+            if (changes.Count == 0 || !Matches(entry, read, changes))
+            {
+                if (guessed) kept.Offer(Stride, Attempts(disc, entry, read, changes, Array.Empty<Change>()));
+                continue;
+            }
 
             _diagnostics.Log(LogLevel.Info, Component, null,
                 $"repaired {changes.Count} words with {levels} levels, matching {entry.Confidence} rips at offset {offset}");
@@ -533,7 +544,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     // @spec REPAIR-030, REPAIR-031, REPAIR-036, REPAIR-037
     private IReadOnlyList<(long Word, ushort Error)>?[]? WithSuspects(
         Layout disc, IDiscAudio audio, RepairMath math, RipEntry entry, Pass read,
-        IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, CancellationToken cancellationToken)
+        IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, Kept kept, CancellationToken cancellationToken)
     {
         if (columns.Count(c => c is null) > Stride / 4)
         {
@@ -557,12 +568,60 @@ public sealed class CueToolsDiscRepair : IDiscRepair
 
         var open = columns.Count(c => c is null);
         var problem = new Suspects.Problem(disc.From + shift, disc.Rows, levels, errors);
-        var answers = Suspects.Solve(problem, columns, (long)firstSector * WordsPerSector, words, differing, math, SuspectLimit, cancellationToken);
-        var solved = columns.Select((c, i) => c ?? answers[i]?.Fixes).ToArray();
+        var outcome = Suspects.Solve(problem, columns, (long)firstSector * WordsPerSector, words, differing, math, SuspectLimit, cancellationToken);
+        var solved = columns.Select((c, i) => c ?? outcome.Answers[i]?.Fixes).ToArray();
         var left = solved.Count(c => c is null);
         _diagnostics.Log(LogLevel.Info, Component, null,
             $"suspect words solved {open - left} of {open} columns beyond {levels} levels at offset {offset}");
-        return left == 0 ? solved : null;
+        if (left == 0) return solved;
+        if (left == open) return null;
+
+        var first = (long)firstSector * WordsPerSector;
+        var filled = outcome.Filled
+            .Select(f => new Change(f.Word, words[f.Word - first], f.Value))
+            .Where(c => c.Old != c.New)
+            .ToList();
+        kept.Offer(Stride - left, Attempts(disc, entry, read, Changes(disc, audio, solved), filled));
+        return null;
+    }
+
+    /// <summary>The attempts of the entry that has solved the most columns so far.</summary>
+    private sealed class Kept
+    {
+        private int _solved = -1;
+
+        public IReadOnlyList<RepairAttempt> Attempts { get; private set; } = Array.Empty<RepairAttempt>();
+
+        public void Offer(int solved, IReadOnlyList<RepairAttempt> attempts)
+        {
+            if (solved <= _solved || attempts.Count == 0) return;
+            _solved = solved;
+            Attempts = attempts;
+        }
+    }
+
+    /// <summary>
+    /// The corrections of the solved columns, and those with the open columns' suspects filled in, each
+    /// offered only where it changes something and only in tracks whose checksum differs.
+    /// </summary>
+    // @spec REPAIR-040, REPAIR-041, REPAIR-042
+    private static IReadOnlyList<RepairAttempt> Attempts(
+        Layout disc, RipEntry entry, Pass read, IReadOnlyList<Change> solved, IReadOnlyList<Change> filled)
+    {
+        var shift = 2L * read.Offset;
+        var differing = disc.Tracks
+            .Select((t, i) => (From: t.From + shift, To: t.To + shift, Differs: read.TrackCrcs[i] != entry.TrackCrcs[i]))
+            .ToList();
+        bool Allowed(IReadOnlyList<Change> changes) => changes.Count > 0
+            && changes.All(c => differing.Any(w => w.Differs && c.Word >= w.From && c.Word < w.To));
+        AttemptWord Word(Change c) =>
+            new(disc.FirstSector + (int)(c.Word / WordsPerSector), (int)(c.Word % WordsPerSector) * 2, c.Old, c.New);
+
+        var attempts = new List<RepairAttempt>();
+        var both = solved.Concat(filled).OrderBy(c => c.Word).ToList();
+        if (Allowed(solved)) attempts.Add(new RepairAttempt(1, solved.Select(Word).ToList()));
+        if (filled.Count > 0 && Allowed(both)) attempts.Add(new RepairAttempt(2, both.Select(Word).ToList()));
+        return attempts;
     }
 
     private static bool FirstColumnIs(byte[] data, ushort[] syndrome, int levels)
