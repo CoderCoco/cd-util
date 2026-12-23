@@ -43,6 +43,8 @@ internal sealed partial class DiscReader
     private const int SlowGivenUpBeforeSkip = 2;
     private const int MaxSlowSkipSectors = 30 * 75;
     private static readonly TimeSpan SlowFailureAfter = TimeSpan.FromSeconds(10);
+    /// <summary>A drive held to few retries of its own that still takes this long is in real trouble.</summary>
+    private static readonly TimeSpan SlowFailureAfterWithFewRetries = TimeSpan.FromSeconds(3);
     private const int EightSpeedKbPerSec = 1411; // 8x
     private const int FourSpeedKbPerSec = 706; // 4x
     private const int DriveBestSpeedKbPerSec = 0xFFFF;
@@ -140,6 +142,30 @@ internal sealed partial class DiscReader
     }
 
     private DiscIdentity Disc => _context.DiscIdentity;
+
+    /// <summary>The drive is to be held to this many retries of its own; null leaves it alone.</summary>
+    private int? _retryLimit;
+
+    private bool _retriesLimited;
+
+    // @spec RIP-227, RIP-228
+    public async Task LimitDriveRetriesAsync(int? retries)
+    {
+        _retryLimit = retries;
+        if (retries is { } limit)
+            _retriesLimited = await _context.Drive.LimitReadRetriesAsync(limit, _cancellation);
+    }
+
+    /// <summary>A drive that has been away may have forgotten what it was set to.</summary>
+    // @spec RIP-230
+    private Task LimitDriveRetriesAgainAsync() => LimitDriveRetriesAsync(_retryLimit);
+
+    // @spec RIP-229
+    public async Task RestoreDriveRetriesAsync()
+    {
+        // Not cancelled with the reading: stopping is one of the times it is put back.
+        if (_retryLimit is not null) await _context.Drive.RestoreReadRetriesAsync(CancellationToken.None);
+    }
 
     /// <summary>Marks audio a previous run read successfully.</summary>
     public void AddGoodAudio(TocTrack track, IReadOnlyList<FlaggedRegion> regions)
@@ -780,10 +806,11 @@ internal sealed partial class DiscReader
             return (result.Value!, false);
         }
 
-        var slow = _clock.Now - asked >= SlowFailureAfter;
+        var took = _clock.Now - asked;
+        var slow = took >= (_retriesLimited ? SlowFailureAfterWithFewRetries : SlowFailureAfter);
 
         _diagnostics.Log(LogLevel.Info, "RipPipeline", Disc,
-            $"Read of {count} sectors at disc sector {start} failed: {result.Failure.Kind} ({result.Failure.WindowsErrorCode})");
+            $"Read of {count} sectors at disc sector {start} failed: {result.Failure.Kind} ({result.Failure.WindowsErrorCode}) after {took.TotalSeconds:0.0} s");
         if (result.Failure.Kind != DriveFailureKind.Unreadable) throw new DriveDropException(result.Failure.Kind);
         _rereading = true;
         // Every read is made for the chunk in hand, those from elsewhere included.
@@ -1160,6 +1187,7 @@ internal sealed partial class DiscReader
         // A drive that reconnected has forgotten the speed asked for and is at its own.
         _requested = ReadSpeedLevel.DriveOwn;
         _requestAccepted = true;
+        await LimitDriveRetriesAgainAsync();
         if (steppedDown) await AnnounceLevelAsync(steppedUp: false);
         else await ApplyLevelAsync();
         _meter.Resume();

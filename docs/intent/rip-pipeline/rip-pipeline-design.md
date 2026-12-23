@@ -181,6 +181,14 @@ and produces nothing, since a file of pure silence helps no one.
   handled as a drop at the position being retried, which the repeated-drop rule
   then bounds.
 
+### The drive's own retries
+
+Settings may name a limit on the drive's own read retries (none by default). Each reading of a disc then asks Drive access for it before the first read, asks again when the disc is back after a drop, since a drive that reconnected has forgotten it, and gives the drive its count back however the reading ends. A drive that does not take the limit is read as it is.
+
+The limit covers the whole reading, the first read included, which is where the long waits first show. Little is given up by it: whatever the drive abandons the pipeline asks for again, after a read elsewhere, as often as its own rules say.
+
+While a limit is in force, a failure that takes 3 seconds or longer is a slow failure. A drive that retries little and still takes that long is in real trouble, and without the shorter figure its failures would count as quick ones and draw the full eight retries and the sector-by-sector attempts.
+
 ### Slowing down
 
 Damage on a disc is usually local, so speed follows the reading instead of

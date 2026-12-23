@@ -53,6 +53,15 @@ public sealed class OpticalDrives : IOpticalDrives
     public IOpticalDrive Open(DriveKey driveKey, char? lastKnownLetter)
         => new OpticalDrive(_access, _diagnostics, driveKey, lastKnownLetter);
 
+    // @spec DRIVE-064
+    public async Task RestoreReadRetriesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var (key, was) in _access.LoweredRetries.ToArray())
+        {
+            await new OpticalDrive(_access, _diagnostics, key, was.Letter).RestoreReadRetriesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     // @spec DRIVE-016
     private async Task PollAsync()
     {

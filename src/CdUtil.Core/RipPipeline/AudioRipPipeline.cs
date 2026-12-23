@@ -67,6 +67,12 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     // @spec RIP-149, RIP-150, RIP-151
     // @spec RIP-174, RIP-175, RIP-176, RIP-177
     // @spec RIP-010, RIP-012, RIP-014, RIP-015, RIP-080, RIP-082, RIP-090, RIP-095, RIP-120, RIP-121, RIP-124
+    /// <summary>
+    /// Asked at the start of each reading: how few retries of its own the drive is to be held to,
+    /// or null to leave the drive as it is.
+    /// </summary>
+    public Func<CancellationToken, Task<int?>>? DriveRetryLimit { get; init; }
+
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;
@@ -103,6 +109,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         var comparing = StartComparing(disc, toc);
         try
         {
+            await reader.LimitDriveRetriesAsync(DriveRetryLimit is { } limit ? await limit(cancellationToken) : null);
             var items = AudioItems(disc).ToDictionary(i => i.TrackNumber!.Value);
             var again = items.Values.Where(i => continuing && i.ReadingAgain is { Result: null }).Select(i => i.TrackNumber!.Value).ToHashSet();
             // The track is still placed in the record, so the part must not look complete while it is read.
@@ -164,6 +171,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
         finally
         {
+            await reader.RestoreDriveRetriesAsync();
             context.PresenceGuard.Dropped -= reader.OnDropped;
             if (cancellationToken.IsCancellationRequested) comparing?.Cancel.Cancel();
             if (rereading) EndReread(disc, generation, completed);

@@ -46,6 +46,11 @@ public static class DeviceProtocol
     private const uint PassThroughSeconds = 8;
     private const byte ModeSense10 = 0x5A;
     private const byte CapabilitiesPage = 0x2A;
+    private const byte ModeSelect10 = 0x55;
+    private const byte PageFormat = 0x10;
+    private const byte ErrorRecoveryPage = 0x01;
+    private const byte DisableBlockDescriptors = 0x08;
+    private const byte ScsiDataOut = 0;
     private const int ModeHeaderBytes = 8;
     private const int MaxReadSpeedAt = 8;
 
@@ -130,8 +135,7 @@ public static class DeviceProtocol
 
     /// <summary>
     /// A SCSI_PASS_THROUGH asking, data in, for the current values of mode page 2Ah with
-    /// MODE SENSE(10), followed by room for the sense data and the page. It is the only command
-    /// this app sends by pass-through, so there is nothing to choose.
+    /// MODE SENSE(10), followed by room for the sense data and the page.
     /// </summary>
     // @spec DRIVE-055
     public static byte[] ModeSensePassThroughRequest()
@@ -165,13 +169,9 @@ public static class DeviceProtocol
             return missing;
         }
 
-        var status = response[2];
-        if (status != 0)
+        if (Refusal(response) is { } refusal)
         {
-            var sense = response.Length >= PassThroughBytes + 14
-                ? $", sense {response[PassThroughBytes + 2] & 0x0F:X}/{response[PassThroughBytes + 12]:X2}/{response[PassThroughBytes + 13]:X2}"
-                : "";
-            return new BestReadSpeedAnswer(null, $"the drive answered SCSI status 0x{status:X2}{sense}");
+            return new BestReadSpeedAnswer(null, refusal);
         }
 
         var transferred = (int)Math.Min(
@@ -198,6 +198,97 @@ public static class DeviceProtocol
         return speed == 0
             ? new BestReadSpeedAnswer(null, "the drive states a speed of zero")
             : new BestReadSpeedAnswer(speed, null);
+    }
+
+    /// <summary>A MODE SENSE(10) pass-through for the read error recovery page, data in.</summary>
+    // @spec DRIVE-055
+    public static byte[] ErrorRecoverySenseRequest(ModePageValues values)
+    {
+        var request = ModeSensePassThroughRequest();
+        request[37] = DisableBlockDescriptors;
+        var control = values switch { ModePageValues.Changeable => 1, ModePageValues.Default => 2, _ => 0 };
+        request[38] = (byte)((control << 6) | ErrorRecoveryPage);
+        return request;
+    }
+
+    /// <summary>
+    /// A MODE SELECT(10) pass-through carrying the read error recovery page: page format, and the
+    /// save-pages bit off so nothing is kept in the drive's own memory.
+    /// </summary>
+    // @spec DRIVE-055, DRIVE-059
+    public static byte[] ErrorRecoverySelectRequest(byte[] page)
+    {
+        var length = ModeHeaderBytes + page.Length;
+        var request = new byte[PassThroughDataAt + length];
+        BinaryPrimitives.WriteUInt16LittleEndian(request, PassThroughBytes);
+        request[6] = 10; // CdbLength
+        request[7] = SenseBytes;
+        request[8] = ScsiDataOut;
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(12), (uint)length);
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(16), PassThroughSeconds);
+        BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(24), PassThroughDataAt);
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(32), PassThroughBytes);
+        request[36] = ModeSelect10;
+        request[37] = PageFormat;
+        BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(43), (ushort)length);
+
+        // The mode parameter header stays zero; the page's "can be saved" bit is not ours to send.
+        page.CopyTo(request, PassThroughDataAt + ModeHeaderBytes);
+        request[PassThroughDataAt + ModeHeaderBytes] &= 0x3F;
+        return request;
+    }
+
+    /// <summary>The read error recovery page in what MODE SENSE returned, from its page code byte.</summary>
+    public static ModePageAnswer ErrorRecoveryAnswer(byte[] response)
+    {
+        var missing = new ModePageAnswer(null, "no error recovery page in the answer");
+        if (response.Length < PassThroughBytes)
+        {
+            return missing;
+        }
+
+        if (Refusal(response) is { } refusal)
+        {
+            return new ModePageAnswer(null, refusal);
+        }
+
+        var transferred = (int)Math.Min(
+            BinaryPrimitives.ReadUInt32LittleEndian(response.AsSpan(12)),
+            (uint)Math.Max(0, response.Length - PassThroughDataAt));
+        if (transferred < ModeHeaderBytes)
+        {
+            return missing;
+        }
+
+        var data = response.AsSpan(PassThroughDataAt, transferred);
+        var end = Math.Min(data.Length, BinaryPrimitives.ReadUInt16BigEndian(data) + 2);
+        var at = ModeHeaderBytes + BinaryPrimitives.ReadUInt16BigEndian(data[6..]);
+        if (at + 2 > end || (data[at] & 0x3F) != ErrorRecoveryPage || at + 2 + data[at + 1] > end)
+        {
+            return missing;
+        }
+
+        return new ModePageAnswer(data.Slice(at, 2 + data[at + 1]).ToArray(), null);
+    }
+
+    /// <summary>What the drive said against a passed-through command, or null when it took it.</summary>
+    public static string? Refusal(byte[] response)
+    {
+        if (response.Length < PassThroughBytes)
+        {
+            return "Windows returned no status";
+        }
+
+        var status = response[2];
+        if (status == 0)
+        {
+            return null;
+        }
+
+        var sense = response.Length >= PassThroughBytes + 14
+            ? $", sense {response[PassThroughBytes + 2] & 0x0F:X}/{response[PassThroughBytes + 12]:X2}/{response[PassThroughBytes + 13]:X2}"
+            : "";
+        return $"the drive answered SCSI status 0x{status:X2}{sense}";
     }
 
     /// <summary>STORAGE_PROPERTY_QUERY for StorageDeviceProperty, standard query.</summary>

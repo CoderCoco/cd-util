@@ -92,6 +92,18 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
     public Task<DeviceResult<BestReadSpeedAnswer>> GetBestReadSpeedAsync(CancellationToken cancellationToken)
         => OnVolumeAsync(AskCapabilities, cancellationToken);
 
+    // @spec DRIVE-055, DRIVE-057
+    public Task<DeviceResult<ModePageAnswer>> ReadErrorRecoveryPageAsync(ModePageValues values, CancellationToken cancellationToken)
+        => OnVolumeAsync(
+            () => PassThrough(DeviceProtocol.ErrorRecoverySenseRequest(values), DeviceProtocol.ErrorRecoveryAnswer),
+            cancellationToken);
+
+    // @spec DRIVE-055, DRIVE-059
+    public Task<DeviceResult<string?>> WriteErrorRecoveryPageAsync(byte[] page, CancellationToken cancellationToken)
+        => OnVolumeAsync(
+            () => PassThrough(DeviceProtocol.ErrorRecoverySelectRequest(page), DeviceProtocol.Refusal),
+            cancellationToken);
+
     // @spec DRIVE-025
     public async Task<int> EjectAsync(CancellationToken cancellationToken)
         => (await SendAsync(DeviceProtocol.IoctlStorageEjectMedia, [], 0, cancellationToken).ConfigureAwait(false)).ErrorCode;
@@ -122,33 +134,35 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
         });
     }
 
+    private DeviceResult<BestReadSpeedAnswer> AskCapabilities()
+        => PassThrough(DeviceProtocol.ModeSensePassThroughRequest(), DeviceProtocol.PassThroughAnswer);
+
     /// <summary>
     /// Pass-through needs read and write access, which the handle for everything else does not
-    /// have, and must be synchronous, so it has a handle of its own for this one question.
+    /// have, and must be synchronous, so it has a handle of its own.
     /// </summary>
-    private DeviceResult<BestReadSpeedAnswer> AskCapabilities()
+    private DeviceResult<T> PassThrough<T>(byte[] request, Func<byte[], T> answer)
     {
         using var device = NativeMethods.CreateFileW(
             $@"\\.\{_root[0]}:", NativeMethods.GenericRead | NativeMethods.GenericWrite,
             NativeMethods.ShareRead | NativeMethods.ShareWrite, 0, NativeMethods.OpenExisting, 0, 0);
         if (device.IsInvalid)
         {
-            return new DeviceResult<BestReadSpeedAnswer>(Marshal.GetLastWin32Error(), null);
+            return new DeviceResult<T>(Marshal.GetLastWin32Error(), default);
         }
 
-        var request = DeviceProtocol.ModeSensePassThroughRequest();
         var buffer = Marshal.AllocHGlobal(request.Length);
         try
         {
             Marshal.Copy(request, 0, buffer, request.Length);
             if (!NativeMethods.DeviceIoControl(device, DeviceProtocol.IoctlScsiPassThrough, buffer, request.Length, buffer, request.Length, out var returned, 0))
             {
-                return new DeviceResult<BestReadSpeedAnswer>(Marshal.GetLastWin32Error(), null);
+                return new DeviceResult<T>(Marshal.GetLastWin32Error(), default);
             }
 
             var response = new byte[Math.Clamp(returned, 0, request.Length)];
             Marshal.Copy(buffer, response, 0, response.Length);
-            return new DeviceResult<BestReadSpeedAnswer>(0, DeviceProtocol.PassThroughAnswer(response));
+            return new DeviceResult<T>(0, answer(response));
         }
         finally
         {

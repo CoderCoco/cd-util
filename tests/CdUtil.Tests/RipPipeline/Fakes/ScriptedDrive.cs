@@ -76,6 +76,24 @@ public sealed class ScriptedDrive : IOpticalDrive
             : new DriveResult<int?>(BestSpeedKbPerSec, null));
     }
 
+    /// <summary>Whether the drive takes a lower retry count when asked.</summary>
+    public bool TakesRetryLimit { get; set; } = true;
+
+    /// <summary>The retry counts asked for and the restores, in order with the reads.</summary>
+    public List<(int Seq, int? Retries)> RetryRequests { get; } = new();
+
+    public Task<bool> LimitReadRetriesAsync(int retries, CancellationToken cancellationToken)
+    {
+        lock (_gate) RetryRequests.Add((_timeline.Next(), retries));
+        return Task.FromResult(TakesRetryLimit);
+    }
+
+    public Task RestoreReadRetriesAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate) RetryRequests.Add((_timeline.Next(), null));
+        return Task.CompletedTask;
+    }
+
     /// <summary>How far the clock moves for every audio read.</summary>
     public TimeSpan ReadDuration { get; set; }
 

@@ -8,7 +8,7 @@ namespace CdUtil.App.Platform;
 /// Settings in <c>settings.json</c> in the local data folder, replaced in one step. A file that
 /// cannot be parsed is set aside and counts as never set up; a file that cannot be read throws.
 /// </summary>
-// @spec SES-002, SES-012, SES-142
+// @spec SES-002, SES-012, SES-142, SES-245
 public sealed class JsonSettingsStore(string folder) : ISettingsStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -17,7 +17,7 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
     private readonly string _path = Path.Combine(folder, "settings.json");
 
     private sealed record Stored(string? Drive, char? DriveLetter, string? SaveFolder, uint SaveVolumeSerialNumber, bool Verify = true, bool EjectWhenRead = true, OutputFormats OutputFormats = OutputFormats.Both,
-        bool CompareWithOtherRips = true, bool LabelDamagedTracks = true);
+        bool CompareWithOtherRips = true, bool LabelDamagedTracks = true, int? DriveReadRetries = null);
 
     public async Task<AppSettings?> LoadAsync(CancellationToken cancellationToken)
     {
@@ -55,7 +55,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
                 // Settings naming neither format count as naming none, which is both.
                 (stored.OutputFormats & OutputFormats.Both) is var chosen && chosen != 0 ? chosen : OutputFormats.Both,
                 stored.CompareWithOtherRips,
-                stored.LabelDamagedTracks);
+                stored.LabelDamagedTracks,
+                stored.DriveReadRetries);
         }
         finally
         {
@@ -74,7 +75,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
             settings.EjectWhenRead,
             settings.OutputFormats,
             settings.CompareWithOtherRips,
-            settings.LabelDamagedTracks);
+            settings.LabelDamagedTracks,
+            settings.DriveReadRetries);
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

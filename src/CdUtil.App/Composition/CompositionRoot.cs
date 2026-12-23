@@ -29,6 +29,7 @@ public sealed class CompositionRoot : IAsyncDisposable
     private static readonly TimeSpan SessionEndWait = TimeSpan.FromSeconds(2);
 
     private readonly ForwardingDiagnostics _diagnostics = new();
+    private readonly IOpticalDrives _drives;
     private readonly SessionHost _session;
     private readonly List<IDisposable> _adapters = new();
     private readonly IDisposable? _speechModel;
@@ -75,6 +76,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         // Asks what is attached as it is made, which is not for the window's thread to do.
         // @spec SES-204
         var drives = Task.Run(() => new OpticalDrives(deviceLayer, clock, _diagnostics)).GetAwaiter().GetResult();
+        _drives = drives;
         var pipelineEvents = new ForwardingPipelineEvents();
         DiscRecordStore? records = null;
         var working = new WorkingFiles(fileSystem, systemInfo, () => records!, pipelineEvents, clock, _diagnostics);
@@ -91,6 +93,7 @@ public sealed class CompositionRoot : IAsyncDisposable
             new CdUtil.Core.DiscRepair.CueToolsDiscRepair(transport, fileSystem, clock, systemInfo, _diagnostics))
         {
             AsksToClean = true,
+            DriveRetryLimit = async token => (await settings.LoadAsync(token))?.DriveReadRetries,
         };
         var fileDiscCopy = new FileDiscCopier(
             working, tagReader, naming, fileSystem, clock, pipelineEvents, _diagnostics, records, library);
@@ -132,6 +135,10 @@ public sealed class CompositionRoot : IAsyncDisposable
         }
 
         await _session.CloseAsync(cancellationToken);
+
+        // A reading that was still under way may not have got as far as putting this back.
+        // @spec DRIVE-064
+        await _drives.RestoreReadRetriesAsync(cancellationToken);
     }
 
     /// <summary>

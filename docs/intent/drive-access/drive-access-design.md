@@ -72,6 +72,8 @@ previous handle is stale.
 | `ReadAudio(startSector, count)` | `count` × 2352 bytes of raw audio (16-bit little-endian stereo, 44.1 kHz), as stored on the disc. |
 | `SetSpeed(kbPerSec)` | Requests a read speed; reports whether the drive accepted. |
 | `Eject()` | Opens the tray. |
+| `LimitReadRetries(count)` | Holds the drive's own retries of a bad sector down; reports whether the limit is in force. |
+| `RestoreReadRetries()` | Gives the drive back the retry count it had. |
 | `VolumeInfo()` | File system name, label, serial number, total size, as Windows reports them; absent when Windows mounts no volume. |
 | `ListFiles()` | Every file and folder on the mounted volume: relative path and size (0 for a folder). |
 | `ReadFile(path, offset, count)` | Bytes of a file on the mounted volume. |
@@ -120,19 +122,30 @@ failure for the log. An operation on a drive that is not attached carries error
 `Unreadable` is the only classification that says something about the disc
 surface.
 
+## The drive's own read retries
+
+A drive that meets a sector it cannot read retries it by itself before it answers, which can take a minute, and nothing sent to it meanwhile stops it. How often it tries is the read retry count in its read error recovery page (MMC mode page 01h). Drive access can lower that count and give it back.
+
+Only the count changes, and only downwards. The page's other bits stay as the drive has them: some of them let a drive make audio up rather than spend time correcting it. The page is set without saving, so the drive's stored settings are never touched and a power cycle undoes it. The count the drive had is remembered until it has been given back, and after every write the page is read again, because a drive may accept a write and ignore it.
+
+A drive that does not answer, says the count cannot be changed, refuses the write or ignores it is used exactly as it is. A run that ends without giving the count back leaves the drive low until it loses power; the next run that limits it finds the count at its own limit with a higher default, and gives the default back.
+
+Like the capabilities question, this goes by SCSI pass-through, which some USB bridges and Windows accounts refuse; a refusal is logged and costs nothing.
+
 ## Maximum read speed
 
 Drive access can ask a drive for the fastest speed at which it reads the disc now loaded, in kilobytes per second. The answer is the drive's own claim. A drive that does not answer the question, or answers zero, has no known maximum; that is an ordinary outcome and not a failure of the disc.
 
 ## The drive's best read speed
 
-Separately from what a drive will do with the disc now loaded, Drive access can ask a drive what it is capable of at best: the maximum read speed in its capabilities record (MMC mode page 2Ah), which does not depend on the disc. Windows offers no CD-ROM control code for this, so this one question goes by SCSI pass-through, as a read-only MODE SENSE. Pass-through may be refused without administrator rights and some USB bridges mangle it; either way the answer is simply not known, the reason is logged, and nothing else is affected. Audio is never read by this route.
+Separately from what a drive will do with the disc now loaded, Drive access can ask a drive what it is capable of at best: the maximum read speed in its capabilities record (MMC mode page 2Ah), which does not depend on the disc. Windows offers no CD-ROM control code for this, so this one question goes by SCSI pass-through, as a read-only MODE SENSE. Pass-through may be refused without administrator rights and some USB bridges mangle it; either way the answer is simply not known, the reason is logged, and nothing else is affected. Audio is never read by pass-through.
 
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |----------|--------|------------------------|-----------|
 | How the drive's best read speed is asked | SCSI pass-through MODE SENSE of page 2Ah, for this question only | Leave it out; a table of known drive models | The capabilities record is the only place a drive states its best speed, and no CD-ROM control code returns it. A failure costs nothing: the figure is just absent. A model table would go stale and miss most drives. |
+| How the drive is kept from retrying a bad spot at length | Lower the read retry count of mode page 01h | Cancel or time out the request; reset the drive; read with streaming or the read-continuous bit; read audio by pass-through with a short timeout | A drive mostly ignores a cancel until it has finished. A reset, which a pass-through timeout causes, can drop the disc. Streaming and read-continuous return made-up audio without saying so. The retry count is the one setting that asks the drive to give up sooner and still tell the truth. |
 | How audio is read | Windows CD-ROM device control (`IOCTL_CDROM_RAW_READ`, `IOCTL_CDROM_READ_TOC_EX`) | SCSI pass-through with READ CD commands | The CD-ROM control codes need no administrator rights and work across USB bridges. Pass-through adds C2 error pointers, but support is inconsistent across drives and double-reading already covers hidden errors. |
 | Classifying failures | Probe drive state after the failure | Map Windows error codes to causes | The same removal shows up as "not ready", "device not connected", "I/O device error" or a timeout depending on the bridge. Probing gives one answer regardless. |
 | Remembering the drive | Drive key (serial, else vendor + product) | Drive letter | Letters change when a USB drive reconnects; resume must still find the drive. |

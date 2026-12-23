@@ -62,9 +62,13 @@ public sealed class RipRig
         Working, Record, Library, Naming, Mp3, Flac, Fs, Clock, System, Events, new SilentDiagnostics(), RipCheck, Repair)
         {
             AsksToClean = AsksToClean,
+            DriveRetryLimit = DriveRetries is { } retries ? _ => Task.FromResult<int?>(retries) : null,
         };
 
     public bool AsksToClean { get; set; }
+
+    /// <summary>The retry limit the settings name; null leaves the drive alone.</summary>
+    public int? DriveRetries { get; set; }
 
     /// <summary>What a restarted app would find: the same files and disc record, a fresh everything else.</summary>
     public RipRig Restart()

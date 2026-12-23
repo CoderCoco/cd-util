@@ -8,6 +8,9 @@ public sealed class OpticalDrive : IOpticalDrive
     private const int SectorBytes = 2352;
     private const int MaxSectorsPerRequest = 26;
 
+    // The read error recovery page: page code, length, recovery bits, read retry count.
+    private const int RetryCountAt = 3;
+
     private const int ErrorInvalidData = 13;
     private const int ErrorReadFault = 30;
     private const int ErrorDeviceNotConnected = 1167;
@@ -105,6 +108,127 @@ public sealed class OpticalDrive : IOpticalDrive
             path => SendAsync(path, (handle, token) => handle.SetSpeedAsync(kbPerSec, token), DeviceAccess.OtherTimeout, cancellationToken),
             isRead: false,
             cancellationToken);
+
+    /// <summary>
+    /// Changes the read retry count and nothing else, and only downwards. The recovery bits are
+    /// left as they are: some of them let the drive make audio up or skip its error correction.
+    /// </summary>
+    // @spec DRIVE-057, DRIVE-058, DRIVE-059, DRIVE-060, DRIVE-061, DRIVE-062
+    public async Task<bool> LimitReadRetriesAsync(int retries, CancellationToken cancellationToken)
+    {
+        var limit = (byte)Math.Clamp(retries, 0, byte.MaxValue);
+        var current = await RecoveryPageAsync(ModePageValues.Current, cancellationToken).ConfigureAwait(false);
+        if (current is null)
+        {
+            return false;
+        }
+
+        if (current[RetryCountAt] <= limit)
+        {
+            if (_access.LoweredRetries.ContainsKey(DriveKey))
+            {
+                return true;
+            }
+
+            // Left low by a run that ended before it could put it back: the drive's default is
+            // then what it had.
+            var usual = await RecoveryPageAsync(ModePageValues.Default, cancellationToken).ConfigureAwait(false);
+            if (current[RetryCountAt] == limit && usual is not null && usual[RetryCountAt] > limit)
+            {
+                var given = (byte[])current.Clone();
+                given[RetryCountAt] = usual[RetryCountAt];
+                await HoldAsync(given, cancellationToken).ConfigureAwait(false);
+                Log($"Drive read retries were already {limit}; the drive's usual {usual[RetryCountAt]} is put back after");
+                return true;
+            }
+
+            Log($"Drive read retries are {current[RetryCountAt]} already; left alone");
+            return false;
+        }
+
+        var changeable = await RecoveryPageAsync(ModePageValues.Changeable, cancellationToken).ConfigureAwait(false);
+        if (changeable is null || changeable[RetryCountAt] == 0)
+        {
+            Log($"Drive read retries stay {current[RetryCountAt]}: the drive does not let them be changed");
+            return false;
+        }
+
+        var lowered = (byte[])current.Clone();
+        lowered[RetryCountAt] = limit;
+
+        // Remembered before the write: a write that is not answered may still have been taken.
+        await HoldAsync(current, cancellationToken).ConfigureAwait(false);
+        var refused = await WriteRecoveryPageAsync(lowered, cancellationToken).ConfigureAwait(false);
+        var held = await RecoveryPageAsync(ModePageValues.Current, cancellationToken).ConfigureAwait(false);
+        if (held is not null && held[RetryCountAt] <= limit)
+        {
+            Log($"Drive read retries lowered from {current[RetryCountAt]} to {held[RetryCountAt]}");
+            return true;
+        }
+
+        if (held is not null && held[RetryCountAt] == current[RetryCountAt])
+        {
+            _access.LoweredRetries.TryRemove(DriveKey, out _);
+        }
+
+        Log($"Drive read retries could not be lowered from {current[RetryCountAt]}: "
+            + (refused ?? (held is null ? "the drive did not say what it holds" : $"the drive holds {held[RetryCountAt]}")));
+        return false;
+    }
+
+    // @spec DRIVE-063
+    public async Task RestoreReadRetriesAsync(CancellationToken cancellationToken)
+    {
+        if (!_access.LoweredRetries.TryGetValue(DriveKey, out var was))
+        {
+            return;
+        }
+
+        var refused = await WriteRecoveryPageAsync(was.Page, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+        {
+            Log($"Drive read retries could not be put back to {was.Page[RetryCountAt]}: {refused}");
+            return;
+        }
+
+        _access.LoweredRetries.TryRemove(DriveKey, out _);
+        Log($"Drive read retries put back to {was.Page[RetryCountAt]}");
+    }
+
+    private async Task HoldAsync(byte[] page, CancellationToken cancellationToken)
+    {
+        var device = await FindDeviceAsync(cancellationToken).ConfigureAwait(false);
+        _access.LoweredRetries[DriveKey] = (page, device?.Letter ?? _lastKnownLetter ?? default);
+    }
+
+    private async Task<byte[]?> RecoveryPageAsync(ModePageValues values, CancellationToken cancellationToken)
+    {
+        var result = await RunAsync(
+            path => SendAsync(path, (handle, token) => handle.ReadErrorRecoveryPageAsync(values, token), DeviceAccess.OtherTimeout, cancellationToken),
+            isRead: false,
+            cancellationToken).ConfigureAwait(false);
+        var page = result.Value?.Page;
+        if (page is { Length: > RetryCountAt })
+        {
+            return page;
+        }
+
+        Log($"Drive read retry setting ({values.ToString().ToLowerInvariant()}) not known: "
+            + (result.Failure is { } failure ? $"Windows error {failure.WindowsErrorCode}" : result.Value?.WhyUnknown ?? "the drive did not say"));
+        return null;
+    }
+
+    /// <summary>Null when the drive took the page, and otherwise why not.</summary>
+    private async Task<string?> WriteRecoveryPageAsync(byte[] page, CancellationToken cancellationToken)
+    {
+        var result = await RunAsync(
+            path => SendAsync(path, (handle, token) => handle.WriteErrorRecoveryPageAsync(page, token), DeviceAccess.OtherTimeout, cancellationToken),
+            isRead: false,
+            cancellationToken).ConfigureAwait(false);
+        return result.Failure is { } failure ? $"Windows error {failure.WindowsErrorCode}" : result.Value;
+    }
+
+    private void Log(string message) => _diagnostics.Log(LogLevel.Info, "DriveAccess", null, message);
 
     // @spec DRIVE-025
     public async Task<DriveFailure?> EjectAsync(CancellationToken cancellationToken)
