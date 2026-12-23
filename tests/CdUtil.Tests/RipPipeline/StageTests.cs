@@ -233,6 +233,96 @@ public class StageTests
         Assert.Empty(rig.Regions(2));
     }
 
+    private static RipRig WithAttempts(out AttemptWord first, out AttemptWord second)
+    {
+        var rig = Rig(compare: true);
+        foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
+        var truth = RipRig.Truth(Length + 1, 3);
+        var a = first = new AttemptWord(Length + 1, 4, BitConverter.ToUInt16(truth, 4), 0x1234);
+        var b = second = new AttemptWord(Length + 3, 8, BitConverter.ToUInt16(truth, 2 * RipRig.Sector + 8), 0x4321);
+        rig.Repair.Answer = (_, _) => new RepairResult(RepairOutcome.TooDamaged, Array.Empty<Correction>())
+        {
+            Attempts = new[] { new RepairAttempt(1, new[] { a }), new RepairAttempt(2, new[] { a, b }) },
+        };
+        rig.Drive.VarySector(0);
+        return rig;
+    }
+
+    // @spec RIP-254
+    [Fact]
+    public async Task The_attempts_of_a_repair_too_damaged_to_prove_are_kept_to_be_heard()
+    {
+        var rig = WithAttempts(out _, out _);
+
+        await rig.ReadToEnd();
+
+        var attempts = rig.ItemOf(2).Attempts!;
+        Assert.Equal(new[] { 1, 2 }, attempts.Select(a => a.Number));
+        Assert.Equal(new[] { new RecoveredRegion(1, 1) }, attempts[0].Places);
+        Assert.Equal(new[] { new RecoveredRegion(1, 1), new RecoveredRegion(3, 1) }, attempts[1].Places);
+        Assert.Equal(2, attempts[1].WordsChanged);
+        Assert.Null(rig.ItemOf(1).Attempts);
+        Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
+
+        var asRead = rig.Fs.ReadAllBytes(rig.Pipeline.AttemptClip(RipRig.Disc, 2, 0, new RecoveredRegion(1, 1)));
+        var tried = rig.Fs.ReadAllBytes(rig.Pipeline.AttemptClip(RipRig.Disc, 2, 1, new RecoveredRegion(1, 1)));
+        Assert.Equal(44 + Length * RipRig.Sector, asRead.Length);
+        Assert.Equal(RipRig.Truth(Length, Length), asRead[44..]);
+        Assert.Equal(new byte[] { 0x34, 0x12 }, tried[(44 + RipRig.Sector + 4)..(44 + RipRig.Sector + 6)]);
+        Assert.Equal("", rig.Pipeline.AttemptClip(RipRig.Disc, 2, 1, new RecoveredRegion(3, 1)));
+    }
+
+    // @spec RIP-255
+    [Fact]
+    public async Task A_later_try_puts_away_the_attempts_of_an_earlier_one()
+    {
+        var rig = WithAttempts(out _, out _);
+        var answer = rig.Repair.Answer;
+        rig.Repair.Answer = (n, audio) => n == 1
+            ? answer(n, audio)
+            : new RepairResult(RepairOutcome.TooDamaged, Array.Empty<Correction>());
+        rig.Drive.VarySector(Length + 50);
+
+        await rig.ReadToEnd();
+
+        Assert.True(rig.Repair.Tries.Count >= 2);
+        Assert.Null(rig.ItemOf(2).Attempts);
+        Assert.Equal("", rig.Pipeline.AttemptClip(RipRig.Disc, 2, 1, new RecoveredRegion(1, 1)));
+    }
+
+    // @spec RIP-256, RIP-257
+    [Fact]
+    public async Task An_attempt_chosen_by_ear_is_put_in_and_can_be_taken_out_again()
+    {
+        var rig = WithAttempts(out var a, out var b);
+        await rig.ReadToEnd();
+        var regions = rig.Regions(2);
+        var verdict = rig.ItemOf(2).Verdict;
+
+        // The working audio is gone once the disc is read, so it comes back from what was placed.
+        Placed(rig, 2);
+        await rig.Finish(rig.Pipeline.UseAttemptAsync(RipRig.Disc, 2, 2, CancellationToken.None));
+        await rig.Until(() => rig.ItemOf(2) is { State: ItemState.Placed, LibraryFilesOutdated: false }, "track 2 to be placed again");
+
+        var expected = RipRig.Truth(Length, Length);
+        BitConverter.TryWriteBytes(expected.AsSpan(RipRig.Sector + 4), a.Value);
+        BitConverter.TryWriteBytes(expected.AsSpan(3 * RipRig.Sector + 8), b.Value);
+        Assert.Equal(expected, rig.Audio(2));
+        Assert.Equal(2, rig.ItemOf(2).ChosenAttempt);
+        Assert.Equal(regions, rig.Regions(2));
+        Assert.Equal(verdict, rig.ItemOf(2).Verdict);
+
+        Assert.False(rig.Fs.FileExists(RipRig.Pcm(2)));
+        Placed(rig, 2);
+        await rig.Finish(rig.Pipeline.UseAttemptAsync(RipRig.Disc, 2, null, CancellationToken.None));
+        await rig.Until(() => rig.ItemOf(2) is { State: ItemState.Placed, LibraryFilesOutdated: false, ChosenAttempt: null }, "track 2 to be placed as read");
+
+        Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
+    }
+
+    private static void Placed(RipRig rig, int track) =>
+        rig.Fs.Seed($@"{RipRig.Save.Path}\{FakeLibrary.PathFor(track, AudioFormat.Flac)}", rig.Library.Files[(track, AudioFormat.Flac)]);
+
     // @spec RIP-216
     [Fact]
     public async Task Audio_the_first_read_could_not_read_is_tried_for_repair_at_once()

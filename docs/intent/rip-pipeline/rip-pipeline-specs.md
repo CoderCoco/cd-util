@@ -220,11 +220,11 @@ Design: `rip-pipeline-design.md`
 - [ ] **RIP-206**: When a disc continued under RIP-205 has a placed track that is not proven and has no working audio, the rip pipeline shall decode its FLAC into working audio, and where it has no FLAC shall read it once into a candidate that replaces its files only if proven.
 - [x] **RIP-207**: When a disc continued under RIP-205 has a flagged placed track, the rip pipeline shall count its flagged regions as spots already voted, which repair may correct and no round reads again.
 - [ ] **RIP-208**: When asked to read again tracks of a disc that already has library files, and Disc repair has data for the disc and a re-read track is not proven, the rip pipeline shall read the disc's other tracks once into working audio and try repair.
-- [ ] **RIP-254**: When Disc repair answers too damaged with attempts, the rip pipeline shall save, for each track an attempt changes, each place it changes with 5 seconds either side as read and as each attempt makes it, keep each attempt's words, and record the track's attempts in the disc record.
-- [ ] **RIP-255**: When Disc repair answers repaired or too damaged, the rip pipeline shall first delete the attempts kept from earlier tries of the disc and clear them from the disc record.
-- [ ] **RIP-256**: When asked to use an attempt for a track of a disc whose reading has ended, the rip pipeline shall write the attempt's words into the track's audio, restored from its FLAC where the working audio is gone, record the attempt as chosen, keep the track's regions and verdict, and make the track's files again.
-- [ ] **RIP-257**: When asked to go back to as read for a track with a chosen attempt, the rip pipeline shall write the attempt's words back to their values as read, record no attempt as chosen, and make the track's files again.
-- [x] **RIP-209**: The rip pipeline shall keep the as-read clips of a disc until the disc is ripped again or started over, and shall then delete them.
+- [x] **RIP-254**: When Disc repair answers too damaged with attempts, the rip pipeline shall save, for each track an attempt changes, each place it changes with 5 seconds either side as read and as each attempt makes it, keep each attempt's words, and record the track's attempts in the disc record.
+- [x] **RIP-255**: When Disc repair answers repaired or too damaged, the rip pipeline shall first delete the attempts kept from earlier tries of the disc and clear them from the disc record.
+- [x] **RIP-256**: When asked to use an attempt for a track of a disc whose reading has ended, the rip pipeline shall write the attempt's words into the track's audio, restored from its FLAC where the working audio is gone, record the attempt as chosen, keep the track's regions and verdict, and make the track's files again.
+- [x] **RIP-257**: When asked to go back to as read for a track with a chosen attempt, the rip pipeline shall write the attempt's words back to their values as read, record no attempt as chosen, and make the track's files again.
+- [x] **RIP-209**: The rip pipeline shall keep the as-read clips and the attempts of a disc until the disc is ripped again or started over, and shall then delete them.
 
 ## Asking for a dirty disc to be cleaned
 

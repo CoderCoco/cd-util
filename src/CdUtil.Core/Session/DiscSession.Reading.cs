@@ -652,6 +652,8 @@ public sealed partial class DiscSession
         ReadingAgain = null,
         Verdict = null,
         Rebuilt = null,
+        Attempts = null,
+        ChosenAttempt = null,
         StillChecking = false,
         SoundsFine = false,
         Heard = null,

@@ -25,6 +25,13 @@ public sealed partial class AudioRipPipeline
         public readonly TaskCompletionSource Ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    // @spec RIP-254
+    public string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place)
+    {
+        var path = AttemptFiles.ClipFor(_system, disc, track, attempt, place);
+        return _fs.FileExists(path) ? path : "";
+    }
+
     // @spec RIP-199, RIP-209
     public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt)
         => rebuilt.Places.Select(p => AsReadClips.PathFor(_system, disc, track, p)).Select(path => _fs.FileExists(path) ? path : "").ToList();
@@ -619,6 +626,8 @@ public sealed partial class AudioRipPipeline
                     RepairOutcome.AlreadyMatches => RepairStatus.NotNeeded,
                     _ => RepairStatus.NotAvailable,
                 };
+                if (result.Outcome is RepairOutcome.Repaired or RepairOutcome.TooDamaged)
+                    await _pipeline.KeepAttemptsAsync(_disc, jobs.Select(j => (j.Track, j.Pcm)).ToList(), result, _cancellation);
                 if (result.Outcome == RepairOutcome.Repaired) await ApplyAsync(jobs, result);
             }
             catch (IOException error)

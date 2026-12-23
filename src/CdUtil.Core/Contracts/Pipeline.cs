@@ -266,6 +266,12 @@ public interface IRipPipeline
 
     /// <summary>The kept audio, as read, of each place a repair changed in a track, in their order; empty where it is gone.</summary>
     IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt);
+
+    /// <summary>The clip of a place an attempt changes, attempt 0 being as read; empty where it is not kept. Serves RIP-254.</summary>
+    string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place);
+
+    /// <summary>Puts an attempt into a finished track, or with none takes the chosen one out. Serves RIP-256, RIP-257.</summary>
+    Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken);
 }
 
 /// <summary>

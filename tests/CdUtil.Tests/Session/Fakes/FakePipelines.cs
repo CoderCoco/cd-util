@@ -75,6 +75,15 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
     public List<DiscIdentity> FlaggedUnsettled { get; } = new();
 
     public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt) => Array.Empty<string>();
+    public string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place) => $"attempt{attempt}-{track}-{place.StartSector}.wav";
+
+    public List<(DiscIdentity Disc, int Track, int? Attempt)> UsedAttempts { get; } = new();
+
+    public Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken)
+    {
+        UsedAttempts.Add((disc, track, attempt));
+        return Task.CompletedTask;
+    }
 
     /// <summary>The discs set aside to be cleaned, and what each is said to need.</summary>
     public List<DiscIdentity> SetAside { get; } = new();

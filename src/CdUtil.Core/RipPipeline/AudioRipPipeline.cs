@@ -215,6 +215,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Splits = null,
                 StillChecking = false,
                 Rebuilt = null,
+                Attempts = null,
+                ChosenAttempt = null,
             }, cancellationToken);
         }
         await _record.UpdateAsync(
@@ -223,7 +225,12 @@ public sealed partial class AudioRipPipeline : IRipPipeline
 
     private void DeleteClips(DiscIdentity disc)
     {
-        var folder = AsReadClips.Folder(_system, disc);
+        DeleteFolder(disc, AsReadClips.Folder(_system, disc));
+        DeleteFolder(disc, AttemptFiles.Folder(_system, disc));
+    }
+
+    private void DeleteFolder(DiscIdentity disc, string folder)
+    {
         try
         {
             if (_fs.DirectoryExists(folder)) _fs.DeleteFolder(folder, recursive: true);
