@@ -4,7 +4,7 @@ namespace CdUtil.Core.Contracts;
 /// What identifies and describes one optical drive; also the Drive part of a disc description.
 /// Serves DRIVE-001, DISC-001, DIAG-021.
 /// </summary>
-public sealed record DriveDetails(DriveKey DriveKey, char Letter, string Vendor, string Product, string FirmwareRevision);
+public sealed record DriveDetails(DriveKey DriveKey, char Letter, string Vendor, string Product, string FirmwareRevision) : Kept;
 
 /// <summary>One entry of the drive list. Serves DRIVE-001, UI-010.</summary>
 public sealed record OpticalDriveInfo(DriveDetails Details, bool MediaPresent);
@@ -55,13 +55,13 @@ public enum TrackType
 /// One track of the table of contents. <see cref="StartSector"/> uses the same sector
 /// addressing as <see cref="IOpticalDrive.ReadAudioAsync"/>. Serves DRIVE-020.
 /// </summary>
-public sealed record TocTrack(int Number, int Session, TrackType Type, int StartSector, int LengthSectors);
+public sealed record TocTrack(int Number, int Session, TrackType Type, int StartSector, int LengthSectors) : Kept;
 
 /// <summary>
 /// One session of the table of contents: its number, first track, last track and lead-out
 /// position. Serves DRIVE-020.
 /// </summary>
-public sealed record TocSession(int Number, int FirstTrack, int LastTrack, int LeadOutSector);
+public sealed record TocSession(int Number, int FirstTrack, int LastTrack, int LeadOutSector) : Kept;
 
 /// <summary>
 /// Full table of contents, decoded, plus the raw bytes the drive returned.
@@ -70,7 +70,7 @@ public sealed record TocSession(int Number, int FirstTrack, int LastTrack, int L
 public sealed record TableOfContents(
     IReadOnlyList<TocSession> Sessions,
     IReadOnlyList<TocTrack> Tracks,
-    byte[] RawBytes);
+    byte[] RawBytes) : Kept;
 
 /// <summary>
 /// On-disc text as the drive returns it: undecoded CD-Text packs, or the explicit "none"
@@ -79,7 +79,7 @@ public sealed record TableOfContents(
 public sealed record RawCdText(bool Present, byte[] RawPacks);
 
 /// <summary>Volume information as Windows reports it. Serves DRIVE-026, DISC-001, DISC-015, LIB-007.</summary>
-public sealed record VolumeInfo(string FileSystem, string Label, uint SerialNumber, long TotalSizeBytes);
+public sealed record VolumeInfo(string FileSystem, string Label, uint SerialNumber, long TotalSizeBytes) : Kept;
 
 /// <summary>
 /// Answer to a volume-information request: the volume, or the explicit "no volume"
