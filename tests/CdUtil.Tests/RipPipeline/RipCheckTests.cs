@@ -124,7 +124,7 @@ public class RipCheckTests
         Assert.DoesNotContain(Matched(rig), a => a.TrackNumber == 1);
         // Compared after the first read; with no offset shown by then, again when a later track has
         // shown one.
-        Assert.True(rig.RipCheck.Compared.Count(c => c.Track == 1) >= 2);
+        Assert.True(rig.RipCheck.Compared.Count(c => c.Track == 1) >= (kind == TrackVerdictKind.Matches ? 1 : 2));
     }
 
     // @spec RIP-187, RIP-189
@@ -221,7 +221,7 @@ public class RipCheckTests
         Assert.All(new[] { 1, 2, 3 }, t => Assert.Equal(CannotCompare, VerdictOf(rig, t)));
         Assert.Empty(rig.RipCheck.Compared);
         Assert.Equal(outcome, rig.Record.Get(RipRig.Disc)!.RipLookup!.Outcome);
-        Assert.False(rig.Fs.DirectoryExists(RipRig.DiscFolder));
+        await rig.Until(() => !rig.Fs.DirectoryExists(RipRig.DiscFolder), "the working folder to go");
     }
 
     // @spec RIP-189

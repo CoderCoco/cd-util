@@ -30,6 +30,19 @@ public sealed class FakeRipCheck : IRipCheck
 
     public List<int> Costs { get; } = new();
 
+    /// <summary>Holds a track's comparison, cancelled or not, before it looks for its audio.</summary>
+    public Func<int, Task?>? Hold { get; set; }
+
+    /// <summary>Holds a track's verdict once reached, whatever is cancelled meanwhile.</summary>
+    public Func<int, Task?>? HoldVerdict { get; set; }
+
+    /// <summary>The most comparisons that were ever under way at once.</summary>
+    public int MostAtOnce { get; private set; }
+
+    private int _underWay;
+
+    public List<int> Started { get; } = new();
+
     public CancellationToken LookUpToken { get; private set; }
 
     public Task<RipLookup> LookUpAsync(TableOfContents tableOfContents, CancellationToken cancellationToken)
@@ -56,7 +69,28 @@ public sealed class FakeRipCheck : IRipCheck
         new RipLookupResult(outcome, outcome == RipLookupOutcome.NoAnswer ? new LookupFailure(LookupFailureCause.NoConnection) : null),
         _toc, Array.Empty<RipEntry>());
 
-    public Task<TrackComparison> CompareAsync(RipLookup lookup, int trackNumber, IDiscAudio audio, CancellationToken cancellationToken)
+    public async Task<TrackComparison> CompareAsync(RipLookup lookup, int trackNumber, IDiscAudio audio, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            Started.Add(trackNumber);
+            MostAtOnce = Math.Max(MostAtOnce, ++_underWay);
+        }
+        try
+        {
+            if (Hold?.Invoke(trackNumber) is { } hold) await hold;
+            cancellationToken.ThrowIfCancellationRequested();
+            var comparison = Compare(lookup, trackNumber, audio);
+            if (HoldVerdict?.Invoke(trackNumber) is { } late) await late;
+            return comparison;
+        }
+        finally
+        {
+            lock (_gate) _underWay--;
+        }
+    }
+
+    private TrackComparison Compare(RipLookup lookup, int trackNumber, IDiscAudio audio)
     {
         var track = lookup.TableOfContents.Tracks.Single(t => t.Number == trackNumber);
         var end = lookup.TableOfContents.Tracks.Max(t => t.StartSector + t.LengthSectors);
@@ -66,7 +100,7 @@ public sealed class FakeRipCheck : IRipCheck
         var lacking = Enumerable.Range(from, to - from).Where(s => !audio.Has(s))
             .Select(s => new SectorRange(s, 1)).ToList();
         lock (_gate) Costs.Add((Counting?.Invoke() ?? 0) - before);
-        if (lacking.Count > 0) return Task.FromResult(new TrackComparison(null, lacking));
+        if (lacking.Count > 0) return new TrackComparison(null, lacking);
 
         var all = new byte[(to - from) * Sector];
         audio.Read(from, to - from, all);
@@ -79,7 +113,7 @@ public sealed class FakeRipCheck : IRipCheck
             if (verdict.Kind == TrackVerdictKind.Matches) lookup.SetOffset(0, 0);
             else if (verdict.Kind == TrackVerdictKind.Differs && lookup.Offsets.Count == 0)
                 verdict = new TrackVerdict(TrackVerdictKind.CannotCompare);
-            return Task.FromResult(new TrackComparison(verdict, Array.Empty<SectorRange>()));
+            return new TrackComparison(verdict, Array.Empty<SectorRange>());
         }
     }
 }

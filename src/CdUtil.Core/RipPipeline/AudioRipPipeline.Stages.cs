@@ -320,6 +320,7 @@ public sealed partial class AudioRipPipeline
             _disc = disc;
             _audio = audio;
             _reading = reading;
+            if (comparing is not null) comparing.FirstRead = true;
             _cancellation = cancellationToken;
         }
 
@@ -373,19 +374,30 @@ public sealed partial class AudioRipPipeline
                 await _pipeline.UpdateItemAsync(_disc, job.Track.Number, i => i with { State = ItemState.Reading }, _cancellation);
         }
 
-        // @spec RIP-046, RIP-080, RIP-185, RIP-186
+        // @spec RIP-046, RIP-080, RIP-185, RIP-186, RIP-227
         public async Task FirstReadDoneAsync(ReadJob job)
         {
             var cp = job.Checkpoint!;
             _comparing?.SetNothingRead(job.Track.Number, !cp.AnyRead);
-            // A match found now can save the second read.
-            if (job.Verify && _comparing is not null && !cp.Regions.Any(r => r.Kind == FlaggedRegionKind.Unreadable))
-                await CompareAsync(job);
-            await KeepBetterAsync(job);
-            cp = job.Checkpoint!;
+            var whole = !cp.Regions.Any(r => r.Kind == FlaggedRegionKind.Unreadable);
+            if (_pipeline._fs.FileExists(job.State + Before))
+            {
+                // Which read of the track is kept depends on the verdict, and no comparison may be
+                // looking at the audio when it is replaced.
+                if (_comparing is not null) await _pipeline.FinishComparingAsync(_comparing, _cancellation);
+                if (job.Verify && _comparing is not null && whole) await CompareAsync(job);
+                await KeepBetterAsync(job);
+                cp = job.Checkpoint!;
+            }
+            else if (_comparing is { Lookup: { IsCompletedSuccessfully: true, Result.Result.Outcome: RipLookupOutcome.Found } } && whole)
+            {
+                await _pipeline.KeepNextStartAsync(_reader, _comparing, job.Track);
+                // A match can save the second read.
+                if (job.Verify) _comparing.ToTell(job.Track.Number);
+            }
             _firstRead = true;
             if (cp.AnyRead) await SaveTrackAsync(job);
-            await _pipeline.CompareReadyAsync(_comparing);
+            if (_comparing is not null) _pipeline.CompareBehind(_comparing);
         }
 
         /// <summary>After cleaning, keeps the earlier read of a track where the new one lost more of it.</summary>
@@ -514,11 +526,18 @@ public sealed partial class AudioRipPipeline
             }
         }
 
-        // @spec RIP-187, RIP-198, RIP-200
+        // @spec RIP-187, RIP-198, RIP-200, RIP-229, RIP-230
         public async Task StageEndedAsync(ReadStage stage, int round, IReadOnlyList<ReadJob> jobs)
         {
             if (Entry.Stage != stage || Entry.Round != round)
                 await _pipeline._record.UpdateAsync(_disc, e => e with { Stage = stage, Round = round }, _cancellation);
+
+            // Everything below is decided with the verdicts in.
+            if (stage == ReadStage.FirstRead && _comparing is not null)
+            {
+                await _pipeline.FinishComparingAsync(_comparing, _cancellation);
+                _comparing.EndFirstRead();
+            }
 
             // A track whose audio has changed, or whose last spot has settled, is compared again.
             var again = false;
@@ -527,6 +546,7 @@ public sealed partial class AudioRipPipeline
                 var cp = job.Checkpoint!;
                 if (!cp.Changed && !(cp.Settled && cp.Spots.Count == 0)) continue;
                 cp.Settled = false;
+                if (cp.Changed) _comparing?.AudioChanged(job.Track.Number);
                 if (_comparing is null || Item(job).Verdict is null || Proven(job)) continue;
                 _comparing.SetNothingRead(job.Track.Number, !cp.AnyRead);
                 await _pipeline.UpdateItemAsync(_disc, job.Track.Number, i => i with { Verdict = null }, _cancellation);

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.RipPipeline;
@@ -98,16 +99,19 @@ public sealed partial class AudioRipPipeline
                     if (item.Verdict is not null && !again) continue;
 
                     var shown = lookup.Offsets.Count > 0;
+                    // Asked before comparing: the last of the audio may come in meanwhile.
+                    var allRead = AllRead(comparing.Disc);
+                    var version = comparing.Version(track.Number);
                     var verdict = found
                         ? await CompareAsync(comparing, lookup, track.Number, PcmPath(comparing.Disc, track.Number))
                         : new TrackVerdict(TrackVerdictKind.CannotCompare);
                     // With the whole disc read, nothing more is coming that the comparison could use.
-                    if (verdict is null && item.Verdict is null && AllRead(comparing.Disc))
+                    if (verdict is null && item.Verdict is null && allRead)
                         verdict = new TrackVerdict(TrackVerdictKind.CannotCompare);
                     comparing.SetProvisional(track.Number,
                         found && !shown && lookup.Offsets.Count == 0 && verdict is { Kind: TrackVerdictKind.CannotCompare });
                     if (verdict is not null && verdict != item.Verdict)
-                        await RecordVerdictAsync(comparing, track.Number, verdict);
+                        await RecordVerdictAsync(comparing, track.Number, verdict, version);
                 }
             }
         }
@@ -141,11 +145,76 @@ public sealed partial class AudioRipPipeline
         }
     }
 
-    private async Task RecordVerdictAsync(Comparing comparing, int track, TrackVerdict verdict)
+    // @spec RIP-186, RIP-230, RIP-231
+    private async Task RecordVerdictAsync(Comparing comparing, int track, TrackVerdict verdict, int version)
     {
-        await UpdateItemAsync(comparing.Disc, track,
-            i => comparing.Cancel.IsCancellationRequested ? i : i with { Verdict = verdict }, CancellationToken.None);
+        var recorded = false;
+        var proves = verdict is { Kind: TrackVerdictKind.Matches, Rips: >= RipsThatProve };
+        await UpdateItemAsync(comparing.Disc, track, i =>
+        {
+            // Looked at as the record is changed, so that nothing can come between.
+            recorded = !comparing.Cancel.IsCancellationRequested && comparing.Version(track) == version;
+            if (!recorded) return i;
+            return proves && comparing.FirstRead
+                ? i with { Verdict = verdict, Checked = true, StillChecking = false }
+                : i with { Verdict = verdict };
+        }, CancellationToken.None);
+        if (!recorded) return;
+        if (proves && comparing.TakeTelling(track))
+            _events.ActivityReported(comparing.Disc, new Activity(ActivityKind.MatchedOtherRips, track, Rips: verdict.Rips));
         _events.RipCheckChanged(comparing.Disc);
+    }
+
+    /// <summary>
+    /// Has the tracks read so far compared behind the reading, after any comparisons already due.
+    /// Nothing that goes wrong there stops the reading: a track without a verdict is read again.
+    /// </summary>
+    // @spec RIP-227, RIP-228
+    private void CompareBehind(Comparing comparing)
+    {
+        comparing.Behind = RunAsync(comparing.Behind);
+
+        async Task RunAsync(Task before)
+        {
+            await before;
+            try
+            {
+                await Task.Run(() => CompareReadyAsync(comparing));
+            }
+            catch (Exception error)
+            {
+                if (!comparing.Cancel.IsCancellationRequested)
+                    _diagnostics.Log(LogLevel.Error, "RipPipeline", comparing.Disc, "Comparing with other rips failed: " + error);
+            }
+        }
+    }
+
+    /// <summary>Sees to it that every track read has been compared, as far as it can be.</summary>
+    // @spec RIP-229, RIP-231
+    private async Task FinishComparingAsync(Comparing comparing, CancellationToken cancellationToken)
+    {
+        CompareBehind(comparing);
+        await comparing.Behind.WaitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Keeps the start of the track after this one in memory for comparing this one, reading it where
+    /// need be. The file it is read into is taken over when that track's own reading starts.
+    /// </summary>
+    // @spec RIP-185, RIP-227
+    private async Task KeepNextStartAsync(DiscReader reader, Comparing comparing, TocTrack track)
+    {
+        var index = comparing.IndexOf(track.Number);
+        if (index + 1 >= comparing.Tracks.Count) return;
+        var next = comparing.Tracks[index + 1];
+        var count = Math.Min(NeighbourSectors, next.LengthSectors);
+        var audio = Audio(comparing, track.Number, PcmPath(comparing.Disc, track.Number));
+        if (!audio.Has(next.StartSector + count - 1)
+            && !await reader.ReadAsideAsync(next.StartSector, count, HeadPath(comparing.Disc, next.Number)))
+            return;
+        var start = new byte[count * SectorBytes];
+        audio.Read(next.StartSector, count, start);
+        comparing.KeepStart(next.Number, start);
     }
 
     /// <summary>The match found for a track after its first read, where one was.</summary>
@@ -305,6 +374,39 @@ public sealed partial class AudioRipPipeline
             && (Lookup is not { IsCompleted: true }
                 || (Lookup.IsCompletedSuccessfully && Lookup.Result.Result.Outcome != RipLookupOutcome.NoAnswer));
 
+        /// <summary>The comparisons made behind the reading, each after the one before. Never fails.</summary>
+        public Task Behind { get; set; } = Task.CompletedTask;
+
+        /// <summary>The disc is having its first read, during which a track once read does not change.</summary>
+        public volatile bool FirstRead;
+
+        private readonly ConcurrentDictionary<int, byte[]> _starts = new();
+        private readonly ConcurrentDictionary<int, int> _versions = new();
+        private readonly ConcurrentDictionary<int, bool> _toTell = new();
+
+        /// <summary>The first sectors of a track, held while the track before it is compared.</summary>
+        public byte[]? Start(int track) => _starts.GetValueOrDefault(track);
+
+        public void KeepStart(int track, byte[] audio) => _starts[track] = audio;
+
+        /// <summary>The first read is over: from here on only the working files say what a track holds.</summary>
+        public void EndFirstRead()
+        {
+            FirstRead = false;
+            _starts.Clear();
+            _toTell.Clear();
+        }
+
+        /// <summary>Which audio of a track a comparison was made of.</summary>
+        public int Version(int track) => _versions.GetValueOrDefault(track);
+
+        public void AudioChanged(int track) => _versions.AddOrUpdate(track, 1, (_, v) => v + 1);
+
+        /// <summary>Marks a track whose match is to be reported, which is done once.</summary>
+        public void ToTell(int track) => _toTell[track] = true;
+
+        public bool TakeTelling(int track) => _toTell.TryRemove(track, out _);
+
         private readonly HashSet<int> _provisional = new();
 
         /// <summary>Tracks of which nothing has been read, whose working files hold only silence.</summary>
@@ -386,18 +488,24 @@ public sealed partial class AudioRipPipeline
             var done = 0;
             while (done < sectorCount)
             {
-                var (path, from, available) = Where(startSector + done)
+                var (path, held, from, available) = Where(startSector + done)
                     ?? throw new IOException($"Sector {startSector + done} is not in the working files.");
                 var count = Math.Min(available, sectorCount - done);
+                var part = into.Slice(done * SectorBytes, count * SectorBytes);
+                done += count;
+                if (held is not null)
+                {
+                    held.AsSpan(from * SectorBytes, part.Length).CopyTo(part);
+                    continue;
+                }
                 using var stream = _pipeline._fs.OpenRead(path);
                 stream.Position = (long)from * SectorBytes;
-                stream.ReadExactly(into.Slice(done * SectorBytes, count * SectorBytes));
-                done += count;
+                stream.ReadExactly(part);
             }
         }
 
-        /// <summary>The file holding a sector, the sector's place in it and how many follow from there.</summary>
-        private (string Path, int From, int Available)? Where(int sector)
+        /// <summary>The file or memory holding a sector, the sector's place in it and how many follow from there.</summary>
+        private (string Path, byte[]? Held, int From, int Available)? Where(int sector)
         {
             var track = _comparing.Tracks.FirstOrDefault(t => sector >= t.StartSector && sector < t.StartSector + t.LengthSectors);
             if (track is null) return null;
@@ -409,17 +517,19 @@ public sealed partial class AudioRipPipeline
                 && (_comparing.NothingRead(track.Number)
                     || _pipeline.AudioItems(disc).FirstOrDefault(i => i.TrackNumber == track.Number)?.State == ItemState.Unreadable))
                 return null;
+            if (track.Number != _track && _comparing.Start(track.Number) is { } start && offset < start.Length / SectorBytes)
+                return ("", start, offset, start.Length / SectorBytes - offset);
             var path = track.Number == _track ? _pcm : _pipeline.PcmPath(disc, track.Number);
-            if (Sectors(path) is var held && offset < held) return (path, offset, held - offset);
+            if (Sectors(path) is var held && offset < held) return (path, null, offset, held - offset);
             if (track.Number == _track) return null;
 
             var head = _pipeline.HeadPath(disc, track.Number);
-            if (Sectors(head) is var first && offset < first) return (head, offset, first - offset);
+            if (Sectors(head) is var first && offset < first) return (head, null, offset, first - offset);
 
             var tail = _pipeline.TailPath(disc, track.Number);
             var last = Sectors(tail);
             var into = offset - (track.LengthSectors - last);
-            return last > 0 && into >= 0 ? (tail, into, last - into) : null;
+            return last > 0 && into >= 0 ? (tail, null, into, last - into) : null;
         }
 
         private int Sectors(string path)
