@@ -193,13 +193,18 @@ public sealed class DiscMapViewModel : ViewModelBase
     }
 
     // The spot being tried again where the step gives one, else how far the pass has got.
-    private void MarkAt(NowView? now, DiscMap map)
+    internal static int? SectorMarked(NowView? now, DiscMap map)
     {
         var spot = now?.Step is { PositionSectors: { } within, TrackNumber: { } number }
             && map.Tracks.FirstOrDefault(t => t.Number == number) is { } track
                 ? track.StartSector + within
                 : (int?)null;
-        var sector = spot ?? now?.Figures?.PositionSectors;
+        return spot ?? now?.Figures?.PositionSectors;
+    }
+
+    private void MarkAt(NowView? now, DiscMap map)
+    {
+        var sector = SectorMarked(now, map);
         if (sector != _marked)
         {
             _marked = sector;
@@ -241,3 +246,6 @@ public sealed class DiscMapViewModel : ViewModelBase
         _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
     };
 }
+
+/// <summary>The sector the drive is at, on a disc whose audio runs from First to End.</summary>
+public readonly record struct DiscMark(int Sector, int First, int End);

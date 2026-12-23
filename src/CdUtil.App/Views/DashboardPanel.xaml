@@ -136,7 +136,7 @@
                         <TextBlock Style="{StaticResource Muted}" Text="Disc map" Margin="0,0,0,8" />
                         <Button Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
                                 HorizontalAlignment="Center" Click="OnDiscMap">
-                            <views:MiniDiscMapElement Width="180" Height="180" Bands="{Binding DiscMapBands, Mode=OneWay}" />
+                            <views:MiniDiscMapElement Width="180" Height="180" Bands="{Binding DiscMapBands, Mode=OneWay}" Mark="{Binding DiscMark, Mode=OneWay}" />
                         </Button>
                     </StackPanel>
                 </Border>

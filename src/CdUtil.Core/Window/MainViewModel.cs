@@ -296,6 +296,7 @@ public sealed class MainViewModel : ViewModelBase
     private IReadOnlyList<RingArc> _ringArcs = Array.Empty<RingArc>();
     private DiscIdentity? _discMapDisc;
     private DiscMapStatus[]? _discMapBands;
+    private DiscMark? _discMark;
     private string? _ringPercentText;
     private string? _ringCountText;
     private int _finishingCount;
@@ -402,6 +403,10 @@ public sealed class MainViewModel : ViewModelBase
     /// </summary>
     // @spec UI-201, UI-202, UI-206
     public IReadOnlyList<DiscMapStatus>? DiscMapBands => _discMapBands;
+
+    /// <summary>Where the small disc map marks the drive.</summary>
+    // @spec UI-237
+    public DiscMark? DiscMark => _discMark;
 
     /// <summary>Raised when the person clicks a disc ring.</summary>
     internal event Action<DiscIdentity>? DiscMapAsked;
@@ -775,6 +780,11 @@ public sealed class MainViewModel : ViewModelBase
             _discMapBands = bands;
             Raise(nameof(DiscMapBands));
         }
+
+        var mark = now?.Map is { } drawn && DiscMapViewModel.SectorMarked(now, drawn) is { } at
+            ? new DiscMark(at, drawn.Runs[0].StartSector, drawn.EndSector)
+            : (DiscMark?)null;
+        Set(ref _discMark, mark, nameof(DiscMark));
 
         UpdateRing(now?.Ring, items, now?.Map);
         for (var i = 0; i < items.Count; i++)

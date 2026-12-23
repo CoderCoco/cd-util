@@ -148,7 +148,7 @@ Session gives the position a few times a second at most, and the mark would visi
 
 A ring does not look like something to press, so the words `Open disc map` sit with every ring as a link that opens the map, and the ring opens it too.
 
-The dashboard also shows a small disc map, so damage can be seen appearing while the disc is read without opening anything. At that size the turns of the spiral cannot be told apart, so it is drawn as filled bands, a band for each stretch of radius in the worst status found there, placed where the spiral would put it. It has no track lines, numbers, zoom or pointer text; clicking it opens the full map. It costs little to draw: its bands are few, and it is redrawn only when a band changes and no more than once a second.
+The dashboard also shows a small disc map, so damage can be seen appearing while the disc is read without opening anything. At that size the turns of the spiral cannot be told apart, so it is drawn as filled bands, a band for each stretch of radius in the worst status found there, placed where the spiral would put it. It has no track lines, numbers, zoom or pointer text; clicking it opens the full map. It costs little to draw: its bands are few, and it is redrawn only when a band changes and no more than once a second. The drive's mark lies over the bands, where the full map would put it, on a layer of its own.
 
 ### Asking for a name
 

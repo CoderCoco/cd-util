@@ -120,6 +120,8 @@ Design: `window-design.md`
 - [x] **UI-204**: Where one band of the small disc map covers sectors of several statuses, the small disc map shall draw the band in the status latest in the order of UI-167.
 - [x] **UI-205**: When the small disc map is clicked, the window shall open the disc map as a click on the disc ring does.
 - [x] **UI-206**: The small disc map shall redraw no more than once a second, and only when the colour of at least one of its bands has changed.
+- [x] **UI-237**: While the small disc map is shown and the drive is at a sector of the disc, as under UI-223 and UI-224, the small disc map shall mark it at its place on the spiral of UI-166 with a ringed dot at least 10 pixels across.
+- [x] **UI-238**: The small disc map's mark shall move as under UI-227 and UI-228, without repainting the bands.
 - [x] **UI-092**: While the measured read speed is under 0.5x, the main view shall write it as `under 1x` in the read speed line.
 - [x] **UI-093**: While Session provides no read speed, the main view shall show no read speed line.
 - [x] **UI-099**: The main view shall show at its bottom the entries of Session's activity list, newest first, each as its time of day in hours, minutes and seconds followed by its wording.

@@ -102,7 +102,9 @@ public sealed partial class DiscSession
         // Reading again leaves items as they were, so only a first read can tell from them that the tracks are done.
         var audio = entry?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks);
         return audio is not null
-            && (ReadingAgain(run.Mode) || audio.Items.Any(i => i.ReadingAgain is not null || i.State is ItemState.Pending or ItemState.Reading));
+            // After the first read every track is read, and only the stage says the drive is still at work.
+            && (run.Stage?.Stage is ReadStage.SecondRead or ReadStage.Rounds
+                || ReadingAgain(run.Mode) || audio.Items.Any(i => i.ReadingAgain is not null || i.State is ItemState.Pending or ItemState.Reading));
     }
 
     private void NoteProgressStep(ReadingRun run, ItemRef item, ReadPass pass)

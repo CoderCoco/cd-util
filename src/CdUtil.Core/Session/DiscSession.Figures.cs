@@ -317,18 +317,37 @@ public sealed partial class DiscSession
     // @spec SES-172
     private int? Position(DiscRecordEntry entry)
     {
-        if (_reading is not { Progress: { } progress } run || run.Identity != entry.Identity || Waiting() is not null
-            || progress.Item.Part != PartKind.AudioTracks)
+        if (_reading is not { } run || run.Identity != entry.Identity || Waiting() is not null)
+        {
+            return null;
+        }
+
+        var stage = run.Stage?.Stage;
+        var tracks = entry.Description.TableOfContents.Value?.Tracks;
+        // The rounds report no progress, so the drive is at the spot being read again.
+        if (stage == ReadStage.Rounds)
+        {
+            return run.Spot is { PositionSectors: { } within } && tracks?.FirstOrDefault(t => t.Number == run.Track) is { } reread
+                ? reread.StartSector + within
+                : null;
+        }
+
+        if (run.Progress is not { } progress || progress.Item.Part != PartKind.AudioTracks)
         {
             return null;
         }
 
         var item = entry.Parts.Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items)
             .FirstOrDefault(i => i.TrackNumber == progress.Item.TrackNumber);
-        var track = entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == progress.Item.TrackNumber);
-        return item is not null && track is not null && LiveProgress(progress.Item, item) is { } live
-            ? track.StartSector + (int)(track.LengthSectors * Math.Clamp(live.Percent / 100, 0, 1))
-            : null;
+        var track = tracks?.FirstOrDefault(t => t.Number == progress.Item.TrackNumber);
+        if (item is null || track is null)
+        {
+            return null;
+        }
+
+        // A second read is of a track already read, which the item no longer says is being read.
+        var percent = stage == ReadStage.SecondRead ? progress.Percent : LiveProgress(progress.Item, item)?.Percent;
+        return percent is { } done ? track.StartSector + (int)(track.LengthSectors * Math.Clamp(done / 100, 0, 1)) : null;
     }
 
     private long SizeOf(string folder, IReadOnlyList<LibraryFile> files, LibraryTree tree) =>

@@ -28,6 +28,45 @@ public sealed class MiniDiscMapElement : FrameworkElement
         set => SetValue(BandsProperty, value);
     }
 
+    public static readonly DependencyProperty MarkProperty = DependencyProperty.Register(
+        nameof(Mark), typeof(DiscMark?), typeof(MiniDiscMapElement),
+        new PropertyMetadata(null, (element, _) => ((MiniDiscMapElement)element)._layer.Draw()));
+
+    private readonly DiscMarkLayer _layer;
+
+    public MiniDiscMapElement()
+    {
+        _layer = new DiscMarkLayer(() => Mark?.Sector, PlaceOf, 6);
+        AddVisualChild(_layer.Visual);
+        SizeChanged += (_, _) => _layer.Draw();
+        Loaded += (_, _) => _layer.Draw();
+        Unloaded += (_, _) => _layer.Stop();
+    }
+
+    /// <summary>Where the drive is, marked over the bands at its place on the spiral.</summary>
+    // @spec UI-237, UI-238
+    public DiscMark? Mark
+    {
+        get => (DiscMark?)GetValue(MarkProperty);
+        set => SetValue(MarkProperty, value);
+    }
+
+    protected override int VisualChildrenCount => 1;
+
+    protected override Visual GetVisualChild(int index) => _layer.Visual;
+
+    private MapPoint? PlaceOf(double sector)
+    {
+        if (Mark is not { } mark || mark.End <= mark.First)
+        {
+            return null;
+        }
+
+        var point = DiscMapGeometry.PointAt(Math.Clamp((sector - mark.First + 0.5) / (mark.End - mark.First), 0, 1));
+        var scale = Math.Min(ActualWidth, ActualHeight) / 2;
+        return new MapPoint(ActualWidth / 2 + point.X * scale, ActualHeight / 2 + point.Y * scale);
+    }
+
     /// <summary>The bands as last painted.</summary>
     public IReadOnlyList<DiscMapStatus>? Shown { get; private set; }
 

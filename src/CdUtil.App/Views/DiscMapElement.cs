@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
@@ -17,10 +16,7 @@ namespace CdUtil.App.Views;
 // @spec UI-166, UI-167, UI-168, UI-169, UI-170, UI-182
 public sealed class DiscMapElement : FrameworkElement
 {
-    private readonly DrawingVisual _mark = new();
-    private readonly MarkGlide _glide = new();
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private bool _gliding;
+    private readonly DiscMarkLayer _mark;
     private int[] _pixels = Array.Empty<int>();
     private WriteableBitmap? _picture;
 
@@ -35,11 +31,12 @@ public sealed class DiscMapElement : FrameworkElement
     {
         Cursor = Cursors.Hand;
         ClipToBounds = true;
-        AddVisualChild(_mark);
+        _mark = new DiscMarkLayer(() => _model?.MarkedSector, sector => _model?.PointOfSector(sector), 8);
+        AddVisualChild(_mark.Visual);
         DataContextChanged += (_, _) => Follow(DataContext as DiscMapViewModel);
         SizeChanged += (_, _) => _model?.Resize(ActualWidth, ActualHeight);
-        Loaded += (_, _) => DrawMark();
-        Unloaded += (_, _) => Glide(false);
+        Loaded += (_, _) => _mark.Draw();
+        Unloaded += (_, _) => _mark.Stop();
     }
 
     /// <summary>The colour of a status, also used to name it in the legend.</summary>
@@ -70,7 +67,7 @@ public sealed class DiscMapElement : FrameworkElement
         }
 
         InvalidateVisual();
-        DrawMark();
+        _mark.Draw();
     }
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -81,54 +78,13 @@ public sealed class DiscMapElement : FrameworkElement
         }
         else if (e.PropertyName is nameof(DiscMapViewModel.Mark))
         {
-            DrawMark();
+            _mark.Draw();
         }
     }
 
     protected override int VisualChildrenCount => 1;
 
-    protected override Visual GetVisualChild(int index) => _mark;
-
-    // A layer of its own, so that it moves without the disc being painted again.
-    // @spec UI-225, UI-226, UI-227, UI-228
-    private void DrawMark()
-    {
-        var now = _clock.Elapsed;
-        _glide.MoveTo(_model?.MarkedSector, now);
-        Glide(_glide.Moving(now));
-
-        using var context = _mark.RenderOpen();
-        if (_glide.At(now) is not { } sector || _model?.PointOfSector(sector) is not { } mark)
-        {
-            return;
-        }
-
-        var at = new Point(mark.X, mark.Y);
-        var text = AppTheme.Brush("TextBrush");
-        context.DrawEllipse(AppTheme.Brush("SurfaceBrush"), new Pen(text, 2), at, 8, 8);
-        context.DrawEllipse(text, null, at, 4, 4);
-    }
-
-    // Frames are asked for only while the mark is on its way.
-    private void Glide(bool moving)
-    {
-        if (moving == _gliding)
-        {
-            return;
-        }
-
-        _gliding = moving;
-        if (moving)
-        {
-            CompositionTarget.Rendering += OnFrame;
-        }
-        else
-        {
-            CompositionTarget.Rendering -= OnFrame;
-        }
-    }
-
-    private void OnFrame(object? sender, EventArgs e) => DrawMark();
+    protected override Visual GetVisualChild(int index) => _mark.Visual;
 
     protected override void OnRender(DrawingContext drawingContext)
     {
