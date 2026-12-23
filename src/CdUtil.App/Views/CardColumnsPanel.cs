@@ -11,7 +11,7 @@ namespace CdUtil.App.Views;
 /// list, so opening one moves only the cards under it. Inside a scrolling list it builds only the
 /// cards in or near what is in view.
 /// </summary>
-// @spec UI-300, UI-301
+// @spec UI-300, UI-301, UI-519
 public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
 {
     private const double MinColumn = 560;
@@ -49,7 +49,12 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
             built = Place(virtualizing, availableSize.Height, estimate);
         }
 
-        DropAllBut(built);
+        // A card out of view at this width is often back in it at the next step of the same drag, and
+        // building it again is what stalls a resize.
+        if (width == _viewport.Width)
+        {
+            DropAllBut(built);
+        }
 
         var height = virtualizing ? Math.Min(_extent.Height, availableSize.Height) : _extent.Height;
         _viewport = new Size(width, height);

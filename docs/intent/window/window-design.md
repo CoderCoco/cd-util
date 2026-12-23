@@ -328,7 +328,7 @@ A card's head is the cover, the album, the artist, and a tag that says in words 
 
 A clip offered outside a section, on a track of the disc in the drive or among all the spots of a finished one, has a play button that is a rounded chip with a round play mark, and a track's chips wrap side by side. The count buttons that open the lists carry their count in a badge.
 
-The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view.
+The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view. While its width changes, as in a drag of the window's edge, it keeps the cards it has built, since a card dropped at one width is often wanted at the next and building it is slow.
 
 ### Covers
 

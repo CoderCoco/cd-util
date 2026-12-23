@@ -356,6 +356,7 @@ Design: `window-design.md`
 - [x] **UI-292**: The window shall keep a cover once read for the rest of the run, and shall try again, when its card is next shown, a file that could not be read.
 - [x] **UI-300**: The lists shall lay their cards in as many equal columns as fit at 560 units each, one where fewer fit, 20 units apart and none wider than 720 units, filling them from left to right in list order, each card directly under the previous card of its column.
 - [x] **UI-301**: A list that scrolls on its own shall build only the cards in or near what is in view.
+- [x] **UI-519**: While the width of a list that scrolls on its own is changing, the list shall keep the cards it has built, dropping those out of view once it is next laid out at an unchanged width.
 
 ## The disc's cover
 
