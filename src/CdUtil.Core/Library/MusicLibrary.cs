@@ -143,6 +143,11 @@ public sealed partial class MusicLibrary : ILibrary
             }
 
             var final = found.Root + "\\" + relativePath;
+            if (!_fileSystem.FileExists(final))
+            {
+                return new LibraryError(LibraryErrorKind.Missing, $"{relativePath} is not in the save folder.");
+            }
+
             var part = final + SaveFolderMonitor.PartSuffix;
             _saveFolders.BeginPart(part);
             try

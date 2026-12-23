@@ -24,6 +24,8 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
         [JsonPropertyName(DataVersion.PropertyName)]
         public int SchemaVersion { get; init; } = DataVersion.Current;
 
+        public bool? LabelledAtLastStart { get; init; }
+
         /// <summary>Settings this build does not know, written back as they were.</summary>
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Unknown { get; set; }
@@ -70,6 +72,7 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
             {
                 // @spec SES-216
                 Repair = stored.Repair,
+                LabelledAtLastStart = stored.LabelledAtLastStart,
             };
         }
         finally
@@ -91,7 +94,10 @@ public sealed class JsonSettingsStore(string folder) : ISettingsStore
             settings.CompareWithOtherRips,
             settings.LabelDamagedTracks,
             settings.DriveReadRetries,
-            settings.Repair);
+            settings.Repair)
+        {
+            LabelledAtLastStart = settings.LabelledAtLastStart,
+        };
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

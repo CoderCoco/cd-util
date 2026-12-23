@@ -143,8 +143,8 @@ public sealed partial class AudioRipPipeline
     /// whose reading has not ended.
     /// </summary>
     // @spec RIP-015
-    private async Task<List<ReadJob>> JobsAsync(
-        DiscRecordEntry entry, IReadOnlyList<TocTrack> audio, Comparing? comparing, CancellationToken cancellationToken)
+    private List<ReadJob> Jobs(
+        DiscRecordEntry entry, IReadOnlyList<TocTrack> audio, Comparing? comparing)
     {
         var disc = entry.Identity;
         var items = AudioItems(disc).ToDictionary(i => i.TrackNumber!.Value);
@@ -198,7 +198,7 @@ public sealed partial class AudioRipPipeline
         CancellationToken cancellationToken)
     {
         var disc = entry.Identity;
-        var jobs = await JobsAsync(entry, audio, comparing, cancellationToken);
+        var jobs = Jobs(entry, audio, comparing);
         if (jobs.Count == 0)
         {
             await FinishReadingAsync(disc, jobs, cancellationToken);

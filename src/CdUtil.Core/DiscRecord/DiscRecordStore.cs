@@ -184,12 +184,62 @@ public sealed class DiscRecordStore : IDiscRecordStore
                 throw new InvalidOperationException("A change cannot alter the identity of a disc's entry.");
             }
 
-            return await StoreAsync(changed with { State = StateOf(changed) }, cancellationToken).ConfigureAwait(false);
+            return await StoreAsync(WithPendingMarks(current, changed with { State = StateOf(changed) }), cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
             _writing.Release();
         }
+    }
+
+    /// <summary>
+    /// The entry with the marking of each track recorded as pending where this change alters what the
+    /// track's files should be marked with.
+    /// </summary>
+    // @spec DATA-040
+    private static DiscRecordEntry WithPendingMarks(DiscRecordEntry before, DiscRecordEntry after)
+    {
+        if (after.State != DiscState.Finished)
+        {
+            return after;
+        }
+
+        static bool Same(DamageMark target, DamageMark? mark) =>
+            target.Sectors == (mark?.Sectors ?? 0)
+            && target.Slight == (mark?.Slight ?? false)
+            && Damage.SuffixOf(target) == Damage.SuffixOf(mark);
+
+        var earlier = before.Parts.Where(p => p.Kind == PartKind.AudioTracks).SelectMany(p => p.Items).ToList();
+        var any = false;
+        DiscItem Marked(DiscItem item)
+        {
+            if (item.TrackNumber is null || item.LibraryFiles.Count == 0 || item.Mark?.Pending == true)
+            {
+                return item;
+            }
+
+            var target = Damage.Of(item);
+            if (Same(target, item.Mark))
+            {
+                return item;
+            }
+
+            // Already so before this change: whoever marks the files has dealt with it.
+            var was = earlier.FirstOrDefault(i => i.TrackNumber == item.TrackNumber);
+            if (before.State == DiscState.Finished && was is { LibraryFiles.Count: > 0 } && Same(Damage.Of(was), target))
+            {
+                return item;
+            }
+
+            any = true;
+            return item with { Mark = (item.Mark ?? new DamageMark(0, false, "")) with { Pending = true } };
+        }
+
+        var parts = after.Parts
+            .Select(p => p.Kind == PartKind.AudioTracks ? p with { Items = p.Items.Select(Marked).ToList() } : p)
+            .ToList();
+        return any ? after with { Parts = parts } : after;
     }
 
     // @spec REC-021

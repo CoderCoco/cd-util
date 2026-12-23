@@ -35,6 +35,8 @@ public enum LibraryErrorKind
     SaveGone,
     SaveFull,
     PathTooLong,
+    /// <summary>The file to be changed is not in the save folder.</summary>
+    Missing,
     Other,
 }
 

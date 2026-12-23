@@ -111,6 +111,12 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         // Work left from earlier comes before any disc is accepted.
         await Step("removing stale temporary files", () => _library.StartAsync(cancellationToken));
         await Step("completing pending renames", () => _naming.CompletePendingAsync(cancellationToken));
+        if (remembered is not null)
+        {
+            await Step("noting how tracks are labelled", () => NoteLabellingAsync(cancellationToken));
+        }
+
+        LogPendingMarks();
         MarkFinishedDiscs();
         await Step("queueing unplaced tracks", () => _rip.QueueUnplacedAsync(cancellationToken));
         await Step("queueing unplaced files", () => _copy.QueueUnplacedAsync(cancellationToken));

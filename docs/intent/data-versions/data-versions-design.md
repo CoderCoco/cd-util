@@ -126,6 +126,7 @@ it in can go:
 - Settings hold every setting.
 - A checkpoint that names a pass and belongs to a disc with no stage is removed.
   Tracks already placed keep their files; the others are read from the start.
+- A checkpoint that only says the read speed was lowered holds the 4x level.
 
 ## Decisions & Alternatives
 
