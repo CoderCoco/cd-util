@@ -149,6 +149,9 @@ public sealed class SessionHost : ISession, IDisposable
     public Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.TryAgainAsync(disc, cancellationToken));
 
+    public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
+        Ask(() => _session.SaveTrackAgainAsync(disc, trackNumber, cancellationToken));
+
     public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.ForgetDiscAsync(disc, cancellationToken));
 

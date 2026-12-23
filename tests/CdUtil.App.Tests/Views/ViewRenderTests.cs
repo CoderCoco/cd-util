@@ -1293,7 +1293,7 @@ public class ViewRenderTests
                     var view = Wide(selected);
                     Paint("again", view, 1600, 900);
                     shown.Add(Tree(view).OfType<Button>()
-                        .Where(b => Equals(b.Content, "Read this track again") && Shows(b))
+                        .Where(b => b.Content is "Read this track again" or "Try again" && b.DataContext is ItemViewModel && Shows(b))
                         .Select(b => (object?)((ItemViewModel)b.DataContext).TrackNumber)
                         .ToList());
                 }

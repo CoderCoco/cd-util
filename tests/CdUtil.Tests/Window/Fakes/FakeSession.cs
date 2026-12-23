@@ -149,6 +149,14 @@ internal sealed class FakeSession : ISession
         return Other();
     }
 
+    public List<(DiscIdentity Disc, int Track)> SaveTrackRequests { get; } = new();
+
+    public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
+    {
+        SaveTrackRequests.Add((disc, trackNumber));
+        return Other();
+    }
+
     public Task ForgetDiscAsync(DiscIdentity disc, CancellationToken cancellationToken)
     {
         ForgetRequests.Add(disc);

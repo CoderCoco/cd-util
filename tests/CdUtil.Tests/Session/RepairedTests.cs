@@ -85,4 +85,28 @@ public class RepairedTests
 
         Assert.Contains((Disc.Id, true), h.Naming.MarkCalls);
     }
+
+    // @spec SES-267
+    [Fact]
+    public void A_track_said_to_sound_fine_no_longer_needs_checking()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+        h.Act(() => h.Session.SoundsFineAsync(Disc.Id, 1, None));
+
+        h.Insert(Disc);
+
+        Assert.DoesNotContain(h.Shown, l => l.Contains("need checking"));
+        Assert.DoesNotContain(DiscAction.TryThoseAgain, h.OfferedActions);
+    }
+
+    // @spec SES-266
+    [Fact]
+    public void Only_a_failed_track_is_saved_again()
+    {
+        var h = WithFlagged(TrackVerdictKind.Differs);
+
+        h.ActExpectingRefusal(() => h.Session.SaveTrackAgainAsync(Disc.Id, 1, None));
+
+        Assert.Empty(h.Rip.TriedTracks);
+    }
 }

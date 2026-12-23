@@ -292,19 +292,11 @@ public partial class MainPanel : UserControl
         }
     }
 
-    private async void OnTryThoseAgain(object sender, RoutedEventArgs e)
+    private async void OnTryAllAgain(object sender, RoutedEventArgs e)
     {
         if (Model is { } model)
         {
-            await model.TryThoseAgainAsync();
-        }
-    }
-
-    private async void OnTryAgain(object sender, RoutedEventArgs e)
-    {
-        if (Model is { } model)
-        {
-            await model.TryAgainAsync();
+            await model.TryAllAgainAsync();
         }
     }
 

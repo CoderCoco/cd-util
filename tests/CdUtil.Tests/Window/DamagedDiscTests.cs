@@ -79,4 +79,16 @@ public class DamagedDiscTests
         h.Window.Main.CloseList();
         Assert.NotNull(h.Window.Main.Listen);
     }
+
+    // @spec UI-269
+    [Fact]
+    public void A_disc_whose_tracks_are_said_to_sound_fine_is_no_problem()
+    {
+        var h = Shown(
+            Track(1, ItemDisplayState.PlacedChecked, TrackVerdictKind.Differs) with { SoundsFine = true },
+            Track(2, ItemDisplayState.Flagged, null, 750) with { SoundsFine = true });
+
+        Assert.Empty(h.Window.Main.DamagedDiscs);
+        Assert.Empty(h.Window.Main.FinishedDiscs[0].Tracks[1].ClipsUnder);
+    }
 }

@@ -9,9 +9,10 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     // @spec UI-255
     internal static DamagedDisc? For(FinishedEntry entry, ClipPlayback playback)
     {
-        // A flagged track that matches other rips is repaired, and is no problem.
+        // A flagged track that matches other rips is repaired, and one the person says sounds fine is
+        // settled: neither is a problem.
         var damaged = entry.Items
-            .Where(i => i.Verdict?.Kind != TrackVerdictKind.Matches
+            .Where(i => !i.SoundsFine && i.Verdict?.Kind != TrackVerdictKind.Matches
                 && (i.Verdict?.Kind == TrackVerdictKind.Differs || i.State == ItemDisplayState.Flagged))
             .ToArray();
         if (damaged.Length == 0)

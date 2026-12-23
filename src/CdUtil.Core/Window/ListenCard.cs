@@ -23,7 +23,7 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
     /// <summary>The play buttons of those of these tracks that have an unsettled or rebuilt spot.</summary>
     internal static IReadOnlyList<ListenTrack> TracksOf(FinishedEntry entry, IEnumerable<ItemView> items, ClipPlayback playback) =>
         items
-            .Where(i => i.FlaggedRegions.Count > 0 || i.Rebuilt is not null)
+            .Where(i => i.FlaggedRegions.Count > 0 && !i.SoundsFine || i.Rebuilt is not null)
             .Select(i => new ListenTrack(
                 $"{i.TrackNumber:00}  {i.Title}",
                 playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))))

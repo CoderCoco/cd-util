@@ -64,7 +64,7 @@ Design: `window-design.md`
 - [x] **UI-141**: The app shall take its light or dark appearance from the Windows app mode setting read once when it starts, and shall use the light appearance where the setting cannot be read.
 - [x] **UI-142**: The app shall show the hand cursor over every button, toggle, checkbox, expander header, row of the track list and match in the naming question window.
 - [x] **UI-143**: The main view shall word the current step as `Right now: waiting for conversion to catch up`, `Right now: reading the spot at M:SS.T on track N one small piece at a time` and `Right now: trying again for audio the first read could not get at M:SS.T on track N` for those steps.
-- [x] **UI-146**: While Session offers reading a track again and that track's row is selected, the track list shall show a `Read this track again` button on the row, which asks Session to read that track again.
+- [x] **UI-146**: While Session offers reading a track again and that track's row is selected, the track list shall show a button on the row, worded as in UI-270, which asks Session to read that track again.
 - [x] **UI-147**: While Session does not offer reading a track again, or the track's row is not selected, the track list shall show no such button for it.
 - [x] **UI-148**: The main view shall word the current step of starting over as `Right now: starting over — waiting for the drive to finish what it is doing`.
 - [x] **UI-149**: The dashboard shall place each entry of the read speed chart by how long before the present moment its second was, the right edge standing for the present, and shall redraw the chart at least 15 times a second while it is shown and any entry is still within the five minutes, whether or not the drive is reading, so that the line moves left steadily.
@@ -141,7 +141,7 @@ Design: `window-design.md`
 - [x] **UI-024**: The main view shall show each flagged track of the disc being processed with the kind and time position of each of its flagged regions.
 - [x] **UI-025**: The main view shall show a placed track of a disc whose Verify mode was off with a mark different from both a checked track's and a flagged track's.
 - [x] **UI-031**: The main view shall show a placed copied file as placed and checked, whatever the Verify setting.
-- [x] **UI-076**: While Session offers Rip again, Try those again or Try again for the disc in the drive, the main view shall offer that action.
+- [x] **UI-076**: While Session offers Rip again, Try those again or Try again for the disc in the drive, the main view shall offer that action, the last two together as `Try all again` (UI-271).
 - [x] **UI-077**: The main view shall offer Forget this disc on each entry of the Unfinished list.
 - [x] **UI-078**: The main view shall offer Wrong album? and Make report on each entry of the Finished list.
 - [x] **UI-079**: While the person has typed filter text for the Finished list, the main view shall show only the entries whose artist or album matches that text, case-insensitively.
@@ -245,15 +245,18 @@ Design: `window-design.md`
 - [x] **UI-252**: While no disc is shown, no list is open and the disc last shown is a finished disc with an unsettled or rebuilt spot, the main view shall show its name and, under each such track, the play buttons of UI-178 for those spots; before any disc has been shown since the app started, it shall do so for the newest finished disc that has such spots.
 - [x] **UI-253**: Where a track row shows both a list of its spots and their play buttons, the window shall put the play buttons above the list.
 - [x] **UI-267**: The finished list shall show on a track's row, without the row being selected, the play buttons of UI-178 for the track's unsettled and rebuilt spots.
-- [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
+- [x] **UI-255**: The Problems list shall also show, and the Problems count include, each finished disc with a track the person has not said sounds fine whose verdict is differs, or that is flagged without a verdict of matches, giving the disc's name, those tracks' numbers and why, and their play buttons.
 - [x] **UI-268**: While a clip plays, the saved file it was taken from shall stay free to be replaced.
+- [x] **UI-269**: While the person has said that a flagged or differing track whose verdict is not matches sounds fine, the window shall show the track's row as placed and checked with the words `sounds fine`, shall not say its spots are to be checked, and shall offer none of its spots to be played without the row being selected.
+- [x] **UI-270**: While an audio track's row is selected and its save failed, the window shall show a `Try again` button on the row, which asks Session to save that track again; on any other row that offers reading the track again, the button shall read `Try again` where the track is flagged, unreadable, or differs and has not been said to sound fine, and `Read this track again` otherwise.
+- [x] **UI-271**: While Session offers trying flagged tracks again or trying failed items again for the disc in the drive, the main view shall offer one `Try all again` button, which asks for each that is offered, trying the failed items first; the Problems list's button for a disc's failed items shall read `Try all again`.
 
 ## Asking for a dirty disc to be cleaned
 
 - [x] **UI-256**: While cleaning is offered, the window shall show above the tracks that the disc is struggling and how to wipe it, with `Eject to clean it` and `Carry on without cleaning`.
 - [x] **UI-257**: While a disc waits to be cleaned, the window shall ask for it to be cleaned and put back, say how many tracks are saved, which would not read and which do not match, how to wipe it, and that putting it straight back carries on.
 
-- [x] **UI-258**: While a flagged track has damaged audio, is not still being checked and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
+- [x] **UI-258**: While a saved track is flagged, or its verdict is differs and is not being read, it is not still being checked, its verdict is not matches and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
 
 - [x] **UI-262**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the recent activity meanwhile so that the rest of the view stays in the window.
 - [x] **UI-263**: While a pick made in the main view is being fetched, the window shall not take another, and if it fails shall say so beside the choices, which can be pressed again.

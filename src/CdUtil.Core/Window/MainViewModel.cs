@@ -68,7 +68,7 @@ public sealed class ItemViewModel : ViewModelBase
     // @spec UI-186, UI-221
     public ItemDisplayState State =>
         RipWords.IsRepaired(_item) ? ItemDisplayState.Repaired
-        : RipWords.IsVerified(_item) ? ItemDisplayState.PlacedChecked
+        : RipWords.IsVerified(_item) || RipWords.IsTakenAsFine(_item) ? ItemDisplayState.PlacedChecked
         : _item.State;
 
     /// <summary>The state in words.</summary>
@@ -77,6 +77,7 @@ public sealed class ItemViewModel : ViewModelBase
         _item.StillChecking && State is not (ItemDisplayState.Reading or ItemDisplayState.Checking) ? "saved, still checking"
         : _item.Rebuilt is not null && RipWords.IsPlaced(State) ? "rebuilt"
         : RipWords.IsVerified(_item) ? "verified"
+        : RipWords.IsTakenAsFine(_item) ? "sounds fine"
         : State switch
     {
         ItemDisplayState.NotStarted => "not started",
@@ -119,7 +120,7 @@ public sealed class ItemViewModel : ViewModelBase
     /// <summary>What the row says instead of listing several regions; null for one or none.</summary>
     // @spec UI-128
     public string? SpotsText => ManySpots
-        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) ? "" : " to check")}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{_regions.Count} spots{(RipWords.Matching(_item) || _item.SoundsFine ? "" : " to check")}")
         : null;
 
     /// <summary>The regions written on the row itself.</summary>
@@ -149,9 +150,24 @@ public sealed class ItemViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Whether the row offers to read its track again: while selected and Session offers it.</summary>
-    // @spec UI-146, UI-147
-    public bool ShowReadAgain => _selected && _item.CanReadAgain;
+    /// <summary>
+    /// Whether the row offers to try its track again: while selected, and either its save failed or
+    /// Session offers reading it again.
+    /// </summary>
+    // @spec UI-146, UI-147, UI-270
+    public bool ShowReadAgain => _selected && (NeedsSaving || _item.CanReadAgain);
+
+    /// <summary>A track whose save failed is saved again from the audio kept, without the disc.</summary>
+    internal bool NeedsSaving => _item is { State: ItemDisplayState.Failed, Part: PartKind.AudioTracks };
+
+    /// <summary>What the button that tries the track again says.</summary>
+    // @spec UI-270
+    public string ReadAgainText =>
+        NeedsSaving
+        || State is ItemDisplayState.Flagged or ItemDisplayState.Unreadable
+        || _item is { SoundsFine: false, Verdict.Kind: TrackVerdictKind.Differs }
+            ? "Try again"
+            : "Read this track again";
 
     /// <summary>Whether the row offers Sounds fine: while selected and still to be listened to.</summary>
     // @spec UI-220
@@ -195,9 +211,15 @@ public sealed class ItemViewModel : ViewModelBase
         var oldPercent = Percent;
         _item = item;
 
-        if (old.CanReadAgain != item.CanReadAgain)
+        if (old.CanReadAgain != item.CanReadAgain || old.State != item.State)
         {
             Raise(nameof(ShowReadAgain));
+        }
+
+        if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
+        {
+            Raise(nameof(ReadAgainText));
+            Raise(nameof(SpotsText));
         }
 
         if (old.State != item.State || old.Verdict != item.Verdict || old.SoundsFine != item.SoundsFine)
@@ -480,6 +502,26 @@ public sealed class MainViewModel : ViewModelBase
     public bool CanTryThoseAgain => _actions.Contains(DiscAction.TryThoseAgain);
     public bool CanTryAgain => _actions.Contains(DiscAction.TryAgain);
 
+    // @spec UI-271
+    public bool CanTryAllAgain => CanTryThoseAgain || CanTryAgain;
+
+    /// <summary>Saves what failed to save, then reads again what has spots to check.</summary>
+    // @spec UI-271
+    public async Task TryAllAgainAsync()
+    {
+        // Both are asked before the first changes what Session offers.
+        var (save, read) = (CanTryAgain, CanTryThoseAgain);
+        if (save && _disc is { } disc)
+        {
+            await _session.TryAgainAsync(disc, CancellationToken.None);
+        }
+
+        if (read)
+        {
+            await _session.TryThoseAgainAsync(CancellationToken.None);
+        }
+    }
+
     public Task RipAgainAsync() =>
         CanRipAgain ? _session.RipAgainAsync(CancellationToken.None) : Task.CompletedTask;
 
@@ -520,9 +562,10 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Try again for the disc in the drive.</summary>
     // @spec UI-146
     public Task ReadTrackAgainAsync(ItemViewModel row) =>
-        row is { ShowReadAgain: true, TrackNumber: { } track }
-            ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
-            : Task.CompletedTask;
+        row is not { ShowReadAgain: true, TrackNumber: { } track } ? Task.CompletedTask
+        : !row.NeedsSaving ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
+        : _disc is { } disc ? _session.SaveTrackAgainAsync(disc, track, CancellationToken.None)
+        : Task.CompletedTask;
 
     // @spec UI-220
     public Task SoundsFineAsync(ItemViewModel row) =>
@@ -900,6 +943,7 @@ public sealed class MainViewModel : ViewModelBase
             Sync(_actions, actions);
             Raise(nameof(CanRipAgain));
             Raise(nameof(CanTryThoseAgain));
+            Raise(nameof(CanTryAllAgain));
             Raise(nameof(CanTryAgain));
             Raise(nameof(CanStartOver));
         }

@@ -41,13 +41,15 @@ public class RepairedTests
 
     // @spec UI-258
     [Fact]
-    public void Sounds_fine_is_offered_only_where_there_is_damaged_audio_to_take_off()
+    public void Sounds_fine_is_offered_for_a_saved_track_with_something_to_check()
     {
         var unchecked_ = Track(1, kind: TrackVerdictKind.Differs) with
         {
             FlaggedRegions = new[] { new FlaggedRegion(FlaggedRegionKind.Unchecked, 75, 26, false) },
         };
-        var h = Showing(unchecked_, Track(2, soundsFine: true, TrackVerdictKind.Differs), Track(3, kind: TrackVerdictKind.Differs) with { StillChecking = true });
+        var h = Showing(unchecked_, Track(2, soundsFine: true, TrackVerdictKind.Differs), Track(3, kind: TrackVerdictKind.Differs) with { StillChecking = true },
+            Track(4, kind: TrackVerdictKind.Differs) with { State = ItemDisplayState.PlacedChecked, FlaggedRegions = Array.Empty<FlaggedRegion>() },
+            Track(5, kind: TrackVerdictKind.Differs) with { State = ItemDisplayState.Failed });
         var main = h.Window.Main;
 
         var offered = main.Items.Select(r =>
@@ -56,7 +58,7 @@ public class RepairedTests
             return r.ShowSoundsFine;
         });
 
-        Assert.Equal(new[] { false, false, false }, offered);
+        Assert.Equal(new[] { true, false, false, true, false }, offered);
     }
 
     // @spec UI-220
@@ -82,5 +84,56 @@ public class RepairedTests
         await main.SoundsFineAsync(disc, disc.Tracks[0]);
 
         Assert.Equal(new[] { (Views.Disc, 1), (Views.Disc, 1) }, h.Session.SoundsFineRequests);
+    }
+
+    // @spec UI-269
+    [Fact]
+    public void A_track_taken_as_sounding_fine_shows_as_settled()
+    {
+        var h = Showing(Track(1, soundsFine: true, TrackVerdictKind.Differs));
+
+        var row = h.Window.Main.Items[0];
+
+        Assert.Equal("sounds fine", row.StateText);
+        Assert.Equal(ItemDisplayState.PlacedChecked, row.State);
+    }
+
+    // @spec UI-270
+    [Fact]
+    public async Task A_row_whose_save_failed_tries_that_save_again()
+    {
+        var h = Showing(Track(1, kind: TrackVerdictKind.Differs) with { State = ItemDisplayState.Failed });
+        var main = h.Window.Main;
+        main.SelectedItem = main.Items[0];
+
+        Assert.True(main.Items[0].ShowReadAgain);
+        Assert.Equal("Try again", main.Items[0].ReadAgainText);
+        await main.ReadTrackAgainAsync(main.Items[0]);
+
+        Assert.Equal((Views.Disc, 1), Assert.Single(h.Session.SaveTrackRequests));
+    }
+
+    // @spec UI-270
+    [Fact]
+    public void The_button_on_a_row_with_nothing_wrong_offers_reading_it_again()
+    {
+        var h = Showing(Track(1, soundsFine: true, TrackVerdictKind.Differs) with { CanReadAgain = true });
+
+        Assert.Equal("Read this track again", h.Window.Main.Items[0].ReadAgainText);
+    }
+
+    // @spec UI-271
+    [Fact]
+    public async Task Trying_all_again_saves_what_failed_and_reads_what_has_spots()
+    {
+        var h = new WindowHarness();
+        h.Show(Views.MainView() with { Now = Views.Now("Album") with { Actions = new[] { DiscAction.TryThoseAgain, DiscAction.TryAgain } } });
+        var main = h.Window.Main;
+
+        Assert.True(main.CanTryAllAgain);
+        await main.TryAllAgainAsync();
+
+        Assert.Single(h.Session.TryAgainRequests);
+        Assert.Equal(1, h.Session.TryThoseAgainCalls);
     }
 }

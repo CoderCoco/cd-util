@@ -89,7 +89,7 @@ public sealed class FinishedTrackViewModel : ViewModelBase
     internal void Hear(DiscIdentity disc, ClipPlayback playback)
     {
         var clips = playback.ClipsFor(disc, _item, _item.Spots.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)));
-        var unsettled = playback.ClipsFor(disc, _item, _item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
+        var unsettled = playback.ClipsFor(disc, _item, (_item.SoundsFine ? Array.Empty<FlaggedRegion>() : _item.FlaggedRegions).Select(r => new ClipSpot(r.StartSector, r.LengthSectors)));
         if (!_clips.SequenceEqual(clips) || !_unsettled.SequenceEqual(unsettled))
         {
             _clips = clips;
