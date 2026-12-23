@@ -11,6 +11,21 @@ internal sealed partial class FakeSession : ISession
     public ISessionEvents? Events { get; set; }
 
     public string ReportText { get; set; } = "";
+
+    public Dictionary<DiscIdentity, DiscRecordEntry> Records { get; } = new();
+    public List<DiscIdentity> LookAgainRequests { get; } = new();
+
+    /// <summary>When set, a look again stays running until it completes.</summary>
+    public TaskCompletionSource? HeldLookAgain { get; set; }
+
+    public Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken)
+        => Task.FromResult(Records.GetValueOrDefault(disc));
+
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        LookAgainRequests.Add(disc);
+        return HeldLookAgain?.Task ?? Task.CompletedTask;
+    }
     public TextSearchResult SearchResult { get; set; } = new(true, Array.Empty<NamingCandidate>());
 
     public int RequestSetupCalls { get; private set; }

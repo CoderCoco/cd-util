@@ -104,6 +104,20 @@ public sealed class WindowsOpticalDeviceHandle : IOpticalDeviceHandle
             () => PassThrough(DeviceProtocol.ErrorRecoverySelectRequest(page), DeviceProtocol.Refusal),
             cancellationToken);
 
+    // @spec DRIVE-070, DRIVE-073
+    public async Task<DeviceResult<string?>> ReadMediaCatalogNumberAsync(CancellationToken cancellationToken)
+    {
+        var reply = await SendAsync(DeviceProtocol.IoctlCdromReadQChannel, DeviceProtocol.MediaCatalogRequest(), DeviceProtocol.QChannelBufferBytes, cancellationToken).ConfigureAwait(false);
+        return new DeviceResult<string?>(reply.ErrorCode, reply.Succeeded ? DeviceProtocol.MediaCatalogNumber(reply.Value!) : null);
+    }
+
+    // @spec DRIVE-070, DRIVE-073
+    public async Task<DeviceResult<string?>> ReadTrackIsrcAsync(int trackNumber, CancellationToken cancellationToken)
+    {
+        var reply = await SendAsync(DeviceProtocol.IoctlCdromReadQChannel, DeviceProtocol.IsrcRequest(trackNumber), DeviceProtocol.QChannelBufferBytes, cancellationToken).ConfigureAwait(false);
+        return new DeviceResult<string?>(reply.ErrorCode, reply.Succeeded ? DeviceProtocol.Isrc(reply.Value!) : null);
+    }
+
     // @spec DRIVE-025
     public async Task<int> EjectAsync(CancellationToken cancellationToken)
         => (await SendAsync(DeviceProtocol.IoctlStorageEjectMedia, [], 0, cancellationToken).ConfigureAwait(false)).ErrorCode;

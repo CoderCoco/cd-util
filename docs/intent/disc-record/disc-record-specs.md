@@ -71,3 +71,9 @@ Design: `disc-record-design.md`
 - [x] **REC-055**: The disc record shall keep, for each item, whether it is still being checked, and for a rebuilt item the number of rips matched, the number of samples changed, the positions changed and the share of the track left as read, and shall return them unchanged after the app restarts.
 
 - [x] **REC-057**: The disc record shall keep for each audio track what its library files are marked with and whether that marking is still being written, and shall return it unchanged after the app restarts.
+
+## Disc details
+
+- [x] **REC-070**: The disc record shall keep for a part what its last disc-ID lookup answered, loading none where none was saved.
+- [x] **REC-071**: The disc record shall keep for a disc its barcode and ISRC answers, loading none where none were saved.
+- [x] **REC-072**: When a rip-database lookup finds a disc, the number of rips its usable entries stand for shall be kept in the disc's record.

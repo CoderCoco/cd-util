@@ -193,7 +193,11 @@ public sealed record PartNaming(
     NamingResult? AppliedResult,
     IReadOnlyList<NamingCandidate> Candidates,
     bool RetryDue,
-    LookupFailure? Failure = null);
+    LookupFailure? Failure = null)
+{
+    /// <summary>What the last disc-ID lookup answered; null where none has been recorded. Serves REC-070.</summary>
+    public DiscIdAnswer? DiscIdAnswer { get; init; }
+}
 
 /// <summary>Whether a pending operation moves files or only rewrites tags. Serves REC-019, NAME-062.</summary>
 public enum PendingOperationKind
@@ -277,6 +281,12 @@ public sealed record DiscRecordEntry(
     RipLookupResult? RipLookup = null)
 {
     public bool RepairOn { get; init; } = true;
+
+    /// <summary>The barcode and ISRC read from the disc; null where they have not been asked for. Serves REC-071.</summary>
+    public DiscCodes? Codes { get; init; }
+
+    /// <summary>How many rips the database's usable entries stood for at the last lookup that found the disc. Serves REC-072.</summary>
+    public int? RipLookupRips { get; init; }
     public ReadStage? Stage { get; init; }
     public int Round { get; init; }
 

@@ -180,6 +180,27 @@ so a different disc that cannot be read is still reported rather than ignored.
 
 The two readings that establish **Superseded** are taken 5 seconds apart.
 
+## Other identifiers
+
+Other services know an audio disc by identifiers of their own, all worked out
+from the table of contents. They are shown to the person and used in no request
+the app makes. Positions are sectors from the start of the disc.
+
+- **FreeDB / CDDB**: over every track, data tracks included, the sum of the
+  decimal digits of each track's start in whole seconds (position / 75 + 2),
+  modulo 255, in the top byte; the whole seconds from the first track's start to
+  the last lead-out in the next two; the track count in the low byte. Eight hex
+  digits.
+- **AccurateRip**: the audio track count in three digits; the sum of the audio
+  track positions and the last lead-out; the sum of each audio position (at
+  least 1) times its place among the audio tracks, and of the lead-out times one
+  more than the last place; then the FreeDB ID. The sums are 32-bit, in eight hex
+  digits, joined with `-`.
+- **CUETools TOC ID**: SHA-1 over the positions of the second and later audio
+  tracks and the end of the last audio track, each relative to the first audio
+  track's start as eight upper-case hex digits, padded with zeros to 100 such
+  fields; in base64 with `.`, `_` and `-`.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

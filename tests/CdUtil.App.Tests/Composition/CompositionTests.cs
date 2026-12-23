@@ -284,6 +284,7 @@ public class CompositionTests
         public TaskCompletionSource BroughtForward { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void SetClipboardText(string text) { }
+        public void OpenAddress(Uri address) { }
 
         public void OpenFolder(string folderPath) { }
 

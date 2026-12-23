@@ -392,6 +392,17 @@ Covers are scaled, and converted to JPEG when they are not, through an
 image-scaling capability supplied to Naming, so the rules about size can be
 tested without real image work.
 
+## What a lookup answered, and looking again
+
+The disc details say what MusicBrainz answered, so each answered disc-ID lookup
+for names records how it matched, how many albums it offered and how many of
+them fit every track length.
+
+The person can have a disc looked up again while it needs a name or awaits an
+answer. An answer is taken as that of any lookup. No answer leaves a disc that
+needs a name as it was, with the cause recorded and no retry set: the person has
+asked once, and the candidates already found still stand.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

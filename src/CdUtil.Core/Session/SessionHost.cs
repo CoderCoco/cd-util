@@ -222,6 +222,12 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.MakeReportAsync(disc, cancellationToken));
 
+    public Task<DiscRecordEntry?> GetDiscRecordAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        Ask(() => _session.GetDiscRecordAsync(disc, cancellationToken));
+
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        Ask(() => _session.LookAgainAsync(disc, cancellationToken));
+
     public Task<string> GetReportTextAsync(string reportPath, CancellationToken cancellationToken) =>
         Ask(() => _session.GetReportTextAsync(reportPath, cancellationToken));
 

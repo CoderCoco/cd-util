@@ -150,6 +150,8 @@ public sealed class FakeLibrary : ILibrary
 
 public sealed class FakeNaming : INaming
 {
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
+
     private readonly FakeLibrary _library;
 
     public FakeNaming(FakeLibrary library) => _library = library;

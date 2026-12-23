@@ -15,6 +15,8 @@ public enum DeviceOp
     ReadVolumeInfo,
     ListDirectory,
     ReadFile,
+    ReadCatalog,
+    ReadIsrc,
     ReadRecoveryPage,
     WriteRecoveryPage,
 }
@@ -78,6 +80,8 @@ public sealed class FakeDevice
 
     public byte[] FullToc { get; set; } = FullTocBuilder.SimpleAudioDisc();
     public byte[] CdTextPacks { get; set; } = Array.Empty<byte>();
+    public string? CatalogNumber { get; set; }
+    public string? Isrc { get; set; }
     public bool SpeedAccepted { get; set; } = true;
     /// <summary>The fastest speed the drive states, or null when it does not say.</summary>
     public int? MaxReadSpeed { get; set; }
@@ -354,6 +358,14 @@ public sealed class FakeDeviceLayer : IOpticalDeviceLayer
         public Task<DeviceResult<string?>> WriteErrorRecoveryPageAsync(byte[] page, CancellationToken cancellationToken) =>
             _device.RunAsync(new DeviceRequest(DeviceOp.WriteRecoveryPage, _id), IsValid, cancellationToken,
                 () => new DeviceResult<string?>(0, _device.TakeRecoveryPage(page)));
+
+        public Task<DeviceResult<string?>> ReadMediaCatalogNumberAsync(CancellationToken cancellationToken) =>
+            _device.RunAsync(new DeviceRequest(DeviceOp.ReadCatalog, _id), IsValid, cancellationToken,
+                () => new DeviceResult<string?>(0, _device.CatalogNumber));
+
+        public Task<DeviceResult<string?>> ReadTrackIsrcAsync(int trackNumber, CancellationToken cancellationToken) =>
+            _device.RunAsync(new DeviceRequest(DeviceOp.ReadIsrc, _id, Count: trackNumber), IsValid, cancellationToken,
+                () => new DeviceResult<string?>(0, _device.Isrc));
 
         public async Task<int> EjectAsync(CancellationToken cancellationToken)
         {

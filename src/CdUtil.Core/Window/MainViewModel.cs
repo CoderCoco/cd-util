@@ -1243,6 +1243,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         Sync(_finishing, view.Finishing);
         Sync(_needsName, view.NeedsName);
+        _ = RefreshDiscDetailsAsync();
         Sync(_problems, view.Problems);
         Sync(_unfinished, view.Unfinished);
         _allFinished = view.Finished;

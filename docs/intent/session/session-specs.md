@@ -279,3 +279,10 @@ Design: `session-design.md`
 - [x] **SES-323**: If the disc that left the drive last has no record, then Session shall provide no last disc.
 - [x] **SES-324**: With the last disc, Session shall provide the figures of SES-166 to SES-170, with the time spent, re-reading time and extra reads of the disc's rip figures where the record has them, and no time left.
 - [x] **SES-325**: With the last disc, Session shall provide the read speeds of the five minutes up to the disc's last speed report in this run, dated at that report, and none where the run has had no report for it.
+## Disc details
+
+- [x] **SES-300**: When asked for a disc's record, Session shall give it as it stands, or none.
+- [x] **SES-301**: When asked to look again at a disc, Session shall ask Naming to and, when that completes, tell the Window the view has changed.
+- [x] **SES-302**: When reading completes for a disc whose audio-track part needs a name or awaits an answer, Session shall read the disc's codes and keep them in its record before opening the tray, and shall not read them while the disc is being read.
+- [x] **SES-303**: When a disc that is read or finished arrives whose audio-track part needs a name or awaits an answer and whose codes are not both answered, Session shall read and keep them before any eject.
+- [x] **SES-304**: If reading or keeping the codes fails, then Session shall finish the disc as it would have without them.

@@ -17,6 +17,9 @@ public sealed class FakeRipCheck : IRipCheck
 
     public int LookUps { get; private set; }
 
+    /// <summary>The usable entries a lookup gives.</summary>
+    public IReadOnlyList<RipEntry> Entries { get; set; } = Array.Empty<RipEntry>();
+
     /// <summary>The outcome given to a lookup as it is made; null holds it until <see cref="Answer"/>.</summary>
     public RipLookupOutcome? Outcome { get; set; } = RipLookupOutcome.Found;
 
@@ -67,7 +70,7 @@ public sealed class FakeRipCheck : IRipCheck
 
     private RipLookup Result(RipLookupOutcome outcome) => new(
         new RipLookupResult(outcome, outcome == RipLookupOutcome.NoAnswer ? new LookupFailure(LookupFailureCause.NoConnection) : null),
-        _toc, Array.Empty<RipEntry>());
+        _toc, Entries);
 
     public async Task<TrackComparison> CompareAsync(RipLookup lookup, int trackNumber, IDiscAudio audio, CancellationToken cancellationToken)
     {

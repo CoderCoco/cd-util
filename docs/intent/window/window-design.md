@@ -363,6 +363,33 @@ and no pop-up replaces them.
 - Notifications and sounds are raised only when Session asks, one for each
   request. The window never decides to raise one itself.
 
+## Disc details
+
+A card in Needs a name opens to show everything known about an unnamed audio
+disc, so that the person can find the album elsewhere or report it. One card is
+open at a time. The view model gives the values; each value that stands for
+something on the disc can be copied on its own, and all of them together as
+text.
+
+| Group | Values |
+|---|---|
+| Disc IDs | MusicBrainz disc ID, FreeDB / CDDB ID, AccurateRip ID, CUETools TOC ID |
+| On the disc itself | CD-Text, barcode, ISRC of the first audio track, layout |
+| Track lengths | each audio track's number and length |
+| Where it looked | MusicBrainz by disc ID, MusicBrainz by track lengths, CUETools Database |
+
+The layout says the count of audio tracks, their total length, whether there is
+a data track, and whether there is room for audio before track 1. The app does
+not read what is before track 1, so where there is room it says how much rather
+than that a hidden track is there.
+
+Where it looked says only what was asked and what came back. A disc-ID lookup is
+one request that carries the table of contents, so it answers both MusicBrainz
+rows; the row by track lengths is shown only where the disc ID itself matched
+nothing. `Look again` asks MusicBrainz again. `Open MusicBrainz search` opens,
+in the person's browser, MusicBrainz's page for the disc's table of contents,
+which searches for the album and lets the disc ID be attached to it.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
@@ -386,6 +413,10 @@ and no pop-up replaces them.
 
 | When a cover search starts | On opening the panel | Only on pressing `Search` | The disc's own album and artist are the likely search, and opening the panel is asking for it. |
 | A picture from a file | Selected, then used with `Use this cover` | Used as soon as it is chosen | The person sees it beside the others before it is written into the files. |
+| FreeDB mirror row | No row: the app asks no FreeDB service | Asking gnudb, a further service and request | Nothing is shown that was not asked |
+| What Look again asks | MusicBrainz only | Asking the CUETools Database again, giving an outcome no track was compared with | The CUETools outcome goes with the comparison of the tracks, which needs the disc |
+| MusicBrainz search address | The table-of-contents page, `cdtoc/attach` | The plain search page, which opens empty | Needs no typed words and can attach the disc ID |
+| Which ISRC | The first audio track only | Every track, a seek each | One quick request identifies the pressing |
 
 ## Open Questions & Future Decisions
 

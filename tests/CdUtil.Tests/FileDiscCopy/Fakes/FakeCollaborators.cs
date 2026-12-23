@@ -334,6 +334,8 @@ public sealed class FakeTagReader : ITagReader
 /// <summary>Naming that records fill-in requests; everything else is inert.</summary>
 public sealed class FakeNaming : INaming
 {
+    public Task LookAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Task.CompletedTask;
+
     public List<DiscIdentity> FillInCalls { get; } = new();
 
     /// <summary>What a fill-in request returns; a test can make it never complete.</summary>

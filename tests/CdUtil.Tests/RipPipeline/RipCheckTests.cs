@@ -53,6 +53,22 @@ public class RipCheckTests
         Assert.Equal(new[] { false, false, false }, Pcms(rig, 1, 2, 3));
     }
 
+    // @spec REC-072
+    [Fact]
+    public async Task A_found_lookup_leaves_the_count_of_its_rips_in_the_record()
+    {
+        var rig = Rig();
+        rig.RipCheck.Entries = new[]
+        {
+            new RipEntry(12, 1, 5880, new uint[] { 1, 2, 3 }),
+            new RipEntry(11, 2, 5880, new uint[] { 4, 5, 6 }),
+        };
+
+        await rig.ReadToEnd();
+
+        Assert.Equal(23, rig.Record.Get(RipRig.Disc)!.RipLookupRips);
+    }
+
     // @spec RIP-185, RIP-186
     [Fact]
     public async Task Tracks_that_match_two_rips_are_read_once()

@@ -425,6 +425,17 @@ whenever that standing changes. A search for a cover, and the use of a picture,
 go from the Window through Session to Naming, naming the disc. Neither stops,
 slows or restarts the reading.
 
+## Disc details
+
+The window asks Session for a disc's record to show its details, and asks it to
+look the disc up again; Session then says the view has changed, since a lookup
+that finds nothing new changes no naming status.
+
+The barcode and ISRC are read for audio discs still without a name, once nothing
+else wants the drive: when reading completes, or when such a disc arrives already
+read, in both cases before the tray opens. A failure there changes nothing about
+how the disc is finished.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
@@ -441,6 +452,7 @@ slows or restarts the reading.
 | Where Session runs | A thread of its own, with a stand-in for the window | Locks inside Session; only the drive reading moved off the window's thread | Session keeps its one-thread rule and needs no locks; the window cannot be held up by any of its work. |
 | Telling the window of changes | At most every 100 ms, on Session's side | Every change at once; the window discarding what it cannot keep up with | Views that would never be seen are not gathered at all. |
 | Problem at placement | Reported when the disc completes | Reported per file as it happens | One report per disc is easier to act on than a burst of alerts. |
+| When the disc codes are read | After the tracks, for unnamed discs, before the tray opens | With the disc description, delaying every rip; during reading, seeking away from the audio | Cannot slow or disturb a rip, and only unnamed discs show them |
 
 ## Open Questions & Future Decisions
 

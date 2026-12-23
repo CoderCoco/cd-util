@@ -140,6 +140,16 @@ Drive access can ask a drive for the fastest speed at which it reads the disc no
 
 Separately from what a drive will do with the disc now loaded, Drive access can ask a drive what it is capable of at best: the maximum read speed in its capabilities record (MMC mode page 2Ah), which does not depend on the disc. Windows offers no CD-ROM control code for this, so this one question goes by SCSI pass-through, as a read-only MODE SENSE. Pass-through may be refused without administrator rights and some USB bridges mangle it; either way the answer is simply not known, the reason is logged, and nothing else is affected. Audio is never read by pass-through.
 
+## Disc codes
+
+A disc may carry a barcode (the media catalog number) and each track an ISRC,
+read with READ SUB-CHANNEL through `IOCTL_CDROM_READ_Q_CHANNEL`. They are extra
+information: a drive that refuses or does not answer leaves them unknown. Such a
+request is not classified as a drive failure and starts no probe. It has the
+timeout of any request that is not a read; after a barcode request that times
+out, the ISRC is not asked for. A code counts only when the drive marks it valid
+and it has the right form.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
