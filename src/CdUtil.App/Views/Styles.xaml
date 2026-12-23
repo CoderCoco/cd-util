@@ -16,6 +16,7 @@
     <views:MomentConverter x:Key="Moment" />
     <views:LengthConverter x:Key="Length" />
     <views:ActivityPartConverter x:Key="ActivityPart" />
+    <views:SteadyNumbers x:Key="SteadyNumbers" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>

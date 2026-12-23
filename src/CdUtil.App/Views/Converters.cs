@@ -119,6 +119,6 @@ public sealed class ActivityPartConverter : OneWayConverter
         var timed = line.Length > 10 && line[2] == ':' && line[5] == ':' && line[8] == ' ' && line[9] == ' ';
         return parameter as string == "Time"
             ? timed ? line[..8] : ""
-            : timed ? line[10..] : line;
+            : timed ? line[10..] : SteadyNumbers.Pad(line);
     }
 }
