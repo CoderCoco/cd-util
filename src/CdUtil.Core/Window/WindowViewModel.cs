@@ -87,7 +87,9 @@ public sealed class WindowViewModel : ViewModelBase, ISessionEvents
     {
         _shell.BringWindowForward();
 
-        if (request.Kind == NotificationKind.NeedsName)
+        // A disc offering its close matches is answered in the main view, which is now forward.
+        if (request.Kind == NotificationKind.NeedsName
+            && !(_session.View.Now is { NameChoices.Count: > 0 } now && now.Disc == request.Disc))
         {
             // The audio-track part is asked about first.
             var entry = _session.View.NeedsName

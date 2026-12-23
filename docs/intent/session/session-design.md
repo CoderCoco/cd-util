@@ -193,6 +193,15 @@ are, so its library files still belong to it. If the
 disc is ever inserted again it continues from there instead of starting a
 second copy of the album.
 
+**Picking while it reads.** A disc that needs a name and has candidates offers
+them in the main view as soon as the lookup answers, one press each, with a
+notification so it is noticed while the disc is still in the person's hand.
+Nothing waits for the answer: the rip carries on, the pick names the files
+already saved and those still to come, and `None of these` opens the full naming
+question. A disc still unnamed when reading completes is asked about as usual.
+The choices are in the main view rather than a window that opens by itself,
+which would take focus from whatever the person is doing.
+
 **Wrong album?** opens the naming question for a named disc. It does not need
 the disc.
 

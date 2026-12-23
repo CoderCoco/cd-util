@@ -306,6 +306,7 @@ public sealed class MainViewModel : ViewModelBase
     private int _finishedCount;
     private ListenCard? _listen;
     private CleaningCard? _cleaning;
+    private NameCard? _naming;
     private IReadOnlyList<DamagedDisc> _damaged = Array.Empty<DamagedDisc>();
     private DiscIdentity? _lastShown;
     private MainList? _openedList;
@@ -688,6 +689,44 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>The request to clean the disc; null when there is none.</summary>
     public CleaningCard? Cleaning => _cleaning;
 
+    public NameCard? Naming => _naming;
+
+    // @spec UI-259
+    public async Task PickNameAsync(NameChoice choice)
+    {
+        if (_naming is not { Picking: false } card)
+        {
+            return;
+        }
+
+        Set(ref _naming, card with { Picking = true, Problem = null }, nameof(Naming));
+        var picked = await _session.ChooseNameAsync(card.Disc, choice.Candidate, CancellationToken.None);
+        // A card for another disc by now is left alone.
+        if (_naming is { } now && now.Disc == card.Disc)
+        {
+            Set(ref _naming, now with { Picking = false, Problem = picked ? null : NameCard.PickFailed }, nameof(Naming));
+        }
+    }
+
+    // @spec UI-260
+    public void NoneOfThese()
+    {
+        if (_naming is { } card)
+        {
+            _session.OpenNamingQuestion(card.Disc, PartKind.AudioTracks);
+        }
+    }
+
+    // Kept while the choices stay the same, so that focus and a pick under way are not lost.
+    private void UpdateNaming(SessionView view)
+    {
+        var card = NameCard.For(view);
+        if (card is null || _naming is null || !_naming.SameChoices(card))
+        {
+            Set(ref _naming, card, nameof(Naming));
+        }
+    }
+
     public Task EjectToCleanAsync() => _session.EjectToCleanAsync(CancellationToken.None);
 
     public Task CarryOnWithoutCleaningAsync() => _session.CarryOnWithoutCleaningAsync(CancellationToken.None);
@@ -767,6 +806,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateDamaged(view);
         UpdateListen(view);
         Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
+        UpdateNaming(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
         Set(ref _verify, view.Verify, nameof(Verify));

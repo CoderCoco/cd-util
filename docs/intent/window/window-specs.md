@@ -246,3 +246,6 @@ Design: `window-design.md`
 
 - [x] **UI-256**: While cleaning is offered, the window shall show above the tracks that the disc is struggling and how to wipe it, with `Eject to clean it` and `Carry on without cleaning`.
 - [x] **UI-257**: While a disc waits to be cleaned, the window shall ask for it to be cleaned and put back, say how many tracks are saved, which would not read and which do not match, how to wipe it, and that putting it straight back carries on.
+- [x] **UI-258**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the recent activity meanwhile so that the rest of the view stays in the window.
+- [x] **UI-259**: While a pick made in the main view is being fetched, the window shall not take another, and if it fails shall say so beside the choices, which can be pressed again.
+- [x] **UI-260**: When the person presses `None of these`, the window shall ask Session to open the naming question for the disc's audio tracks, and a click on the notification of SES-233 shall bring the main view forward without opening it.

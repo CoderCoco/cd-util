@@ -85,6 +85,7 @@ internal sealed class FakeSession : ISession
     public Task EjectToCleanAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken) => Task.FromResult(true);
 
     public Task StopHereAsync(CancellationToken cancellationToken)
     {

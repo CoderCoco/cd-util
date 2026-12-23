@@ -724,6 +724,7 @@ public class SessionHostTests
         public Task EjectToCleanAsync(CancellationToken cancellationToken) => Done("EjectToClean");
 
         public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) => Done("CarryOnWithoutCleaning");
+        public Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken) => Task.FromResult(true);
 
         public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) => Done("SetEject");
 
