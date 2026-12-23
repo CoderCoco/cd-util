@@ -559,7 +559,9 @@ public partial class ViewRenderTests
                 Assert.Contains(words, w => w.Contains("640", StringComparison.Ordinal));
 
                 Assert.Single(words, w => w.Equals("Listen to the hard spots", StringComparison.OrdinalIgnoreCase));
-                Assert.Equal(4, Tree(area).OfType<ClipControl>().Count(Shows));
+                // @spec UI-374, UI-416
+                Assert.True(Tree(area).OfType<SectionPlayer>().Count(Shows) > 1);
+                Assert.DoesNotContain(Tree(area).OfType<ClipControl>(), Shows);
 
                 Button Named(string name) => Tree(area).OfType<Button>().Single(b => Equals(b.Content, name) && Shows(b));
                 Assert.True(Named("Wrong album?").IsEnabled && Named("Make report").IsEnabled);

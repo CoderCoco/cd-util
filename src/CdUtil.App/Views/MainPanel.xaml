@@ -15,10 +15,6 @@
                 <ResourceDictionary Source="Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <ItemsPanelTemplate x:Key="Wrapping">
-                <WrapPanel />
-            </ItemsPanelTemplate>
-
             <!-- A list of cards: no rows or selection of its own. @spec UI-280 -->
             <Style x:Key="CardList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                 <Setter Property="BorderThickness" Value="0" />
@@ -452,58 +448,25 @@
                                         <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
                                                    Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
-                                        <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Tag, Mode=OneWay}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Inserted, Converter={StaticResource Moment}, StringFormat=inserted {0}}" />
+                                        <WrapPanel Margin="0,2,0,0">
+                                            <ContentControl Margin="0,4,8,0" Focusable="False" Content="{Binding Tag, Mode=OneWay}" />
+                                            <ContentControl Margin="0,4,0,0" Focusable="False" Content="{Binding RepairedTag, Mode=OneWay}"
+                                                            Visibility="{Binding RepairedTag, Converter={StaticResource PresentToVisibility}}" />
+                                        </WrapPanel>
                                     </StackPanel>
                                 </DockPanel>
                                 <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
-                                                    Margin="0,8,0,0" Padding="0,8,0,0">
+                                                    Margin="0,12,0,0" Padding="0,12,0,0">
                                                 <StackPanel>
-                                                    <DockPanel>
-                                                        <!-- @spec UI-273 -->
-                                                        <Button DockPanel.Dock="Right" Content="{Binding FineText, Mode=OneWay}" Style="{StaticResource GoodButton}"
-                                                                FontSize="13" Margin="12,0,0,0" Click="OnProblemSoundsFine"
-                                                                Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                        <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                                    </DockPanel>
-                                                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <StackPanel Margin="0,0,16,0">
-                                                                    <views:ClipControl DataContext="{Binding Clip}" />
-                                                                    <!-- @spec UI-297 -->
-                                                                    <WrapPanel Margin="0,4,0,6" Visibility="{Binding CanJudge, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                                                                        <Button Content="{Binding FineText, Mode=OneWay}" FontSize="12" Click="OnSectionFine">
-                                                                            <Button.Style>
-                                                                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsFine}" Value="True">
-                                                                                            <Setter Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
-                                                                                            <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </Button.Style>
-                                                                        </Button>
-                                                                        <Button Content="{Binding NotFineText, Mode=OneWay}" FontSize="12" Click="OnSectionNotFine">
-                                                                            <Button.Style>
-                                                                                <Style TargetType="Button" BasedOn="{StaticResource ActionButton}">
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsNotFine}" Value="True">
-                                                                                            <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
-                                                                                            <Setter Property="BorderBrush" Value="{DynamicResource ProblemBrush}" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </Button.Style>
-                                                                        </Button>
-                                                                    </WrapPanel>
-                                                                </StackPanel>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
+                                                    <views:ListenTrackView />
+                                                    <!-- @spec UI-273 -->
+                                                    <Button Content="Sounds fine" Style="{StaticResource GoodButton}" HorizontalAlignment="Left"
+                                                            FontSize="13" Margin="0,10,0,0" Click="OnProblemSoundsFine"
+                                                            Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
@@ -511,6 +474,10 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
+                    </DataTemplate>
+                    <!-- What the ratings mean. @spec UI-469 -->
+                    <DataTemplate DataType="{x:Type window:RatingGuideViewModel}">
+                        <views:RatingGuideCard Margin="0,0,0,16" />
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type contracts:ProblemView}">
                         <!-- @spec UI-280 -->
@@ -656,105 +623,27 @@
                                 </DockPanel>
                                 <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding Legend}" Margin="0,4,0,0" />
 
-                                <Expander Header="Tracks and files">
-                                    <ListBox ItemsSource="{Binding Tracks}" SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
-                                             Margin="12,2,0,0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Tracks and files">
-                                        <!-- No scroller of its own: the list around it scrolls. -->
-                                        <ListBox.Template>
-                                            <ControlTemplate TargetType="ListBox">
-                                                <ItemsPresenter />
-                                            </ControlTemplate>
-                                        </ListBox.Template>
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                                <Setter Property="Cursor" Value="Hand" />
-                                                <Setter Property="Padding" Value="4,3" />
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                        <ListBox.ItemTemplate>
+                                <!-- @spec UI-517 -->
+                                <Expander Header="Tracks and files" Margin="0,8,0,0" IsExpanded="{Binding ShowsTracks, Mode=TwoWay}">
+                                    <ItemsControl ItemsSource="{Binding Tracks}" Margin="0,6,0,0" Focusable="False" AutomationProperties.Name="Tracks and files">
+                                        <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <DockPanel>
-                                                    <views:TrackMarkElement DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Top" State="{Binding State, Mode=OneWay}"
-                                                               ToolTip="{Binding StateText}" AutomationProperties.Name="{Binding StateText}" />
-                                                    <TextBlock DockPanel.Dock="Left" Width="28" Text="{Binding TrackNumber, StringFormat=00}" />
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                                        <TextBlock FontSize="12" Text="{Binding RipText, Mode=OneWay}" Style="{StaticResource RipBadge}"
-                                                                   Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
-                                                        <!-- @spec UI-231 -->
-                                                        <TextBlock FontSize="12" Text="{Binding StateText, Mode=OneWay}">
-                                                            <TextBlock.Style>
-                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
-                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </TextBlock.Style>
-                                                        </TextBlock>
-                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding CountsText}"
-                                                                   Visibility="{Binding CountsText, Converter={StaticResource PresentToVisibility}}" />
-                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
-                                                                   Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
-                                                        <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
-                                                        <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <views:ClipControl />
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                        <ItemsControl ItemsSource="{Binding SpotsUnder}" Focusable="False">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <TextBlock Text="{Binding Text}">
-                                                                        <TextBlock.Style>
-                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding Kind}" Value="MatchedOnReread">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotMatchedBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Kind}" Value="ThreeReads">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotThreeReadsBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Kind}" Value="Voted">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotVotedBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Kind}" Value="NotChecked">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotNotCheckedBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Kind}" Value="Rebuilt">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotRebuiltBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Kind}" Value="Silence">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource SpotSilenceBrush}" />
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </TextBlock.Style>
-                                                                    </TextBlock>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                        <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnFinishedSoundsFine"
-                                                                HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
-                                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                                Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                        <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Click="OnFinishedUndoSoundsFine" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                                HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
-                                                                Visibility="{Binding ShowUndoSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                    </StackPanel>
-                                                </DockPanel>
+                                                <views:FinishedTrackRow Disc="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        Main="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:MainPanel}}" />
                                             </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </Expander>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
+                                    <!-- @spec UI-516 -->
+                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" Text="{Binding RipAgainHint}"
+                                               Visibility="{Binding RipAgainHint, Converter={StaticResource PresentToVisibility}}" />
+                                    <Button Content="Rip again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,0,14,0" Click="OnFinishedRipAgain"
+                                            IsEnabled="{Binding CanRipAgain, Mode=OneWay}" AutomationProperties.HelpText="{Binding RipAgainHint}"
+                                            ToolTip="{Binding RipAgainHint}" ToolTipService.ShowOnDisabled="True" />
                                     <Button Content="Wrong album?" Style="{StaticResource LinkButton}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" Click="OnWrongAlbum" />
                                     <Button Content="Make report" Style="{StaticResource ActionButton}" FontSize="13" Margin="0" Click="OnMakeReport" />
-                                </StackPanel>
+                                </WrapPanel>
                                 </StackPanel>
                                 </Border>
                             </StackPanel>

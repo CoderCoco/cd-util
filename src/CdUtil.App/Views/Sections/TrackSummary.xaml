@@ -1,0 +1,25 @@
+<UserControl x:Class="CdUtil.App.Views.TrackSummary"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <Grid>
+        <ContentPresenter Content="{Binding SummaryTag, Mode=OneTime}" />
+        <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding SummaryText, Mode=OneTime}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SummaryTag}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsRebuilt}" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource SpotRebuiltBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </Grid>
+</UserControl>

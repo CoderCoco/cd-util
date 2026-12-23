@@ -52,7 +52,7 @@ public class SectionRatingTests
 
         Assert.Equal(new[] { "0:08 – 0:32 · 2 spots", "0:58 – 1:03 · 1 spot" }, sections.Select(s => s.Text));
         Assert.Equal(sections, h.Window.Main.Listen!.Tracks[0].RatedSections);
-        Assert.Equal(sections, h.Window.Main.FinishedDiscs[0].Tracks[0].SectionsUnder);
+        Assert.Equal(sections, h.Window.Main.FinishedDiscs[0].Tracks[0].Players);
     }
 
     // @spec UI-310, UI-318, UI-330
@@ -155,15 +155,15 @@ public class SectionRatingTests
 
     // @spec UI-314
     [Fact]
-    public void A_finished_row_that_sounds_fine_offers_its_sections_while_selected()
+    public void A_finished_row_that_sounds_fine_offers_its_sections_while_open()
     {
         var h = Shown(Track() with { SoundsFine = true });
         var disc = h.Window.Main.FinishedDiscs[0];
-        Assert.Empty(disc.Tracks[0].SectionsUnder);
+        Assert.Empty(disc.Tracks[0].Players);
 
-        disc.SelectedTrack = disc.Tracks[0];
+        disc.Tracks[0].ToggleOpen();
 
-        Assert.Equal(2, disc.Tracks[0].SectionsUnder.Count);
+        Assert.Equal(2, disc.Tracks[0].Players.Count);
     }
 
     // @spec UI-316

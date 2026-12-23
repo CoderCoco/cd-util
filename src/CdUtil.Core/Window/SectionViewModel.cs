@@ -9,6 +9,9 @@ public enum SectionKind
     Spots,
     Rebuilt,
     WholeTrack,
+
+    /// <summary>A whole track with nothing to judge: it is heard, not rated.</summary>
+    Song,
 }
 
 /// <summary>A divider on a section's bar.</summary>
@@ -79,6 +82,10 @@ public sealed partial class SectionViewModel : RatedStretch
 
     public SectionKind Kind { get; }
 
+    /// <summary>Whether it is only played.</summary>
+    // @spec UI-513
+    public bool IsPlain => Kind == SectionKind.Song;
+
     /// <summary>The stretch of the track the bar shows, in sectors within the track.</summary>
     public int StartSector => _stretch.StartSector;
     public int LengthSectors => _stretch.LengthSectors;
@@ -90,7 +97,7 @@ public sealed partial class SectionViewModel : RatedStretch
     public string Text => Kind switch
     {
         SectionKind.Rebuilt => $"{TimesText} · rebuilt",
-        SectionKind.WholeTrack => $"Whole track · {TimesText}",
+        SectionKind.WholeTrack or SectionKind.Song => $"Whole track · {TimesText}",
         _ => $"{TimesText} · {SpotCount(_spots.Count)}",
     };
 

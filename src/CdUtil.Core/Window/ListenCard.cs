@@ -2,7 +2,6 @@ using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
 
-/// <summary>One track with something to hear, and its play buttons.</summary>
 /// <summary>A track with something to hear; <see cref="OffersSoundsFine"/> is set only in the Problems list.</summary>
 public sealed record ListenTrack(
     string Heading,
@@ -11,9 +10,6 @@ public sealed record ListenTrack(
     int TrackNumber = 0,
     bool OffersSoundsFine = false)
 {
-    /// <summary>The same clips as the Problems list shows them, each with what was said of it.</summary>
-    public IReadOnlyList<ListenSection> Sections { get; init; } = Array.Empty<ListenSection>();
-
     /// <summary>The track's title, as its files are marked.</summary>
     public string Title { get; init; } = "";
 
@@ -38,29 +34,6 @@ public sealed record ListenTrack(
     /// <summary>That the files carry a damage mark; null where they carry none.</summary>
     // @spec UI-331
     public string? DamageText { get; init; }
-
-    /// <summary>The words of the button for the track as a whole.</summary>
-    // @spec UI-298
-    public string FineText => Sections.Count(s => s.CanJudge) > 1 ? "All sounds fine" : "Sounds fine";
-}
-
-/// <summary>
-/// One clip of a listed track, the stretch of the track its spots cover, and whether the person has
-/// said it sounds fine, or not; null where nothing has been said.
-/// </summary>
-public sealed record ListenSection(
-    ClipViewModel Clip,
-    DiscIdentity Disc,
-    int TrackNumber,
-    int StartSector,
-    int LengthSectors,
-    bool CanJudge,
-    bool? Fine)
-{
-    public bool IsFine => Fine == true;
-    public bool IsNotFine => Fine == false;
-    public string FineText => IsFine ? "✓ Sounds fine" : "Sounds fine";
-    public string NotFineText => IsNotFine ? "✕ Not fine" : "Not fine";
 }
 
 /// <summary>A finished disc's unsettled spots, ready to play.</summary>

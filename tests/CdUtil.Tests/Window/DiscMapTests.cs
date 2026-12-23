@@ -290,6 +290,27 @@ public class DiscMapTests
         Assert.Equal(expected, model.HoverText);
     }
 
+    // @spec UI-471, UI-472, UI-474, UI-475
+    [Fact]
+    public void The_side_of_the_map_says_which_disc_what_is_pointed_at_and_the_zoom()
+    {
+        var (_, model) = Opened(Damaged);
+        Assert.Equal(("Album", null, null), (model.Album, model.Artist, model.HoverPlace));
+        Assert.StartsWith($"{Damaged.Tracks.Count} tracks · ", model.TracksText);
+        Assert.Matches("ends \\d+ mm from the center", model.EndText);
+        Assert.Null(model.Tag);
+
+        model.Hover(Over(model, 111_362));
+        Assert.Equal("Track 2 · 2:31.4 · sector 111362", model.HoverPlace);
+        Assert.Equal("pieced together by vote", model.HoverStatus!.Name);
+
+        Assert.Equal("100%", model.ZoomText);
+        model.ZoomIn();
+        Assert.Equal("156%", model.ZoomText);
+        model.ZoomOut();
+        Assert.Equal("100%", model.ZoomText);
+    }
+
     // @spec UI-169, UI-172, UI-175, UI-176
     [Theory]
     [InlineData(DiscMapStatus.HardToReadPending, "hard to read, check pending")]

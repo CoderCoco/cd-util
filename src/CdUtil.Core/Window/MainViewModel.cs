@@ -618,7 +618,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Sounds fine, on a track of a disc in the Finished list.</summary>
     public Task SoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
-        row is { ShowSoundsFine: true, TrackNumber: { } track }
+        row is { CanSayFine: true, TrackNumber: { } track }
             ? _session.SoundsFineAsync(disc.Disc, track, CancellationToken.None)
             : Task.CompletedTask;
 
@@ -890,9 +890,10 @@ public sealed partial class MainViewModel : ViewModelBase
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
         Dashboard.Update(view.Now, view.Run);
         _playback.Sections.BeingRead = view.DiscBeingRead ? view.Now?.Disc : null;
+        _inDrive = (view.Now, view.DiscBeingRead);
         UpdateLists(view);
         UpdateDamaged(view);
-        Sync(_problemCards, _problems.Cast<object>().Concat(_damaged).ToArray());
+        Sync(_problemCards, ProblemCardsOf());
         UpdateListen(view);
         UpdateLastDisc(view);
         Set(ref _cleaning, CleaningCard.For(view), nameof(Cleaning));
@@ -1304,28 +1305,6 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Sounds fine or Not fine, on one clip of the Problems list; pressed again, takes it back.</summary>
-    // @spec UI-297, UI-299
-    public async Task HearAsync(ListenSection section, bool fine)
-    {
-        if (!section.CanJudge
-            || _damaged.SelectMany(d => d.Tracks.Select(t => (Disc: d, Track: t)))
-                .FirstOrDefault(p => p.Track.Sections.Contains(section)) is not { Disc: { } disc, Track: { } track })
-        {
-            return;
-        }
-
-        bool? said = section.Fine == fine ? null : fine;
-        if (said == true && track.Sections.All(s => !s.CanJudge || s == section || s.IsFine))
-        {
-            SetCleared((section.Disc, section.TrackNumber, $"{disc.Name}, track {section.TrackNumber}: marked as sounding fine", () => _session.HearSectionAsync(
-                section.Disc, section.TrackNumber, section.StartSector, section.LengthSectors, null, CancellationToken.None)));
-        }
-
-        await _session.HearSectionAsync(
-            section.Disc, section.TrackNumber, section.StartSector, section.LengthSectors, said, CancellationToken.None);
-    }
-
     private void SetCleared((DiscIdentity, int, string, Func<Task>?)? cleared)
     {
         _cleared = cleared;
@@ -1342,7 +1321,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Undo sounds fine, on a track of a disc in the Finished list.</summary>
     // @spec UI-275
     public Task UndoSoundsFineAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
-        row is { ShowUndoSoundsFine: true, TrackNumber: { } track }
+        row is { CanUndoFine: true, TrackNumber: { } track }
             ? _session.UndoSoundsFineAsync(disc.Disc, track, CancellationToken.None)
             : Task.CompletedTask;
 
@@ -1429,6 +1408,8 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             _finishedDiscs.RemoveAt(_finishedDiscs.Count - 1);
         }
+
+        OfferReadingAgain();
     }
 
     private static bool SameFinished(FinishedEntry a, FinishedEntry b) =>

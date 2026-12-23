@@ -267,18 +267,6 @@ public partial class MainPanel : UserControl
 
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Model?.OpenLogFolder();
 
-    private async void OnSectionFine(object sender, RoutedEventArgs e) => await Hear(sender, true);
-
-    private async void OnSectionNotFine(object sender, RoutedEventArgs e) => await Hear(sender, false);
-
-    private async Task Hear(object sender, bool fine)
-    {
-        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenSection section)
-        {
-            await model.HearAsync(section, fine);
-        }
-    }
-
     private async void OnProblemSoundsFine(object sender, RoutedEventArgs e)
     {
         if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenTrack track)
@@ -345,19 +333,12 @@ public partial class MainPanel : UserControl
         }
     }
 
-    private async void OnFinishedSoundsFine(object sender, RoutedEventArgs e)
+    // @spec UI-516
+    private async void OnFinishedRipAgain(object sender, RoutedEventArgs e)
     {
-        if (Model is { } model)
+        if (Model is { } model && Entry<FinishedDiscViewModel>(sender) is { } disc)
         {
-            await FinishedDiscActions.SoundsFine(model, sender, true);
-        }
-    }
-
-    private async void OnFinishedUndoSoundsFine(object sender, RoutedEventArgs e)
-    {
-        if (Model is { } model)
-        {
-            await FinishedDiscActions.SoundsFine(model, sender, false);
+            await model.RipAgainAsync(disc);
         }
     }
 

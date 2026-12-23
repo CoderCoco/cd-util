@@ -30,7 +30,7 @@ public static class SectionLook
         // Registers pack URIs when no application has been made.
         _ = Application.ResourceAssembly;
         var look = new ResourceDictionary();
-        foreach (var part in new[] { "Styles", $"Sections/SectionColors{(AppTheme.Dark ? "Dark" : "Light")}", "Sections/SectionStyles" })
+        foreach (var part in new[] { "Styles", "Sections/SectionStyles" })
         {
             look.MergedDictionaries.Add((ResourceDictionary)Application.LoadComponent(
                 new Uri($"/CdUtil.App;component/Views/{part}.xaml", UriKind.Relative)));

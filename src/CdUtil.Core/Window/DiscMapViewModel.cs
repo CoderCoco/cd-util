@@ -11,7 +11,7 @@ public sealed record DiscMapLegendEntry(DiscMapStatus Status, string Name);
 /// under the pointer. The window paints it.
 /// </summary>
 // @spec UI-001, UI-165
-public sealed class DiscMapViewModel : ViewModelBase
+public sealed partial class DiscMapViewModel : ViewModelBase
 {
     private string _title = "";
     private DiscMap? _map;
@@ -197,8 +197,14 @@ public sealed class DiscMapViewModel : ViewModelBase
             return;
         }
 
-        Set(ref _title, now?.Name ?? finished!.Name, nameof(Title));
+        if (Set(ref _title, now?.Name ?? finished!.Name, nameof(Title)))
+        {
+            Raise(nameof(Album));
+            Raise(nameof(Artist));
+        }
+
         _items = now?.Items ?? finished!.Items;
+        TakeDisc(now, finished, map);
         _finished = !_beingProcessed && view.Finished.Any(e => e.Disc == Disc);
         FollowSpot();
         MarkAt(now, map);
@@ -219,6 +225,7 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
 
         Raise(nameof(Map));
+        Raise(nameof(EndText));
         Raise(nameof(Mark));
         Describe();
     }
@@ -227,6 +234,7 @@ public sealed class DiscMapViewModel : ViewModelBase
     {
         if (Set(ref _view, view, nameof(View)))
         {
+            Raise(nameof(ZoomText));
             Raise(nameof(Mark));
             Describe();
         }
@@ -252,14 +260,20 @@ public sealed class DiscMapViewModel : ViewModelBase
         }
     }
 
-    private void Describe() => Set(ref _hoverText, TextAt(_pointer), nameof(HoverText));
+    // @spec UI-169, UI-472
+    private void Describe()
+    {
+        var (place, status) = At(_pointer);
+        Set(ref _hoverPlace, place, nameof(HoverPlace));
+        Set(ref _hoverStatus, status, nameof(HoverStatus));
+        Set(ref _hoverText, status is null ? null : $"{place} · {status.Name}", nameof(HoverText));
+    }
 
-    // @spec UI-169
-    private string? TextAt(MapPoint? pointer)
+    private (string? Place, DiscMapLegendEntry? Status) At(MapPoint? pointer)
     {
         if (pointer is not { } at || _map is not { } map || DiscMapGeometry.ShareAt(DiscSpiral.Of(map), _view.ToDisc(at)) is not { } share)
         {
-            return null;
+            return (null, null);
         }
 
         var sector = DiscMapGeometry.SectorAt(map, share);
@@ -271,9 +285,11 @@ public sealed class DiscMapViewModel : ViewModelBase
             DiscMapStatus.ReadOnce => "read once, not yet checked",
             _ => Name(status, RingGeometry.Unverified(map)),
         };
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector} · {words}");
+        return (
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector}"),
+            new DiscMapLegendEntry(status, words));
     }
 
     /// <summary>A status as a legend names it.</summary>

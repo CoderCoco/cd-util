@@ -50,6 +50,16 @@
                                        Visibility="{Binding Clip.ErrorText, Converter={StaticResource PresentToVisibility}}" />
                         </StackPanel>
                         <views:RowPanel Grid.Row="1" Grid.Column="1" Gap="6" Margin="0,6,0,0">
+                            <views:RowPanel.Style>
+                                <!-- @spec UI-513 -->
+                                <Style TargetType="views:RowPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlain}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </views:RowPanel.Style>
                             <TextBlock Style="{StaticResource SectionNote}" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,4,0" Text="Rate it"
                                        Visibility="{Binding CanRate, Converter={StaticResource BoolToVisibility}}" />
                             <ItemsControl ItemsSource="{x:Static window:RatingLevel.All}" Focusable="False"

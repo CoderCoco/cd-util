@@ -283,11 +283,7 @@
                             <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Margin="0,10,0,0">
-                                            <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
-                                            <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}"
-                                                          ItemTemplate="{StaticResource ClipTemplate}" />
-                                        </StackPanel>
+                                        <views:ListenTrackView Margin="0,14,0,0" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -372,7 +368,7 @@
                                                        Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                             <TextBlock x:Name="Title" Grid.Column="2" Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap"
                                                        VerticalAlignment="Center" />
-                                            <WrapPanel Grid.Column="3" MaxWidth="345" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                            <WrapPanel Grid.Column="3" MaxWidth="{Binding WordsWidth, RelativeSource={RelativeSource AncestorType=views:DiscArea}}" VerticalAlignment="Center" HorizontalAlignment="Right">
                                                 <TextBlock x:Name="State" Text="{Binding StateText}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock" BasedOn="{StaticResource RowWords}">
@@ -490,7 +486,7 @@
                                                 <TextBlock Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}" Foreground="{DynamicResource MutedBrush}"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                                <WrapPanel Grid.Column="3" MaxWidth="300" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <WrapPanel Grid.Column="3" MaxWidth="{Binding WordsWidth, RelativeSource={RelativeSource AncestorType=views:DiscArea}}" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding RipText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13" Style="{StaticResource RipBadge}"
                                                                Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
                                                     <TextBlock Text="{Binding StateText, Mode=OneWay}" Style="{StaticResource RowWords}"
@@ -545,11 +541,7 @@
                             <ItemsControl ItemsSource="{Binding HardSpots}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Margin="0,10,0,0">
-                                            <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}"
-                                                          ItemTemplate="{StaticResource ClipTemplate}" />
-                                        </StackPanel>
+                                        <views:ListenTrackView Margin="0,14,0,0" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

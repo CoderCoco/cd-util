@@ -8,6 +8,8 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
     /// <summary>A saved file to take the cover from; null where there is none to read.</summary>
     public string? ArtFile { get; init; }
 
+    public DateTimeOffset Inserted { get; init; }
+
     // @spec UI-284
     public CardTag Tag => new(Reason, CardTone.Attention);
 
@@ -54,6 +56,7 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
             .ToArray();
         return new DamagedDisc(entry.Name, string.Join(". ", reasons), tracks)
         {
+            Inserted = entry.Inserted,
             ArtFile = CoverStore.FileOf(entry.Items),
             RepairedTag = repaired.Length == 0 ? null : new CardTag($"{Tracked(repaired)} repaired", CardTone.Good),
         };
@@ -68,31 +71,13 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
             : playback.WholeTrack(entry.Disc, item);
         var offers = item is { TrackNumber: not null, Audio.Files.Count: > 0 } && RipWords.OffersSoundsFine(item);
         return new ListenTrack($"{item.TrackNumber:00}  {item.Title}", clips, entry.Disc, item.TrackNumber ?? 0, offers)
-        {
-            Sections = clips.Select(c => SectionOf(entry, item, c, offers)).ToArray(),
-        }.WithSections(entry, item, playback);
-    }
-
-    // @spec UI-297
-    private static ListenSection SectionOf(FinishedEntry entry, ItemView item, ClipViewModel clip, bool offers)
-    {
-        var spots = clip.Spots;
-        // A rebuilt place as it was read is timed within its own kept audio, not within the track.
-        var judged = offers && spots.Count > 0 && clip.Label != "As read";
-        var start = judged ? spots.Min(s => s.StartSector) : 0;
-        var length = judged ? spots.Max(s => s.StartSector + s.LengthSectors) - start : 0;
-        var heard = item.Heard ?? Array.Empty<HeardSection>();
-        bool? fine = !judged ? null
-            : spots.All(s => SectionRatings.IsFine(new TrackStretch(s.StartSector, s.LengthSectors), heard, item.Splits)) ? true
-            : heard.Any(h => !h.Fine && h.Overlaps(start, length)) ? false
-            : null;
-        return new ListenSection(clip, entry.Disc, item.TrackNumber ?? 0, start, length, judged, fine);
+            .WithSections(entry, item, playback);
     }
 
     internal static bool Same(DamagedDisc a, DamagedDisc b) =>
-        a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.RepairedTag == b.RepairedTag && a.Tracks.Count == b.Tracks.Count
+        a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Inserted == b.Inserted && a.RepairedTag == b.RepairedTag && a.Tracks.Count == b.Tracks.Count
         && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.OffersSoundsFine == p.Second.OffersSoundsFine
-            && p.First.Clips.SequenceEqual(p.Second.Clips) && p.First.Sections.SequenceEqual(p.Second.Sections)
+            && p.First.Clips.SequenceEqual(p.Second.Clips)
             && ListenWords.SameSections(p.First, p.Second));
 
     private static string Tracked(IReadOnlyList<ItemView> items)

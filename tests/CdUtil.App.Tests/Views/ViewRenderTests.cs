@@ -516,25 +516,25 @@ public partial class ViewRenderTests
                 AppTheme.Dark = dark;
                 var look = dark ? "dark" : "light";
                 var (reading, _) = DiscMapOf(Disc);
-                Assert.True(Paint($"discmap-reading-{look}", reading, 744, 801));
-                voted.Add(Painted(reading, 744, 801, Color.FromRgb(0xF5, 0xD2, 0x1F)));
+                Assert.True(Paint($"discmap-reading-{look}", reading, 1500, 1000));
+                voted.Add(Painted(reading, 1500, 1000, Color.FromRgb(0xF5, 0xD2, 0x1F)));
                 legends.Add(Tree(reading).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList());
 
                 var (done, _) = DiscMapOf(new DiscIdentity("done"));
-                Assert.True(Paint($"discmap-finished-{look}", done, 744, 801));
+                Assert.True(Paint($"discmap-finished-{look}", done, 1500, 1000));
 
                 var (zoomed, model) = DiscMapOf(Disc);
-                Assert.True(Paint($"discmap-zoomed-{look}", zoomed, 744, 801));
+                Assert.True(Paint($"discmap-zoomed-{look}", zoomed, 1500, 1000));
                 var spot = model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (3 * 18_000 + 11_030) / 216_000d));
                 model.Wheel(spot, 12);
                 model.Hover(model.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (3 * 18_000 + 11_030) / 216_000d)));
-                Assert.True(Paint($"discmap-zoomed-{look}", zoomed, 744, 801));
+                Assert.True(Paint($"discmap-zoomed-{look}", zoomed, 1500, 1000));
                 Assert.Contains("pieced together by vote", model.HoverText);
-                voted.Add(Painted(zoomed, 744, 801, Color.FromRgb(0xF5, 0xD2, 0x1F)));
+                voted.Add(Painted(zoomed, 1500, 1000, Color.FromRgb(0xF5, 0xD2, 0x1F)));
             }
 
             // At the window's smallest, too.
-            Assert.True(Paint("discmap-least", DiscMapOf(Disc).View, 404, 441));
+            Assert.True(Paint("discmap-least", DiscMapOf(Disc).View, 744, 441));
         });
 
         Assert.All(voted, Assert.True);
@@ -664,18 +664,21 @@ public partial class ViewRenderTests
                 var done = root.Main.FinishedDiscs[0];
                 var away = root.Main.FinishedDiscs[1];
                 away.ToggleOpen();
-                done.SelectedTrack = done.Tracks[3];
-                away.SelectedTrack = away.Tracks[3];
-                var panel = new MainPanel { DataContext = root.Main };
-                Paint($"hearing-{look}", panel, 1280, 2600);
-                foreach (var expander in Tree(panel).OfType<Expander>())
+                foreach (var row in new[] { done.Tracks[3], away.Tracks[3] })
                 {
-                    expander.IsExpanded = true;
+                    if (!row.IsOpen)
+                    {
+                        row.ToggleOpen();
+                    }
+
+                    row.ToggleSpots();
                 }
 
-                done.Tracks[3].ClipsUnder[1].Toggle();
+                var panel = new MainPanel { DataContext = root.Main };
+                Paint($"hearing-{look}", panel, 1280, 2600);
+                done.Tracks[3].OtherClips[1].Toggle();
                 player.Fail("the file is not there");
-                done.Tracks[3].ClipsUnder[0].Toggle();
+                done.Tracks[3].OtherClips[0].Toggle();
                 player.MoveTo(68);
                 Assert.True(Paint($"hearing-{look}", panel, 1280, 2600));
                 shown = Tree(panel).OfType<Button>().Where(Shows).Select(b => b.Content as string ?? "")
@@ -686,10 +689,10 @@ public partial class ViewRenderTests
                 root.DiscMapRequested += m => map = m;
                 root.Main.OpenDiscMap(new DiscIdentity("done"));
                 var window = Unwindowed(new DiscMapWindow(map!, () => { }));
-                Paint($"hearing-map-{look}", window, 744, 801);
+                Paint($"hearing-map-{look}", window, 1500, 1000);
                 map!.Click(map.View.ToScreen(DiscMapGeometry.PointAt(Spiral, (3 * 18_000 + 11_030) / 216_000d)));
                 player.MoveTo(map.Clip!.From.TotalSeconds + 4);
-                Assert.True(Paint($"hearing-map-{look}", window, 744, 801));
+                Assert.True(Paint($"hearing-map-{look}", window, 1500, 1000));
                 onMap = Tree(window).OfType<Button>().Where(Shows)
                     .Select(System.Windows.Automation.AutomationProperties.GetName).ToList();
             }
@@ -891,18 +894,21 @@ public partial class ViewRenderTests
         var root = Model(DamagedFinished());
         root.Main.OpenList(MainList.Finished);
         var disc = root.Main.FinishedDiscs[0];
-        disc.SelectedTrack = disc.Tracks[1];
+        foreach (var track in disc.Tracks.Where(t => !t.IsOpen))
+        {
+            track.ToggleOpen();
+        }
+
+        disc.Tracks[1].ToggleSpots();
         // Only the newest disc starts open.
         root.Main.FinishedDiscs[1].ToggleOpen();
         var panel = new MainPanel { DataContext = root.Main };
-        Paint("finished-closed", panel, 760, 2400);
-        Tree(panel).OfType<Expander>().First(e => e.DataContext == disc).IsExpanded = true;
         return panel;
     }
 
     // @spec UI-153, UI-154, UI-155, UI-156, UI-157, UI-158
     [Fact]
-    public void A_finished_disc_shows_its_summary_legend_counts_and_the_selected_tracks_spots()
+    public void A_finished_disc_shows_its_summary_legend_counts_and_an_open_tracks_spots()
     {
         Exception? failure = null;
         var shown = new List<string>();
@@ -1099,7 +1105,8 @@ public partial class ViewRenderTests
         thread.Join();
         Assert.Null(failure);
         Assert.Contains("Listen to the hard spots", shown);
-        Assert.Contains("11  Lonely Grill", shown);
+        Assert.Contains("11", shown);
+        Assert.Contains("Lonely Grill", shown);
     }
 
     // @spec UI-293, UI-294
@@ -1179,7 +1186,7 @@ public partial class ViewRenderTests
         Assert.Contains("Please clean this disc and put it back in", shown);
     }
 
-    // @spec UI-267, UI-255
+    // @spec UI-255, UI-468, UI-513
     [Fact]
     public void Damaged_discs_are_listed_under_problems_and_finished_tracks_offer_their_spots()
     {
@@ -1187,7 +1194,7 @@ public partial class ViewRenderTests
         var problems = new List<string>();
         var finished = 0;
         var sayFine = 0;
-        var sayNotFine = 0;
+        var rated = 0;
         var undoScrolls = true;
         var thread = new Thread(() =>
         {
@@ -1218,10 +1225,10 @@ public partial class ViewRenderTests
                 listed.Main.OpenList(MainList.Problems);
                 var panel = new MainPanel { DataContext = listed.Main };
                 Paint("damaged-problems", panel, 620, 760);
-                sayFine = Tree(panel).OfType<Button>().Count(b => b.Content is "Sounds fine" or "All sounds fine" && b.DataContext is ListenTrack && Shows(b));
-                sayNotFine = Tree(panel).OfType<Button>().Count(b => Equals(b.Content, "Not fine") && Shows(b));
+                sayFine = Tree(panel).OfType<Button>().Count(b => b.Content is "Sounds fine" && b.DataContext is ListenTrack && Shows(b));
+                rated = Tree(panel).OfType<SectionPlayer>().Count(Shows);
                 problems = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
-                DependencyObject? above = Tree(panel).OfType<Button>().Single(b => Equals(b.Content, "Undo"));
+                DependencyObject? above = Tree(panel).OfType<Button>().Single(b => Equals(b.Content, "Undo") && b.DataContext is MainViewModel);
                 while (above is not null and not ScrollViewer)
                 {
                     above = System.Windows.Media.VisualTreeHelper.GetParent(above);
@@ -1232,10 +1239,8 @@ public partial class ViewRenderTests
                 var all = Model(view);
                 all.Main.OpenList(MainList.Finished);
                 var open = new MainPanel { DataContext = all.Main };
-                Paint("damaged-finished-closed", open, 620, 1100);
-                Tree(open).OfType<Expander>().First().IsExpanded = true;
                 Paint("damaged-finished", open, 620, 1100);
-                finished = Tree(open).OfType<ClipControl>().Count(Shows);
+                finished = Tree(open).OfType<SectionPlayer>().Count(Shows);
             }
             catch (Exception error)
             {
@@ -1251,14 +1256,15 @@ public partial class ViewRenderTests
         thread.Join();
         Assert.Null(failure);
         Assert.Contains("Tracks 7, 11 and 12 do not match other rips", problems);
-        Assert.Contains("11  Lonely Grill", problems);
+        Assert.Contains("Lonely Grill", problems);
+        // @spec UI-469
+        Assert.Contains("What to listen for", problems);
         // @spec UI-273
         Assert.Equal(3, sayFine);
-        // @spec UI-297
-        Assert.True(sayNotFine > 0);
+        Assert.True(rated >= 3);
         // @spec UI-274
         Assert.False(undoScrolls);
-        Assert.True(finished > 0);
+        Assert.Equal(rated, finished);
     }
 
     // @spec UI-184, UI-185, UI-186, UI-187, UI-221
@@ -1291,8 +1297,11 @@ public partial class ViewRenderTests
                     var finished = Model(Compared(found));
                     finished.Main.OpenList(MainList.Finished);
                     var panel = new MainPanel { DataContext = finished.Main };
-                    Paint("rips-finished-closed", panel, 760, 2000);
-                    Tree(panel).OfType<Expander>().First().IsExpanded = true;
+                    foreach (var track in finished.Main.FinishedDiscs[0].Tracks.Where(t => !t.IsOpen))
+                    {
+                        track.ToggleOpen();
+                    }
+
                     Show($"rips-finished-{look}", panel, 760, 2000);
 
                     var settings = new MainPanel { DataContext = Model(Compared(found)).Main };
@@ -1549,7 +1558,7 @@ public partial class ViewRenderTests
                 }
                 else
                 {
-                    problems = Titles(other, "Paper Kites", "Porch Light Hymns");
+                    problems = Titles(other, "Paper Kites", "What to listen for");
                 }
             }
         });
@@ -1561,8 +1570,8 @@ public partial class ViewRenderTests
         Assert.True(wide["Porch Light Hymns"].Y > wide["Low Tide Radio"].Y);
         Assert.Single(widest!.Values.Select(p => p.Y).Distinct());
         Assert.Equal(3, widest.Values.Select(p => p.X).Distinct().Count());
-        Assert.Equal(problems!["Paper Kites"].Y, problems["Porch Light Hymns"].Y);
-        Assert.True(problems["Paper Kites"].X < problems["Porch Light Hymns"].X);
+        // @spec UI-469
+        Assert.True(problems!["Paper Kites"].X < problems["What to listen for"].X);
     }
 
     // @spec UI-401
