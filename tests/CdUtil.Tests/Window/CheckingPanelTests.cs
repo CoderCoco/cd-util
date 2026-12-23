@@ -145,7 +145,9 @@ public class CheckingPanelTests
         var figures = new DiscFigures(TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(5), 0, 0, 0, TimeSpan.Zero,
             OutputFormats.Both, 0, 0, 0, 0, 0, null) { TimeLeftIsAtMost = true };
 
-        Assert.Equal("at most 5 min left", Panel(view with { Now = view.Now! with { Figures = figures } }).TimeLeft);
+        var steps = Panel(view with { Now = view.Now! with { Figures = figures } }).Steps;
+
+        Assert.Equal(new[] { null, null, "at most 5 min left", null }, steps.Select(s => s.TimeLeft));
     }
 
     // @spec UI-247
@@ -153,5 +155,6 @@ public class CheckingPanelTests
     public void The_ring_counts_the_tracks_checked()
     {
         Assert.Equal("7 of 12\nchecked", Show(View(Stage(ReadStage.SecondRead))).RingPercentText);
+        Assert.Null(Show(View(Stage(ReadStage.SecondRead))).RingCountText);
     }
 }

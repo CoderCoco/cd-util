@@ -183,7 +183,8 @@ A repaired track's row, in the Now view and in the Finished list, reads `repaire
 During the first read, the stage line and the time left sit under the disc's
 name. Once every track has been read, the files are usually saved while there is
 still reading to do, which a percentage of files saved cannot say. A checking
-panel takes the lines' place and answers, in this order: whether the music is
+panel heads the track list in the lines' place, scrolling with the list so that a
+short window loses nothing below it. It answers, in this order: whether the music is
 saved, whether the disc may be ejected, what is being done now and how far along
 it is, what is still to come, and which tracks are settled.
 

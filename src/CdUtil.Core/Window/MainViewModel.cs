@@ -630,7 +630,6 @@ public sealed class MainViewModel : ViewModelBase
 
     private void UpdateStage(NowView? now)
     {
-        Set(ref _checking, CheckingPanel.From(now), nameof(Checking));
         // The panel says all of this itself.
         var stage = _checking is null ? now?.Stage : null;
         Set(ref _stageLine, stage is null ? null : StageText(stage), nameof(StageLine));
@@ -641,11 +640,6 @@ public sealed class MainViewModel : ViewModelBase
                 ? DashboardViewModel.Left(left, figures.TimeLeftIsAtMost)
                 : null,
             nameof(TimeLeftLine));
-        if (_checking is { } panel)
-        {
-            Set(ref _ringPercentText, panel.Ring, nameof(RingPercentText));
-        }
-
         Set(ref _canStopHere, now?.CanStopHere ?? false, nameof(CanStopHere));
         if (!_canStopHere)
         {
@@ -798,6 +792,7 @@ public sealed class MainViewModel : ViewModelBase
             : (DiscMark?)null;
         Set(ref _discMark, mark, nameof(DiscMark));
 
+        Set(ref _checking, CheckingPanel.From(now), nameof(Checking));
         UpdateRing(now?.Ring, items, now?.Map);
         for (var i = 0; i < items.Count; i++)
         {
@@ -870,8 +865,9 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         var noun = items.Any(i => i.Part == PartKind.AudioTracks) ? "tracks" : "files";
-        Set(ref _ringPercentText, ring is null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
-        Set(ref _ringCountText, ring is null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
+        Set(ref _ringPercentText, ring is null ? null : _checking?.Ring ?? string.Create(CultureInfo.InvariantCulture, $"{ring.Percent}%"), nameof(RingPercentText));
+        // The checking panel says what is saved, and the ring what is checked.
+        Set(ref _ringCountText, ring is null || _checking is not null ? null : string.Create(CultureInfo.InvariantCulture, $"{ring.Placed} of {ring.Total} {noun}"), nameof(RingCountText));
     }
 
     /// <summary>The read speed line, when there is one, heads the strip.</summary>

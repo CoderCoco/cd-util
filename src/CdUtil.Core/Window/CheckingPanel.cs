@@ -13,6 +13,9 @@ public enum CheckingStepState
 /// <summary>One step of a disc's reading. <see cref="Share"/> is how far along the current one is, from 0 to 1.</summary>
 public sealed record CheckingStep(string Text, CheckingStepState State, double? Share = null)
 {
+    /// <summary>How much longer, on the current step only.</summary>
+    public string? TimeLeft { get; init; }
+
     public bool IsCurrent => State == CheckingStepState.Current;
 
     public string Mark => State switch
@@ -31,7 +34,6 @@ public sealed record CheckingPanel(
     string Headline,
     string Explanation,
     IReadOnlyList<CheckingStep> Steps,
-    string? TimeLeft,
     string? Matching,
     string? StillChecking,
     string? Repair,
@@ -42,11 +44,11 @@ public sealed record CheckingPanel(
 
     public bool Equals(CheckingPanel? other) =>
         other is not null
-        && (Headline, Explanation, TimeLeft, Matching, StillChecking, Repair, Footer, Ring)
-            == (other.Headline, other.Explanation, other.TimeLeft, other.Matching, other.StillChecking, other.Repair, other.Footer, other.Ring)
+        && (Headline, Explanation, Matching, StillChecking, Repair, Footer, Ring)
+            == (other.Headline, other.Explanation, other.Matching, other.StillChecking, other.Repair, other.Footer, other.Ring)
         && Steps.SequenceEqual(other.Steps);
 
-    public override int GetHashCode() => HashCode.Combine(Headline, Explanation, TimeLeft, Ring);
+    public override int GetHashCode() => HashCode.Combine(Headline, Explanation, Ring);
 
     /// <summary>Null until the first read of every track is done.</summary>
     // @spec UI-239, UI-240, UI-241, UI-242, UI-243, UI-244, UI-245, UI-246, UI-247
@@ -77,7 +79,6 @@ public sealed record CheckingPanel(
             saved ? Text($"All {total} tracks are saved to your library") : Text($"{placed} of {total} tracks saved so far"),
             saved ? explanation + " You can eject any time." : explanation,
             StepsOf(now, stage, found),
-            now.Figures is { TimeLeft: { } left } figures ? DashboardViewModel.Left(left, figures.TimeLeftIsAtMost) : null,
             found && matching.Count > 0
                 ? Text($"{matching.Count} {(matching.Count == 1 ? "matches" : "match")}: {Numbers(matching)}")
                 : null,
@@ -113,10 +114,14 @@ public sealed record CheckingPanel(
             spots += Text($" (up to {Rounds} rounds)");
         }
 
+        var timeLeft = now.Figures is { TimeLeft: { } left } figures
+            ? DashboardViewModel.Left(left, figures.TimeLeftIsAtMost)
+            : null;
+
         CheckingStep Step(string text, ReadStage at, double? share = null) => new(
             text,
             stage.Stage == at ? CheckingStepState.Current : stage.Stage > at ? CheckingStepState.Done : CheckingStepState.ToCome,
-            share);
+            share) { TimeLeft = stage.Stage == at ? timeLeft : null };
 
         return new[]
         {

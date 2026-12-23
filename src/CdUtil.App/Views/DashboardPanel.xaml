@@ -42,8 +42,19 @@
                         <views:DiscRingElement Stroke="16" Arcs="{Binding RingArcs, Mode=OneWay}"
                                                TrackBrush="{DynamicResource RingTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontSize="32" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding RingPercentText, Mode=OneWay}" FontWeight="SemiBold" TextAlignment="Center"
+                                       HorizontalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontSize" Value="32" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Checking, Converter={StaticResource PresentToVisibility}}" Value="Visible">
+                                                <Setter Property="FontSize" Value="22" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <TextBlock Style="{StaticResource Muted}" Text="{Binding RingCountText, Mode=OneWay}"
                                        HorizontalAlignment="Center" />
                         </StackPanel>

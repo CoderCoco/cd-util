@@ -213,14 +213,14 @@ Design: `window-design.md`
 ## Stages and rebuilt audio
 
 - [x] **UI-235**: While the disc being read is in its first read or repairing before a later stage is known, the window shall show under the disc's name the stage line, worded as `Reading every track — N of M`.
-- [x] **UI-236**: While the disc is being read in stages and Session provides the time left, the window shall show it as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes, under the disc's name (beside the stage line, or under the current step of the checking panel) and in the dashboard's time tile.
+- [x] **UI-236**: While the disc is being read in stages and Session provides the time left, the window shall show it as `about N min left`, or `at most N min left` in the rounds, written in hours and minutes from 60 minutes, beside the stage line under the disc's name or under the current step of the checking panel, and in the dashboard's time tile.
 - [x] **UI-229**: While Session offers Stop here and keep what I have, the window shall show it in the checking panel as a `Stop checking and finish` button, which asks `Stop reading this disc? Spots not yet settled will be saved as they are and flagged.` with `Stop` and `Cancel`.
 - [x] **UI-230**: While a placed track is still being checked, the window shall show its row as `saved, still checking`.
 - [x] **UI-231**: The window shall show a rebuilt track's row as `rebuilt` with its count of matching rips, and when the row is selected the number of samples changed, the number of places and the share left as read.
 - [x] **UI-232**: For each rebuilt place the window shall offer two clips, `As read` and `Rebuilt`.
 - [x] **UI-233**: The window shall draw rebuilt places purple on the disc ring and the disc map.
 - [x] **UI-234**: The settings shall offer `Repair from the CUETools Database`, saying while a disc is being read that a change takes effect from the next disc.
-- [x] **UI-239**: While the disc is being read in a stage after the first read, the window shall show a checking panel under the disc's name in place of the stage line.
+- [x] **UI-239**: While the disc is being read in a stage after the first read, the window shall show a checking panel above the track list, scrolling with it, in place of the stage line.
 - [x] **UI-240**: The checking panel shall be headed `All N tracks are saved to your library` when every track is placed, and `N of M tracks saved so far` otherwise.
 - [x] **UI-241**: Under its heading the checking panel shall say `Now double-checking the N that don't match other people's copies.` (`the 1 that doesn't match` for one) where the disc was found in the other rips, and `Now reading them again to check them.` otherwise, adding `You can eject any time.` when every track is placed.
 - [x] **UI-242**: The checking panel shall list the steps `Read and save every track`, `Read the ones that don't match again` (`Read every track again` where the disc was not found), `Re-read the bad spots (up to 8 rounds)` and `Finish`, marking each as done, current or still to come.
@@ -228,4 +228,4 @@ Design: `window-design.md`
 - [x] **UI-244**: The checking panel shall list the tracks that match other rips and the tracks still being checked, with runs of track numbers joined as `1–6`.
 - [x] **UI-245**: The checking panel shall state the repair outcome only when it is `trying now`, `rebuilt`, `not possible yet, too much differs` or `not available for this disc`.
 - [x] **UI-246**: While every track is placed and the checking panel is shown, it shall say `If you eject or put in another disc, the saved files stay as they are, and checking carries on when this disc is back.`
-- [x] **UI-247**: While the checking panel is shown, the disc ring's middle shall read `N of M checked`, counting the tracks no longer being checked.
+- [x] **UI-247**: While the checking panel is shown, the disc ring's middle shall read `N of M checked`, counting the tracks no longer being checked, and the line counting saved tracks shall not be shown.
