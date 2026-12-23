@@ -104,7 +104,7 @@ public class SectionRatingTests
         ChosenAttempt = chosen,
     };
 
-    // @spec UI-519, UI-520
+    // @spec UI-578, UI-579
     [Fact]
     public async Task A_section_offers_the_attempts_that_change_it_to_be_heard_and_used()
     {
@@ -126,7 +126,7 @@ public class SectionRatingTests
         Assert.Equal((Views.Disc, 6, (int?)2), Assert.Single(h.Session.AttemptRequests));
     }
 
-    // @spec UI-521
+    // @spec UI-580
     [Fact]
     public async Task A_chosen_attempt_is_shown_and_can_be_taken_back()
     {
@@ -143,7 +143,7 @@ public class SectionRatingTests
         Assert.Equal((Views.Disc, 6, (int?)null), Assert.Single(h.Session.AttemptRequests));
     }
 
-    // @spec UI-520, UI-521
+    // @spec UI-579, UI-580
     [Fact]
     public void No_attempt_is_offered_for_use_while_the_disc_is_read()
     {
@@ -155,7 +155,7 @@ public class SectionRatingTests
         Assert.False(section.CanGoBack);
     }
 
-    // @spec UI-519
+    // @spec UI-578
     [Fact]
     public void A_section_no_attempt_changes_offers_none()
     {
@@ -400,6 +400,9 @@ public class SectionRatingTests
         var marked = Listed(Track() with { Mark = new DamageMark(900, false) });
         Assert.Equal("Long Way Round (SONG DAMAGED)", marked.Title);
         Assert.Contains("(SONG DAMAGED)", marked.DamageText);
-        Assert.DoesNotContain("(SONG DAMAGED)", Listed(Track() with { Mark = new DamageMark(80, false) }).DamageText);
+        Assert.DoesNotContain("\"", Listed(Track() with { Mark = new DamageMark(80, false) }).DamageText);
+        var rated = Listed(Track() with { Mark = new DamageMark(0, false, Damage.Ruined) });
+        Assert.Equal("Long Way Round (RUINED)", rated.Title);
+        Assert.Contains("(RUINED)", rated.DamageText);
     }
 }

@@ -147,6 +147,10 @@ internal sealed class FakeLibrary : ILibrary
             {
                 error = new LibraryError(LibraryErrorKind.SaveGone, "save folder gone");
             }
+            else if (Removed.Contains(relativePath))
+            {
+                error = new LibraryError(LibraryErrorKind.Missing, "not in the save folder: " + relativePath);
+            }
             else if (original is null)
             {
                 error = new LibraryError(LibraryErrorKind.Other, "no such file: " + relativePath);
@@ -169,14 +173,18 @@ internal sealed class FakeLibrary : ILibrary
         return null;
     }
 
-    public List<(int Track, bool Damaged)> Marks { get; } = new();
+    /// <summary>Recorded files the person has removed from the save folder.</summary>
+    public HashSet<string> Removed { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public Task<LibraryError?> MarkTrackAsync(DiscIdentity disc, int trackNumber, bool damaged, CancellationToken cancellationToken)
+    public List<(int Track, string Suffix)> Marks { get; } = new();
+
+    public Task<LibraryError?> MarkTrackAsync(
+        DiscIdentity disc, int trackNumber, string suffix, string title, CancellationToken cancellationToken)
     {
-        Marks.Add((trackNumber, damaged));
+        Marks.Add((trackNumber, suffix));
         var moved = records.Part(disc, PartKind.AudioTracks).Items.Single(i => i.TrackNumber == trackNumber).LibraryFiles
             .ToDictionary(f => f.RelativePath, f => Path.ChangeExtension(f.RelativePath, null) is var stem
-                ? Damage.Marked(stem, damaged) + Path.GetExtension(f.RelativePath)
+                ? Damage.Marked(stem, suffix, title) + Path.GetExtension(f.RelativePath)
                 : f.RelativePath);
         lock (gate)
         {

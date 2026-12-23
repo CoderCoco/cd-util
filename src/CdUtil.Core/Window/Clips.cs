@@ -10,8 +10,11 @@ public readonly record struct ClipSpot(int StartSector, int LengthSectors)
     internal int End => StartSector + LengthSectors;
 }
 
-/// <summary>A mark on a clip's progress: where a spot starts and how long it is, as shares of the clip.</summary>
-public sealed record ClipMark(double Start, double Length);
+/// <summary>
+/// A mark on a clip's progress: where a spot, or a part of one, starts and how long it is, as shares
+/// of the clip, and what the person rated it.
+/// </summary>
+public sealed record ClipMark(double Start, double Length, int? Rating = null);
 
 /// <summary>A stretch of a track holding one or more spots, from one sector of it to another.</summary>
 internal sealed record Clip(int FromSector, int ToSector, IReadOnlyList<ClipSpot> Spots)
@@ -76,19 +79,35 @@ public sealed class ClipViewModel : ViewModelBase
     private double _progress;
     private string? _error;
 
+    /// <summary>Where in the track the file played starts: not at 0 for audio kept as it was read.</summary>
+    private readonly int _offset;
+
+    private IReadOnlyList<ClipMark> _marks = Array.Empty<ClipMark>();
+
     /// <summary>The file played in place of the track's saved one.</summary>
     private readonly string? _ownFile;
 
-    internal ClipViewModel(ClipPlayback playback, Clip clip, TrackAudio audio, string? label = null, string? ownFile = null)
+    internal ClipViewModel(
+        ClipPlayback playback, Clip clip, ItemView item, string? label = null, string? ownFile = null, int offset = 0)
     {
+        _offset = offset;
         Label = label;
         _ownFile = ownFile;
         _playback = playback;
         _clip = clip;
-        _audio = audio;
-        double length = Math.Max(1, clip.ToSector - clip.FromSector);
-        Marks = clip.Spots
-            .Select(s => new ClipMark((s.StartSector - clip.FromSector) / length, s.LengthSectors / length))
+        _audio = item.Audio!;
+        _marks = MarksOf(item);
+    }
+
+    // @spec UI-533
+    private IReadOnlyList<ClipMark> MarksOf(ItemView item)
+    {
+        double length = Math.Max(1, _clip.ToSector - _clip.FromSector);
+        return _clip.Spots
+            .SelectMany(s => SectionRatings.Cut(
+                new TrackStretch(s.StartSector + _offset, s.LengthSectors), item.Heard, item.SoundsFine))
+            .Select(p => new ClipMark(
+                (p.Stretch.StartSector - _offset - _clip.FromSector) / length, p.Stretch.LengthSectors / length, p.Rating))
             .ToArray();
     }
 
@@ -145,7 +164,7 @@ public sealed class ClipViewModel : ViewModelBase
     // @spec UI-180
     public double Progress => _progress;
 
-    public IReadOnlyList<ClipMark> Marks { get; }
+    public IReadOnlyList<ClipMark> Marks => _marks;
 
     /// <summary>Why the last attempt to play it failed; null when it did not.</summary>
     // @spec UI-183
@@ -174,11 +193,18 @@ public sealed class ClipViewModel : ViewModelBase
         _audio.Files.FirstOrDefault(f => f.Tree == LibraryTree.Flac)
         ?? _audio.Files.FirstOrDefault(f => f.Tree == LibraryTree.Mp3);
 
-    /// <summary>Takes what is now said of the track's saved audio.</summary>
-    internal void Offer(TrackAudio audio)
+    /// <summary>Takes what is now said of the track: its saved audio and its ratings.</summary>
+    internal void Offer(ItemView item)
     {
+        var marks = MarksOf(item);
+        if (!_marks.SequenceEqual(marks))
+        {
+            _marks = marks;
+            Raise(nameof(Marks));
+        }
+
         var reason = DisabledReason;
-        _audio = audio;
+        _audio = item.Audio!;
         if (reason != DisabledReason)
         {
             Raise(nameof(DisabledReason));
@@ -247,15 +273,14 @@ internal sealed class ClipPlayback
     // @spec UI-324
     public ClipViewModel Piece(DiscIdentity disc, ItemView item, TrackStretch piece, IReadOnlyList<ClipSpot> spots)
     {
-        var audio = item.Audio!;
         var key = (disc, item.TrackNumber!.Value, piece.StartSector, piece.EndSector, string.Join(';', spots), "piece");
         if (_clips.TryGetValue(key, out var known))
         {
-            known.Offer(audio);
+            known.Offer(item);
             return known;
         }
 
-        return _clips[key] = new ClipViewModel(this, new Clip(piece.StartSector, piece.EndSector, spots), audio);
+        return _clips[key] = new ClipViewModel(this, new Clip(piece.StartSector, piece.EndSector, spots), item);
     }
 
     /// <summary>The clips of these spots of a track; none where its saved audio is not told.</summary>
@@ -287,7 +312,7 @@ internal sealed class ClipPlayback
                     0,
                     rebuilt.ToSector - rebuilt.FromSector,
                     new[] { places[i] with { StartSector = places[i].StartSector - rebuilt.FromSector } });
-                clips.Add(Kept(asRead, "As read", file));
+                clips.Add(Kept(asRead, "As read", file, rebuilt.FromSector));
             }
 
             clips.Add(Kept(rebuilt, "Rebuilt", null));
@@ -295,16 +320,16 @@ internal sealed class ClipPlayback
 
         return clips;
 
-        ClipViewModel Kept(Clip clip, string? label, string? file)
+        ClipViewModel Kept(Clip clip, string? label, string? file, int offset = 0)
         {
             var key = (disc, track, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots), $"{label} {file}");
             if (_clips.TryGetValue(key, out var known))
             {
-                known.Offer(audio);
+                known.Offer(item);
                 return known;
             }
 
-            return _clips[key] = new ClipViewModel(this, clip, audio, label, file);
+            return _clips[key] = new ClipViewModel(this, clip, item, label, file, offset);
         }
     }
 
@@ -312,7 +337,7 @@ internal sealed class ClipPlayback
     /// The kept clips of the attempts that change a place in a stretch of a track: the first such
     /// place as read, and each attempt's own first place there. None where its audio is not told.
     /// </summary>
-    // @spec UI-519
+    // @spec UI-578
     public (ClipViewModel? AsRead, IReadOnlyList<(AttemptView Attempt, ClipViewModel Clip)> Attempts) AttemptClips(
         DiscIdentity disc, ItemView item, TrackStretch stretch)
     {
@@ -349,11 +374,11 @@ internal sealed class ClipPlayback
             var key = (disc, track, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots), $"{label} {file}");
             if (_clips.TryGetValue(key, out var known))
             {
-                known.Offer(audio);
+                known.Offer(item);
                 return known;
             }
 
-            return _clips[key] = new ClipViewModel(this, clip, audio, label, file);
+            return _clips[key] = new ClipViewModel(this, clip, item, label, file);
         }
     }
 
@@ -376,13 +401,13 @@ internal sealed class ClipPlayback
         var key = (disc, track, 0, audio.LengthSectors, "", "whole");
         if (_clips.TryGetValue(key, out var known))
         {
-            known.Offer(audio);
+            known.Offer(item);
             return new[] { known };
         }
 
         return new[]
         {
-            _clips[key] = new ClipViewModel(this, new Clip(0, audio.LengthSectors, Array.Empty<ClipSpot>()), audio),
+            _clips[key] = new ClipViewModel(this, new Clip(0, audio.LengthSectors, Array.Empty<ClipSpot>()), item),
         };
     }
 

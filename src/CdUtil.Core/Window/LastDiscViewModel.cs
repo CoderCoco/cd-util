@@ -71,7 +71,8 @@ public sealed class LastDiscViewModel : ViewModelBase
             ref _cameOutLine,
             last.CameOut is { } at ? $"Came out at {TimeText.TimeOfDay(at.ToLocalTime())} · {saved}" : saved,
             nameof(CameOutLine));
-        Set(ref _tag, DamagedDisc.For(entry, _playback)?.Tag ?? Disc.Tag, nameof(Tag));
+        // @spec UI-372
+        Set(ref _tag, Disc.Tag, nameof(Tag));
         Set(
             ref _ringPercentText,
             entry.Ring is { } whole ? string.Create(CultureInfo.InvariantCulture, $"{whole.Percent}%") : null,

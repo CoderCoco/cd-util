@@ -62,7 +62,7 @@ public class LastDiscViewTests
 
         h.Show(Out(Last()));
 
-        Assert.Equal("Track 2 has spots to listen to", h.Window.Main.LastDisc!.Tag!.Text);
+        Assert.Equal("Scratched", h.Window.Main.LastDisc!.Tag!.Text);
     }
 
     // @spec UI-373
@@ -95,7 +95,8 @@ public class LastDiscViewTests
         h.Show(Out(Last()));
 
         Assert.Same(row, shown.Disc.SelectedTrack);
-        Assert.True(row.ShowSoundsFine);
+        // It has sections to rate, which settle it. @spec UI-537
+        Assert.False(row.ShowSoundsFine);
     }
 
     // @spec UI-376

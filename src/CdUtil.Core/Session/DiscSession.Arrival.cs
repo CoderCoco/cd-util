@@ -6,6 +6,7 @@ namespace CdUtil.Core.Session;
 public sealed partial class DiscSession
 {
     private const string NewerVersionReason = "This disc was handled by a newer version of the app";
+    private const string NotUpgradedReason = "This disc's saved data could not be upgraded";
     private static readonly TimeSpan LookupWait = TimeSpan.FromSeconds(10);
 
     private InDrive? _current;
@@ -203,6 +204,13 @@ public sealed partial class DiscSession
             if (_records.IsFromNewerVersion(identity))
             {
                 await ListProblemAsync(new Problem(NewerVersionReason, identity, false, arrived, disc));
+                return;
+            }
+
+            // @spec DATA-016
+            if (_records.IsNotUpgraded(identity))
+            {
+                await ListProblemAsync(new Problem(NotUpgradedReason, identity, false, arrived, disc));
                 return;
             }
 

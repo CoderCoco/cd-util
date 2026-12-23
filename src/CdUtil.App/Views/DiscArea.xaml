@@ -363,13 +363,14 @@
                                                 </WrapPanel>
                                             </StackPanel>
                                             <views:TrackMarkElement x:Name="Mark" State="{Binding State, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                                    AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding StateText}" />
+                                                                    AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding MarkHover, Mode=OneWay}" />
                                             <TextBlock x:Name="Number" Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}"
                                                        Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="Title" Grid.Column="2" Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap"
-                                                       VerticalAlignment="Center" />
-                                            <WrapPanel Grid.Column="3" MaxWidth="{Binding WordsWidth, RelativeSource={RelativeSource AncestorType=views:DiscArea}}" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                <TextBlock x:Name="State" Text="{Binding StateText}">
+                                            <views:SteadyStack Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock x:Name="Title" Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap" />
+                                            </views:SteadyStack>
+                                            <views:SteadyWrap Grid.Column="3" MaxWidth="{Binding WordsWidth, RelativeSource={RelativeSource AncestorType=views:DiscArea}}" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                <TextBlock x:Name="State" Text="{Binding StateText}" ToolTip="{Binding Hover, Mode=OneWay}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock" BasedOn="{StaticResource RowWords}">
                                                             <Style.Triggers>
@@ -383,7 +384,19 @@
                                                                 <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                 </DataTrigger>
-                                                                <DataTrigger Binding="{Binding StateText}" Value="saved, still checking">
+                                                                <!-- @spec UI-544 -->
+                                                                <DataTrigger Binding="{Binding IsSlight, Mode=OneWay}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                                <!-- @spec UI-230, UI-577 -->
+                                                                <DataTrigger Binding="{Binding Tone, Mode=OneWay}" Value="Shown">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Tone, Mode=OneWay}" Value="Good">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource GoodTextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Tone, Mode=OneWay}" Value="Waiting">
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                     <Setter Property="Foreground" Value="{DynamicResource UnsettledTextBrush}" />
                                                                 </DataTrigger>
@@ -393,7 +406,7 @@
                                                 </TextBlock>
                                                 <StackPanel Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center"
                                                             Visibility="{Binding Percent, Converter={StaticResource PresentToVisibility}}">
-                                                    <ProgressBar Width="56" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}"
+                                                    <ProgressBar x:Name="Bar" Width="56" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}"
                                                                  AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center" />
                                                     <TextBlock Width="36" FontSize="13" TextAlignment="Right" FontWeight="Medium"
                                                                Text="{Binding Percent, StringFormat={}{0:0}%}" />
@@ -416,7 +429,7 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                            </WrapPanel>
+                                            </views:SteadyWrap>
                                         </Grid>
                                     </Border>
                                     <DataTemplate.Triggers>
@@ -446,10 +459,16 @@
                                             <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource ProblemTextBrush}" />
                                             <Setter TargetName="State" Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding StateText}" Value="saved, still checking">
+                                        <DataTrigger Binding="{Binding Tone}" Value="Waiting">
                                             <Setter TargetName="Mark" Property="IsUnsettled" Value="True" />
                                             <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
                                             <Setter TargetName="State" Property="Foreground" Value="{DynamicResource UnsettledTextBrush}" />
+                                            <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource UnsettledBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSlight, Mode=OneWay}" Value="True">
+                                            <Setter TargetName="Mark" Property="IsSlight" Value="True" />
+                                            <Setter TargetName="Cells" Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+                                            <Setter TargetName="State" Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
                                         </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>
@@ -481,17 +500,39 @@
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
-                                                <views:TrackMarkElement State="{Binding State, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                                        AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding StateText}" />
+                                                <views:TrackMarkElement State="{Binding State, Mode=OneWay}" IsSlight="{Binding IsSlight, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                                        AutomationProperties.Name="{Binding StateText}" ToolTip="{Binding MarkHover, Mode=OneWay}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding TrackNumber, StringFormat=00}" Foreground="{DynamicResource MutedBrush}"
                                                            VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                                <WrapPanel Grid.Column="3" MaxWidth="{Binding WordsWidth, RelativeSource={RelativeSource AncestorType=views:DiscArea}}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <views:SteadyStack Grid.Column="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap" />
+                                                </views:SteadyStack>
+                                                <views:SteadyWrap Grid.Column="3" MaxWidth="{Binding WordsWidth, RelativeSource={RelativeSource AncestorType=views:DiscArea}}" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding RipText, Mode=OneWay}" Margin="12,0,0,0" FontSize="13" Style="{StaticResource RipBadge}"
                                                                Visibility="{Binding RipText, Converter={StaticResource PresentToVisibility}}" />
-                                                    <TextBlock Text="{Binding StateText, Mode=OneWay}" Style="{StaticResource RowWords}"
-                                                               Visibility="{Binding ShowsRepaired, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                </WrapPanel>
+                                                    <!-- @spec UI-231, UI-574 -->
+                                                    <TextBlock Text="{Binding StateText, Mode=OneWay}" ToolTip="{Binding Hover, Mode=OneWay}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource RowWords}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding ShowsRepaired, Mode=OneWay}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Tone, Mode=OneWay}" Value="Waiting">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource UnsettledTextBrush}" />
+                                                                    </DataTrigger>
+                                                                    <!-- @spec UI-544 -->
+                                                                    <DataTrigger Binding="{Binding IsSlight, Mode=OneWay}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Rating2TextBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </views:SteadyWrap>
                                                 <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2"
                                                             Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BoolToVisibility}}">
                                                     <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding CountsText, Mode=OneWay}"

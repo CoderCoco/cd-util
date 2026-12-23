@@ -149,14 +149,12 @@ public sealed partial class AudioRipPipeline
     /// The tracks of the disc the stages have work on: those still to be read, and those of a disc
     /// whose reading has not ended.
     /// </summary>
-    // @spec RIP-015, RIP-205, RIP-206, RIP-207
-    private async Task<List<ReadJob>> JobsAsync(
-        DiscRecordEntry entry, IReadOnlyList<TocTrack> audio, Comparing? comparing, CancellationToken cancellationToken)
+    // @spec RIP-015
+    private List<ReadJob> Jobs(
+        DiscRecordEntry entry, IReadOnlyList<TocTrack> audio, Comparing? comparing)
     {
         var disc = entry.Identity;
         var items = AudioItems(disc).ToDictionary(i => i.TrackNumber!.Value);
-        // A checkpoint with no stage recorded is of a disc begun when each track was finished in turn.
-        var trackByTrack = entry.Stage is null && audio.Any(t => _fs.FileExists(StatePath(disc, t.Number)));
         var jobs = new List<ReadJob>();
 
         foreach (var track in audio)
@@ -170,7 +168,7 @@ public sealed partial class AudioRipPipeline
             var unfinished = item.State is ItemState.Pending or ItemState.Reading
                 || _fs.FileExists(state + Before)
                 || (entry.Stage is not null && _fs.FileExists(state));
-            if (!unfinished && !(trackByTrack && item.State is ItemState.Placed or ItemState.Read)) continue;
+            if (!unfinished) continue;
 
             var job = new ReadJob
             {
@@ -182,54 +180,10 @@ public sealed partial class AudioRipPipeline
                 Resume = begun || !(item.State == ItemState.Pending),
             };
 
-            if (!unfinished)
-            {
-                // Its audio is only wanted where something can still be done with it.
-                if (comparing is null || !entry.RepairOn || !await RestoreAudioAsync(disc, track, item, pcm, cancellationToken))
-                    continue;
-                await SaveStateAsync(state, new TrackCheckpoint
-                {
-                    Pass = ReadPass.Second,
-                    NextSector = track.LengthSectors,
-                    SecondDone = true,
-                    AnyRead = true,
-                    Regions = item.FlaggedRegions.ToList(),
-                }, cancellationToken);
-            }
-
             jobs.Add(job);
         }
 
         return jobs;
-    }
-
-    /// <summary>A placed track's audio, decoded from its FLAC, which reproduces it exactly.</summary>
-    // @spec RIP-206
-    private async Task<bool> RestoreAudioAsync(
-        DiscIdentity disc, TocTrack track, DiscItem item, string pcm, CancellationToken cancellationToken)
-    {
-        var length = (long)track.LengthSectors * SectorBytes;
-        if (_fs.FileExists(pcm) && _fs.GetFileSize(pcm) == length) return true;
-        var relative = item.LibraryFiles.FirstOrDefault(f => f.Tree == LibraryTree.Flac)?.RelativePath;
-        var folder = _record.Get(disc)?.SaveFolder.Path;
-        var flac = relative is null || folder is null ? null : folder.TrimEnd('\\') + "\\" + relative;
-        if (flac is null || !_fs.FileExists(flac)) return false;
-
-        try
-        {
-            lock (_folderGate) _fs.CreateFolder(_working.GetDiscFolder(disc));
-            using (var input = _fs.OpenRead(flac))
-            using (var output = _fs.OpenWrite(pcm, WriteMode.Create))
-                await _flac.DecodeAsync(input, output, cancellationToken);
-            if (_fs.GetFileSize(pcm) == length) return true;
-        }
-        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
-        {
-            _diagnostics.Log(LogLevel.Warning, "RipPipeline", disc, $"Track {track.Number}: its FLAC could not be read back: {error.Message}");
-        }
-
-        DeleteIfExists(pcm);
-        return false;
     }
 
     private async Task SaveStateAsync(string path, TrackCheckpoint checkpoint, CancellationToken cancellationToken)
@@ -251,7 +205,7 @@ public sealed partial class AudioRipPipeline
         CancellationToken cancellationToken)
     {
         var disc = entry.Identity;
-        var jobs = await JobsAsync(entry, audio, comparing, cancellationToken);
+        var jobs = Jobs(entry, audio, comparing);
         if (jobs.Count == 0)
         {
             await FinishReadingAsync(disc, jobs, cancellationToken);
@@ -607,7 +561,7 @@ public sealed partial class AudioRipPipeline
             if (_position is { } at) Progress(at);
             try
             {
-                // @spec RIP-253
+                // @spec RIP-258
                 var onCard = _pipeline.RepairOnCard is { } allowed && await allowed(_cancellation);
                 using var audio = new WorkingAudio(_pipeline, _comparing, -1, "", whole: true);
                 var result = await _pipeline._discRepair.TryAsync(

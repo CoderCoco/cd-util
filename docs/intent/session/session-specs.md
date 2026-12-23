@@ -234,7 +234,7 @@ Design: `session-design.md`
 ## Stages and repair
 
 - [x] **SES-216**: Session shall remember the repair setting between runs, on by default, and shall store the setting in effect when it starts a disc as that disc's.
-- [x] **SES-283**: Session shall remember between runs whether repairs may use the graphics card, on by default, and shall have each repair tried with the setting in effect when the try starts.
+- [x] **SES-335**: Session shall remember between runs whether repairs may use the graphics card, on by default, and shall have each repair tried with the setting in effect when the try starts.
 - [x] **SES-217**: While a disc is being read, Session shall provide its stage and what is left of it: tracks read of the total in the first read, tracks left in the second read, unsettled spots and the round of 8 in the rounds, and repairing or saving in the finish.
 - [x] **SES-218**: Session shall provide the outcome of the last repair try for the disc: not needed, rebuilt, not yet possible, or not available.
 - [x] **SES-219**: While a disc's first read has ended and its reading has not, Session shall offer Stop here and keep what I have.
@@ -251,23 +251,23 @@ Design: `session-design.md`
 
 ## Marking damaged tracks
 
-- [x] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, when a name is applied to it, and every finished disc's tracks at start and when a save folder becomes reachable.
+- [x] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes, when the person says one of its tracks sounds fine and when a name is applied to it, and at start and when a save folder becomes reachable shall have marked only the discs that have a track whose marking is pending.
 - [x] **SES-233**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.
 - [x] **SES-265**: Session shall let the person say that a track sounds fine where it is placed, is not still being checked, and has a flagged region or a verdict of differs.
 - [x] **SES-266**: When asked to save a failed audio track again, Session shall have the rip pipeline try that one track again, whether or not the disc is in the drive, and shall do nothing for a track that is not failed.
 - [x] **SES-267**: Session shall leave a track the person has said sounds fine, and a failed item, out of every count of items needing checking.
-- [x] **SES-268**: While the person has said a track sounds fine, Session shall mark none of its voted, not checked or silence spots in the disc ring.
-- [x] **SES-327**: With each audio track that has attempts kept (RIP-254), Session shall provide each attempt's number, the number of words it changes, and for each place it changes the place, its clip as read and its clip as the attempt makes it, and which attempt is chosen.
-- [x] **SES-328**: When asked to choose an attempt for a track, or to go back to as read, Session shall have the rip pipeline put it in (RIP-256, RIP-257), where the track is placed, is not still being checked, its disc is not being read, and the attempt is one kept for it or, for going back, an attempt is chosen.
+- [x] **SES-268**: While the person has said a track sounds fine, Session shall take every sector of its voted, not checked, silence and rebuilt spots as rated 1 (SES-327).
+- [x] **SES-336**: With each audio track that has attempts kept (RIP-254), Session shall provide each attempt's number, the number of words it changes, and for each place it changes the place, its clip as read and its clip as the attempt makes it, and which attempt is chosen.
+- [x] **SES-337**: When asked to choose an attempt for a track, or to go back to as read, Session shall have the rip pipeline put it in (RIP-256, RIP-257), where the track is placed, is not still being checked, its disc is not being read, and the attempt is one kept for it or, for going back, an attempt is chosen.
 - [x] **SES-269**: When asked to take back that a track sounds fine, Session shall have that recorded in the disc record, whether or not the disc is in the drive, and have the track's files marked again as their audio calls for (SES-232).
-- [x] **SES-283**: When told how a stretch of a saved track with flagged regions sounds, or that nothing is to be said of it, Session shall have that recorded in the disc record in place of what was said of any stretch it overlaps, and have the track's files marked again (SES-232), a region within a stretch said to sound fine counting as no damaged audio.
+- [x] **SES-283**: When told how a stretch of a saved track with flagged regions sounds, or that nothing is to be said of it, Session shall have that recorded in the disc record in place of what was said of any stretch it overlaps, and have the track's files marked again (SES-232).
 - [x] **SES-284**: When every flagged region of a track lies within a stretch said to sound fine, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of it is said not to be fine or is taken back, Session shall no longer do so.
 
 ## Rating sections
 
 - [x] **SES-290**: When told a rating from 1 to 5 for a stretch of a placed track of a finished disc that holds part of a flagged region or a rebuilt place, or that is the whole of a track that differs from other rips and has neither, Session shall have it recorded in the disc record in place of what was said of any stretch it overlaps, whether or not the disc is in the drive, and have the track's files marked again (SES-232).
 - [x] **SES-291**: When told to take a stretch's rating back, Session shall have what was said of it removed from the disc record and the track's files marked again (SES-232).
-- [x] **SES-292**: When a rating of 1 leaves every flagged region and rebuilt place of a track within a section rated 1, or the whole of a track with neither is rated 1, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of the track is rated 2 to 5 or its rating is taken back, Session shall no longer do so.
+- [x] **SES-292**: When a rating of 1 leaves every flagged region and rebuilt place of a track within a section rated 1, or the whole of a track with neither is rated 1, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of the track is rated 2 to 5 or its rating is taken back, Session shall no longer do so. While every such section of a track is rated and the worst rating is 2, Session shall leave the track out of every count of items needing checking without taking it as sounding fine.
 - [x] **SES-293**: Session shall take a section split into pieces as rated 1 only while every piece of it is rated 1.
 - [x] **SES-294**: When told the dividers of a section that may be rated (SES-290), Session shall have the section's start, length and dividers recorded in the disc record, leaving out dividers outside the section, or the split removed where no divider is left.
 - [x] **SES-295**: When a section's dividers change and their number does not, Session shall leave each piece its rating; when their number changes, each new piece shall have the rating shared by all the pieces it is made from, and none where they differ.
@@ -275,6 +275,11 @@ Design: `session-design.md`
 - [x] **SES-297**: When a split section is rated as a whole, Session shall have the split removed.
 - [x] **SES-298**: Session shall provide for each track its rated stretches, its splits and what its files are marked with.
 - [x] **SES-299**: When a track's recorded regions are replaced by those of a fresh read or cleared for one, its ratings and splits shall be dropped with them.
+- [x] **SES-327**: While a sector of a voted, not checked, silence or rebuilt spot lies in a stretch with a rating, Session shall show it in the disc ring and the disc map by that rating in place of the spot's kind: where rated 1, with no mark on the ring and as `sounds fine` on the map; where rated 2 to 5, as that rating. A sector in no rated stretch, or in one said to be not fine without a rating, keeps its spot's kind.
+- [x] **SES-328**: While a track with no voted, not checked, silence or rebuilt spot has a rated stretch, Session shall show that stretch in the disc ring and the disc map by its rating, as under SES-327.
+- [x] **SES-329**: Session shall provide with each voted, not checked, silence and rebuilt spot its rating: the highest of 2 to 5 on any of its sectors; else 1 where every one of its sectors is rated 1; else none.
+- [x] **SES-330**: Session shall leave a spot whose rating (SES-329) is 1 out of every count of spots by kind and of spots that needed extra checking.
+- [x] **SES-331**: Session shall derive what SES-327 to SES-330 give from the ratings each time it provides them, changing no recorded region or spot, and shall apply no rating to the regions of a read not yet taken into the flagged regions.
 
 ## Covers of list entries
 
@@ -287,6 +292,9 @@ Design: `session-design.md`
 - [x] **SES-310**: With the Now view, Session shall provide the cover standing Naming gives for its disc.
 - [x] **SES-311**: When a cover standing changes, Session shall tell the Window the view has changed.
 - [x] **SES-312**: When asked to search for a cover or to use a picture for a disc, Session shall pass that to Naming and shall leave the reading as it is.
+- [x] **SES-332**: With each Finished entry, the last disc and each Problems entry that has a disc record, Session shall provide the cover standing Naming gives for the disc, whether its save folder's volume is not attached, and whether a found cover is still waiting to be written into its files.
+- [x] **SES-333**: While a naming result is waiting to be written into a disc's files, Session shall ask Library every 10 seconds whether that disc's save folder is reachable.
+- [x] **SES-334**: When the pending renames and retags are completed after a save folder has become reachable, Session shall tell the Window the view has changed.
 ## The last disc
 
 - [x] **SES-320**: While no disc is in the selected drive and none is being read, Session shall provide the last disc that left the drive, where it has a record and is not set aside: its identity, name, items, ring, rip figures, format sizes, disc map and lookup outcome.

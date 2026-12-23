@@ -110,15 +110,15 @@ public sealed partial class SectionViewModel : RatedStretch
     /// <summary>The place an attempt changes in the section, as read; null where none does.</summary>
     public ClipViewModel? AttemptAsRead => _attemptAsRead;
 
-    /// <summary>The attempts that change the section, each to be heard and used. Serves UI-519.</summary>
+    /// <summary>The attempts that change the section, each to be heard and used. Serves UI-578.</summary>
     public IReadOnlyList<AttemptChoice> Attempts => _attempts;
 
     public bool HasAttempts => _attempts.Count > 0;
 
-    /// <summary>Whether `Go back to as read` is offered. Serves UI-521.</summary>
+    /// <summary>Whether `Go back to as read` is offered. Serves UI-580.</summary>
     public bool CanGoBack => _canGoBack;
 
-    // @spec UI-521
+    // @spec UI-580
     public Task GoBackAsync() => _canGoBack ? Book.UseAttemptAsync(Disc, TrackNumber, null) : Task.CompletedTask;
 
     /// <summary>The spots on the bar, as shares of it.</summary>
@@ -244,7 +244,7 @@ public sealed partial class SectionViewModel : RatedStretch
     private bool HasRoom(int sector) => Edges().All(e => Math.Abs(e - sector) >= ShortestPiece)
         && sector > _stretch.StartSector && sector < _stretch.EndSector;
 
-    // @spec UI-519, UI-520, UI-521
+    // @spec UI-578, UI-579, UI-580
     private void TakeAttempts(ItemView item, bool canRate)
     {
         var (asRead, found) = Book.AttemptClips(Disc, item, _stretch);
@@ -277,12 +277,21 @@ public sealed partial class SectionViewModel : RatedStretch
         {
             _stretch = stretch;
             _spots = spots;
-            _marks = spots.Select(s => new ClipMark(ShareOf(s.StartSector), (double)s.LengthSectors / stretch.LengthSectors)).ToArray();
             _times = TimesUnder();
-            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(Marks), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
+            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
             {
                 Raise(name);
             }
+        }
+
+        // Each mark takes the colour of what was said of the sectors under it. @spec UI-532
+        var marks = spots.SelectMany(s => SectionRatings.Cut(s, item.Heard, item.SoundsFine))
+            .Select(p => new ClipMark(ShareOf(p.Stretch.StartSector), (double)p.Stretch.LengthSectors / stretch.LengthSectors, p.Rating))
+            .ToArray();
+        if (!_marks.SequenceEqual(marks))
+        {
+            _marks = marks;
+            Raise(nameof(Marks));
         }
 
         TakeClip(clip);
@@ -434,7 +443,7 @@ public sealed partial class SectionViewModel : RatedStretch
     }
 }
 
-/// <summary>An attempt a section offers: its clip, whether it is the one chosen, and whether it can be used. Serves UI-519..521.</summary>
+/// <summary>An attempt a section offers: its clip, whether it is the one chosen, and whether it can be used. Serves UI-578..521.</summary>
 public sealed class AttemptChoice : IEquatable<AttemptChoice>
 {
     private readonly SectionBook _book;
@@ -455,7 +464,7 @@ public sealed class AttemptChoice : IEquatable<AttemptChoice>
     /// <summary>`Chosen by ear` beside the chosen attempt; null beside any other.</summary>
     public string? ChosenText => IsChosen ? "Chosen by ear" : null;
 
-    // @spec UI-520
+    // @spec UI-579
     public Task UseAsync() => CanUse ? _book.UseAttemptAsync(_disc, _track, Number) : Task.CompletedTask;
 
     public bool Equals(AttemptChoice? other) => other is not null

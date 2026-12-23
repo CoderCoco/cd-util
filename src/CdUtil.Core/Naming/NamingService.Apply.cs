@@ -304,7 +304,8 @@ public sealed partial class NamingService
         byte[]? cover,
         TagWriteMode mode,
         CancellationToken cancellationToken,
-        bool damagedTitle = false)
+        string titleSuffix = "",
+        bool missingIsDone = false)
     {
         // The copy ends in .part, so the format is told from the library path.
         var scaled = await ScaledAsync(disc, cover, TagPlan.CoverLimit(relativePath), cancellationToken);
@@ -314,8 +315,15 @@ public sealed partial class NamingService
             var error = await library.RewriteFileAsync(
                 disc,
                 relativePath,
-                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode, damagedTitle), token),
+                async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode, titleSuffix), token),
                 cancellationToken);
+            // A file the person removed has nothing left to mark.
+            // @spec DATA-044
+            if (error is { Kind: LibraryErrorKind.Missing } && missingIsDone)
+            {
+                return true;
+            }
+
             if (error is not null)
             {
                 diagnostics.Log(LogLevel.Warning, Component, disc, $"tags not rewritten for {relativePath}: {error.Kind}: {error.Detail}");

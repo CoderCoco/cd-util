@@ -9,8 +9,11 @@ public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder?
 {
     public bool Repair { get; init; } = true;
 
-    /// <summary>Whether repairs may use the graphics card. Serves SES-283.</summary>
+    /// <summary>Whether repairs may use the graphics card. Serves SES-335.</summary>
     public bool RepairOnCard { get; init; } = true;
+
+    /// <summary>How labelling of damaged tracks was set when tracks were last marked; null before that was noted.</summary>
+    public bool? LabelledAtLastStart { get; init; }
 }
 
 /// <summary>
@@ -115,7 +118,7 @@ public sealed record ItemView(
     /// <summary>The kept as-read clips, one for each rebuilt place; empty once they are gone.</summary>
     public IReadOnlyList<string> AsReadFiles { get; init; } = Array.Empty<string>();
 
-    /// <summary>The attempts kept for the track, to be heard and chosen. Serves SES-327.</summary>
+    /// <summary>The attempts kept for the track, to be heard and chosen. Serves SES-336.</summary>
     public IReadOnlyList<AttemptView> Attempts { get; init; } = Array.Empty<AttemptView>();
 
     /// <summary>The attempt chosen by ear; null while the track is as read.</summary>
@@ -125,7 +128,7 @@ public sealed record ItemView(
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
 
-/// <summary>An attempt kept for a track: its number, how many words it changes, and its places. Serves SES-327.</summary>
+/// <summary>An attempt kept for a track: its number, how many words it changes, and its places. Serves SES-336.</summary>
 public sealed record AttemptView(int Number, int WordsChanged, IReadOnlyList<AttemptPlace> Places);
 
 /// <summary>A place an attempt changes, from the track's start, with its clips; a clip is empty where it is not kept.</summary>
@@ -280,19 +283,30 @@ public enum RingMarkKind
     NotChecked,
     Silence,
     Rebuilt,
+
+    /// <summary>A stretch the person rated from 2 to 5, in place of how it was read. Serves SES-327.</summary>
+    Rated2,
+    Rated3,
+    Rated4,
+    Rated5,
 }
 
 /// <summary>One spot of a track: its kind, and its start and length in sectors within the track. Serves SES-188, SES-189.</summary>
-public sealed record TrackSpot(RingMarkKind Kind, int StartSector, int LengthSectors);
+public sealed record TrackSpot(RingMarkKind Kind, int StartSector, int LengthSectors)
+{
+    /// <summary>What the person rated it, from 1 to 5; null where they have not. Serves SES-329.</summary>
+    public int? Rating { get; init; }
+}
 
 /// <summary>The number of spots of each kind, and of all that needed extra checking. Serves SES-189.</summary>
 public sealed record SpotCounts(int Matched, int ThreeReads, int Voted, int NotChecked, int Silence)
 {
     public int Total => Matched + ThreeReads + Voted + NotChecked + Silence;
 
+    // @spec SES-330
     public static SpotCounts Of(IEnumerable<TrackSpot> spots)
     {
-        var by = spots.ToLookup(s => s.Kind);
+        var by = spots.Where(s => s.Rating != 1).ToLookup(s => s.Kind);
         return new SpotCounts(
             by[RingMarkKind.MatchedOnReread].Count(),
             by[RingMarkKind.ThreeReads].Count(),
@@ -351,6 +365,13 @@ public enum DiscMapStatus
     Silence,
 
     Rebuilt,
+
+    /// <summary>Rated 1 by the person: shown as verified. Serves SES-327.</summary>
+    SoundsFine,
+    Rated2,
+    Rated3,
+    Rated4,
+    Rated5,
 }
 
 /// <summary>Where one audio track starts, in sectors from the start of the disc. Serves SES-190.</summary>
@@ -382,7 +403,11 @@ public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOff
 
 /// <summary>One problem as listed. Serves SES-081, SES-104, UI-060.</summary>
 public sealed record ProblemView(
-    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null, string? Name = null);
+    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null, string? Name = null)
+{
+    /// <summary>Null where there is nothing to say of a cover. Serves SES-332.</summary>
+    public ListCover? Cover { get; init; }
+}
 
 /// <summary>
 /// What processing a finished disc took, with the average read speed where a speed was measured.
@@ -406,7 +431,11 @@ public sealed record FinishedEntry(
     long Mp3Bytes = 0,
     long FlacBytes = 0,
     DiscMap? Map = null,
-    RipLookupResult? RipLookup = null);
+    RipLookupResult? RipLookup = null)
+{
+    /// <summary>Null where there is nothing to say of a cover. Serves SES-332.</summary>
+    public ListCover? Cover { get; init; }
+}
 
 /// <summary>
 /// The disc that left the drive last, shown until another goes in: it as a finished disc is
@@ -486,6 +515,12 @@ public sealed record SessionView(
     public bool RepairOnCard { get; init; } = true;
 
     public bool Repair { get; init; } = true;
+
+    /// <summary>Whether files of damaged tracks are labelled. Serves ASK-027.</summary>
+    public bool LabelDamagedTracks { get; init; } = true;
+
+    /// <summary>The drive retry limit in effect; null leaves the drive's own. Serves ASK-027.</summary>
+    public int? DriveReadRetries { get; init; }
 
     /// <summary>The disc that is waiting to be cleaned and put back. Serves SES-228.</summary>
     public CleanRequest? ToClean { get; init; }
@@ -602,7 +637,7 @@ public interface ISession
     /// </summary>
     Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
 
-    /// <summary>Has an attempt put into a finished track, or with none the track put back as read. Serves SES-328.</summary>
+    /// <summary>Has an attempt put into a finished track, or with none the track put back as read. Serves SES-337.</summary>
     Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken);
 
     /// <summary>

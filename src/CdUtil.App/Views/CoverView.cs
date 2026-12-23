@@ -27,7 +27,7 @@ public sealed class CoverView : Border
     // @spec UI-408
     public static readonly DependencyProperty PictureProperty = DependencyProperty.Register(
         nameof(Picture), typeof(object), typeof(CoverView),
-        new PropertyMetadata(null, (d, e) => ((CoverView)d).Show(e.NewValue as byte[])));
+        new PropertyMetadata(null, (d, e) => ((CoverView)d).Take(e.NewValue as byte[])));
 
     private readonly Grid _disc = new();
     private readonly Ellipse _ring = new() { StrokeThickness = 1.5 };
@@ -68,7 +68,12 @@ public sealed class CoverView : Border
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
-        var across = Math.Min(ActualWidth, ActualHeight);
+        FitDisc(ActualWidth, ActualHeight);
+    }
+
+    private void FitDisc(double width, double height)
+    {
+        var across = Math.Min(width, height);
         _ring.Width = _ring.Height = across * 0.54;
         _hub.Width = _hub.Height = across * 0.13;
     }
@@ -77,6 +82,11 @@ public sealed class CoverView : Border
     protected override Size MeasureOverride(Size constraint)
     {
         Load();
+        if (!double.IsInfinity(constraint.Width) && !double.IsInfinity(constraint.Height))
+        {
+            FitDisc(constraint.Width, constraint.Height);
+        }
+
         return base.MeasureOverride(constraint);
     }
 
@@ -98,6 +108,17 @@ public sealed class CoverView : Border
     public static CoverStore? GetStore(DependencyObject element) => (CoverStore?)element.GetValue(StoreProperty);
 
     public static void SetStore(DependencyObject element, CoverStore? value) => element.SetValue(StoreProperty, value);
+
+    // Without a picture at hand, the file's is shown again.
+    private void Take(byte[]? picture)
+    {
+        Show(picture);
+        if (picture is null)
+        {
+            _asked = null;
+            Load();
+        }
+    }
 
     private async void Load()
     {

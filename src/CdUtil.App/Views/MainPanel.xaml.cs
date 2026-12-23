@@ -24,15 +24,32 @@ public partial class MainPanel : UserControl
     private DashboardViewModel? _dashboard;
     private MainViewModel? _model;
 
+    /// <summary>The width last laid out for.</summary>
+    private double _width;
+    private WindowAreas? _areas;
+
     public MainPanel()
     {
         InitializeComponent();
         Settings.Left += (_, _) => SettingsButton.IsChecked = false;
-        SizeChanged += (_, _) => ApplyLayout();
         DataContextChanged += (_, _) => FollowModel();
         _tick.Tick += (_, _) => Root?.ViewChanged();
         Loaded += (_, _) => ApplyLayout();
         Unloaded += (_, _) => _tick.Stop();
+    }
+
+    /// <summary>Places everything for the width on offer first, so that a width is laid out once and not a second time for its layout.</summary>
+    // @spec UI-520
+    protected override Size MeasureOverride(Size constraint)
+    {
+        _width = constraint.Width;
+        if (DashboardLayout.For(_width) != _areas)
+        {
+            ApplyLayout();
+            Steady.Reach(this, Dashboard.Heading, DiscSide, Filter, ThisDiscTab, AppName);
+        }
+
+        return base.MeasureOverride(constraint);
     }
 
     private void FollowModel()
@@ -98,12 +115,12 @@ public partial class MainPanel : UserControl
     // @spec UI-118, UI-401, UI-402, UI-403, UI-404, UI-405, UI-407
     private void ApplyLayout()
     {
-        if (ActualWidth <= 0)
+        if (_width <= 0)
         {
             return;
         }
 
-        var areas = DashboardLayout.For(ActualWidth);
+        var areas = DashboardLayout.For(_width);
         if (areas == WindowAreas.Wide && _model is { OpenedList: null })
         {
             // Comes back here with the list open.
@@ -111,6 +128,7 @@ public partial class MainPanel : UserControl
             return;
         }
 
+        _areas = areas;
         var listOpen = _model?.OpenedList is not null;
         var wide = areas == WindowAreas.Wide;
         var narrow = areas == WindowAreas.Narrow;
@@ -205,14 +223,6 @@ public partial class MainPanel : UserControl
         if (Entry<FinishedDiscViewModel>(sender) is { } entry)
         {
             Model?.OpenDiscMap(entry.Disc);
-        }
-    }
-
-    private async void OnProblemSoundsFine(object sender, RoutedEventArgs e)
-    {
-        if (Model is { } model && (sender as FrameworkElement)?.DataContext is ListenTrack track)
-        {
-            await model.SoundsFineAsync(track);
         }
     }
 

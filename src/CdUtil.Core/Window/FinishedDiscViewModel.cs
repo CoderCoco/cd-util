@@ -60,19 +60,31 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
 
     public bool ShowsRepaired => new ItemViewModel(_item).ShowsRepaired;
 
+    public RowTone Tone => new ItemViewModel(_item).Tone;
+
+    // @spec UI-575
+    public string? Hover => new ItemViewModel(_item).Hover;
+
+    public string MarkHover => Hover ?? StateText;
+
     // @spec UI-220
-    public bool ShowSoundsFine => _selected && RipWords.OffersSoundsFine(_item);
+    // @spec UI-537
+    public bool ShowSoundsFine => _selected && CanSayFine;
 
     // @spec UI-275
     public bool ShowUndoSoundsFine => _selected && _item.SoundsFine;
 
     // @spec UI-185
-    public string? RipText => RipWords.Row(_item);
+    public string? RipText => _item.StillChecking ? null : RipWords.Row(_item);
 
     /// <summary>What repair changed, said while the row is selected; null otherwise.</summary>
     // @spec UI-231
     public string? RebuiltText => _selected ? RipWords.RebuiltText(_item) : null;
-    public bool RipDiffers => _item.Verdict is { Kind: TrackVerdictKind.Differs };
+    // @spec UI-543
+    public bool RipDiffers => RipWords.WarnsOfDifference(_item);
+
+    // @spec UI-544
+    public bool IsSlight => RipWords.IsSlight(_item);
 
     /// <summary>What the row says of the track's spots; null when it has none.</summary>
     // @spec UI-156
@@ -144,8 +156,25 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(CountsText));
         }
 
-        if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking)
+        if (old != item)
         {
+            Raise(nameof(Tone));
+            Raise(nameof(Hover));
+            Raise(nameof(MarkHover));
+        }
+
+        // @spec UI-544
+        if (RipWords.IsSlight(old) != RipWords.IsSlight(item))
+        {
+            Raise(nameof(IsSlight));
+            Raise(nameof(StateText));
+            Raise(nameof(RipText));
+            Raise(nameof(RipDiffers));
+        }
+
+        if (old.Rebuilt != item.Rebuilt || old.StillChecking != item.StillChecking || old.Audio != item.Audio)
+        {
+            Raise(nameof(ShowSoundsFine));
             Raise(nameof(StateText));
             Raise(nameof(ShowsRepaired));
             Raise(nameof(RipText));
@@ -160,12 +189,18 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
         }
     }
 
-    // @spec UI-157
+    // @spec UI-157, UI-534
     private static IReadOnlyList<SpotLine> Lines(ItemView item) => item.Spots
         .Select(s =>
         {
-            var kind = RingGeometry.ArcKind(s.Kind);
-            return new SpotLine(kind, $"{TimeText.Position(s.StartSector)} · {RingGeometry.Name(kind)}");
+            var kind = s.Rating switch
+            {
+                null => RingGeometry.ArcKind(s.Kind),
+                1 => RingArcKind.Fill,
+                var rating => RingArcKind.Rated2 + (rating.Value - 2),
+            };
+            var words = s.Rating == 1 ? "sounds fine to you" : RingGeometry.Name(kind);
+            return new SpotLine(kind, $"{TimeText.Position(s.StartSector)} · {words}");
         })
         .ToArray();
 }

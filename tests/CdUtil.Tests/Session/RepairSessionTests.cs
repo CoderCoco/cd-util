@@ -88,7 +88,7 @@ public class RepairSessionTests
         Assert.False(h.Records.Get(second.Id)!.RepairOn);
     }
 
-    // @spec SES-283
+    // @spec SES-335
     [Fact]
     public void Using_the_card_is_on_by_default_and_a_change_is_remembered()
     {

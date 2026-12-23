@@ -89,6 +89,13 @@ name automatically only when the match is confident. Otherwise it files the disc
 under a placeholder, ejects it so the label can be read, and asks, by typing or
 by speech. An unanswered question never holds up the next disc.
 
+### An assistant can ask what is going on
+
+While the app runs, a coding assistant on the same PC can ask it what it is
+doing and what it knows about its discs, so a question or a fault can be looked
+into without copying logs or screenshots by hand. It is answered from what the
+app already holds. It can change nothing, and it never reaches the drive.
+
 ### Disc kinds are pluggable
 
 Each kind of disc is handled by a self-contained disc handler behind a common
@@ -176,6 +183,8 @@ flowchart LR
     SESSION --> NAME
     SESSION --> DIAG[Diagnostics]
     UI[Window] --> SESSION
+    ASK[Assistant access] --> SESSION
+    ASK --> DIAG
 ```
 
 | Component | Responsibility |
@@ -193,6 +202,7 @@ flowchart LR
 | **Speech to text** | Turns a spoken phrase into editable text, entirely on the local machine. |
 | **Diagnostics** | Running log and problem reports. |
 | **Window** | Presents setup, current progress, and the lists of discs awaiting a name, unfinished, or in trouble. Holds no logic of its own. |
+| **Assistant access** | Answers questions from an assistant on the same PC about the running app: what it is doing, its discs, its settings and its recent log. Only the person's own Windows account can ask. It reads what Session and Diagnostics already hold and changes nothing. |
 
 Boundaries that matter:
 
@@ -326,6 +336,12 @@ recogniser handles artist and album names poorly. A bundled model costs about
 with no account or key, covers both exact and approximate layout matches, and
 pairs with the Cover Art Archive. Requests identify the app by name and version
 only and are limited to one per second.
+
+**Saved data carries a version and is upgraded at start.** Code that reads an
+old shape lives in an upgrade step that is deleted once nobody needs it, and
+the rest of the app knows only the newest shape. The alternative, every reader
+tolerating every past shape, grows without end. See
+`intent/data-versions/data-versions-design.md`.
 
 ## Success Metrics
 

@@ -6,23 +6,23 @@ using CdUtil.Core.Window;
 namespace CdUtil.App.Views;
 
 /// <summary>
-/// The figures of the disc in the drive, or of the last disc: its ring and map, the read speed,
-/// tiles and what is saved. Narrow, the ring and the map stand over the read speed; with more
-/// width the three stand side by side.
+/// The figures of the disc in the drive, or of the last disc: its ring and map, the speedometer,
+/// the activity graph, tiles and what is saved. Narrow, the ring and the map stand over the
+/// speedometer; with more width the three stand side by side. The graph has the whole width.
 /// </summary>
 // @spec UI-119, UI-120, UI-121, UI-122, UI-123, UI-124, UI-125, UI-126, UI-127
-// @spec UI-200, UI-201, UI-202, UI-205, UI-417
+// @spec UI-200, UI-201, UI-202, UI-205, UI-417, UI-560, UI-565
 public partial class DashboardPanel : UserControl
 {
     private const double ThreeAcrossFrom = 720;
 
     private DiscFiguresSource? _source;
+    private bool _across;
 
     public DashboardPanel()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Follow();
-        SizeChanged += (_, _) => Place();
         MapCard.IsVisibleChanged += (_, _) => Place();
         Place();
     }
@@ -41,13 +41,25 @@ public partial class DashboardPanel : UserControl
         Body.DataContext = _source;
     }
 
+    // @spec UI-520
+    protected override Size MeasureOverride(Size constraint)
+    {
+        var across = constraint.Width >= ThreeAcrossFrom;
+        if (across != _across)
+        {
+            _across = across;
+            Place();
+            Steady.Reach(this, Ring, Map, AudioRead, Percent, SpeedCard);
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
     private void Place()
     {
-        var across = ActualWidth >= ThreeAcrossFrom;
+        var across = _across;
         Third.Width = across ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         First.Width = new GridLength(across ? 1.2 : 1, GridUnitType.Star);
-        Upper.Height = across ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-        Lower.Height = across ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         Put(SpeedCard, across ? 0 : 1, 0, across ? 1 : 2, new Thickness(0, across ? 0 : 16, 0, 0));
         Put(RingCard, 0, across ? 1 : 0, MapCard.Visibility == Visibility.Visible ? 1 : 2, new Thickness(across ? 16 : 0, 0, 0, 0));
         Put(MapCard, 0, across ? 2 : 1, 1, new Thickness(16, 0, 0, 0));

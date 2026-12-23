@@ -72,6 +72,8 @@ internal sealed class SessionHarness
 
     public DiscSession Session { get; private set; }
 
+    public FakeDataUpgrade Upgrade { get; } = new();
+
     /// <summary>The selected drive.</summary>
     public FakeOpticalDrive Drive => Drives.Drive(DriveK);
 
@@ -312,7 +314,7 @@ internal sealed class SessionHarness
     public void Raise(Action raise) => In(raise);
 
     private DiscSession NewSession() =>
-        new(Drives, Handlers, Records, Library, Naming, Rip, Copy, Working, Diagnostics, Settings, Clock, Files, Sleep, SingleInstance);
+        new(Drives, Handlers, Records, Library, Naming, Rip, Copy, Working, Diagnostics, Settings, Clock, Files, Sleep, SingleInstance, Upgrade);
 
     private void In(Action action)
     {

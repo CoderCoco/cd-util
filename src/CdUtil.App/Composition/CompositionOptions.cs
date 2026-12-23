@@ -19,6 +19,9 @@ public sealed record CompositionOptions
 
     public string SingleInstanceName { get; init; } = "CdUtil.SingleInstance";
 
+    /// <summary>The pipe an assistant asks over; as with the notifier, null means none.</summary>
+    public string? AssistantPipeName { get; init; }
+
     public IOpticalDeviceLayer? DeviceLayer { get; init; }
 
     public IFileSystem? FileSystem { get; init; }

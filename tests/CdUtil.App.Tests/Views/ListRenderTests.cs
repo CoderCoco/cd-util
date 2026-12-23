@@ -84,7 +84,7 @@ public partial class ViewRenderTests
 
         var finished = Listing(Judged(), MainList.Finished, $"lists-finished-{look}", width, height);
         Assert.Contains("Verified", Words(RowOf(finished, 1)));
-        Assert.Contains("Sounds fine", Words(RowOf(finished, 9)));
+        Assert.Contains("Verified", Words(RowOf(finished, 9)));
         Assert.True(Tree(RowOf(finished, 3)).OfType<SectionPlayer>().Count(Shows) == 2);
         Assert.DoesNotContain(Tree(RowOf(finished, 1)).OfType<SectionPlayer>(), Shows);
 
@@ -102,7 +102,7 @@ public partial class ViewRenderTests
         Listing(Judged(), null, $"lists-last-{look}", width, height);
     });
 
-    // @spec UI-519, UI-520, UI-521
+    // @spec UI-578, UI-579, UI-580
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -183,7 +183,8 @@ public partial class ViewRenderTests
         Assert.False(In(RowOf(away, 6), "Read this track again").IsEnabled);
         Assert.Contains("Put the disc back in to read it again", Words(RowOf(away, 6)));
         Assert.Contains("Put it back in to rip it again", Words(away));
-        Assert.True(In(RowOf(away, 6), "Sounds fine").IsEnabled);
+        // @spec UI-537
+        Assert.DoesNotContain(Tree(RowOf(away, 6)).OfType<Button>(), b => Equals(b.Content, "Sounds fine") && Shows(b));
         Assert.NotNull(card.Main);
 
         var root = Root(Judged(inDrive: true));

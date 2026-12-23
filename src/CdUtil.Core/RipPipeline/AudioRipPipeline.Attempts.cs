@@ -166,4 +166,34 @@ public sealed partial class AudioRipPipeline
         }
         return places;
     }
+    /// <summary>
+    /// Has the track's audio in its working file, read back from its saved FLAC where the file is not
+    /// already whole; false where neither can be had.
+    /// </summary>
+    private async Task<bool> RestoreAudioAsync(
+        DiscIdentity disc, TocTrack track, DiscItem item, string pcm, CancellationToken cancellationToken)
+    {
+        var length = (long)track.LengthSectors * SectorBytes;
+        if (_fs.FileExists(pcm) && _fs.GetFileSize(pcm) == length) return true;
+        var relative = item.LibraryFiles.FirstOrDefault(f => f.Tree == LibraryTree.Flac)?.RelativePath;
+        var folder = _record.Get(disc)?.SaveFolder.Path;
+        var flac = relative is null || folder is null ? null : folder.TrimEnd('\\') + "\\" + relative;
+        if (flac is null || !_fs.FileExists(flac)) return false;
+
+        try
+        {
+            lock (_folderGate) _fs.CreateFolder(_working.GetDiscFolder(disc));
+            using (var input = _fs.OpenRead(flac))
+            using (var output = _fs.OpenWrite(pcm, WriteMode.Create))
+                await _flac.DecodeAsync(input, output, cancellationToken);
+            if (_fs.GetFileSize(pcm) == length) return true;
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            _diagnostics.Log(LogLevel.Warning, "RipPipeline", disc, $"Track {track.Number}: its FLAC could not be read back: {error.Message}");
+        }
+
+        DeleteIfExists(pcm);
+        return false;
+    }
 }

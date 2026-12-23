@@ -49,7 +49,7 @@ public sealed class DiscMapElement : FrameworkElement
         DiscMapStatus.ReadOnce or DiscMapStatus.ReadNotVerified => AppTheme.Brush("ReadOnceBrush"),
         DiscMapStatus.Agreed => DiscRingElement.BrushFor(RingArcKind.Fill),
         DiscMapStatus.Unsettled => AppTheme.Brush("UnsettledBrush"),
-        _ => DiscRingElement.BrushFor(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
+        _ => DiscRingElement.BrushFor(DiscMapViewModel.ArcKindOf(status)),
     };
 
     private void Follow(DiscMapViewModel? model)

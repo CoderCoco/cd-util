@@ -292,7 +292,8 @@ public class RipFiguresTests
             new[]
             {
                 RingMarkKind.HardToReadPending, RingMarkKind.MatchedOnReread, RingMarkKind.ThreeReads,
-                RingMarkKind.Voted, RingMarkKind.NotChecked, RingMarkKind.Silence, RingMarkKind.Rebuilt,
+                RingMarkKind.Voted, RingMarkKind.NotChecked, RingMarkKind.Silence, RingMarkKind.Rebuilt, RingMarkKind.Rated2,
+                RingMarkKind.Rated3, RingMarkKind.Rated4, RingMarkKind.Rated5,
             },
             Enum.GetValues<RingMarkKind>());
     }

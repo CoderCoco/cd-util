@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using CdUtil.Core.Assistant;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Session;
@@ -35,6 +36,9 @@ public sealed partial class SessionHost : ISession, IDisposable
     private int _questionsOpened;
     private int _questionOpen;
 
+    // Written on Session's thread, read from any.
+    private ViewSnapshot? _latest;
+
     /// <param name="window">Runs what is posted to it on the window's thread, in order.</param>
     /// <param name="onError">Told, on Session's thread, of an error that nothing there handled.</param>
     public SessionHost(ISession session, SynchronizationContext window, IClock clock, Action<Exception> onError)
@@ -48,6 +52,10 @@ public sealed partial class SessionHost : ISession, IDisposable
 
     /// <summary>Whether a view has been handed over yet; the first is once Session has started.</summary>
     public bool HasView => _view is not null;
+
+    /// <summary>The newest view and when it was gathered, readable from any thread; null before the first.</summary>
+    // @spec ASK-010, ASK-011
+    public ViewSnapshot? Latest => Volatile.Read(ref _latest);
 
     /// <summary>The last view handed over.</summary>
     public SessionView View => _view ?? throw new InvalidOperationException("Session has handed over no view yet.");
@@ -370,6 +378,7 @@ public sealed partial class SessionHost : ISession, IDisposable
         HandOverAfter(Heartbeat);
         if (Gather() is { } view)
         {
+            Volatile.Write(ref _latest, new ViewSnapshot(view, _clock.Now));
             ToWindow(() =>
             {
                 _view = view;

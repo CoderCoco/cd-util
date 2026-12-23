@@ -86,5 +86,6 @@ Design: `library-design.md`
 
 ## Damaged tracks
 
-- [x] **LIB-082**: When asked to mark or unmark a track's file names, Library shall rename each of the track's files in its own folder, adding or removing ` (SONG DAMAGED)` at the end of the name, without replacing any other file, and record the new paths.
-- [x] **LIB-083**: While a track is marked as damaged, Library shall end the file names it places or renames that track under with ` (SONG DAMAGED)`, shortening the title rather than the marker where the name must be shortened.
+- [x] **LIB-082**: When asked to label a track's file names, Library shall rename each of the track's files in its own folder to end with that label and no other of the app's, without replacing any other file, record the new paths, and leave the label off a name that has no room for it and ten characters of the title.
+- [x] **LIB-083**: While a track is marked with a label, Library shall end the file names it places or renames that track under with it, shortening the title rather than the label where the name must be shortened.
+- [x] **LIB-084**: When asked to label a track's file names and a recorded file is missing but is there under another of the app's labels, Library shall take that file as the recorded one.

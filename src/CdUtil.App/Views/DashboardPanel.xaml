@@ -10,12 +10,44 @@
                 <ResourceDictionary Source="Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
+            <Style x:Key="AxisLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                <Setter Property="TextAlignment" Value="Right" />
+            </Style>
             <DataTemplate x:Key="Tile">
                 <StackPanel>
                     <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Value}" FontSize="20" FontWeight="SemiBold" Margin="0,3,0,2"
                                FontFamily="{StaticResource DisplayFont}" TextWrapping="Wrap" />
                     <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Text="{Binding Detail}" />
+                </StackPanel>
+            </DataTemplate>
+            <!-- One line of the activity graph: its name and latest value, and the line on its own scale. -->
+            <DataTemplate x:Key="ActivityLine">
+                <StackPanel Margin="0,14,0,0">
+                    <DockPanel Margin="0,0,0,4">
+                        <Rectangle Width="12" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="0,1,7,0" VerticalAlignment="Center"
+                                   Fill="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Now}" FontSize="12" FontWeight="SemiBold" MinWidth="64" TextAlignment="Right" />
+                        <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="Medium" />
+                            <Run Text="{Binding Counts, Mode=OneWay, StringFormat=' · {0}'}" Foreground="{DynamicResource MutedBrush}" />
+                        </TextBlock>
+                    </DockPanel>
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="66" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="34" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource AxisLabel}" Text="{Binding Top}" VerticalAlignment="Top" Margin="0,-6,6,0" />
+                        <TextBlock Style="{StaticResource AxisLabel}" Text="0" VerticalAlignment="Bottom" Margin="0,0,6,-6" />
+                        <views:SpeedChartElement Grid.Column="1" Chart="{Binding Chart}"
+                                                 LineBrush="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                 AxisBrush="{DynamicResource HairlineBrush}"
+                                                 AutomationProperties.Name="{Binding Name, StringFormat='{}{0} chart'}" />
+                    </Grid>
                 </StackPanel>
             </DataTemplate>
             <Style x:Key="FigureCard" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -48,7 +80,8 @@
             <!-- At least as tall as the area, the chart taking up what is left over. -->
             <Grid MinHeight="{Binding ViewportHeight, ElementName=Scroller}">
                 <Grid.RowDefinitions>
-                    <RowDefinition MaxHeight="900" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" MaxHeight="900" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -59,8 +92,8 @@
                         <ColumnDefinition x:Name="Third" Width="0" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition x:Name="Upper" Height="Auto" />
-                        <RowDefinition x:Name="Lower" Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <Border x:Name="RingCard" Style="{StaticResource FigureCard}">
@@ -122,7 +155,6 @@
                             <Button x:Name="Map" Style="{StaticResource RingButton}" AutomationProperties.Name="Disc map overview"
                                     HorizontalAlignment="Stretch" VerticalAlignment="Top" Click="OnDiscMap">
                                 <views:MiniDiscMapElement MinWidth="160"
-                                                          Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}"
                                                           Spiral="{Binding DiscMapSpiral, Mode=OneWay}" Overview="{Binding DiscMapOverview, Mode=OneWay}"
                                                           Mark="{Binding DiscMark, Mode=OneWay}" RepairShare="{Binding RepairShare, Mode=OneWay}" />
                             </Button>
@@ -131,17 +163,16 @@
 
                     <Border x:Name="SpeedCard" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource FigureCard}">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,14" Style="{StaticResource CardHeading}" Text="Read speed" />
+                            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,14" Style="{StaticResource CardHeading}" Text="Speedometer" />
 
                             <!-- The speedometer, and beside it how much of the disc has been read -->
-                            <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+                            <Grid DockPanel.Dock="Top">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" MaxWidth="220" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,20,0">
-                                    <views:SpeedDialElement Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource DialHeight}}"
-                                                            Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
+                                    <views:SpeedDialElement Speed="{Binding Dashboard.DialSpeed, Mode=OneWay}"
                                                             Top="{Binding Dashboard.DialTop, Mode=OneWay}"
                                                             Limit="{Binding Dashboard.DialLimit, Mode=OneWay}"
                                                             TrackBrush="{DynamicResource RingTrackBrush}"
@@ -170,19 +201,97 @@
                                                FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>
-                            <TextBlock DockPanel.Dock="Bottom" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
-                                       Text="Last 5 minutes · dashed: this disc's limit · shaded: re-reading a damaged spot" />
-                            <views:SpeedChartElement MinHeight="64" Chart="{Binding Dashboard.Chart, Mode=OneWay}"
-                                                     LineBrush="{DynamicResource GoodTextBrush}"
-                                                     LimitBrush="{DynamicResource SecondaryBrush}"
-                                                     ShadeBrush="{DynamicResource UnsettledTintBrush}"
-                                                     AxisBrush="{DynamicResource HairlineBrush}"
-                                                     AutomationProperties.Name="Read speed chart" />
                         </DockPanel>
                     </Border>
                 </Grid>
 
-                <UniformGrid Grid.Row="1" Rows="1" Margin="-6,16,-6,0">
+                <!-- The read speed over time, and what else the app was busy with, on one time axis -->
+                <Border x:Name="GraphCard" Grid.Row="1" Margin="0,16,0,0" Style="{StaticResource FigureCard}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource AxisLabel}" Text="last 5 minutes" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource CardHeading}" Text="Activity" />
+                        </DockPanel>
+
+                        <!-- The time axis, under every line -->
+                        <Grid DockPanel.Dock="Bottom" Margin="66,6,34,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource AxisLabel}" HorizontalAlignment="Left" Text="5 min ago" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource AxisLabel}" HorizontalAlignment="Left" Text="4 min" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource AxisLabel}" HorizontalAlignment="Left" Text="3 min" />
+                            <TextBlock Grid.Column="3" Style="{StaticResource AxisLabel}" HorizontalAlignment="Left" Text="2 min" />
+                            <TextBlock Grid.Column="4" Style="{StaticResource AxisLabel}" HorizontalAlignment="Left" Text="1 min" />
+                            <TextBlock Grid.Column="4" Style="{StaticResource AxisLabel}" HorizontalAlignment="Right" Text="now" />
+                        </Grid>
+
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <ContentControl Focusable="False" Tag="{DynamicResource NetworkLineBrush}" ContentTemplate="{StaticResource ActivityLine}"
+                                            Content="{Binding Dashboard.Network}"
+                                            Visibility="{Binding Dashboard.Network, Converter={StaticResource PresentToVisibility}}" />
+                            <ContentControl Focusable="False" Tag="{DynamicResource WriteLineBrush}" ContentTemplate="{StaticResource ActivityLine}"
+                                            Content="{Binding Dashboard.Writes}"
+                                            Visibility="{Binding Dashboard.Writes, Converter={StaticResource PresentToVisibility}}" />
+                            <ContentControl Focusable="False" Tag="{DynamicResource ProcessorLineBrush}" ContentTemplate="{StaticResource ActivityLine}"
+                                            Content="{Binding Dashboard.Processor}"
+                                            Visibility="{Binding Dashboard.Processor, Converter={StaticResource PresentToVisibility}}" />
+                            <ContentControl Focusable="False" Tag="{DynamicResource GraphicsLineBrush}" ContentTemplate="{StaticResource ActivityLine}"
+                                            Content="{Binding Dashboard.Graphics}"
+                                            Visibility="{Binding Dashboard.Graphics, Converter={StaticResource PresentToVisibility}}" />
+                        </StackPanel>
+
+                        <!-- The read speed, which takes what height is left over -->
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <Rectangle Width="12" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="0,1,7,0" VerticalAlignment="Center" Fill="{DynamicResource GoodTextBrush}" />
+                                <TextBlock FontSize="12">
+                                    <Run Text="Read speed" FontWeight="Medium" />
+                                    <Run Text=" · from the CD" Foreground="{DynamicResource MutedBrush}" />
+                                </TextBlock>
+                            </DockPanel>
+                            <views:SteadyWrap DockPanel.Dock="Bottom" Margin="66,8,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,18,2">
+                                    <Line X2="16" Stroke="{DynamicResource SecondaryBrush}" StrokeThickness="1" StrokeDashArray="4 3" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock x:Name="LimitName" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" Text="{Binding Dashboard.LimitName, Mode=OneWay}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                    <Rectangle Width="14" Height="10" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource UnsettledTintBrush}"
+                                               Stroke="{DynamicResource HairlineBrush}" />
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryBrush}" Text="shaded: re-reading a damaged spot" />
+                                </StackPanel>
+                            </views:SteadyWrap>
+                            <Grid MinHeight="130">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="66" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="34" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource AxisLabel}" Text="{Binding Dashboard.SpeedTopBytes, Mode=OneWay}" VerticalAlignment="Top" Margin="0,-6,6,0" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource AxisLabel}" Text="{Binding Dashboard.SpeedMiddleBytes, Mode=OneWay}" VerticalAlignment="Top" Margin="0,-7,6,0" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource AxisLabel}" Text="0" VerticalAlignment="Bottom" Margin="0,0,6,-6" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource AxisLabel}" TextAlignment="Left" Text="{Binding Dashboard.SpeedTopMultiple, Mode=OneWay}" VerticalAlignment="Top" Margin="8,-6,0,0" />
+                                <TextBlock Grid.Column="2" Grid.Row="1" Style="{StaticResource AxisLabel}" TextAlignment="Left" Text="{Binding Dashboard.SpeedMiddleMultiple, Mode=OneWay}" VerticalAlignment="Top" Margin="8,-7,0,0" />
+                                <views:SpeedChartElement Grid.Column="1" Grid.RowSpan="2" Chart="{Binding Dashboard.Chart, Mode=OneWay}"
+                                                         LineBrush="{DynamicResource GoodTextBrush}"
+                                                         LimitBrush="{DynamicResource SecondaryBrush}"
+                                                         ShadeBrush="{DynamicResource UnsettledTintBrush}"
+                                                         AxisBrush="{DynamicResource HairlineBrush}"
+                                                         AutomationProperties.Name="Read speed chart" />
+                            </Grid>
+                        </DockPanel>
+                    </DockPanel>
+                </Border>
+
+                <UniformGrid Grid.Row="2" Rows="1" Margin="-6,16,-6,0">
                     <Border Style="{StaticResource TileCard}"
                             Visibility="{Binding Dashboard.TimeTile, Converter={StaticResource PresentToVisibility}}">
                         <ContentControl Content="{Binding Dashboard.TimeTile}" ContentTemplate="{StaticResource Tile}" Focusable="False" />
@@ -201,7 +310,7 @@
                 </UniformGrid>
 
                 <!-- What has been saved -->
-                <Border Grid.Row="2" Margin="0,16,0,0" Style="{StaticResource FigureCard}">
+                <Border Grid.Row="3" Margin="0,16,0,0" Style="{StaticResource FigureCard}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardHeading}" Text="Saving" Margin="0,0,0,6" />
                         <ItemsControl ItemsSource="{Binding Dashboard.Saved}" Focusable="False">

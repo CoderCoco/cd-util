@@ -216,9 +216,6 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-202**: Where a disc's Verify mode is on, the rip pipeline shall give a second read to the first 10 sectors of the first audio track's audio and the last 10 plus (audio sectors modulo 10) sectors of the last, whether or not those tracks are proven, unless Disc repair or the comparison cannot run for the disc, in which case RIP-020 alone applies.
 - [x] **RIP-203**: When asked to end a disc's reading early after its first read, the rip pipeline shall make no further reads, vote each unsettled spot from the reads made so far, record the regions, try Disc repair, bring the library files up to date and end the reading.
 - [x] **RIP-204**: When asked to forget a disc whose reading has not ended, the rip pipeline shall mark flagged each placed track that is still being checked, with its spots as its regions, before deleting the working files.
-- [x] **RIP-205**: When processing starts for a disc whose checkpoint names a pass and no stage, the rip pipeline shall continue it in stages: tracks already placed keep their files, a track part-way through its second pass keeps its first read and its compared chunks, and pending tracks begin at the first read.
-- [ ] **RIP-206**: When a disc continued under RIP-205 has a placed track that is not proven and has no working audio, the rip pipeline shall decode its FLAC into working audio, and where it has no FLAC shall read it once into a candidate that replaces its files only if proven.
-- [x] **RIP-207**: When a disc continued under RIP-205 has a flagged placed track, the rip pipeline shall count its flagged regions as spots already voted, which repair may correct and no round reads again.
 - [ ] **RIP-208**: When asked to read again tracks of a disc that already has library files, and Disc repair has data for the disc and a re-read track is not proven, the rip pipeline shall read the disc's other tracks once into working audio and try repair.
 - [x] **RIP-254**: When Disc repair answers too damaged with attempts, the rip pipeline shall save, for each track that is not proven and that an attempt changes, each place it changes, taking changed sectors less than 10 seconds apart as one place, with 5 seconds either side as read and as each attempt makes it, keep each attempt's words, and record the track's attempts in the disc record.
 - [x] **RIP-255**: When Disc repair answers repaired or too damaged, the rip pipeline shall first delete the attempts kept from earlier tries of the disc and clear them from the disc record.
@@ -238,7 +235,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-224**: When a track read afresh after cleaning is kept, the rip pipeline shall discard the earlier reads of its unsettled spots.
 - [x] **RIP-225**: When a disc is started over, the rip pipeline shall forget that cleaning was asked for.
 - [x] **RIP-227**: While a repair is being tried, the rip pipeline shall report with the stage progress how far the try has got.
-- [x] **RIP-253**: The rip pipeline shall allow each repair try the graphics card where the settings allow it when the try starts.
+- [x] **RIP-258**: The rip pipeline shall allow each repair try the graphics card where the settings allow it when the try starts.
 
 ## The drive's own retries
 

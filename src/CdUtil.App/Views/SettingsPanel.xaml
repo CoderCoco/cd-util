@@ -67,7 +67,7 @@
                 </CheckBox>
                 <TextBlock Style="{StaticResource Note}" Text="{Binding RepairNote}"
                            Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
-                <!-- @spec UI-297 -->
+                <!-- @spec UI-581 -->
                 <CheckBox Margin="26,6,0,0" IsChecked="{Binding RepairOnCard, Mode=OneWay}" IsEnabled="{Binding CanSetRepairOnCard, Mode=OneWay}"
                           Click="OnRepairOnCard">
                     <AccessText Text="Use the _graphics card for repairs" TextWrapping="Wrap" />

@@ -185,7 +185,7 @@ public static class DiscMapGeometry
             var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
             var from = Math.Clamp((int)Math.Floor((run.StartSector - first) / perPixel + 1e-6), 0, pixels - 1);
             var to = Math.Clamp((int)Math.Ceiling((end - first) / perPixel - 1e-6), from + 1, pixels);
-            if (run.Status >= DiscMapStatus.Unsettled && to - from < ShortestSpot)
+            if (IsSpot(run.Status) && to - from < ShortestSpot)
             {
                 to = Math.Min(pixels, from + ShortestSpot);
                 from = Math.Max(0, to - ShortestSpot);
@@ -197,7 +197,7 @@ public static class DiscMapGeometry
 
         edges.Sort((a, b) => a.At.CompareTo(b.At));
 
-        var covering = new int[(int)DiscMapStatus.Rebuilt + 1];
+        var covering = new int[Enum.GetValues<DiscMapStatus>().Length + 1];
         var strokes = new List<DiscMapStroke>();
         for (var i = 0; i < edges.Count;)
         {
@@ -262,7 +262,7 @@ public static class DiscMapGeometry
             var end = i + 1 < map.Runs.Count ? map.Runs[i + 1].StartSector : map.EndSector;
             var from = (map.Runs[i].StartSector - first) / total;
             var to = (end - first) / total;
-            if (status >= DiscMapStatus.Unsettled)
+            if (IsSpot(status))
             {
                 var low = Math.Min(Step(from, Math.Floor), last - 1);
                 var high = Math.Max(Step(to, Math.Ceiling), low + 1);
@@ -270,7 +270,8 @@ public static class DiscMapGeometry
             }
             else
             {
-                under = status;
+                // What sounds fine is one ground with what both reads agreed on. @spec UI-531
+                under = status == DiscMapStatus.SoundsFine ? DiscMapStatus.Agreed : status;
             }
 
             var (begins, ends) = (Share(Step(from, Math.Round)), Share(Step(to, Math.Round)));
@@ -319,12 +320,19 @@ public static class DiscMapGeometry
         double Share(int step) => step >= last ? 1 : ShareOfTurn(spiral, (double)step / OverviewSteps);
     }
 
-    // Both reads agreed ranks below the statuses of audio no check has passed, against their order.
+    /// <summary>Whether a status is drawn as trouble: wider, and at a size that can be seen.</summary>
+    // @spec UI-167, UI-531
+    public static bool IsSpot(DiscMapStatus status) => status >= DiscMapStatus.Unsettled && status != DiscMapStatus.SoundsFine;
+
+    // Both reads agreed ranks below the statuses of audio no check has passed, against their order,
+    // and what sounds fine below every trouble.
     private static int Precedence(DiscMapStatus status) => status switch
     {
         DiscMapStatus.Agreed => 1,
         DiscMapStatus.ReadOnce => 2,
         DiscMapStatus.ReadNotVerified => 3,
+        DiscMapStatus.SoundsFine => 4,
+        < DiscMapStatus.SoundsFine when status >= DiscMapStatus.Unsettled => (int)status + 1,
         _ => (int)status,
     };
 
@@ -333,6 +341,8 @@ public static class DiscMapGeometry
         1 => DiscMapStatus.Agreed,
         2 => DiscMapStatus.ReadOnce,
         3 => DiscMapStatus.ReadNotVerified,
+        4 => DiscMapStatus.SoundsFine,
+        <= (int)DiscMapStatus.SoundsFine when rank > 4 => (DiscMapStatus)(rank - 1),
         _ => (DiscMapStatus)rank,
     };
 

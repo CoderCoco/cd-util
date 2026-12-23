@@ -69,3 +69,14 @@ public interface ISystemInfo
     /// <summary>The app's local data folder on the computer: holds <c>discs\</c>, <c>work\</c>, <c>logs\</c>, <c>reports\</c>.</summary>
     string LocalDataFolder { get; }
 }
+
+/// <summary>
+/// An object of a saved record. What this build does not recognise in it is held here and written
+/// back with it.
+/// </summary>
+// @spec DATA-003
+public abstract record Kept
+{
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? Unknown { get; set; }
+}

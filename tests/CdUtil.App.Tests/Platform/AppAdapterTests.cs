@@ -87,7 +87,7 @@ public class AppAdapterTests
     public async Task The_repair_setting_is_kept_and_is_on_where_the_settings_name_none()
     {
         using var temp = new TempFolder();
-        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        File.WriteAllText(temp.File("settings.json"), """{ "schemaVersion": 2, "Verify": true }""");
         var store = new JsonSettingsStore(temp.Path);
         var loaded = await store.LoadAsync(CancellationToken.None);
         Assert.True(loaded!.Repair);
@@ -95,6 +95,37 @@ public class AppAdapterTests
         await store.SaveAsync(loaded with { Repair = false }, CancellationToken.None);
 
         Assert.False((await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.Repair);
+    }
+
+    // @spec DATA-003
+    [Fact]
+    public async Task A_setting_this_build_does_not_know_is_written_back()
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), """{ "schemaVersion": 2, "Verify": true, "Unheard": 7 }""");
+        var store = new JsonSettingsStore(temp.Path);
+        var loaded = await store.LoadAsync(CancellationToken.None);
+
+        await store.SaveAsync(loaded! with { Verify = false }, CancellationToken.None);
+
+        Assert.Contains("\"Unheard\": 7", File.ReadAllText(temp.File("settings.json")));
+    }
+
+    // @spec DATA-017, DATA-020
+    [Theory]
+    [InlineData("""{ "Verify": true }""")]
+    [InlineData("""{ "schemaVersion": 3, "Verify": true }""")]
+    public async Task Settings_of_another_version_are_read_and_not_written_over(string written)
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("settings.json"), written);
+        var store = new JsonSettingsStore(temp.Path);
+        var loaded = await store.LoadAsync(CancellationToken.None);
+        Assert.True(loaded!.Verify);
+
+        await store.SaveAsync(loaded with { Verify = false }, CancellationToken.None);
+
+        Assert.Equal(written, File.ReadAllText(temp.File("settings.json")));
     }
 
     // @spec SES-142
@@ -116,7 +147,7 @@ public class AppAdapterTests
     public async Task A_drive_retry_limit_is_kept_and_is_none_where_the_settings_name_none()
     {
         using var temp = new TempFolder();
-        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        File.WriteAllText(temp.File("settings.json"), """{ "schemaVersion": 2, "Verify": true }""");
         var store = new JsonSettingsStore(temp.Path);
         var loaded = await store.LoadAsync(CancellationToken.None);
         Assert.Null(loaded!.DriveReadRetries);
@@ -126,14 +157,14 @@ public class AppAdapterTests
         Assert.Equal(1, (await new JsonSettingsStore(temp.Path).LoadAsync(CancellationToken.None))!.DriveReadRetries);
     }
 
-    // @spec SES-216, SES-283
+    // @spec SES-216, SES-335
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
     public async Task The_repair_settings_are_kept_and_are_on_where_the_settings_name_neither(bool repair, bool onCard)
     {
         using var temp = new TempFolder();
-        File.WriteAllText(temp.File("settings.json"), """{ "Verify": true }""");
+        File.WriteAllText(temp.File("settings.json"), """{ "schemaVersion": 2, "Verify": true }""");
         var store = new JsonSettingsStore(temp.Path);
         var loaded = await store.LoadAsync(CancellationToken.None);
         Assert.True(loaded!.Repair);

@@ -61,7 +61,7 @@ public class RepairedTests
         return h.Start();
     }
 
-    // @spec SES-327
+    // @spec SES-336
     [Fact]
     public void A_track_shows_the_attempts_kept_for_it_with_their_clips()
     {
@@ -78,7 +78,7 @@ public class RepairedTests
         Assert.Empty(h.View.Finished.Single().Items[1].Attempts);
     }
 
-    // @spec SES-328
+    // @spec SES-337
     [Fact]
     public void Choosing_an_attempt_or_going_back_has_the_pipeline_put_it_in()
     {
@@ -135,13 +135,50 @@ public class RepairedTests
         Assert.Equal((Disc.Id, true), Assert.Single(h.Naming.MarkCalls));
     }
 
-    // @spec SES-232
-    [Fact]
-    public void Finished_discs_are_marked_at_start()
+    // @spec SES-232, DATA-043
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Only_discs_with_a_marking_pending_are_marked_at_start(bool pending)
     {
-        var h = WithFlagged(TrackVerdictKind.Differs);
+        var h = new SessionHarness();
+        var entry = Disc.Record().AllItems(ItemState.Placed).NamingOfAllParts(Names.Confident());
+        h.Records.Put(entry with
+        {
+            Parts = entry.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i with { Mark = new DamageMark(0, pending, "") }).ToList(),
+            }).ToList(),
+        });
 
-        Assert.Contains((Disc.Id, true), h.Naming.MarkCalls);
+        h.Start();
+
+        Assert.Equal(pending, h.Naming.MarkCalls.Contains((Disc.Id, true)));
+    }
+
+    // @spec DATA-041
+    [Fact]
+    public void Turning_labels_off_makes_marked_tracks_pending_once()
+    {
+        var h = new SessionHarness();
+        h.Settings.Current = h.Settings.Current! with { LabelDamagedTracks = false, LabelledAtLastStart = true };
+        var entry = Disc.Record().AllItems(ItemState.Placed).NamingOfAllParts(Names.Confident());
+        h.Records.Put(entry with
+        {
+            Parts = entry.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i with
+                {
+                    Mark = new DamageMark(900, false, Damage.Unrated),
+                    LibraryFiles = new[] { new LibraryFile(LibraryTree.Mp3, "a.mp3") },
+                }).ToList(),
+            }).ToList(),
+        });
+
+        h.Start();
+
+        Assert.All(h.Records.Get(Disc.Id)!.Parts.SelectMany(p => p.Items), i => Assert.True(i.Mark!.Pending));
+        Assert.False(h.Settings.Current!.LabelledAtLastStart);
     }
 
     // @spec SES-267

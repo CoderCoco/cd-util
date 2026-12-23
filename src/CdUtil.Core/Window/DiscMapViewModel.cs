@@ -214,7 +214,7 @@ public sealed partial class DiscMapViewModel : ViewModelBase
         }
 
         _map = map;
-        var legend = map.Runs.Select(r => r.Status).Distinct().Order()
+        var legend = Listed(map.Runs.Select(r => r.Status))
             .Select(s => new DiscMapLegendEntry(s, Name(s, RingGeometry.Unverified(map))))
             .ToArray();
         if (!_legend.SequenceEqual(legend))
@@ -282,6 +282,7 @@ public sealed partial class DiscMapViewModel : ViewModelBase
         {
             DiscMapStatus.NotRead => "not read yet",
             DiscMapStatus.ReadOnce => "read once, not yet checked",
+            DiscMapStatus.SoundsFine => "sounds fine to you",
             _ => Name(status, RingGeometry.Unverified(map)),
         };
         return (
@@ -289,6 +290,19 @@ public sealed partial class DiscMapViewModel : ViewModelBase
                 CultureInfo.InvariantCulture,
                 $"Track {track.Number} · {TimeText.Position(sector - track.StartSector)} · sector {sector}"),
             new DiscMapLegendEntry(status, words));
+    }
+
+    /// <summary>The statuses a legend lists: each colour once, in the order of the statuses.</summary>
+    // @spec UI-531
+    public static IReadOnlyList<DiscMapStatus> Listed(IEnumerable<DiscMapStatus> used)
+    {
+        var listed = used.Distinct().Order().ToList();
+        if (listed.Contains(DiscMapStatus.Agreed))
+        {
+            listed.Remove(DiscMapStatus.SoundsFine);
+        }
+
+        return listed;
     }
 
     /// <summary>A status as a legend names it.</summary>
@@ -300,7 +314,16 @@ public sealed partial class DiscMapViewModel : ViewModelBase
         DiscMapStatus.Unsettled => "read again, not agreed yet",
         DiscMapStatus.Agreed => RingGeometry.Name(RingArcKind.Fill),
         DiscMapStatus.HardToReadPending when unverified => RingGeometry.UnverifiedName(RingArcKind.HardToReadPending),
-        _ => RingGeometry.Name(RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending))),
+        DiscMapStatus.SoundsFine => RatingLevel.All[0].Name,
+        _ => RingGeometry.Name(ArcKindOf(status)),
+    };
+
+    /// <summary>The ring's kind of the same colour as a spot's status or a rating's.</summary>
+    public static RingArcKind ArcKindOf(DiscMapStatus status) => status switch
+    {
+        DiscMapStatus.SoundsFine => RingArcKind.Fill,
+        >= DiscMapStatus.Rated2 => RingArcKind.Rated2 + (status - DiscMapStatus.Rated2),
+        _ => RingGeometry.ArcKind((RingMarkKind)(status - DiscMapStatus.HardToReadPending)),
     };
 }
 

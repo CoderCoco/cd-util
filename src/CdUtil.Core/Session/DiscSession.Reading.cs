@@ -428,7 +428,7 @@ public sealed partial class DiscSession
         await RecordSoundsFineAsync(disc, trackNumber, true);
     }
 
-    // @spec SES-328
+    // @spec SES-337
     public async Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken)
     {
         if (_records.Get(disc) is not { } entry
@@ -505,12 +505,59 @@ public sealed partial class DiscSession
     private void MarkDamage(DiscIdentity disc) =>
         Fire(_naming.MarkDamageAsync(disc, _settings.LabelDamagedTracks, _closing.Token));
 
+    // Only what is waiting: finished discs are not swept for work.
+    // @spec SES-232, DATA-043
     private void MarkFinishedDiscs()
     {
-        foreach (var entry in _records.GetFinished())
+        foreach (var entry in _records.GetFinished().Where(HasPendingMark))
         {
             MarkDamage(entry.Identity);
         }
+    }
+
+    private static bool HasPendingMark(DiscRecordEntry entry) =>
+        entry.Parts.SelectMany(p => p.Items).Any(i => i.Mark?.Pending == true);
+
+    // @spec DATA-042
+    private void LogPendingMarks()
+    {
+        var pending = _records.GetFinished().Where(HasPendingMark).ToList();
+        var retired = pending.Count(e => e.Parts.SelectMany(p => p.Items)
+            .Any(i => i.Mark is { Pending: true } mark && Damage.SuffixOf(mark) == Damage.Retired));
+        _diagnostics.Log(LogLevel.Info, "Session", null,
+            $"{pending.Count} discs have a marking pending, {retired} of them with the label{Damage.Retired}.");
+    }
+
+    // Turning labels on or off is a change to every track that has one or calls for one.
+    // @spec DATA-041
+    private async Task NoteLabellingAsync(CancellationToken cancellationToken)
+    {
+        var now = _settings.LabelDamagedTracks;
+        // Never noted counts as on.
+        if ((_settings.LabelledAtLastStart ?? true) == now) return;
+
+        bool Affected(DiscItem item) =>
+            item is { TrackNumber: not null, LibraryFiles.Count: > 0 }
+            && (item.Mark is not null || Damage.Of(item) is not { Sectors: 0, Label: "", Slight: false });
+
+        foreach (var entry in _records.GetFinished().Where(e => e.Parts.SelectMany(p => p.Items).Any(Affected)))
+        {
+            await _records.UpdateAsync(
+                entry.Identity,
+                e => e with
+                {
+                    Parts = e.Parts.Select(p => p with
+                    {
+                        Items = p.Items.Select(i => Affected(i)
+                            ? i with { Mark = (i.Mark ?? new DamageMark(0, false, "")) with { Pending = true } }
+                            : i).ToList(),
+                    }).ToList(),
+                },
+                cancellationToken);
+        }
+
+        _settings = _settings with { LabelledAtLastStart = now };
+        await _settingsStore.SaveAsync(_settings, cancellationToken);
     }
 
     private static DiscItem? AudioTrack(DiscRecordEntry entry, int number) =>

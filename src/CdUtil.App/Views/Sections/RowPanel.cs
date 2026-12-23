@@ -20,7 +20,7 @@ public sealed class RowPanel : Panel
     {
         foreach (UIElement child in InternalChildren)
         {
-            child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            Steady.Measure(child, availableSize.Width);
         }
 
         var indent = IndentIn(availableSize.Width);

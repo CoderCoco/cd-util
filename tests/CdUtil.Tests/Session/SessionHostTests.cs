@@ -417,6 +417,22 @@ public class SessionHostTests
         new DiscIdentity($"disc-{number}"), PartKind.AudioTracks, false, NamingQuestionOrigin.Other,
         DateTimeOffset.UnixEpoch, 1, TimeSpan.FromMinutes(1), false, Array.Empty<NamingCandidate>(), "", "");
 
+    // @spec ASK-010, ASK-011
+    [Fact]
+    public void The_latest_view_can_be_read_from_any_thread_without_asking_Session()
+    {
+        using var h = new Harness();
+        Assert.Null(h.Host.Latest);
+        h.Start();
+        var gathered = h.Inner.ViewsGathered;
+
+        var latest = Task.Run(() => h.Host.Latest).GetAwaiter().GetResult();
+
+        Assert.Same(h.Inner.Current, latest!.View);
+        Assert.Equal(h.Clock.Now.Date, latest.At.Date);
+        Assert.Equal(gathered, h.Inner.ViewsGathered);
+    }
+
     private sealed class Harness : IDisposable
     {
         public Harness()

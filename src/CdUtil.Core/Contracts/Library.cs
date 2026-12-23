@@ -35,6 +35,8 @@ public enum LibraryErrorKind
     SaveGone,
     SaveFull,
     PathTooLong,
+    /// <summary>The file to be changed is not in the save folder.</summary>
+    Missing,
     Other,
 }
 
@@ -130,7 +132,8 @@ public interface ILibrary : ISaveRoom
     /// Renames a ripped track's files to carry the damage marker or not. Null on success.
     /// Serves LIB-082.
     /// </summary>
-    Task<LibraryError?> MarkTrackAsync(DiscIdentity disc, int trackNumber, bool damaged, CancellationToken cancellationToken) =>
+    Task<LibraryError?> MarkTrackAsync(
+        DiscIdentity disc, int trackNumber, string suffix, string title, CancellationToken cancellationToken) =>
         Task.FromResult<LibraryError?>(null);
 
     /// <summary>

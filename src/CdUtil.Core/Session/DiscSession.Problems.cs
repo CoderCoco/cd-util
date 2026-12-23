@@ -16,6 +16,7 @@ public sealed partial class DiscSession
 
     private static readonly TimeSpan SaveFolderCheckInterval = TimeSpan.FromSeconds(10);
     private bool _watchingSaveFolders;
+    private bool _watchingPendingNaming;
 
     /// <summary>One listing of one problem disc.</summary>
     private sealed record Problem(string Reason, DiscIdentity? Identity, bool HasRecord, ArrivedDisc? Arrived, InDrive? Drive);
@@ -258,11 +259,55 @@ public sealed partial class DiscSession
     private bool HasFilesWaiting(DiscIdentity disc) =>
         _records.Get(disc)?.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Read)) == true;
 
+    // @spec SES-334
+    private async Task CompletePendingThenTellAsync()
+    {
+        await _naming.CompletePendingAsync(_closing.Token);
+        Changed();
+    }
+
+    // A change waiting to be written may be a finished disc's, whose folder nothing else looks at.
+    private void WatchPendingNaming()
+    {
+        if (!_watchingPendingNaming && _records.GetWithPendingOperation().Count > 0)
+        {
+            _watchingPendingNaming = true;
+            Fire(WatchPendingNamingAsync());
+        }
+    }
+
+    // Asking is enough: Library says when a folder that was away has come back.
+    // @spec SES-333
+    private async Task WatchPendingNamingAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                await _clock.DelayAsync(SaveFolderCheckInterval, _closing.Token);
+                var folders = _records.GetWithPendingOperation().Select(e => e.SaveFolder).Distinct().ToList();
+                if (folders.Count == 0)
+                {
+                    return;
+                }
+
+                foreach (var folder in folders)
+                {
+                    await _library.IsReachableAsync(folder, _closing.Token);
+                }
+            }
+        }
+        finally
+        {
+            _watchingPendingNaming = false;
+        }
+    }
+
     // @spec SES-125
     private void OnSaveFolderReachable(SaveFolder folder)
     {
         _saveWaits.Remove((folder, SaveDriveCondition.Disconnected));
-        Fire(_naming.CompletePendingAsync(_closing.Token));
+        Fire(CompletePendingThenTellAsync());
         MarkFinishedDiscs();
         Fire(RefreshAndRecheckAsync());
     }

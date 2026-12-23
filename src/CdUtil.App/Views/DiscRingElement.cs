@@ -32,6 +32,19 @@ public sealed class DiscRingElement : FrameworkElement
         return brush;
     }
 
+    // The ratings, from mild to severe; the themes carry the same fills. @spec UI-530, UI-531
+    private static readonly Brush Rated2 = Solid(0xA8, 0xD6, 0x3A);
+    private static readonly Brush Rated3 = Solid(0xC9, 0xA5, 0x7B);
+    private static readonly Brush Rated4 = Solid(0x9C, 0x5A, 0x2C);
+    private static readonly Brush Rated5 = Solid(0xA8, 0x18, 0x5F);
+
+    private static Brush Solid(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     /// <summary>The colour of a kind of arc, also used to name it in a legend.</summary>
     // @spec UI-152, UI-233
     public static Brush BrushFor(RingArcKind kind) => kind switch
@@ -46,6 +59,10 @@ public sealed class DiscRingElement : FrameworkElement
         RingArcKind.Rebuilt => Rebuilt,
         RingArcKind.Again => Again,
         RingArcKind.AgainWaiting => AgainWaiting,
+        RingArcKind.Rated2 => Rated2,
+        RingArcKind.Rated3 => Rated3,
+        RingArcKind.Rated4 => Rated4,
+        RingArcKind.Rated5 => Rated5,
         _ => Track,
     };
 

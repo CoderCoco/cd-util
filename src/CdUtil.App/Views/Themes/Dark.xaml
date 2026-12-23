@@ -16,6 +16,10 @@
     <SolidColorBrush x:Key="GoodBrush" Color="#1D9E75" />
     <SolidColorBrush x:Key="GoodTintBrush" Color="#1B3A30" />
     <SolidColorBrush x:Key="GoodChipBrush" Color="#113A2D" />
+    <SolidColorBrush x:Key="NetworkLineBrush" Color="#4A9BF0" />
+    <SolidColorBrush x:Key="WriteLineBrush" Color="#E8823F" />
+    <SolidColorBrush x:Key="ProcessorLineBrush" Color="#A896F5" />
+    <SolidColorBrush x:Key="GraphicsLineBrush" Color="#EC6FA5" />
     <SolidColorBrush x:Key="GoodTextBrush" Color="#52CDA1" />
     <SolidColorBrush x:Key="AttentionBrush" Color="#C7811C" />
     <SolidColorBrush x:Key="AttentionTintBrush" Color="#3D2D0F" />
@@ -45,5 +49,18 @@
     <SolidColorBrush x:Key="SpotVotedBrush" Color="#F2D64B" />
     <SolidColorBrush x:Key="SpotNotCheckedBrush" Color="#F59A52" />
     <SolidColorBrush x:Key="SpotRebuiltBrush" Color="#C4A1F5" />
+    <!-- The colour of each rating from 2 to 5: rating 1 is the good colour. @spec UI-530 -->
+    <SolidColorBrush x:Key="Rating2Brush" Color="#A8D63A" />
+    <SolidColorBrush x:Key="Rating2TintBrush" Color="#2F3A14" />
+    <SolidColorBrush x:Key="Rating2TextBrush" Color="#B9E55C" />
+    <SolidColorBrush x:Key="Rating3Brush" Color="#C9A57B" />
+    <SolidColorBrush x:Key="Rating3TintBrush" Color="#38301F" />
+    <SolidColorBrush x:Key="Rating3TextBrush" Color="#D9B98F" />
+    <SolidColorBrush x:Key="Rating4Brush" Color="#9C5A2C" />
+    <SolidColorBrush x:Key="Rating4TintBrush" Color="#38241A" />
+    <SolidColorBrush x:Key="Rating4TextBrush" Color="#D99262" />
+    <SolidColorBrush x:Key="Rating5Brush" Color="#A8185F" />
+    <SolidColorBrush x:Key="Rating5TintBrush" Color="#3D1328" />
+    <SolidColorBrush x:Key="Rating5TextBrush" Color="#F272A8" />
     <SolidColorBrush x:Key="SpotSilenceBrush" Color="#F47B80" />
 </ResourceDictionary>
