@@ -97,6 +97,7 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-187**: When the second read or a round changes a track's audio or settles its last spot, the rip pipeline shall have Rip check compare the track's audio as it then stands and shall record the verdict for the track.
 - [x] **RIP-188**: While the lookup has given no outcome, the rip pipeline shall read and check tracks as it does where comparing with other rips is off, and shall compare the tracks already read when the outcome arrives.
 - [x] **RIP-189**: The rip pipeline shall keep every audio track's working audio until the reading of the disc has ended and every comparison that needs it has been made or the disc's lookup has ended without entries.
+- [x] **RIP-226**: When a track is compared with other rips, the rip pipeline shall look in its working files once for each run of sectors a file holds, however long the run.
 - [x] **RIP-190**: When the app starts, the rip pipeline shall have Rip check look up each disc for which comparing with other rips was on, whose every audio track has been read, and which has a track without a verdict whose working audio is still kept, whether or not the disc is in the drive.
 - [x] **RIP-191**: When the rip pipeline replaces a track's recorded regions and verdict with those of a fresh read, it shall clear whether the person said the track sounds fine.
 

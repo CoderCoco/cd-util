@@ -125,6 +125,9 @@ public sealed class SessionHost : ISession, IDisposable
     public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.CarryOnWithoutCleaningAsync(cancellationToken));
 
+    public Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken) =>
+        Ask(() => _session.ChooseNameAsync(disc, choice, cancellationToken));
+
     public Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken) =>
         Ask(() => _session.SetEjectWhenReadAsync(ejectWhenRead, cancellationToken));
 

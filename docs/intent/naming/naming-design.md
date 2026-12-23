@@ -77,7 +77,9 @@ similar. A release **fits** when one of its discs has as many tracks as this one
 and every track length is within 2 seconds of this disc's. When the releases
 that fit all have the same album title and album artist after normalisation,
 that album is the disc's. When two or more albums fit, or none, the person is
-asked. A name reached this way is logged as matched by track length.
+asked. A name reached this way is logged as matched by track length. A disc of
+one or two tracks is always asked about, since so few lengths can fit an
+unrelated album by chance.
 
 **Box sets are set aside first.** A disc reissued inside a multi-disc set is
 listed under the set's title as well as its own, which would turn a certain

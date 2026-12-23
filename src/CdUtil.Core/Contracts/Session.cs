@@ -154,6 +154,9 @@ public sealed record NowView(
 
     /// <summary>The disc is struggling, and can be ejected to be cleaned. Serves SES-226.</summary>
     public bool CleaningOffered { get; init; }
+
+    /// <summary>The close matches the disc being read can be named by at a press. Serves SES-240.</summary>
+    public IReadOnlyList<NamingCandidate> NameChoices { get; init; } = Array.Empty<NamingCandidate>();
 }
 
 /// <summary>What the app is doing with the disc this moment. Serves SES-176, UI-131.</summary>
@@ -523,6 +526,12 @@ public interface ISession
 
     /// <summary>Turns the offer down; the disc is not asked about again. Serves SES-229.</summary>
     Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Names the audio tracks of a disc from one of <see cref="NowView.NameChoices"/>. False
+    /// when the pick did not succeed and the choice can be made again. Serves SES-242.
+    /// </summary>
+    Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken);
 
     /// <summary>Serves SES-012.</summary>
     Task SetEjectWhenReadAsync(bool ejectWhenRead, CancellationToken cancellationToken);

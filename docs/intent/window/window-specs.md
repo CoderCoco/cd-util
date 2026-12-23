@@ -249,3 +249,7 @@ Design: `window-design.md`
 - [x] **UI-257**: While a disc waits to be cleaned, the window shall ask for it to be cleaned and put back, say how many tracks are saved, which would not read and which do not match, how to wipe it, and that putting it straight back carries on.
 
 - [x] **UI-258**: While a flagged track has damaged audio, is not still being checked and the person has not said it sounds fine, and its row is selected, the window shall show the `Sounds fine` button on the row, in the Now view and in the finished list.
+
+- [x] **UI-262**: While Session offers candidates for the disc being read, the main view shall ask "Which album is this?" above the tracks, with one button per candidate giving its artist, album and year, and a `None of these` button, hiding the recent activity meanwhile so that the rest of the view stays in the window.
+- [x] **UI-263**: While a pick made in the main view is being fetched, the window shall not take another, and if it fails shall say so beside the choices, which can be pressed again.
+- [x] **UI-264**: When the person presses `None of these`, the window shall ask Session to open the naming question for the disc's audio tracks, and a click on the notification of SES-241 shall bring the main view forward without opening it.

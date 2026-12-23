@@ -13,6 +13,8 @@ public sealed partial class DiscSession
 
     /// <summary>Discs already told that a pick failed, for as long as they still need a name.</summary>
     private readonly HashSet<DiscIdentity> _toldPickFailed = new();
+    /// <summary>Discs already told of their close matches.</summary>
+    private readonly HashSet<DiscIdentity> _toldToPick = new();
     private OpenQuestion? _question;
     private int _questionsShown;
     private TaskCompletionSource? _namingWait;
@@ -222,6 +224,71 @@ public sealed partial class DiscSession
         }
     }
 
+    private const string PickNowText = "Which album is this? Pick it in the window. Reading carries on.";
+
+    /// <summary>The close matches to offer for the disc being read; none once it is being asked about.</summary>
+    // @spec SES-240, SES-243
+    private IReadOnlyList<NamingCandidate> NameChoices(DiscIdentity disc)
+    {
+        if (_reading is not { } reading || reading.Identity != disc || ReadingAgain(reading.Mode)
+            || (_question is { Question: var q } && q.Disc == disc && q.Part == PartKind.AudioTracks)
+            || _records.Get(disc)?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks) is not { } part
+            || part.Naming.Status != NamingStatus.NeedsName)
+        {
+            return Array.Empty<NamingCandidate>();
+        }
+
+        // Editions that read the same are one choice.
+        return part.Naming.Candidates.DistinctBy(c => (c.AlbumArtist, c.AlbumTitle, c.Year)).ToList();
+    }
+
+    // @spec SES-241
+    private void TellToPick(DiscIdentity disc)
+    {
+        if (NameChoices(disc).Count > 0 && _toldToPick.Add(disc))
+        {
+            _events!.PlaySound(SoundKind.NeedsName);
+            _events.ShowNotification(new NotificationRequest(NotificationKind.NeedsName, PickNowText, disc));
+        }
+    }
+
+    // @spec SES-242, SES-244
+    public async Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken)
+    {
+        if (_records.Get(disc)?.Parts.FirstOrDefault(p => p.Kind == PartKind.AudioTracks) is not { } asked
+            || !Unnamed(disc, asked))
+        {
+            return true;
+        }
+
+        var answer = Answered(disc, PartKind.AudioTracks);
+        if (!await _naming.ChooseAsync(disc, PartKind.AudioTracks, choice, cancellationToken))
+        {
+            if (_answers[(disc, PartKind.AudioTracks)] != answer)
+            {
+                return true;
+            }
+
+            // With the choices gone and no question up, only a notification can say so.
+            if (NameChoices(disc).Count == 0 && _question?.Question.Disc != disc)
+            {
+                TellPickFailed(disc, PartKind.AudioTracks);
+            }
+
+            return false;
+        }
+
+        _typed.Remove((disc, PartKind.AudioTracks));
+        if (_question is { Question: var q } open && q.Disc == disc && q.Part == PartKind.AudioTracks)
+        {
+            CloseQuestion();
+            OpenNext(open);
+        }
+
+        Changed();
+        return true;
+    }
+
     // @spec SES-066, SES-072, SES-231
     private void OnNamingChanged(NamingChangedEvent e)
     {
@@ -231,6 +298,10 @@ public sealed partial class DiscSession
         }
 
         _namingWait?.TrySetResult();
+        if (e is { Status: NamingStatus.NeedsName, Part: PartKind.AudioTracks })
+        {
+            TellToPick(e.Disc);
+        }
 
         // A rename still pending when the disc finished held its marking back.
         // @spec SES-232

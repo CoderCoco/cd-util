@@ -156,7 +156,8 @@ public sealed partial class DiscSession
 
         var entry = identity is { } id ? _records.Get(id) : null;
         var messages = new List<string>();
-        if (_reading is { } first && !ReadingAgain(first.Mode) && entry is not null && entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName))
+        var choices = identity is { } shown ? NameChoices(shown) : Array.Empty<NamingCandidate>();
+        if (choices.Count == 0 && _reading is { } first && !ReadingAgain(first.Mode) && entry is not null && entry.Parts.Any(p => p.Naming.Status == NamingStatus.NeedsName))
         {
             messages.Add("This disc will need a name when it finishes");
         }
@@ -204,6 +205,7 @@ public sealed partial class DiscSession
             entry?.RipLookup)
         {
             Stage = _reading?.Stage,
+            NameChoices = choices,
             CanStopHere = _reading is { } run && CanStopHere(run),
             CleaningOffered = _reading is { } offering && offering.Identity == identity && CleaningOnOffer(offering),
         };

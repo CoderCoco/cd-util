@@ -240,6 +240,16 @@ public partial class MainPanel : UserControl
         }
     }
 
+    private async void OnPickName(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && sender is FrameworkElement { DataContext: NameChoice choice })
+        {
+            await model.PickNameAsync(choice);
+        }
+    }
+
+    private void OnNoneOfThese(object sender, RoutedEventArgs e) => Model?.NoneOfThese();
+
     private async void OnCarryOnWithoutCleaning(object sender, RoutedEventArgs e)
     {
         if (Model is { } model)

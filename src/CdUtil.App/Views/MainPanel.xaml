@@ -180,11 +180,45 @@
             </Border>
         </StackPanel>
 
-        <Border Grid.Row="1" Margin="0,12,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource AttentionTintBrush}"
-                Visibility="{Binding SaveDriveBanner, Converter={StaticResource PresentToVisibility}}">
-            <TextBlock Text="{Binding SaveDriveBanner}" TextWrapping="Wrap"
-                       AutomationProperties.LiveSetting="Assertive" />
-        </Border>
+        <!-- Outside the scrolling list, so that the choices are in sight. -->
+        <StackPanel Grid.Row="1">
+            <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource AttentionTintBrush}"
+                    Visibility="{Binding SaveDriveBanner, Converter={StaticResource PresentToVisibility}}">
+                <TextBlock Text="{Binding SaveDriveBanner}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Assertive" />
+            </Border>
+
+            <!-- @spec UI-262, UI-263, UI-264 -->
+            <Border x:Name="NameCard" Margin="0,12,0,0" Padding="12,10" CornerRadius="10"
+                    Background="{DynamicResource AttentionTintBrush}" DataContext="{Binding Naming}"
+                    Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="Which album is this?" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Assertive" />
+                    <TextBlock Margin="0,4,0,6" Text="Pick it now, or later. Reading carries on either way." TextWrapping="Wrap" />
+                    <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Choices}" Focusable="False" IsEnabled="{Binding CanPick}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,2,6,2" Style="{StaticResource ActionButton}" Click="OnPickName">
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button HorizontalAlignment="Left" Margin="0,6,0,0" Content="None of these"
+                            Style="{StaticResource ActionButton}" Click="OnNoneOfThese" />
+                    <TextBlock Margin="0,6,0,0" Text="{Binding Problem}" TextWrapping="Wrap"
+                               Visibility="{Binding Problem, Converter={StaticResource PresentToVisibility}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
 
         <!-- Settings -->
         <Border Grid.Row="2" Margin="0,12,0,0" Style="{StaticResource Card}"
@@ -529,6 +563,10 @@
                                 </MultiDataTrigger.Conditions>
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </MultiDataTrigger>
+                            <!-- The question takes its room, so that the counts below stay in the window. -->
+                            <DataTrigger Binding="{Binding Naming, Converter={StaticResource PresentToVisibility}}" Value="{x:Static Visibility.Visible}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>

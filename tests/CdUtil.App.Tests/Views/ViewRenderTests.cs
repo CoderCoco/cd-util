@@ -206,6 +206,59 @@ public class ViewRenderTests
         return new MainPanel { DataContext = root.Main };
     }
 
+    // @spec UI-262
+    [Fact]
+    public void The_close_matches_are_asked_about_above_the_tracks()
+    {
+        Exception? failure = null;
+        var shown = new List<string>();
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                foreach (var dark in new[] { false, true })
+                {
+                    AppTheme.Dark = dark;
+                    var view = MidRead();
+                    var offering = view with
+                    {
+                        SaveDriveMessage = null,
+                        Now = view.Now! with
+                        {
+                            Name = "Disc not named yet",
+                            Messages = Array.Empty<string>(),
+                            Items = view.Now.Items.Select(i => i with { Title = $"Track {i.TrackNumber}" }).ToArray(),
+                            NameChoices = new[]
+                            {
+                                new NamingCandidate("a", "The Oak Ridge Boys", "American Dreams", 1989, 10),
+                                new NamingCandidate("b", "The Oak Ridge Boys", "American Made", 1983, 10),
+                                new NamingCandidate("c", "Various Artists", "Country Gold, Volume 2", null, 10),
+                            },
+                        },
+                    };
+                    var panel = new MainPanel { DataContext = Model(offering).Main };
+                    Assert.True(Paint($"pick-a-name-{(dark ? "dark" : "light")}", panel, 604, 681));
+                    shown = Tree(panel).OfType<TextBlock>().Where(Shows).Select(t => t.Text).ToList();
+                }
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Contains("Which album is this?", shown);
+        Assert.Contains("The Oak Ridge Boys – American Dreams (1989)", shown);
+    }
+
     private static FrameworkElement Setup()
     {
         var drive = new OpticalDriveInfo(new DriveDetails(new DriveKey("k"), 'E', "HL-DT-ST", "BD-RE BU40N", "1.0"), true);

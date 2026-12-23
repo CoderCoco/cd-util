@@ -90,6 +90,21 @@ public class RipCheckTests
         Assert.Single(rig.ReadsCovering(Length + 10));
     }
 
+    // @spec RIP-226
+    [Fact]
+    public async Task Finding_the_audio_of_a_long_track_asks_no_more_of_its_files_than_a_short_one()
+    {
+        async Task<int> CostAsync(int length)
+        {
+            var rig = new RipRig { Compare = true }.Insert(true, length, length, length);
+            rig.RipCheck.Counting = () => rig.Fs.ExistsAsked;
+            await rig.ReadToEnd();
+            return rig.RipCheck.Costs.Max();
+        }
+
+        Assert.Equal(await CostAsync(Length), await CostAsync(20 * Length));
+    }
+
     // @spec RIP-186, RIP-187
     [Theory]
     [InlineData(TrackVerdictKind.Matches, 1)]

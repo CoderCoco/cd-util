@@ -110,8 +110,12 @@ public sealed class InMemoryFileSystem : IFileSystem
         }
     }
 
+    /// <summary>How often it was asked whether a file exists.</summary>
+    public int ExistsAsked;
+
     public bool FileExists(string path)
     {
+        Interlocked.Increment(ref ExistsAsked);
         lock (_gate) return _files.ContainsKey(path);
     }
 
