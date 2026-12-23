@@ -250,7 +250,7 @@ Design: `session-design.md`
 
 ## Marking damaged tracks
 
-- [x] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes and when the person says one of its tracks sounds fine, when a name is applied to it, and every finished disc's tracks at start and when a save folder becomes reachable.
+- [ ] **SES-232**: Session shall have a finished disc's tracks marked when the disc completes, when the person says one of its tracks sounds fine and when a name is applied to it, and at start and when a save folder becomes reachable shall have marked only the discs that have a track whose marking is pending.
 - [x] **SES-233**: Session shall let the person say that a track with damaged audio sounds fine, as it does for a repaired track.
 - [x] **SES-265**: Session shall let the person say that a track sounds fine where it is placed, is not still being checked, and has a flagged region or a verdict of differs.
 - [x] **SES-266**: When asked to save a failed audio track again, Session shall have the rip pipeline try that one track again, whether or not the disc is in the drive, and shall do nothing for a track that is not failed.

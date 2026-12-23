@@ -67,6 +67,23 @@ The number inside each file is the only history. A run cut short is finished at
 the next start, and a file restored from a backup upgrades itself. Backups are
 kept until the person deletes them.
 
+## Changes to files in the save folder
+
+The save folder may be away, so a step never renames or retags there. It marks
+the tracks it affects as pending in their records, once. The usual marking
+brings a pending track's names and tags up to date when its folder is
+reachable and clears the mark.
+
+Start does not compare every finished track with its files. It finishes only
+what is pending, which also covers work a closed app or an absent drive left
+undone. So whatever changes what a track should be labelled (a rating, "sounds
+fine", a verdict, a disc finishing) records the track as pending in the same
+write as the change. Turning damage labels on or off marks every finished
+disc's tracks pending, once.
+
+A label an older build gave files is recognised until no record holds it as
+pending, which the start log shows.
+
 ## Data newer than the build
 
 A record or problem file with a higher number is left alone, as the disc record
@@ -96,6 +113,9 @@ it in can go:
   and each heard stretch's rating where it sounds fine.
 - Every damage mark holds its label, `(SONG DAMAGED)` for a mark of 10 seconds
   or more recorded without one.
+- Every ripped track of a finished disc that has a damage mark, a rating or a
+  flagged region is pending, so its names and tags are brought to the current
+  labels once.
 - Settings hold every setting.
 - A checkpoint that names a pass and belongs to a disc with no stage is removed.
   Tracks already placed keep their files; the others are read from the start.
@@ -107,4 +127,5 @@ it in can go:
 | Where the history is | The number in each file | A list of applied steps for the whole folder | A separate list can disagree with the files after a crash or a restore. |
 | Older build, newer data | New optional details keep the number and survive an older build's save | Every change raises the number | The person goes back a version at times; going back should usually work. |
 | A failed upgrade | Leave that file, carry on | Stop the app; set the file aside | One file must not stop the rest, and setting a record aside deletes its working files. |
+| Relabelling songs | Pending in the record, done once | Compare every finished track at each start | Old changes then run once, and start does no work when nothing is pending. |
 | Pre-stage checkpoints | Removed by step 2 | Keep the code that continues them | Keeping it is the cost this design exists to remove; the originals are in the backup. |

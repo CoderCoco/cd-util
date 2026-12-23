@@ -21,6 +21,12 @@ Design: `data-versions-design.md`
 - [ ] **DATA-018**: An upgrade step shall not read or write the save folder or a disc.
 - [ ] **DATA-019**: When the app starts, it shall log how many files are at each data version and how many it upgraded from each.
 
+## Work on the save folder
+
+- [ ] **DATA-040**: Whatever changes what a finished disc's track should be marked with shall record that track's marking as pending in the same write of the disc record.
+- [ ] **DATA-041**: When the app starts with the labelling of damaged tracks set differently from when it last marked, it shall record every ripped track of every finished disc as pending.
+- [ ] **DATA-042**: When the app starts, it shall log how many discs have a marking pending and how many of those hold the label ` (SONG DAMAGED)`.
+
 ## Newer and retired data
 
 - [ ] **DATA-020**: If the settings file has a higher data version than the app's, then the app shall use the settings it understands and shall not write the file.
@@ -32,3 +38,4 @@ Design: `data-versions-design.md`
 - [ ] **DATA-031**: Step 2 shall give each damage mark without a label the label ` (SONG DAMAGED)` where it covers 750 sectors or more, and an empty label otherwise.
 - [ ] **DATA-032**: Step 2 shall write every setting into the settings file, with its default where the file holds none.
 - [ ] **DATA-033**: Step 2 shall remove each checkpoint that names a pass and belongs to a disc whose record holds no stage, leaving the disc's placed files and record items as they are.
+- [ ] **DATA-034**: Step 2 shall record as pending the marking of each ripped track of a finished disc that has a damage mark, a rating or a flagged region.

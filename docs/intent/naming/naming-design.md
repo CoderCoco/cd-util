@@ -345,8 +345,8 @@ taken off: label words that are part of a song's real title stay. Files labelled
 
 A disc's tracks are marked once its reading has finished, never while tracks are
 still being checked. Marking is brought up to date when a disc finishes, when the
-person rates a section, when the app starts and when a save folder returns, so it
-also covers discs ripped and rated earlier. A track whose files cannot be changed
+person rates a section, and, for work left pending, when the app starts and when
+a save folder returns. A track whose files cannot be changed
 then, for being in use or for a name already taken, stays pending and does not
 hold up the others.
 
@@ -356,7 +356,8 @@ Marking a file already in the library changes its title and the app's own commen
 and leaves every other tag as it is, so taking the mark off restores the file.
 
 `LabelDamagedTracks` in `settings.json`, true unless set otherwise, turns marking
-off: set to false, the app takes every mark off at its next start.
+off: set to false, the app takes every mark off at its next start, by marking
+every finished track pending (`../data-versions/data-versions-design.md`).
 
 | Decision | Choice | Alternatives considered and why not |
 |---|---|---|
