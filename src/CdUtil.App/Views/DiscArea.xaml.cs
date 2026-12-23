@@ -10,7 +10,7 @@ namespace CdUtil.App.Views;
 /// The disc's area: the disc in the drive, what it asks of the person, its tracks and what is
 /// happening right now; or, with the drive empty, the last disc.
 /// </summary>
-// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416, UI-583, UI-584, UI-585
+// @spec UI-022, UI-023, UI-024, UI-025, UI-031, UI-097, UI-128, UI-408, UI-411, UI-412, UI-413, UI-415, UI-416, UI-583, UI-584, UI-585, UI-586
 public partial class DiscArea : UserControl
 {
     /// <summary>The least and the most a track row is tall, unless its contents need more.</summary>

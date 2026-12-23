@@ -704,7 +704,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <!-- @spec UI-582, UI-585 -->
+                    <!-- @spec UI-582, UI-585, UI-586 -->
                     <StackPanel Margin="0,10,0,0">
                         <StackPanel.Visibility>
                             <MultiBinding Converter="{StaticResource AnyPresent}">
@@ -712,9 +712,20 @@
                                 <Binding Path="SpeedHere" RelativeSource="{RelativeSource AncestorType=views:DiscArea}" />
                             </MultiBinding>
                         </StackPanel.Visibility>
-                        <TextBlock Style="{StaticResource PieceLabel}" Text="Speed" />
-                        <TextBlock Style="{StaticResource PieceValue}" Text="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}}"
-                                   Visibility="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}, Converter={StaticResource PresentToVisibility}}" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,28,0">
+                                <TextBlock Style="{StaticResource PieceLabel}" Text="Speed" />
+                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}}"
+                                           Visibility="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}, Converter={StaticResource PresentToVisibility}}" />
+                            </StackPanel>
+                            <!-- With the speed, the audio read, in the dashboard's own words. -->
+                            <StackPanel Visibility="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}, Converter={StaticResource PresentToVisibility}}">
+                                <StackPanel Visibility="{Binding Dashboard.AudioRead, Converter={StaticResource PresentToVisibility}}">
+                                    <TextBlock Style="{StaticResource PieceLabel}" Text="{Binding Dashboard.AudioReadLabel, Mode=OneWay}" />
+                                    <TextBlock Style="{StaticResource PieceValue}" Text="{Binding Dashboard.AudioRead, Mode=OneWay}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </WrapPanel>
                         <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding SpeedNote}"
                                    Visibility="{Binding SpeedNote, Converter={StaticResource PresentToVisibility}}" />
                     </StackPanel>
