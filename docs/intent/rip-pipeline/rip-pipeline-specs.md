@@ -98,6 +98,11 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-188**: While the lookup has given no outcome, the rip pipeline shall read and check tracks as it does where comparing with other rips is off, and shall compare the tracks already read when the outcome arrives.
 - [x] **RIP-189**: The rip pipeline shall keep every audio track's working audio until the reading of the disc has ended and every comparison that needs it has been made or the disc's lookup has ended without entries.
 - [x] **RIP-226**: When a track is compared with other rips, the rip pipeline shall look in its working files once for each run of sectors a file holds, however long the run.
+- [x] **RIP-241**: When the first read of a track ends, the rip pipeline shall save the track and start the first read of the next without waiting for the track's comparison, except where an earlier read of the track is kept from before cleaning.
+- [x] **RIP-242**: The rip pipeline shall make the comparisons of a disc's tracks one at a time.
+- [x] **RIP-243**: When every track has had its first read, the rip pipeline shall wait for the comparisons under way or due before it asks for cleaning, tries a repair or starts the second read.
+- [x] **RIP-244**: If a track's audio has changed since a comparison of it began, then the rip pipeline shall not record that comparison's verdict.
+- [x] **RIP-245**: If reading stops while a track is being compared, then the rip pipeline shall stop without waiting for the comparison, and shall leave the track without a verdict until a comparison of it is completed.
 - [x] **RIP-190**: When the app starts, the rip pipeline shall have Rip check look up each disc for which comparing with other rips was on, whose every audio track has been read, and which has a track without a verdict whose working audio is still kept, whether or not the disc is in the drive.
 - [x] **RIP-191**: When the rip pipeline replaces a track's recorded regions and verdict with those of a fresh read, it shall clear whether the person said the track sounds fine.
 
