@@ -835,7 +835,7 @@
                     </Style>
                 </ScrollViewer.Style>
                 <StackPanel>
-            <ListBox x:Name="ProblemList" Style="{StaticResource RowList}" ItemsSource="{Binding Problems}" AutomationProperties.Name="Problems">
+            <ListBox x:Name="ProblemList" Style="{StaticResource CardList}" ItemsSource="{Binding Problems}" AutomationProperties.Name="Problems">
                 <!-- No scroller of its own: the one around it scrolls. -->
                 <ListBox.Template>
                     <ControlTemplate TargetType="ListBox">
@@ -844,17 +844,29 @@
                 </ListBox.Template>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                                <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
-                                        Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
-                                <Button Content="Details…" Style="{StaticResource ActionButton}" Margin="0" Click="OnProblemDetails" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
-                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Time, Converter={StaticResource Moment}}" />
-                            </StackPanel>
-                        </DockPanel>
+                        <!-- @spec UI-280 -->
+                        <Border Style="{StaticResource DiscCard}">
+                            <DockPanel>
+                                <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                                    <Button Content="Try all again" Style="{StaticResource ActionButton}" Click="OnTryAgainProblem"
+                                            Visibility="{Binding CanTryAgain, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Content="Details…" Style="{StaticResource QuietButton}" Click="OnProblemDetails" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="DiscTitle" Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
+                                               Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Time, Converter={StaticResource Moment}}" />
+                                    <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Reason, Converter={StaticResource ProblemTag}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
+                                <Setter TargetName="DiscTitle" Property="Text" Value="Unknown disc" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
@@ -869,30 +881,44 @@
             <ItemsControl ItemsSource="{Binding DamagedDiscs}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Margin="0,8">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,8,0,0">
-                                            <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
-                                            <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <views:ClipControl />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <!-- @spec UI-273 -->
-                                            <Button Content="Sounds fine" Style="{StaticResource ActionButton}" FontSize="13"
-                                                    HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnProblemSoundsFine"
-                                                    Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
+                        <Border Style="{StaticResource DiscCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <views:CoverView DockPanel.Dock="Left" Margin="0,0,14,0" File="{Binding ArtFile}" />
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name, Converter={StaticResource CardTitleText}}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Name, Converter={StaticResource CardArtistText}}"
+                                                   Visibility="{Binding Name, Converter={StaticResource CardArtistText}, ConverterParameter=Visibility}" />
+                                        <ContentControl Margin="0,6,0,0" Focusable="False" Content="{Binding Tag, Mode=OneWay}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
+                                                    Margin="0,8,0,0" Padding="0,8,0,0">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <!-- @spec UI-273 -->
+                                                        <Button DockPanel.Dock="Right" Content="Sounds fine" Style="{StaticResource GoodButton}"
+                                                                FontSize="13" Margin="12,0,0,0" Click="OnProblemSoundsFine"
+                                                                Visibility="{Binding OffersSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                        <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                    <ItemsControl ItemsSource="{Binding Clips}" Focusable="False" ItemsPanel="{StaticResource Wrapping}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <views:ClipControl />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

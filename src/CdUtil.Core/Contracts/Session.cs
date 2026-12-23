@@ -356,7 +356,7 @@ public sealed record UnfinishedEntry(DiscIdentity Disc, string Name, DateTimeOff
 
 /// <summary>One problem as listed. Serves SES-081, SES-104, UI-060.</summary>
 public sealed record ProblemView(
-    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null);
+    DiscIdentity? Disc, DateTimeOffset Time, string Reason, string? ReportPath, bool CanTryAgain, string? ArtFile = null, string? Name = null);
 
 /// <summary>
 /// What processing a finished disc took, with the average read speed where a speed was measured.

@@ -52,6 +52,19 @@ public class DiscCardTests
         Assert.Null(tags[3]);
     }
 
+    // @spec UI-280, UI-284, UI-289
+    [Fact]
+    public void A_damaged_disc_says_why_in_the_attention_tone_and_gives_its_cover()
+    {
+        var files = new[] { new LibraryFile(LibraryTree.Flac, "01.flac") };
+        var h = Showing(Entry("damaged", 0, Track(1, TrackVerdictKind.Differs, new TrackAudio(100, files, @"I:\"))));
+
+        var disc = Assert.Single(h.Window.Main.DamagedDiscs);
+
+        Assert.Equal(new CardTag("Track 1 does not match other rips", CardTone.Attention), disc.Tag);
+        Assert.Equal(@"I:\01.flac", disc.ArtFile);
+    }
+
     // @spec UI-285
     [Fact]
     public void Only_the_newest_finished_disc_is_open()

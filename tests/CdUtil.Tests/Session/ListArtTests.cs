@@ -77,4 +77,13 @@ public class ListArtTests
         });
         Assert.Equal(FlacPath, Assert.Single(problem.View.Problems).ArtFile);
     }
+
+    // @spec SES-282
+    [Fact]
+    public void A_problem_of_a_recorded_disc_gives_its_name()
+    {
+        var h = With(Read() with { Problem = new DiscProblem("Could not write", DateTimeOffset.UnixEpoch, null) });
+
+        Assert.Equal(Assert.Single(h.View.Finishing).Name, Assert.Single(h.View.Problems).Name);
+    }
 }

@@ -1392,9 +1392,9 @@ public class ViewRenderTests
             new(PartKind.AudioTracks, number, title, ItemDisplayState.PlacedChecked, null, Array.Empty<FlaggedRegion>(),
                 Audio: new TrackAudio(75 * 300, files, @"I:\"), Verdict: new TrackVerdict(verdict),
                 Spots: new[] { new TrackSpot(RingMarkKind.Voted, 75 * 60, 75), new TrackSpot(RingMarkKind.Voted, 75 * 200, 75) });
-        FinishedEntry Done(string id, string name, int day) => new(
+        FinishedEntry Done(string id, string name, int day, TrackVerdictKind second = TrackVerdictKind.Matches) => new(
             new DiscIdentity(id), name, Now.AddDays(-day),
-            new[] { Track(1, "Low Water", TrackVerdictKind.Matches), Track(2, "Second Tide", TrackVerdictKind.Matches) },
+            new[] { Track(1, "Low Water", TrackVerdictKind.Matches), Track(2, "Second Tide", second) },
             new DiscRing(new[] { new RingSegment(100, 1, Array.Empty<RingMark>(), false) }, 100, 2, 2),
             new FinishedFigures(TimeSpan.FromSeconds(402), TimeSpan.Zero, 38, 0, 14.2),
             OutputFormats.Both, 64L << 20, 231L << 20);
@@ -1405,8 +1405,17 @@ public class ViewRenderTests
             Activities = null,
             Finishing = new[] { new FinishingEntry(new DiscIdentity("f"), "Ray Fontaine – Red Clay Summer", 3, 12, @"I:\01.flac") },
             NeedsName = view.NeedsName,
+            Problems = new[]
+            {
+                new ProblemView(new DiscIdentity("p"), Now, "Could not write to the save folder", null, true, @"I:\01.flac",
+                    "Juniper Vale – Paper Kites"),
+            },
             Unfinished = new[] { new UnfinishedEntry(new DiscIdentity("u"), "The Sorrel Sisters – Wildflower Static", Now) },
-            Finished = new[] { Done("new", "Cass Bellamy – Low Tide Radio", 0), Done("old", "Orin Avery – Glasshouse", 1) },
+            Finished = new[]
+            {
+                Done("new", "Cass Bellamy – Low Tide Radio", 0), Done("old", "Orin Avery – Glasshouse", 1),
+                Done("bad", "Mabel Stroud – Porch Light Hymns", 2, TrackVerdictKind.Differs),
+            },
         };
     }
 
@@ -1422,7 +1431,7 @@ public class ViewRenderTests
             foreach (var dark in new[] { false, true })
             {
                 AppTheme.Dark = dark;
-                foreach (var list in new[] { MainList.Finishing, MainList.NeedsName, MainList.Unfinished, MainList.Finished })
+                foreach (var list in new[] { MainList.Finishing, MainList.NeedsName, MainList.Problems, MainList.Unfinished, MainList.Finished })
                 {
                     var root = new WindowViewModel(
                         Make<ISession>(("get_View", Listed())), Make<ISpeechToText>(),
@@ -1461,13 +1470,19 @@ public class ViewRenderTests
         Assert.Contains("Waiting for a name", shown[MainList.NeedsName]);
         Assert.Contains("Name it…", shown[MainList.NeedsName]);
         Assert.Equal(0, covers[MainList.NeedsName]);
+        Assert.Contains("Paper Kites", shown[MainList.Problems]);
+        Assert.Contains("Could not write to the save folder", shown[MainList.Problems]);
+        Assert.Contains("Porch Light Hymns", shown[MainList.Problems]);
+        Assert.Contains("Track 2 does not match other rips", shown[MainList.Problems]);
+        Assert.Contains("✓ Sounds fine", shown[MainList.Problems]);
+        Assert.Equal(2, covers[MainList.Problems]);
         Assert.Contains("Wildflower Static", shown[MainList.Unfinished]);
         Assert.Contains("Not finished", shown[MainList.Unfinished]);
         Assert.Contains("Low Tide Radio", shown[MainList.Finished]);
         Assert.Contains("Glasshouse", shown[MainList.Finished]);
         Assert.Contains("Verified", shown[MainList.Finished]);
         Assert.Equal(1, shown[MainList.Finished].Count(t => t == "Time on disc"));
-        Assert.Equal(2, covers[MainList.Finished]);
+        Assert.Equal(3, covers[MainList.Finished]);
         Assert.Equal(2, opened.Count(t => t == "Time on disc"));
     }
 }

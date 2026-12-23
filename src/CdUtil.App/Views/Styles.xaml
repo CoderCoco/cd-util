@@ -21,6 +21,7 @@
     <views:CardArtistConverter x:Key="CardArtistText" />
     <views:ToFinishTagConverter x:Key="ToFinishTag" />
     <views:FinishedShareConverter x:Key="FinishedShare" />
+    <views:ProblemTagConverter x:Key="ProblemTag" />
 
     <window:CardTag x:Key="WaitingForName" Text="Waiting for a name" Tone="Attention" />
     <window:CardTag x:Key="NotFinished" Text="Not finished" Tone="Plain" />
@@ -242,6 +243,13 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
         <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <!-- Takes a track as it is: outlined in the good colour. -->
+    <Style x:Key="GoodButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+        <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+        <Setter Property="ContentStringFormat" Value="&#x2713; {0}" />
         <Setter Property="Margin" Value="0" />
     </Style>
 

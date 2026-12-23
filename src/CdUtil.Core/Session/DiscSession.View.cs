@@ -614,7 +614,8 @@ public sealed partial class DiscSession
                 e.Problem.Reason,
                 e.Problem.ReportPath,
                 e.Parts.Any(p => p.Items.Any(i => i.State == ItemState.Failed)),
-                ArtFileOf(e, volumes)))
+                ArtFileOf(e, volumes),
+                ListName(e)))
             .Concat(_records.GetProblemEntries().Select(p => new ProblemView(p.Identity, p.Time, p.Reason, p.ReportPath, false)))
             .OrderByDescending(p => p.Time)
             .ToList();

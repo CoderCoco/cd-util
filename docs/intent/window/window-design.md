@@ -243,7 +243,7 @@ The five lists (Finishing, Needs a name, Problems, Unfinished and Finished) are 
 │ │    │ Artist                                        │
 │ └────┘ (2 tracks do not match other rips)            │
 │ ──────────────────────────────────────────────────── │
-│ 02  Track name           [Try again] [✓ Sounds fine] │
+│ 02  Track name                       [✓ Sounds fine] │
 │     (▶ 4:07 – 4:18 · 3 spots) (▶ 4:21 – 4:31)        │
 └──────────────────────────────────────────────────────┘
 ```
@@ -252,7 +252,7 @@ A card's head is the cover, the album, the artist, and a tag that says in words 
 
 - **Finishing**: how many tracks are still to finish, and a bar of those done.
 - **Needs a name**: the plain disc in place of a cover, the track or file count, length and insertion time, and **Name it…** as the card's one filled button.
-- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are rows of its card, each with its play buttons and its own actions.
+- **Problems**: a card for each problem and for each damaged disc. A damaged disc's tracks are rows of its card, each with its play buttons and its **Sounds fine**.
 - **Unfinished**: when the disc was inserted, and **Forget this disc** as a plain link.
 - **Finished**: the newest disc's card is open, showing its figures, ring, tracks and actions. The others are folded to their head, and each opens and folds with a chevron. A person with hundreds of finished discs looks for one by its cover and name, and wants the figures of that one only.
 

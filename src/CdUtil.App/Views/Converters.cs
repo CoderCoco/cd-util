@@ -156,3 +156,10 @@ public sealed class FinishedShareConverter : OneWayConverter
             ? (double)(entry.ItemsTotal - entry.ItemsRemaining) / entry.ItemsTotal
             : 0d;
 }
+
+// @spec UI-284
+public sealed class ProblemTagConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        new CardTag(value as string ?? "", CardTone.Problem);
+}

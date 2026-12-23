@@ -273,11 +273,11 @@ Design: `window-design.md`
 
 ## Disc cards
 
-- [ ] **UI-280**: The main view shall show each entry of the Finishing, Needs a name, Problems, Unfinished and Finished lists as a card of its own, with a cover, the disc's name, a tag saying how the disc stands, and the entry's actions.
-- [ ] **UI-281**: Where a list entry's name holds ` – `, its card shall show what follows the first one as the title and what precedes it beneath; otherwise it shall show the whole name as the title.
+- [x] **UI-280**: The main view shall show each entry of the Finishing, Needs a name, Problems, Unfinished and Finished lists as a card of its own, with a cover, the disc's name, a tag saying how the disc stands, and the entry's actions.
+- [x] **UI-281**: Where a list entry's name holds ` – `, its card shall show what follows the first one as the title and what precedes it beneath; otherwise it shall show the whole name as the title.
 - [x] **UI-282**: A Finishing card shall say how many of the disc's items are still to finish and show a bar of the share finished.
 - [x] **UI-283**: A Needs a name card shall show the title `Unknown disc`, its count of tracks or files, their length and when the disc was inserted, and `Name it…` as a filled button.
-- [ ] **UI-284**: A card's tag shall be: `N still to finish` in the good tone for Finishing; `Waiting for a name` in the attention tone for Needs a name; the damaged disc's reason in the attention tone, or the problem's reason in the problem tone, for Problems; `Not finished` in the plain tone for Unfinished; and for Finished, `Verified` in the good tone when every audio track matches other rips, the count of tracks that differ from other rips in the attention tone when any does, and no tag otherwise.
+- [x] **UI-284**: A card's tag shall be: `N still to finish` in the good tone for Finishing; `Waiting for a name` in the attention tone for Needs a name; the damaged disc's reason in the attention tone, or the problem's reason in the problem tone, for Problems; `Not finished` in the plain tone for Unfinished; and for Finished, `Verified` in the good tone when every audio track matches other rips, the count of tracks that differ from other rips in the attention tone when any does, and no tag otherwise.
 - [x] **UI-285**: The Finished list shall open the card of the newest finished disc and fold every other card to its cover, title, artist, insertion time and tag.
 - [x] **UI-286**: When the person presses a Finished card's chevron, the card shall open if folded and fold if open, and it shall stay so while the app runs, whether or not the list is filtered or closed meanwhile.
 - [x] **UI-287**: The window shall show each play button as a rounded chip with a round play mark, a stop mark while its clip plays, and the chips of a track shall wrap side by side.
