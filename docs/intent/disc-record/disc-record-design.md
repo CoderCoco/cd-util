@@ -28,8 +28,8 @@ file in the same folder, flushed, and renamed over the old one.
 A temporary file left over from an interrupted write is deleted and ignored at
 load.
 
-Each file carries a schema version. There is one schema version; upgrading files
-of an older one is deferred. Asking to create an entry for a disc that has one,
+Each file carries a data version, and older files are upgraded at start as
+`../data-versions/data-versions-design.md` describes. Asking to create an entry for a disc that has one,
 or to update an entry for a disc that has none, throws
 `InvalidOperationException`.
 
@@ -152,9 +152,9 @@ version of the app: inserted, it is reported as a problem disc with the reason
   Both are in sectors within the track, so a repair can take them up without
   knowing how the window groups spots.
 - **Output formats.** The entry holds which of MP3 and FLAC the disc is made
-  in. An entry stored without them reads as both.
+  in.
 - **Stages and repair.** The entry holds the disc's stage, whether repair was on
-  when it was started (an entry without it reads as on), and for each rebuilt
+  when it was started, and for each rebuilt
   track the places changed and the count of samples changed.
 - **Library files from a read that was started over.** When a disc is started
   over, each item that already has library files is marked as holding outdated
@@ -178,15 +178,14 @@ them.
 | Where it lives | The computer's local data folder | On the save drive beside the music | The save drive is the least reliable device involved; the record must be readable while it is absent. |
 | Writing | Whole-file replace by rename | Append-only journal | Entries are small; replace-by-rename is the simplest scheme that survives power loss. |
 | A damaged entry | Set aside, treat the disc as new | Refuse to start; repair | One bad file must not stop the app. Treating the disc as new is safe because existing output is protected by folder ownership. |
-| A rating beside the fine mark | Both are stored; fine is exactly a rating of 1 | The number alone | Records that hold only the mark load as they are, under the same schema version. |
+| A rating beside the fine mark | Both are stored; fine is exactly a rating of 1 | The number alone | A rating says more than the mark, and the mark is what asks whether to listen again. |
 | A not-fine mark with no number | Kept without one | Taken as a 3 | The person never gave a number, and a repair that starts with the easy sections would be misled by an invented one. |
 | Keeping the layout | Stored in the entry | Re-read from the disc when needed | Late naming and text search must work with the disc back on the shelf. |
 
 ## Open Questions & Future Decisions
 
 ### Deferred
-1. Upgrading a record file written with an older schema version.
-2. Moving a collection to another computer does not carry the record with it;
+1. Moving a collection to another computer does not carry the record with it;
    an export is not provided.
 
 ## References

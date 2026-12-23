@@ -327,6 +327,12 @@ with no account or key, covers both exact and approximate layout matches, and
 pairs with the Cover Art Archive. Requests identify the app by name and version
 only and are limited to one per second.
 
+**Saved data carries a version and is upgraded at start.** Code that reads an
+old shape lives in an upgrade step that is deleted once nobody needs it, and
+the rest of the app knows only the newest shape. The alternative, every reader
+tolerating every past shape, grows without end. See
+`intent/data-versions/data-versions-design.md`.
+
 ## Success Metrics
 
 - A stack of clean, well-known audio CDs is processed with no interaction
