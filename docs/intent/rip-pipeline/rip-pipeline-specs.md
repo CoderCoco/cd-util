@@ -194,7 +194,9 @@ Design: `rip-pipeline-design.md`
 
 - [x] **RIP-196**: If the drive reports a chunk as `Unreadable` in the first read and no attempt at it has been a slow failure, then, where the disc's Verify mode is on or off alike, the rip pipeline shall make one further attempt after a read from another part of the disc and shall not read it one sector at a time.
 - [x] **RIP-197**: If that further attempt is also `Unreadable`, then the rip pipeline shall store silence of the chunk's length and record it as a spot and an unreadable region.
-- [x] **RIP-198**: The rip pipeline shall try Disc repair after the first read, after the second read, after each round and at the finish, where repair is on for the disc and a track is not proven.
+- [x] **RIP-198**: The rip pipeline shall try Disc repair after the second read, after each round and at the finish, where repair is on for the disc, a track is not proven and RIP-217 does not hold.
+- [x] **RIP-216**: When the first read leaves a track that is not proven with an unreadable or skipped region, the rip pipeline shall also try Disc repair after the first read, where repair is on for the disc.
+- [x] **RIP-217**: While every track that is not proven was read twice with Verify on and has no unsettled spot and no region, the rip pipeline shall not try Disc repair, whether or not the disc's tracks match another rip.
 - [x] **RIP-199**: When Disc repair answers repaired, the rip pipeline shall save as read each place to be changed with 5 seconds either side, apply the corrections to the working audio, take every track as proven, remove their spots and regions, and read no more of the disc apart from the parts RIP-202 names.
 - [x] **RIP-200**: When the audio of a track already placed has changed by the end of a stage, the rip pipeline shall encode and place it again once, replacing its earlier files.
 - [x] **RIP-201**: While the reading of a disc has not ended, the rip pipeline shall mark in the disc record each placed track that is not proven and still has reads to come as still being checked.

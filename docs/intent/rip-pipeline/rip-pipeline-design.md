@@ -45,9 +45,15 @@ first.
 | 3. Rounds | Each unsettled spot, one re-read per round | Every spot settled or voted |
 | 4. Finish | Nothing | Last repair try, files brought up to date |
 
-Disc repair is tried after stage 1, after stage 2, after each round and at the
-finish. When it succeeds its corrections are applied to the working audio, every
-track it covers is proven, and no more is read for them.
+Disc repair is tried after stage 2, after each round and at the finish. When it
+succeeds its corrections are applied to the working audio, every track it covers
+is proven, and no more is read for them. It is also tried after stage 1 where
+the first read left audio unreadable or skipped, since that is known damage which
+repair may make needless to read again.
+
+Where every unproven track's two reads agree and none has a spot or a region,
+there is nothing to mend and no repair is tried, whether or not the tracks match
+another rip: many discs have none to match, or one.
 
 A track proven after stage 1 is not read again, except for the parts of the
 first and last tracks that the database's checksums do not cover (the first 10
@@ -96,6 +102,7 @@ over a restart counts as read just as the reading began, so 2 MB is read once
 and not for each such spot.
 
 **With Verify off:** stage 1, then repair, then rounds for unread audio only.
+With no second read nothing confirms the reads, so repair is tried.
 An unproven track read this way is marked **not checked**, which is shown
 differently from both a checked track and a flagged one.
 

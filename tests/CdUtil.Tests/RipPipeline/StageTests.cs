@@ -169,8 +169,8 @@ public class StageTests
 
         await rig.ReadToEnd();
 
-        // After the first read, the second read, eight rounds and at the finish.
-        Assert.Equal(11, rig.Repair.Tries.Count);
+        // After the second read, eight rounds and at the finish.
+        Assert.Equal(10, rig.Repair.Tries.Count);
         Assert.All(rig.Repair.Tries, t => Assert.True(t.Enabled));
     }
 
@@ -182,11 +182,13 @@ public class StageTests
         foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
         var fix = new Correction(Length + 1, 4, 0x1234);
         rig.Repair.Answer = (_, _) => new RepairResult(RepairOutcome.Repaired, new[] { fix }, 7);
+        rig.Drive.VarySector(0);
 
         await rig.ReadToEnd();
 
         Assert.Single(rig.Repair.Tries);
-        for (var s = Chunk; s < 3 * Length - Chunk; s++) Assert.Single(rig.ReadsCovering(s));
+        // Nothing was known to be damaged, so the repair waited for the second read.
+        for (var s = Chunk; s < 3 * Length - Chunk; s++) Assert.Equal(2, rig.ReadsCovering(s).Count);
         var expected = RipRig.Truth(Length, Length);
         expected[RipRig.Sector + 4] = 0x34;
         expected[RipRig.Sector + 5] = 0x12;
@@ -195,6 +197,42 @@ public class StageTests
         Assert.Equal(1, rig.ItemOf(2).Rebuilt!.SamplesChanged);
         Assert.Null(rig.ItemOf(1).Rebuilt);
         Assert.Empty(rig.Regions(2));
+    }
+
+    // @spec RIP-216
+    [Fact]
+    public async Task Audio_the_first_read_could_not_read_is_tried_for_repair_at_once()
+    {
+        var rig = Rig(compare: true);
+        foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(TrackVerdictKind.Differs);
+        rig.Drive.FailSector(Length + 1, DriveFailureKind.Unreadable);
+        var fix = new Correction(Length + 1, 4, 0x1234);
+        var readsOfTheLastChunk = 0;
+        rig.Repair.Answer = (_, _) =>
+        {
+            readsOfTheLastChunk = rig.ReadsCovering(3 * Length - 2 * Chunk).Count;
+            return new RepairResult(RepairOutcome.Repaired, new[] { fix }, 7);
+        };
+
+        await rig.ReadToEnd();
+
+        Assert.Single(rig.Repair.Tries);
+        // It was tried before any second read.
+        Assert.Equal(1, readsOfTheLastChunk);
+    }
+
+    // @spec RIP-217
+    [Theory]
+    [InlineData(TrackVerdictKind.Differs, 0)]
+    [InlineData(TrackVerdictKind.Matches, 1)]
+    public async Task No_repair_is_tried_when_the_two_reads_agree(TrackVerdictKind kind, int rips)
+    {
+        var rig = Rig(compare: true);
+        foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(kind, rips);
+
+        await rig.ReadToEnd();
+
+        Assert.Empty(rig.Repair.Tries);
     }
 
     /// <summary>A disc as it was left when each track was finished before the next: one saved, one half checked, one not begun.</summary>
@@ -230,7 +268,8 @@ public class StageTests
         Assert.All(Enumerable.Range(0, Length + 2 * Chunk), s => Assert.Empty(rig.ReadsCovering(s)));
         Assert.Single(rig.ReadsCovering(Length + 2 * Chunk));
         Assert.Equal(2, rig.ReadsCovering(2 * Length).Count);
-        Assert.NotEmpty(rig.Repair.Tries);
+        // The reads agree, so there is nothing to mend.
+        Assert.Empty(rig.Repair.Tries);
         Assert.Equal(ItemState.Placed, rig.ItemOf(1).State);
         Assert.Equal(RipRig.Truth(Length, Length), rig.Audio(2));
     }

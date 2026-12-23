@@ -474,14 +474,28 @@ public sealed partial class AudioRipPipeline
             }
             if (again) await _pipeline.CompareReadyAsync(_comparing);
 
-            await TryRepairAsync(jobs);
+            // Before the second read only damage already known is worth a try.
+            // @spec RIP-216
+            if (stage != ReadStage.FirstRead || jobs.Any(j => !Proven(j)
+                    && j.Checkpoint!.Regions.Any(r => r.Kind == FlaggedRegionKind.Unreadable || r.SkippedForDrops)))
+                await TryRepairAsync(jobs);
             foreach (var job in jobs) await SaveTrackAsync(job);
         }
 
-        // @spec RIP-198, RIP-199
+        private static bool ReadsAgreed(ReadJob job)
+            => job is { Verify: true, Checkpoint: { SecondDone: true, Spots.Count: 0, Regions.Count: 0 } };
+
+        // @spec RIP-198, RIP-199, RIP-217
         private async Task TryRepairAsync(IReadOnlyList<ReadJob> jobs)
         {
             if (!RepairCanRun || jobs.All(Proven)) return;
+            if (jobs.All(j => Proven(j) || ReadsAgreed(j)))
+            {
+                // Nothing to mend, so what an earlier try said no longer stands.
+                _repair = RepairStatus.NotNeeded;
+                if (_position is { } settled) Progress(settled);
+                return;
+            }
             if (_comparing!.Lookup is not { IsCompletedSuccessfully: true, Result: { Result.Outcome: RipLookupOutcome.Found } lookup })
                 return;
 

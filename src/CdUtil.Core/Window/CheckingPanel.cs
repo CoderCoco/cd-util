@@ -41,6 +41,7 @@ public sealed record CheckingPanel(
     string Ring)
 {
     private const int Rounds = 8;
+    private const int RipsThatConfirm = 2;
 
     public bool Equals(CheckingPanel? other) =>
         other is not null
@@ -64,9 +65,6 @@ public sealed record CheckingPanel(
         var placed = now.Ring?.Placed ?? 0;
         var saved = placed == total;
 
-        var explanation = !found ? "Now reading them again to check them."
-            : checking.Count == 1 ? "Now double-checking the 1 that doesn't match other people's copies."
-            : Text($"Now double-checking the {checking.Count} that don't match other people's copies.");
         var repair = stage.Repairing ? "trying now" : stage.Repair switch
         {
             RepairStatus.Rebuilt => "rebuilt",
@@ -77,8 +75,8 @@ public sealed record CheckingPanel(
 
         return new CheckingPanel(
             saved ? Text($"All {total} tracks are saved to your library") : Text($"{placed} of {total} tracks saved so far"),
-            saved ? explanation + " You can eject any time." : explanation,
-            StepsOf(now, stage, found),
+            saved ? Why(found, checking) + " You can eject any time." : Why(found, checking),
+            StepsOf(now, stage, found ? SecondStep(tracks) : "Read every track again"),
             found && matching.Count > 0
                 ? Text($"{matching.Count} {(matching.Count == 1 ? "matches" : "match")}: {Numbers(matching)}")
                 : null,
@@ -98,9 +96,43 @@ public sealed record CheckingPanel(
         ? "Tried a repair from other copies: too much damage to fix"
         : "Tried a repair from other copies: too much damage so far, will try again";
 
-    private static IReadOnlyList<CheckingStep> StepsOf(NowView now, StageProgress stage, bool found)
+    private static bool MatchesARip(ItemView item) => item.Verdict is { Kind: TrackVerdictKind.Matches };
+
+    // @spec UI-241
+    private static string Why(bool found, IReadOnlyList<ItemView> checking)
     {
-        var second = found ? "Read the ones that don't match again" : "Read every track again";
+        if (checking.Count == 0) return "Finishing up.";
+        if (!found) return "Now reading them again to check them.";
+
+        var once = checking.Count(MatchesARip);
+        var differ = checking.Count - once;
+        var differing = differ == 1
+            ? "Now double-checking the 1 that doesn't match other people's copies"
+            : Text($"Now double-checking the {differ} that don't match other people's copies");
+        if (once == 0) return differing + ".";
+        if (differ == 0)
+        {
+            return once == 1
+                ? "Now reading 1 track again, because only one other rip matches it."
+                : Text($"Now reading {once} tracks again, because only one other rip matches them.");
+        }
+
+        return differing + Text($", and the {once} that only one other rip matches.");
+    }
+
+    /// <summary>What the second read is of, judged by the tracks two rips have not confirmed.</summary>
+    // @spec UI-242
+    private static string SecondStep(IReadOnlyList<ItemView> tracks)
+    {
+        var unconfirmed = tracks.Where(i => i.Verdict is not { Kind: TrackVerdictKind.Matches, Rips: >= RipsThatConfirm }).ToList();
+        var once = unconfirmed.Count(MatchesARip);
+        return unconfirmed.Count > 0 && once == 0 ? "Read the ones that don't match again"
+            : unconfirmed.Count > 0 && once == unconfirmed.Count ? "Read the ones with only one match again"
+            : "Read the unconfirmed ones again";
+    }
+
+    private static IReadOnlyList<CheckingStep> StepsOf(NowView now, StageProgress stage, string second)
+    {
         var spots = "Re-read the bad spots";
         var reads = stage.ReadsDone + stage.ReadsLeft;
         double? secondShare = null, roundsShare = null;
