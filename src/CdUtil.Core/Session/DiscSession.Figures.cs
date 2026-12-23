@@ -62,6 +62,12 @@ public sealed partial class DiscSession
 
         public double? Maximum { get; set; }
 
+        /// <summary>The maximum the drive last stated for the disc.</summary>
+        public double? Stated { get; set; }
+
+        /// <summary>The highest speed measured on the disc that the drive could have reached.</summary>
+        public double Reached { get; set; }
+
         public double? DriveBest { get; set; }
 
         /// <summary>What has been counted for the rip figures and not yet saved.</summary>
@@ -176,6 +182,7 @@ public sealed partial class DiscSession
     }
 
     // @spec SES-171
+    // @spec SES-286
     private void TallySpeed(DiscIdentity disc, ReadSpeed speed)
     {
         var tally = TallyOf(disc);
@@ -204,8 +211,12 @@ public sealed partial class DiscSession
         }
 
         tally.Speeds = Recent(speeds);
-        tally.Maximum = speed.Maximum ?? tally.Maximum;
         tally.DriveBest = speed.DriveBest ?? tally.DriveBest;
+        // What a drive states for a disc can be less than it then reads it at. Nothing above its
+        // best is off the disc, so a measurement over that is not believed.
+        tally.Stated = speed.Maximum ?? tally.Stated;
+        tally.Reached = Math.Max(tally.Reached, Math.Min(speed.Current, tally.DriveBest ?? speed.Current));
+        tally.Maximum = tally.Stated is { } stated ? Math.Max(stated, tally.Reached) : null;
     }
 
     private ImmutableList<SpeedSecond> Recent(ImmutableList<SpeedSecond> samples)

@@ -288,7 +288,7 @@ Under the disc being read, the main view shows one line built from the read spee
 
 - `Reading at 38x (6.4 MB/s)`, always;
 - then ` · 412 of 702 MB read` while the disc has audio tracks;
-- then ` · this disc up to 40x` when the drive states a maximum for the loaded disc;
+- then ` · this disc up to 40x` when the drive states a maximum for the loaded disc, or the higher speed since measured on it;
 - then ` · drive up to 48x` when the drive's best is known;
 - then ` — ` and the reason when one is given: `re-reading a damaged spot`, `slowed down after a read problem on this disc`, `the drive has limited its speed for this disc` or `the drive is choosing this speed`.
 

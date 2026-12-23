@@ -133,7 +133,8 @@ Design: `session-design.md`
 ## Lists
 
 - [x] **SES-100**: Session shall provide a Now view of the disc being read with each track's or file's state and progress and the current waiting reason, if any.
-- [x] **SES-140**: While an audio track is being read, Session shall provide in the Now view the read speed, maximum and reason last reported by the rip pipeline for that disc.
+- [x] **SES-140**: While an audio track is being read, Session shall provide in the Now view the read speed, maximum and reason last reported by the rip pipeline for that disc, the maximum as SES-286 gives it.
+- [x] **SES-286**: Where the rip pipeline has reported a maximum read speed for a disc, Session shall give as that maximum, in the Now view and the speed history, the greater of it and the highest speed measured on the disc in this run of the app, counting no measurement above the drive's best read speed where that is known.
 - [x] **SES-141**: While reading is paused for a waiting reason, or no audio track is being read, Session shall provide no read speed in the Now view.
 - [x] **SES-155**: Session shall provide an activity list holding the three most recent activity entries, newest first, each with the time it happened.
 - [x] **SES-156**: When the rip pipeline reports an activity, Session shall add it to the activity list, except a re-read starting, a retry marked as a further retry, a chunk starting to be read one sector at a time, and attempts starting at sectors stored as silence.

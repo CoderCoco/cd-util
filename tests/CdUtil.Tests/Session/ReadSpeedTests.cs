@@ -27,6 +27,39 @@ public class ReadSpeedTests
         Assert.Equal(Slow, h.View.Now!.Speed);
     }
 
+    // @spec SES-286
+    [Fact]
+    public void A_speed_measured_above_the_stated_maximum_raises_it_and_it_does_not_fall_back()
+    {
+        var h = Measured(Disc, new ReadSpeed(30, 28, null, 40));
+        Assert.Equal(30, h.View.Now!.Speed!.Maximum);
+        Assert.Equal(30, h.View.Now!.Speeds!.Maximum);
+
+        h.Pipeline(p => p.ReadSpeedMeasured(Disc.Id, new ReadSpeed(12, 28, null, 40)));
+
+        Assert.Equal(30, h.View.Now!.Speed!.Maximum);
+        Assert.Equal(30, h.View.Now!.Speeds!.Maximum);
+    }
+
+    // @spec SES-286
+    [Fact]
+    public void A_measurement_above_the_drives_best_raises_the_maximum_no_further_than_that()
+    {
+        var h = Measured(Disc, new ReadSpeed(90, 28, null, 40));
+
+        Assert.Equal(40, h.View.Now!.Speed!.Maximum);
+    }
+
+    // @spec SES-286
+    [Fact]
+    public void A_drive_that_states_no_maximum_is_given_none_from_what_was_measured()
+    {
+        var h = Measured(Disc, new ReadSpeed(30, null, null, 40));
+
+        Assert.Null(h.View.Now!.Speed!.Maximum);
+        Assert.Null(h.View.Now!.Speeds!.Maximum);
+    }
+
     // @spec SES-140
     [Fact]
     public void A_speed_reported_for_another_disc_is_not_shown()

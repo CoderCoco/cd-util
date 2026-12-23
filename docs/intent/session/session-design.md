@@ -282,7 +282,7 @@ Settings hold which of MP3 and FLAC are made from audio CDs: both by default, ne
 
 ## Read speed
 
-The Now view carries the read speed the rip pipeline last reported for the disc being read: the measured speed, the drive's maximum if known, and the reason if one was given. It is absent while reading is paused for any waiting reason, when no audio track is being read, and for discs whose files are copied.
+The Now view carries the read speed the rip pipeline last reported for the disc being read: the measured speed, the drive's maximum if known, and the reason if one was given. The maximum a drive states for a disc is its own forecast and can fall short, so once a higher speed has been measured on the disc that becomes the maximum, up to the drive's best. It is absent while reading is paused for any waiting reason, when no audio track is being read, and for discs whose files are copied.
 
 ## Waiting states
 

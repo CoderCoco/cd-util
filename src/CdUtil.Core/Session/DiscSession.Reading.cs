@@ -870,11 +870,11 @@ public sealed partial class DiscSession
         if (_reading is { } run && run.Identity == disc)
         {
             SettleZeros(run);
-            run.Speed = speed;
+            TallySpeed(disc, speed);
+            run.Speed = speed with { Maximum = TallyOf(disc).Maximum };
             run.ReadAgainBytes = speed.ReadAgainBytes;
             run.SpeedSince = _clock.Now;
             run.NextZero = _clock.Now + ZeroEvery;
-            TallySpeed(disc, speed);
             Changed();
         }
     });
