@@ -832,9 +832,9 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <ScrollViewer.Style>
-                    <Style TargetType="ScrollViewer">
+            <DockPanel>
+                <DockPanel.Style>
+                    <Style TargetType="DockPanel">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding OpenedList}" Value="Problems">
@@ -842,14 +842,15 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </ScrollViewer.Style>
-                <StackPanel>
-            <!-- @spec UI-274 -->
-            <WrapPanel Margin="0,0,0,8" Visibility="{Binding ClearedText, Converter={StaticResource PresentToVisibility}}">
-                <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
-            </WrapPanel>
-
+                </DockPanel.Style>
+                <!-- Outside the scroller, so that Undo is in sight however far down the person is. -->
+                <!-- @spec UI-274 -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding ClearedText, Converter={StaticResource PresentToVisibility}}">
+                    <TextBlock Text="{Binding ClearedText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Content="Undo" Style="{StaticResource ActionButton}" FontSize="13" Click="OnUndoCleared" />
+                </WrapPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
             <ListBox x:Name="ProblemList" Style="{StaticResource CardList}" ItemsSource="{Binding ProblemCards}" AutomationProperties.Name="Problems">
                 <!-- No scroller of its own: the one around it scrolls. -->
                 <ListBox.Template>
@@ -957,8 +958,9 @@
             </ListBox>
 
 
-                </StackPanel>
-            </ScrollViewer>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
 
             <ListBox x:Name="UnfinishedList" ItemsSource="{Binding Unfinished}" AutomationProperties.Name="Unfinished">
                 <ListBox.Style>

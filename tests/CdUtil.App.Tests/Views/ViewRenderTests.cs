@@ -1188,6 +1188,7 @@ public class ViewRenderTests
         var finished = 0;
         var sayFine = 0;
         var sayNotFine = 0;
+        var undoScrolls = true;
         var thread = new Thread(() =>
         {
             var was = AppTheme.Dark;
@@ -1220,6 +1221,13 @@ public class ViewRenderTests
                 sayFine = Tree(panel).OfType<Button>().Count(b => b.Content is "Sounds fine" or "All sounds fine" && b.DataContext is ListenTrack && Shows(b));
                 sayNotFine = Tree(panel).OfType<Button>().Count(b => Equals(b.Content, "Not fine") && Shows(b));
                 problems = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
+                DependencyObject? above = Tree(panel).OfType<Button>().Single(b => Equals(b.Content, "Undo"));
+                while (above is not null and not ScrollViewer)
+                {
+                    above = System.Windows.Media.VisualTreeHelper.GetParent(above);
+                }
+
+                undoScrolls = above is not null;
 
                 var all = Model(view);
                 all.Main.OpenList(MainList.Finished);
@@ -1248,6 +1256,8 @@ public class ViewRenderTests
         Assert.Equal(3, sayFine);
         // @spec UI-297
         Assert.True(sayNotFine > 0);
+        // @spec UI-274
+        Assert.False(undoScrolls);
         Assert.True(finished > 0);
     }
 
