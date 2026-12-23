@@ -46,6 +46,22 @@ public class TrackLengthAndRetryTests
         Assert.Equal(2, h.NamingOf().Candidates.Count);
     }
 
+    // @spec NAME-023, NAME-120
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task A_disc_of_one_or_two_tracks_is_asked_about_however_well_one_album_fits(int tracks)
+    {
+        var lengths = new double[] { 200, 180 }[..tracks];
+        h.PutDisc(Description(lengths));
+        h.MusicBrainz.LookupReturns(Approximate(Release("a", media: new[] { Medium(1, lengths) })));
+
+        await h.Begin();
+
+        Assert.Equal(NamingStatus.NeedsName, h.NamingOf().Status);
+        Assert.Single(h.NamingOf().Candidates);
+    }
+
     private async Task PassTime(TimeSpan by)
     {
         for (var passed = TimeSpan.Zero; passed < by; passed += TimeSpan.FromSeconds(1))

@@ -12,6 +12,8 @@ internal static class NameRules
     private static readonly TimeSpan Tolerance = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan CloseTolerance = TimeSpan.FromSeconds(2);
 
+    private const int FewestToName = 3;
+
     // @spec NAME-025
     public static string Normalise(string? name)
     {
@@ -58,11 +60,12 @@ internal static class NameRules
 
     /// <summary>
     /// The disc of a release whose every track is within 2 seconds of these, close enough to
-    /// name a disc with nothing else to go on; null when none is, or a length is unknown.
+    /// name a disc with nothing else to go on; null when none is, a length is unknown, or the
+    /// disc has too few tracks for their lengths to tell one album from another.
     /// </summary>
     // @spec NAME-120
     public static MbMedium? CloseMedium(MbRelease release, IReadOnlyList<TimeSpan?> lengths)
-        => lengths.Count == 0 || lengths.Any(l => l is null)
+        => lengths.Count < FewestToName || lengths.Any(l => l is null)
             ? null
             : release.Media.FirstOrDefault(m => Fits(m, lengths, CloseTolerance));
 
