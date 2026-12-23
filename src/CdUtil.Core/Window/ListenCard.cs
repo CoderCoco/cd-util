@@ -1,0 +1,35 @@
+using CdUtil.Core.Contracts;
+
+namespace CdUtil.Core.Window;
+
+/// <summary>One track with something to hear, and its play buttons.</summary>
+public sealed record ListenTrack(string Heading, IReadOnlyList<ClipViewModel> Clips);
+
+/// <summary>A finished disc's unsettled spots, ready to play.</summary>
+public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
+{
+    /// <summary>The card of a disc; null where it has no unsettled spot that can be offered.</summary>
+    internal static ListenCard? For(FinishedEntry? entry, ClipPlayback playback)
+    {
+        if (entry is null)
+        {
+            return null;
+        }
+
+        var tracks = entry.Items
+            .Where(i => i.FlaggedRegions.Count > 0 || i.Rebuilt is not null)
+            .Select(i => new ListenTrack(
+                $"{i.TrackNumber:00}  {i.Title}",
+                playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))))
+            .Where(t => t.Clips.Count > 0)
+            .ToArray();
+        return tracks.Length == 0 ? null : new ListenCard(entry.Name, tracks);
+    }
+
+    /// <summary>Whether two cards show the same thing, so the one on screen can stay.</summary>
+    internal static bool Same(ListenCard? a, ListenCard? b) =>
+        a is null || b is null
+            ? a is null && b is null
+            : a.Name == b.Name && a.Tracks.Count == b.Tracks.Count
+              && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.Clips.SequenceEqual(p.Second.Clips));
+}

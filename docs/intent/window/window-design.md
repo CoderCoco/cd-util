@@ -206,6 +206,12 @@ purple.
 
 A hard-to-read spot waiting for the check is drawn in pale blue and named `hard to read, check pending`. On a disc ripped with Verify off no check is coming, so the same spot is named `hard to read, not verified`.
 
+### Hearing spots after the disc is out
+
+A disc ejects when it is read, which is when the person wants to hear how its hard spots came out. While no disc is shown, the main view offers the spots of the disc it last showed: the disc's name, and under each track with an unsettled or rebuilt spot its play buttons. After the app starts, before any disc has been shown, it offers the newest finished disc that has such spots. Spots that reading settled are left to the Finished list.
+
+A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list.
+
 ### Appearance
 
 The app follows the Windows light or dark app mode as found when it starts. Everything that can be clicked shows the hand cursor.

@@ -236,6 +236,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Items.Count}" Value="0" />
                                 <Condition Binding="{Binding Messages.Count}" Value="0" />
+                                <Condition Binding="{Binding Listen}" Value="{x:Null}" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Visibility" Value="Hidden" />
                         </MultiDataTrigger>
@@ -288,6 +289,30 @@
                                        Visibility="{Binding Footer, Converter={StaticResource PresentToVisibility}}" />
                         </StackPanel>
                     </Border>
+
+                    <!-- With the disc out, the spots of the one just read are still one press away.
+                         @spec UI-252 -->
+                    <StackPanel x:Name="Listen" Margin="8,4" DataContext="{Binding Listen}"
+                                Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
+                        <TextBlock Text="Listen to the hard spots" FontSize="15" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Name}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,10,0,0">
+                                        <TextBlock Text="{Binding Heading}" TextWrapping="Wrap" />
+                                        <ItemsControl ItemsSource="{Binding Clips}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <views:ClipControl />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
 
                     <ItemsControl ItemsSource="{Binding Messages}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -345,6 +370,14 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2">
+                                            <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
+                                            <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <views:ClipControl />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                             <ItemsControl Focusable="False"
                                                           ItemsSource="{Binding RegionsUnder}">
                                                 <ItemsControl.ItemTemplate>
@@ -356,13 +389,6 @@
                                             </ItemsControl>
                                             <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
                                                        Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
-                                            <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <views:ClipControl />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
                                             <Button Content="Sounds fine" Style="{StaticResource ActionButton}" Click="OnSoundsFine"
                                                     HorizontalAlignment="Left" Margin="0,6,0,2" FontSize="13"
                                                     Visibility="{Binding ShowSoundsFine, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
@@ -828,6 +854,14 @@
                                                                    Visibility="{Binding CountsText, Converter={StaticResource PresentToVisibility}}" />
                                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="{Binding RebuiltText, Mode=OneWay}"
                                                                    Visibility="{Binding RebuiltText, Converter={StaticResource PresentToVisibility}}" />
+                                                        <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
+                                                        <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <views:ClipControl />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
                                                         <ItemsControl ItemsSource="{Binding SpotsUnder}" Focusable="False">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
@@ -857,13 +891,6 @@
                                                                             </Style>
                                                                         </TextBlock.Style>
                                                                     </TextBlock>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                        <ItemsControl ItemsSource="{Binding ClipsUnder}" Focusable="False">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <views:ClipControl />
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>

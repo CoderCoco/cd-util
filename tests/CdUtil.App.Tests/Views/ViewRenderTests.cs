@@ -992,6 +992,51 @@ public class ViewRenderTests
         };
     }
 
+    // @spec UI-252
+    [Fact]
+    public void With_the_disc_out_the_window_offers_its_hard_spots()
+    {
+        Exception? failure = null;
+        var shown = new List<string>();
+        var thread = new Thread(() =>
+        {
+            var was = AppTheme.Dark;
+            try
+            {
+                AppTheme.Dark = false;
+                var flac = new[] { new LibraryFile(LibraryTree.Flac, "track.flac") };
+                ItemView Track(int number, string title, params int[] spots) =>
+                    new(PartKind.AudioTracks, number, title, ItemDisplayState.Flagged, null,
+                        spots.Select(s => new FlaggedRegion(FlaggedRegionKind.Disagreement, s, 26, false)).ToArray(),
+                        Audio: new TrackAudio(75 * 300, flac, @"I:\"));
+                var disc = new FinishedEntry(Disc, "Lonestar – Lonely Grill", Now, new[]
+                {
+                    Track(10, "Smile", 3000),
+                    Track(11, "Lonely Grill", 1500, 1600, 12000, 12400),
+                    Track(12, "Everything's Changed", 5200, 5600, 6000, 6400),
+                });
+                var view = MidRead() with { Now = null, Finished = new[] { disc } };
+                var panel = new MainPanel { DataContext = Model(view).Main };
+                Paint("after-eject", panel, 620, 720);
+                shown = Tree(panel).OfType<TextBlock>().Where(Shows).Select(x => x.Text).ToList();
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                AppTheme.Dark = was;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Contains("Listen to the hard spots", shown);
+        Assert.Contains("11  Lonely Grill", shown);
+    }
+
     // @spec UI-184, UI-185, UI-186, UI-187, UI-221
     [Fact]
     public void The_window_shows_how_the_rip_compares_with_others()

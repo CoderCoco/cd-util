@@ -304,6 +304,8 @@ public sealed class MainViewModel : ViewModelBase
     private int _problemsCount;
     private int _unfinishedCount;
     private int _finishedCount;
+    private ListenCard? _listen;
+    private DiscIdentity? _lastShown;
     private MainList? _openedList;
     private string _finishedFilterText = "";
     private bool _verify;
@@ -743,6 +745,7 @@ public sealed class MainViewModel : ViewModelBase
         Set(ref _discBeingProcessed, view.DiscBeingRead || view.Now?.Step is not null, nameof(DiscBeingProcessed));
         Dashboard.Update(view.Now, view.Run, view.DiscBeingRead);
         UpdateLists(view);
+        UpdateListen(view);
         UpdateActivityStrip(view.Activities ?? Array.Empty<TimedActivity>());
 
         Set(ref _verify, view.Verify, nameof(Verify));
@@ -1073,6 +1076,32 @@ public sealed class MainViewModel : ViewModelBase
 
         Set(ref _unfinishedCount, view.Unfinished.Count, nameof(UnfinishedCount));
         Set(ref _finishedCount, view.Finished.Count, nameof(FinishedCount));
+    }
+
+    /// <summary>
+    /// The unsettled spots of the disc last shown, offered once no disc is shown; null when there
+    /// is nothing to offer.
+    /// </summary>
+    public ListenCard? Listen => _listen;
+
+    // @spec UI-252
+    private void UpdateListen(SessionView view)
+    {
+        if (view.Now?.Disc is { } shown)
+        {
+            _lastShown = shown;
+        }
+
+        var card = view.Now is not null ? null
+            : _lastShown is { } last
+                ? ListenCard.For(view.Finished.FirstOrDefault(e => e.Disc == last), _playback)
+                // Nothing shown since the app started: the newest disc there is something to hear on.
+                : view.Finished.Select(e => ListenCard.For(e, _playback)).FirstOrDefault(c => c is not null);
+        if (!ListenCard.Same(_listen, card))
+        {
+            _listen = card;
+            Raise(nameof(Listen));
+        }
     }
 
     private void ApplyFinishedFilter()
