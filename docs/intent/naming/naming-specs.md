@@ -166,9 +166,10 @@ Design: `naming-design.md`
 - [x] **NAME-151**: When asked to look again at an audio disc that needs a name or awaits an answer, Naming shall make the disc-ID lookup again, apply its answer as for any lookup, and complete when it has.
 - [x] **NAME-152**: If looking again at a disc that needs a name gets no answer, then Naming shall keep the status and the candidates, record the cause, and set no retry.
 - [x] **NAME-153**: If asked to look again at a disc whose audio part neither needs a name nor awaits an answer, then Naming shall make no request.
-- [x] **NAME-140**: While every section of a track is rated and none is rated 3 or more, Naming shall give the track no label and no damage comment.
+- [x] **NAME-140**: While every section of a track is rated 1, Naming shall give the track no label and no damage comment.
 - [x] **NAME-141**: While some section of a track is not rated and none is rated 3 or more, Naming shall take the track's damaged audio from all its flagged regions, those rated 1 or 2 included, a section split into pieces being rated only when every piece is.
 - [x] **NAME-142**: When asked to mark a disc's tracks and a track has a section or piece rated 3 or more, Naming shall end its title tag and file names with ` (FLAWED)`, ` (DAMAGED)` or ` (RUINED)` for a worst rating of 3, 4 or 5, in place of any other label, whatever its audio, and whether or not every section is rated.
 - [x] **NAME-143**: While a track is labelled by a rating, its damage comment shall say the rating out of 5 and its word, and that 5 is the worst.
 - [x] **NAME-144**: When Naming changes the label of a title or file name, it shall take off only labels the app adds, and shall keep label words that are part of the song's real title.
 - [x] **NAME-145**: When asked to mark a disc's tracks and a track's files are labelled ` (SONG DAMAGED)`, Naming shall replace that label with the one the track now calls for.
+- [x] **NAME-146**: While every section of a track is rated and the worst rating is 2, Naming shall give the track no label and a comment tag saying it has slight defects, nothing major, rated 2 of 5.

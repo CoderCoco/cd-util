@@ -345,6 +345,10 @@ public static class Damage
     public const int RenameSectors = 750;
 
     private const string CommentStart = "Damaged rip:";
+    private const string SlightStart = "Slight defects";
+
+    // @spec NAME-146
+    private const string SlightNote = SlightStart + ", nothing major: rated 2 of 5, where 5 is the worst.";
 
     // @spec NAME-130
     public static int Sectors(IReadOnlyList<FlaggedRegion> regions, TrackVerdict? verdict, bool soundsFine)
@@ -379,7 +383,7 @@ public static class Damage
 
         var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
         if (worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits))
-            return new DamageMark(0, false, "");
+            return new DamageMark(0, false, "", worst == 2);
 
         // Ratings that fall short of all of them take nothing off.
         var sectors = Sectors(item.FlaggedRegions, item.Verdict, item.SoundsFine);
@@ -397,7 +401,7 @@ public static class Damage
         Flawed => Rated(3, "flawed"),
         Damaged => Rated(4, "damaged"),
         Ruined => Rated(5, "ruined"),
-        _ => mark is { Sectors: > 0 } ? Comment(mark.Sectors) : null,
+        _ => mark is { Slight: true } ? SlightNote : mark is { Sectors: > 0 } ? Comment(mark.Sectors) : null,
     };
 
     private static string Rated(int rating, string word) =>
@@ -413,7 +417,8 @@ public static class Damage
     }
 
     public static bool IsOurComment(string? comment) =>
-        comment?.StartsWith(CommentStart, StringComparison.Ordinal) == true;
+        comment?.StartsWith(CommentStart, StringComparison.Ordinal) == true
+        || comment?.StartsWith(SlightStart, StringComparison.Ordinal) == true;
 
     /// <summary>
     /// A title or file name without its extension, ending with the given label and no other label of

@@ -318,7 +318,8 @@ decides:
 | Worst is 3 | ` (FLAWED)` | `Damaged rip: rated 3 of 5 (flawed), where 5 is the worst.` |
 | Worst is 4 | ` (DAMAGED)` | the same, for 4 (damaged) |
 | Worst is 5 | ` (RUINED)` | the same, for 5 (ruined) |
-| Every section rated, worst is 1 or 2 | None | None |
+| Every section rated, worst is 2 | None | `Slight defects, nothing major: rated 2 of 5, where 5 is the worst.` |
+| Every section rated 1 | None | None |
 
 A rating of 3 or more applies at once. A rating of 1 or 2 takes nothing off while
 any section or piece is still not rated: the track is then treated as not rated.
