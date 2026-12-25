@@ -31,7 +31,7 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
     public Task<OnlineReply<MbDiscLookup>> LookupDiscAsync(string discId, TableOfContents tableOfContents, CancellationToken cancellationToken)
     {
         var address = $"{Root}discid/{Uri.EscapeDataString(discId)}?toc={Toc(tableOfContents)}" +
-                      "&cdstubs=no&inc=artist-credits+recordings+release-groups&fmt=json";
+                      "&cdstubs=no&inc=artist-credits+recordings+release-groups+genres&fmt=json";
         return GetAsync(
             address,
             root =>
@@ -124,7 +124,7 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
             while (missing.Count >= 2 && supplied >= 2)
             {
                 var reply = await GetAsync<Listing>(
-                    $"{Root}release?release-group={Uri.EscapeDataString(group.Key)}&inc=artist-credits+recordings+media+release-groups" +
+                    $"{Root}release?release-group={Uri.EscapeDataString(group.Key)}&inc=artist-credits+recordings+media+release-groups+genres" +
                     $"&limit={PageSize}&offset={offset}&fmt=json",
                     root => new Listing(
                         Items(root, "releases").Select(r => Release(r, null)).ToList(),
@@ -165,7 +165,7 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
         }
 
         var reply = await GetAsync<MbRelease>(
-            $"{Root}release/{Uri.EscapeDataString(releaseId)}?inc=artist-credits+recordings+media+release-groups&fmt=json",
+            $"{Root}release/{Uri.EscapeDataString(releaseId)}?inc=artist-credits+recordings+media+release-groups+genres&fmt=json",
             root => Release(root, null),
             () => null!, // answered: there is no such release
             cancellationToken,
@@ -269,13 +269,15 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
 
     private static MbRelease Release(JsonElement release, string? discId)
     {
-        var media = Items(release, "media").Select(m => Medium(m, discId)).ToList();
-
         string? group = null;
+        string? albumGenre = Genre(release);
         if (Object(release, "release-group") is { } releaseGroup)
         {
             group = Text(releaseGroup, "id");
+            albumGenre ??= Genre(releaseGroup);
         }
+
+        var media = Items(release, "media").Select(m => Medium(m, discId, albumGenre)).ToList();
 
         var various = Items(release, "artist-credit")
             .Any(c => Object(c, "artist") is { } a && Text(a, "id") == VariousArtistsId);
@@ -294,13 +296,13 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
             media);
     }
 
-    private static MbMedium Medium(JsonElement medium, string? discId)
+    private static MbMedium Medium(JsonElement medium, string? discId, string? albumGenre)
         => new(
             Number(medium, "position") ?? 1,
-            Items(medium, "tracks").Select(Track).ToList(),
+            Items(medium, "tracks").Select(t => Track(t, albumGenre)).ToList(),
             discId is not null && Items(medium, "discs").Any(d => Text(d, "id") == discId));
 
-    private static MbTrack Track(JsonElement track)
+    private static MbTrack Track(JsonElement track, string? albumGenre)
     {
         var recording = Object(track, "recording");
         var length = Number(track, "length") ?? (recording is { } r ? Number(r, "length") : null);
@@ -309,7 +311,35 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
             Number(track, "position") ?? 0,
             title ?? string.Empty,
             Credit(track),
-            length is { } ms ? TimeSpan.FromMilliseconds(ms) : null);
+            length is { } ms ? TimeSpan.FromMilliseconds(ms) : null)
+        {
+            Genre = (recording is { } tagged ? Genre(tagged) : null) ?? albumGenre,
+        };
+    }
+
+    // The most voted of an entity's genres, of equals the first alphabetically.
+    // @spec NAME-170, NAME-171
+    private static string? Genre(JsonElement element)
+        => Items(element, "genres")
+            .Select(g => (Name: Text(g, "name"), Votes: Number(g, "count") ?? 0))
+            .Where(g => !string.IsNullOrWhiteSpace(g.Name))
+            .OrderByDescending(g => g.Votes)
+            .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g => Capitalised(g.Name!))
+            .FirstOrDefault();
+
+    private static string Capitalised(string name)
+    {
+        var letters = name.ToCharArray();
+        for (var i = 0; i < letters.Length; i++)
+        {
+            if (i == 0 || letters[i - 1] is ' ' or '-' or '&' or '/' or '(')
+            {
+                letters[i] = char.ToUpperInvariant(letters[i]);
+            }
+        }
+
+        return new string(letters);
     }
 
     private static string? Credit(JsonElement element)

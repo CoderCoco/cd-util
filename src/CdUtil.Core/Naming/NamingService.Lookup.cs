@@ -113,7 +113,10 @@ public sealed partial class NamingService
             var medium = byLength ? NameRules.CloseMedium(release, lengths) : NameRules.MediumFor(release, lengths);
             var result = new NamingResult(
                 NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), medium?.Position, release.Media.Count,
-                ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id);
+                ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id)
+            {
+                GenresLookedUp = true,
+            };
             // @spec NAME-121
             Decide(disc, byLength
                 ? $"only one album of the approximate matches fits every track within 2 seconds: matched by track length, using {release.Id}"
@@ -232,6 +235,9 @@ public sealed partial class NamingService
                         ReleaseId = release.Id,
                         DiscNumber = placed.DiscNumber,
                         DiscCount = placed.DiscCount,
+                        // @spec NAME-173
+                        Tracks = WithGenres(n.AppliedResult!.Tracks, medium),
+                        GenresLookedUp = true,
                     },
                     RetryDue = coverFailed,
                 },
@@ -447,8 +453,14 @@ public sealed partial class NamingService
     private static List<NamedTrack> ReleaseTracks(DiscRecordEntry entry, MbMedium? medium)
         => AudioNumbers(entry)
             .Select((number, i) => medium is not null && i < medium.Tracks.Count
-                ? new NamedTrack(number, medium.Tracks[i].Title, medium.Tracks[i].Artist)
+                ? new NamedTrack(number, medium.Tracks[i].Title, medium.Tracks[i].Artist) { Genre = medium.Tracks[i].Genre }
                 : new NamedTrack(number, TagPlan.PlaceholderTitle(number), null))
+            .ToList();
+
+    // A result's tracks, in the disc's order, with the genres of the medium's tracks in the same order.
+    private static List<NamedTrack> WithGenres(IReadOnlyList<NamedTrack> tracks, MbMedium? medium)
+        => tracks
+            .Select((track, i) => track with { Genre = medium is not null && i < medium.Tracks.Count ? medium.Tracks[i].Genre : null })
             .ToList();
 
     // The copied audio files of a part, in file order.

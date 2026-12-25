@@ -117,8 +117,8 @@ hand a problem back to a developer as a file.
    name it.
 2. Every audio CD yields, per track, an MP3, a FLAC or both as the person has
    chosen (both unless changed), carrying artist, album,
-   title, track number, year and cover art, readable by simple players such as
-   car stereos.
+   title, track number, year, genre where one is known, and cover art, readable by
+   simple players such as car stereos.
 3. Discs that already hold audio files have those files copied with their audio
    untouched, organised the same way as ripped discs, with missing information
    filled in when it can be found.

@@ -176,11 +176,11 @@ Design: `naming-design.md`
 
 ## Genre
 
-- [ ] **NAME-170**: Naming shall take a track's genre from the MusicBrainz genres of its recording on the release used, else of that release, else of its release group, and shall give the track none where all three are empty.
-- [ ] **NAME-171**: From the first of those that has genres, Naming shall take the one with the most votes, and of equals the first alphabetically, and shall capitalise each of its words.
-- [ ] **NAME-172**: Naming shall ask for genres within the release requests it already makes and shall make no request for genres alone, except under NAME-176.
-- [ ] **NAME-173**: When the lookup of NAME-014 is confident and its album title equals the on-disc album title, Naming shall add that release's genres to the naming result.
-- [ ] **NAME-174**: Naming shall write one genre into each file whose track has one, as `TCON` and, where ID3v1 lists it, the ID3v1 genre in MP3, and as `GENRE` in FLAC.
-- [ ] **NAME-175**: When Naming fills fields into a copied audio file, it shall add the genre only where the file's genre is empty, and shall not start a search because a genre is missing.
-- [ ] **NAME-176**: When the app starts, for each disc whose applied result names a release and records no genre lookup, Naming shall ask for that release once, record the genres, and have the disc's files retagged, leaving names, cover and status as they are.
-- [ ] **NAME-177**: If the request of NAME-176 is not answered, then Naming shall leave the result unmarked and ask again at a later start.
+- [x] **NAME-170**: Naming shall take a track's genre from the MusicBrainz genres of its recording on the release used, else of that release, else of its release group, and shall give the track none where all three are empty.
+- [x] **NAME-171**: From the first of those that has genres, Naming shall take the one with the most votes, and of equals the first alphabetically, and shall capitalise each of its words.
+- [x] **NAME-172**: Naming shall ask for genres within the release requests it already makes and shall make no request for genres alone, except under NAME-176.
+- [x] **NAME-173**: When the lookup of NAME-014 is confident and its album title equals the on-disc album title, Naming shall add that release's genres to the naming result.
+- [x] **NAME-174**: Naming shall write one genre into each file whose track has one, as `TCON` and, where ID3v1 lists it, the ID3v1 genre in MP3, and as `GENRE` in FLAC.
+- [x] **NAME-175**: When Naming fills fields into a copied audio file, it shall add the genre only where the file's genre is empty, and shall not start a search because a genre is missing. In the fill-in of NAME-053 the genre shall be that of the release's track with the file's title.
+- [x] **NAME-176**: When the app starts, for each disc whose applied result names a release and records no genre lookup, Naming shall ask for that release once, record the genres, and have the disc's files retagged, leaving names, cover and status as they are.
+- [x] **NAME-177**: If the request of NAME-176 is not answered, then Naming shall leave the result unmarked and ask again at a later start, and shall make no further such request in this run after two in a row go unanswered.

@@ -221,10 +221,12 @@ with none anywhere is written without one.
 Genres come with the requests Naming already makes for releases, so they cost no
 extra request. A disc named from complete on-disc text takes its genres from the
 lookup made for year and cover, under the same test of confidence. **Use this
-name anyway** gives no genre.
+name anyway** gives no genre, its fill-in of cover and year included.
 
 A copied file is given a genre only when its own genre field is empty, whenever
-Naming fills other fields into it. A missing genre alone does not start a search.
+Naming fills other fields into it from a release. A missing genre alone does not
+start a search. When a fill-in names no track for a file, the genre is that of
+the release's track with the file's title, and none where no title matches.
 
 The genre is written as `TCON` and the ID3v1 genre byte in MP3 (ID3v1 holds only
 its own fixed list; a genre outside it is left out of that tag alone), and as
@@ -236,7 +238,8 @@ A disc whose applied result names a release, and was recorded without genres
 having been looked up, has its release asked for once more. The genres found are
 recorded on the result and written into the files as a tag change. Names, cover
 and naming status stay as they are. This runs at start, one disc at a time
-through the shared gate, and an unanswered request is retried at a later start.
+through the shared gate. An unanswered request is retried at a later start, and
+two in a row end the pass, leaving the rest for then.
 A result records that its genres were looked up, so a release that has none is
 not asked for again.
 

@@ -345,6 +345,41 @@ public sealed class TagTests : IDisposable
         Assert.Single(cleared.Tag.Pictures);
     }
 
+    // @spec NAME-174
+    [Theory]
+    [InlineData("mp3")]
+    [InlineData("flac")]
+    public async Task A_genre_is_written_by_name_and_read_back(string extension)
+    {
+        var path = extension == "mp3" ? await MediaTestData.Mp3(_folder) : await MediaTestData.Flac(_folder);
+
+        await Encoded(path, Full with { Genre = "Country" });
+
+        Assert.Equal("Country", (await Read(path)).Fields.Genre);
+        if (extension == "mp3")
+        {
+            var frame = Assert.Single(Frames(path), f => f.Id == "TCON");
+            Assert.Contains("Country", Encoding.Unicode.GetString(frame.Body));
+            using var file = TagLib.File.Create(path, "taglib/mp3", ReadStyle.Average);
+            Assert.Equal("Country", file.GetTag(TagTypes.Id3v1).FirstGenre);
+        }
+    }
+
+    // @spec NAME-175
+    [Theory]
+    [InlineData("mp3")]
+    [InlineData("flac")]
+    public async Task A_genre_is_filled_in_only_where_the_file_has_none(string extension)
+    {
+        var path = extension == "mp3" ? await MediaTestData.Mp3(_folder) : await MediaTestData.Flac(_folder);
+        await Encoded(path, Full);
+
+        await Fill(path, None with { Genre = "Country" });
+        await Fill(path, None with { Genre = "Rock" });
+
+        Assert.Equal("Country", (await Read(path)).Fields.Genre);
+    }
+
     // @spec NAME-137
     [Theory]
     [InlineData("mp3")]
