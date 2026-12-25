@@ -186,7 +186,8 @@ text appears, each in the release title or the artist. One release of each
 release group comes first, then the rest. Each is asked for its front cover at
 1200 pixels from the Cover Art Archive, and a picture at least 600 pixels wide
 and 600 high is offered as soon as it arrives. The search ends after 8 pictures,
-12 releases, or two requests in a row with no answer. The same picture is offered
+12 releases, or two requests in a row with no answer. A refused picture is an
+answer: the search goes on to the next release. The same picture is offered
 once. Requests leave through the shared gate under the rules of *Online
 etiquette*, and reading never waits for them.
 
@@ -382,7 +383,9 @@ every finished track pending (`../data-versions/data-versions-design.md`).
   contact and throttles those without one. Nothing else goes in it: nothing
   about the person, the machine or the disc.
 - Covers come from the Cover Art Archive for the chosen release, falling back
-  to its release group.
+  to its release group when the release has none or the site refuses it
+  (HTTP 403). A refusal is not proof that there is no cover: where the group
+  yields none either, the download has failed.
 - A cover that fails to download is not retried in a loop: the disc completes
   without one and is retried with the other "no answer yet" discs. The success of
   that disc's own name lookup does not count as the request that triggers the
@@ -442,6 +445,7 @@ asked once, and the candidates already found still stand.
 | MP3 cover size | At most 600×600 JPEG | Embed at original size | Large or non-JPEG embedded covers are a common cause of players showing no art. |
 | Filling in copied files | Empty fields only | Overwrite with online data | What someone deliberately tagged is more trustworthy than a match. |
 | Cover-only fill-in | Only on exactly one matching release | Best match | Wrong cover art on an otherwise correct album is a silent error. |
+| A refused (403) release cover | Try the release group's cover; retry later if that yields none | Retry the same picture only; record that there is no cover | The archive can refuse one picture of an album for as long as it is asked, while the group's picture downloads. A refusal may also lift, so it does not settle the question. |
 | Rewriting tags | Copy, modify, replace | Modify in place | In-place rewrites shift file contents; an interruption on a USB stick corrupts the file. |
 | Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
 | A "busy" or server-error answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |

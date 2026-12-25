@@ -127,8 +127,9 @@ Design: `naming-design.md`
 
 - [x] **NAME-080**: Naming shall send at most one online request per second across the whole app.
 - [x] **NAME-081**: Naming shall identify itself in every online request with the user-agent `<app name>/<app version> ( https://github.com/CoderCoco/cd-util )` and shall put no other information in it.
-- [x] **NAME-082**: Naming shall fetch a cover from the Cover Art Archive for the chosen release, and if that release has none, for its release group.
+- [x] **NAME-082**: Naming shall fetch a cover from the Cover Art Archive for the chosen release, and if that release has none, or the site refuses it with HTTP 403, for its release group.
 - [x] **NAME-083**: If a cover download fails, then Naming shall let the disc complete without a cover and retry the cover with the discs awaiting an answer.
+- [x] **NAME-168**: If the site refuses a release's cover with HTTP 403 and no cover is received for its release group, then Naming shall treat the cover download as failed, not as there being no cover.
 - [x] **NAME-088**: Naming shall not treat a disc's own successful name lookup as the successful online request that retries that disc's failed cover download.
 - [x] **NAME-112**: While the app runs, Naming shall hold each release it has received with its tracks, from a disc-ID lookup, a listing or a fetch, and shall not request that release by its identifier again.
 - [x] **NAME-113**: While the app runs, Naming shall answer a text search identical to an earlier one that found releases without sending the search again, and shall send again a search that found none or got no answer.
@@ -143,7 +144,7 @@ Design: `naming-design.md`
 - [x] **NAME-161**: While a cover is downloading and the site states its length, Naming shall say what whole percentage has arrived, and shall report each change of cover standing.
 - [x] **NAME-162**: When asked to search for a cover by a text, Naming shall ask MusicBrainz for releases in which every word of the text is in the release title or the artist, and shall take one release of each release group before the others.
 - [x] **NAME-163**: When searching for a cover, Naming shall ask the Cover Art Archive for each release's front cover at 1200 pixels and shall offer each different picture at least 600 pixels wide and 600 high as it arrives, ending after 8 pictures or 12 releases.
-- [x] **NAME-164**: If two requests in a row of a cover search get no answer, or the release search gets none, then Naming shall end the search, and shall say it was not answered where it offered no picture.
+- [x] **NAME-164**: If two requests in a row of a cover search get no answer, a picture refused with HTTP 403 counting as an answer, or the release search gets none, then Naming shall end the search, and shall say it was not answered where it offered no picture.
 - [x] **NAME-165**: When asked to use a picture as a disc's cover, Naming shall record it, converted to a JPEG of at most 1200 by 1200, as the cover of the audio tracks' applied naming result, leaving its names, source and status, and shall write it into the disc's library files as a tag change.
 - [x] **NAME-166**: If the picture given cannot be converted, or the audio tracks have no naming result, then Naming shall change nothing and say the picture was not used.
 - [x] **NAME-167**: Naming shall not replace a cover the person used with one from an online answer for the same name.

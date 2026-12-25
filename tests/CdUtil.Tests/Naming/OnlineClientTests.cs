@@ -281,6 +281,18 @@ public class OnlineClientTests
         Assert.Null(reply.Value);
     }
 
+    // @spec NAME-082, NAME-168
+    [Fact]
+    public async Task A_refused_cover_says_the_status_the_site_gave()
+    {
+        transport.Bytes(a => a.AbsolutePath == "/release/r1/front", Array.Empty<byte>(), 403);
+
+        var reply = await Drive(coverArt.GetFrontCoverForReleaseAsync("r1", CancellationToken.None));
+
+        Assert.False(reply.Answered);
+        Assert.Equal(new LookupFailure(LookupFailureCause.SiteError, 403), reply.Failure);
+    }
+
     // @spec NAME-083
     [Fact]
     public async Task A_cover_download_that_fails_is_no_answer()
