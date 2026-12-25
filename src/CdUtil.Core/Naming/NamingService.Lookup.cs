@@ -249,16 +249,16 @@ public sealed partial class NamingService
     }
 
     // The chosen release's cover, else its release group's.
-    // @spec NAME-082, NAME-083
+    // @spec NAME-082, NAME-083, NAME-168
     private async Task<(byte[]? Cover, bool Failed)> CoverAsync(
         DiscIdentity disc, MbRelease release, CancellationToken cancellationToken)
     {
         try
         {
             var reply = await FrontAsync(disc, release.Id, false, cancellationToken);
-            if (reply.Answered && reply.Value is null && release.ReleaseGroupId is { } group)
+            if (TryGroupAfter(reply) && release.ReleaseGroupId is { } group)
             {
-                reply = await FrontAsync(disc, group, true, cancellationToken);
+                reply = await GroupCoverAsync(disc, reply, group, cancellationToken);
             }
 
             return (reply.Value, !reply.Answered);
@@ -269,6 +269,21 @@ public sealed partial class NamingService
         }
     }
 
+    // The site can go on refusing one release's picture while the group's downloads.
+    private static bool Refused(OnlineReply<byte[]> reply) => reply.Failure?.HttpStatus == 403;
+
+    private static bool TryGroupAfter(OnlineReply<byte[]> release)
+        => Refused(release) || release is { Answered: true, Value: null };
+
+    // A refusal does not say there is no cover, so it stands unless the group gives a picture.
+    // @spec NAME-082, NAME-168
+    private async Task<OnlineReply<byte[]>> GroupCoverAsync(
+        DiscIdentity disc, OnlineReply<byte[]> release, string group, CancellationToken cancellationToken)
+    {
+        var reply = await FrontAsync(disc, group, true, cancellationToken);
+        return Refused(release) && reply.Value is null ? release : reply;
+    }
+
     private async Task RetryCoverAsync(DiscIdentity disc, PartKind part, string releaseId)
     {
         bool StillWanted(DiscPart p) => p.Naming.AppliedResult is { FrontCover: null } r && r.ReleaseId == releaseId;
@@ -277,7 +292,7 @@ public sealed partial class NamingService
         try
         {
             reply = await FrontAsync(disc, releaseId, false, CancellationToken.None);
-            if (reply.Answered && reply.Value is null)
+            if (TryGroupAfter(reply))
             {
                 var release = await musicBrainz.GetReleaseAsync(releaseId, CancellationToken.None);
                 if (!release.Answered)
@@ -287,7 +302,7 @@ public sealed partial class NamingService
 
                 if (release.Value?.ReleaseGroupId is { } group)
                 {
-                    reply = await FrontAsync(disc, group, true, CancellationToken.None);
+                    reply = await GroupCoverAsync(disc, reply, group, CancellationToken.None);
                 }
             }
         }

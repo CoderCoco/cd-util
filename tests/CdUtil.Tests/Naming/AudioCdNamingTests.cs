@@ -441,6 +441,66 @@ public class AudioCdNamingTests
         Assert.Equal(Image, h.Applied().FrontCover);
     }
 
+    private static OnlineReply<byte[]> Refused() =>
+        new(false, null, "HTTP 403", new LookupFailure(LookupFailureCause.SiteError, 403));
+
+    // @spec NAME-082
+    [Fact]
+    public async Task A_refused_release_cover_falls_back_to_its_release_group()
+    {
+        h.PutDisc();
+        h.MusicBrainz.LookupReturns(Exact(Release("r1", hasCover: true)));
+        h.CoverArt.ForRelease["r1"] = Refused();
+        h.CoverArt.ForReleaseGroup["group-of-r1"] = FakeCoverArt.Cover(Image);
+
+        await h.Begin();
+
+        Assert.Equal(new[] { "group-of-r1" }, h.CoverArt.ReleaseGroupRequests);
+        Assert.Equal(Image, h.Applied().FrontCover);
+        Assert.False(h.NamingOf().RetryDue);
+    }
+
+    // @spec NAME-168, NAME-083
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_refused_cover_with_none_from_the_group_stays_to_be_retried(bool groupRefused)
+    {
+        h.PutDisc(state: DiscState.Finished, parts: h.PlacedAudioPart());
+        var release = Release("r1", hasCover: true);
+        h.MusicBrainz.LookupReturns(Exact(release));
+        h.MusicBrainz.Releases["r1"] = release;
+        h.CoverArt.ForRelease["r1"] = Refused();
+        if (groupRefused)
+        {
+            h.CoverArt.ForReleaseGroup["group-of-r1"] = Refused();
+        }
+
+        await h.Begin();
+        await h.Retry(RetryTrigger.DiscInserted, Disc);
+
+        Assert.Null(h.Applied().FrontCover);
+        Assert.True(h.NamingOf().RetryDue);
+    }
+
+    // @spec NAME-082, NAME-083
+    [Fact]
+    public async Task A_cover_refused_on_retry_is_taken_from_the_release_group()
+    {
+        h.PutDisc(state: DiscState.Finished, parts: h.PlacedAudioPart());
+        var release = Release("r1", hasCover: true);
+        h.MusicBrainz.LookupReturns(Exact(release));
+        h.MusicBrainz.Releases["r1"] = release;
+        h.CoverArt.ForRelease["r1"] = FakeCoverArt.NoAnswer();
+        await h.Begin();
+
+        h.CoverArt.ForRelease["r1"] = Refused();
+        h.CoverArt.ForReleaseGroup["group-of-r1"] = FakeCoverArt.Cover(Image);
+        await h.Retry(RetryTrigger.DiscInserted, Disc);
+
+        Assert.Equal(Image, h.Applied().FrontCover);
+    }
+
     // @spec NAME-083
     [Fact]
     public async Task A_failed_cover_download_lets_the_disc_be_named_without_it_and_is_retried_later()
