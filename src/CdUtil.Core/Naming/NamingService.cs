@@ -91,6 +91,10 @@ public sealed partial class NamingService : INaming
     {
         cancellationToken.ThrowIfCancellationRequested();
         await RetryDueAsync(trigger, disc, null);
+        if (trigger == RetryTrigger.AppStart)
+        {
+            await LookUpMissingGenresAsync(cancellationToken);
+        }
     }
 
     // @spec NAME-029
@@ -209,14 +213,17 @@ public sealed partial class NamingService : INaming
         {
             tracks = FileOrder(PartOf(entry, part)!)
                 .Select((item, i) => medium is not null && i < medium.Tracks.Count
-                    ? new NamedTrack(i + 1, medium.Tracks[i].Title, medium.Tracks[i].Artist)
+                    ? new NamedTrack(i + 1, medium.Tracks[i].Title, medium.Tracks[i].Artist) { Genre = medium.Tracks[i].Genre }
                     : new NamedTrack(i + 1, NameRules.FileTitle(item.DiscPath!), null))
                 .ToList();
         }
 
         var result = new NamingResult(
             NameRules.AlbumArtist(release), release.Title, NameRules.Year(release),
-            medium?.Position, release.Media.Count, tracks, cover, NamingSource.ByPerson, release.Id);
+            medium?.Position, release.Media.Count, tracks, cover, NamingSource.ByPerson, release.Id)
+        {
+            GenresLookedUp = true,
+        };
         // Asked again at the moment of writing, since another apply may have to finish first.
         if (!await ApplyByPersonAsync(disc, part, answer, Latest, result, coverFailed) && !Latest())
         {

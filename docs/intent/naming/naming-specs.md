@@ -115,7 +115,7 @@ Design: `naming-design.md`
 - [x] **NAME-078**: When adding missing fields to a copied MP3 file that already has an ID3v2 tag, Naming shall add them to that tag in its existing version and shall not convert the tag to another version or remove any of its existing frames.
 - [x] **NAME-079**: When adding missing fields to a copied MP3 file that has no ID3v2 tag, Naming shall write them as an ID3v2.3 tag.
 - [x] **NAME-071**: Naming shall write FLAC tags as Vorbis comments.
-- [x] **NAME-072**: Naming shall write into each MP3 and FLAC file it tags the title, artist, album artist, album, track number and total, disc number and total, and year, where known.
+- [x] **NAME-072**: Naming shall write into each MP3 and FLAC file it tags the title, artist, album artist, album, track number and total, disc number and total, year and genre, where known.
 - [x] **NAME-073**: When a cover is available, Naming shall embed in each MP3 exactly one front-cover JPEG no larger than 600×600 pixels.
 - [x] **NAME-074**: When a cover is available, Naming shall embed in each FLAC exactly one front-cover JPEG no larger than 1200×1200 pixels.
 - [x] **NAME-075**: When a cover exceeds the size limit for the file type it is embedded in, Naming shall scale it down preserving its aspect ratio; a cover within the limit shall be embedded at its own size.
@@ -173,3 +173,14 @@ Design: `naming-design.md`
 - [x] **NAME-144**: When Naming changes the label of a title or file name, it shall take off only labels the app adds, and shall keep label words that are part of the song's real title.
 - [x] **NAME-145**: When asked to mark a disc's tracks and a track's files are labelled ` (SONG DAMAGED)`, Naming shall replace that label with the one the track now calls for.
 - [x] **NAME-146**: While every section of a track is rated and the worst rating is 2, Naming shall give the track no label and a comment tag saying it has slight defects, nothing major, rated 2 of 5.
+
+## Genre
+
+- [x] **NAME-170**: Naming shall take a track's genre from the MusicBrainz genres of its recording on the release used, else of that release, else of its release group, and shall give the track none where all three are empty.
+- [x] **NAME-171**: From the first of those that has genres, Naming shall take the one with the most votes, and of equals the first alphabetically, and shall capitalise each of its words.
+- [x] **NAME-172**: Naming shall ask for genres within the release requests it already makes and shall make no request for genres alone, except under NAME-176.
+- [x] **NAME-173**: When the lookup of NAME-014 is confident and its album title equals the on-disc album title, Naming shall add that release's genres to the naming result.
+- [x] **NAME-174**: Naming shall write one genre into each file whose track has one, as `TCON` and, where ID3v1 lists it, the ID3v1 genre in MP3, and as `GENRE` in FLAC.
+- [x] **NAME-175**: When Naming fills fields into a copied audio file, it shall add the genre only where the file's genre is empty, and shall not start a search because a genre is missing. In the fill-in of NAME-053 the genre shall be that of the release's track with the file's title.
+- [x] **NAME-176**: When the app starts, for each disc whose applied result names a release and records no genre lookup, Naming shall ask for that release once, record the genres, and have the disc's files retagged, leaving names, cover and status as they are.
+- [x] **NAME-177**: If the request of NAME-176 is not answered, then Naming shall leave the result unmarked and ask again at a later start, and shall make no further such request in this run after two in a row go unanswered.

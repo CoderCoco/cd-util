@@ -195,7 +195,7 @@ public sealed partial class NamingService
             foreach (var item in FileOrder(part).Where(i => TookTypedName(i) && i.LibraryFiles.Count > 0))
             {
                 if (await ReadInfoAsync(entry, item, cancellationToken) is { } info
-                    && !await AddMissingAsync(disc, item, info, found.Year, found.FrontCover, cancellationToken))
+                    && !await AddMissingAsync(disc, item, info, found.Year, found.FrontCover, null, cancellationToken))
                 {
                     break;
                 }

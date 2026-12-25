@@ -9,7 +9,11 @@ public enum NamingSource
 }
 
 /// <summary>One track of a naming result. Serves NAME-003, NAME-033.</summary>
-public sealed record NamedTrack(int Number, string Title, string? Artist) : Kept;
+public sealed record NamedTrack(int Number, string Title, string? Artist) : Kept
+{
+    /// <summary>Null when none is known. Serves NAME-170.</summary>
+    public string? Genre { get; init; }
+}
 
 /// <summary>
 /// Naming result for one part of a disc: album artist, album title, year, disc number and
@@ -26,7 +30,11 @@ public sealed record NamingResult(
     IReadOnlyList<NamedTrack> Tracks,
     byte[]? FrontCover,
     NamingSource Source,
-    string? ReleaseId) : Kept;
+    string? ReleaseId) : Kept
+{
+    /// <summary>The release's genres have been asked for, whether or not it has any. Serves NAME-176.</summary>
+    public bool GenresLookedUp { get; init; }
+}
 
 /// <summary>Which disc of a set a naming result is for. Serves LIB-004, SES-079.</summary>
 public static class DiscOfSet
@@ -200,7 +208,11 @@ public interface INaming
 public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error, LookupFailure? Failure = null);
 
 /// <summary>One track of a MusicBrainz medium. Serves NAME-030, NAME-055.</summary>
-public sealed record MbTrack(int Number, string Title, string? Artist, TimeSpan? Length);
+public sealed record MbTrack(int Number, string Title, string? Artist, TimeSpan? Length)
+{
+    /// <summary>The one genre chosen for the track on its release. Serves NAME-170, NAME-171.</summary>
+    public string? Genre { get; init; }
+}
 
 /// <summary>
 /// One disc of a MusicBrainz release. <see cref="HasLookedUpDiscId"/> is true when the medium's
@@ -294,7 +306,10 @@ public sealed record TagFields(
     int? DiscTotal,
     int? Year,
     bool IsCompilation,
-    string? Comment = null);
+    string? Comment = null)
+{
+    public string? Genre { get; init; }
+}
 
 /// <summary>
 /// What is known about a copied audio file from the information inside it.
