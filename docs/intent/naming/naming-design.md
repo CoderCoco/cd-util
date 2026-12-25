@@ -33,7 +33,7 @@ does. Confident online results are applied only to parts not yet named.
 ## What a naming result contains
 
 - Album artist, album title, year, disc number and disc count.
-- For each track: title, track artist, number.
+- For each track: title, track artist, number, and genre when one is known.
 - A front cover image, when available.
 - The source: on-disc text, online, or supplied by the person.
 - For online results, the release identifier, so the cover and later lookups
@@ -200,6 +200,46 @@ in the library are rewritten and files placed later carry it. An online answer
 for the same name never replaces it; a different album picked by the person
 brings that album's cover.
 
+## Genre
+
+Players and car stereos group songs by genre, so each file carries one when
+MusicBrainz knows it. No other source supplies a genre, and the person is never
+asked for one.
+
+A genre belongs to a track of the naming result and is chosen from the release
+used, in this order:
+
+1. the genres of the track's recording,
+2. else those of the release,
+3. else those of its release group.
+
+From the first of these that has any, the one with the most votes is taken, and
+of equals the first alphabetically. Its words are capitalised (`country` is
+written `Country`, `hip hop` is `Hip Hop`). A file carries one genre. A track
+with none anywhere is written without one.
+
+Genres come with the requests Naming already makes for releases, so they cost no
+extra request. A disc named from complete on-disc text takes its genres from the
+lookup made for year and cover, under the same test of confidence. **Use this
+name anyway** gives no genre.
+
+A copied file is given a genre only when its own genre field is empty, whenever
+Naming fills other fields into it. A missing genre alone does not start a search.
+
+The genre is written as `TCON` and the ID3v1 genre byte in MP3 (ID3v1 holds only
+its own fixed list; a genre outside it is left out of that tag alone), and as
+`GENRE` in FLAC.
+
+### Discs named without genres
+
+A disc whose applied result names a release, and was recorded without genres
+having been looked up, has its release asked for once more. The genres found are
+recorded on the result and written into the files as a tag change. Names, cover
+and naming status stay as they are. This runs at start, one disc at a time
+through the shared gate, and an unanswered request is retried at a later start.
+A result records that its genres were looked up, so a release that has none is
+not asked for again.
+
 ## Audio-file discs
 
 ### Information already in the files
@@ -294,7 +334,7 @@ drive stays with Library.
 | | MP3 | FLAC |
 |---|---|---|
 | Container | ID3v2.3 (text as UTF-16) plus ID3v1 | Vorbis comments |
-| Fields | Title, artist, album artist, album, track n/total, disc n/total, year | Same |
+| Fields | Title, artist, album artist, album, track n/total, disc n/total, year, genre | Same |
 | Cover | One front-cover JPEG, at most 600×600 | One front-cover JPEG, at most 1200×1200 |
 
 Covers larger than the limit are scaled down preserving aspect ratio; smaller
@@ -453,6 +493,8 @@ asked once, and the candidates already found still stand.
 | Contact in the user-agent | The project's public web page | No contact; an email address | Without a contact MusicBrainz answers "busy" far more often. A project page satisfies its rule without putting a personal address in every request. |
 | A disc also listed inside a box set | Set the multi-disc release aside when a single-disc release has the same artist and track titles | Ask the person whenever titles differ; always prefer the earliest release | The disc in hand carries its own album's name, not the set's; asking for every reissued album stalls the stack. Requiring the same artist and track titles keeps a different recording from being set aside. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |
+| Genre source | MusicBrainz genres: recording, then release, then release group | A second online service; asking the person; the artist's genres as a last resort | The requests are already made and need no key. An artist's genres describe a career, not the song, and are often wrong for it. |
+| Genres per file | One, the most voted | All of them | Many players and car stereos show or group by one genre only. |
 | Online source | MusicBrainz and Cover Art Archive | Commercial metadata services | No account or key, lookup by disc layout, open data. |
 
 | Which discs can have a cover searched for | Audio CDs that have a name | Also unnamed discs; also audio-file discs | A picture is part of a naming result, so an unnamed disc has nowhere to keep it. Audio files come with their own art, which is never overwritten. |
