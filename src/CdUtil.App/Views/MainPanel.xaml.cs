@@ -283,6 +283,15 @@ public partial class MainPanel : UserControl
         }
     }
 
+    // @spec UI-581
+    private async void OnRepairAgain(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && Entry<FinishedDiscViewModel>(sender) is { } disc)
+        {
+            await FinishedDiscActions.RepairAgain(model, disc);
+        }
+    }
+
     private async void OnMakeReport(object sender, RoutedEventArgs e)
     {
         if (Model is { } model && Entry<FinishedDiscViewModel>(sender) is { } disc)

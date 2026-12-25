@@ -709,6 +709,7 @@ public sealed partial class DiscSession
             entry.RipLookup)
         {
             Cover = ListCoverOf(entry, volumes),
+            RepairAgain = RepairAgainOf(entry),
         };
     }
 

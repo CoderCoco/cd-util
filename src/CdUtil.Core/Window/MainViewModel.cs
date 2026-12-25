@@ -776,6 +776,10 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Make report, on an entry of the Finished list; shows the folder the report is in.</summary>
     // @spec UI-078
+    // @spec UI-581
+    public Task RepairAgainAsync(FinishedDiscViewModel disc) =>
+        disc.CanRepairAgain ? _session.RepairAgainAsync(disc.Disc, CancellationToken.None) : Task.CompletedTask;
+
     public async Task MakeReportAsync(FinishedEntry entry)
     {
         var path = await _session.MakeReportAsync(entry.Disc, CancellationToken.None);

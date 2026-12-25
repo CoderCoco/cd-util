@@ -162,6 +162,14 @@ internal sealed partial class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<DiscIdentity> RepairAgainRequests { get; } = new();
+
+    public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        RepairAgainRequests.Add(disc);
+        return Task.CompletedTask;
+    }
+
     public Task StartOverAsync(CancellationToken cancellationToken)
     {
         StartOverCalls++;

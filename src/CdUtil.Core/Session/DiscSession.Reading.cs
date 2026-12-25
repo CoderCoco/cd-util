@@ -99,6 +99,7 @@ public sealed partial class DiscSession
     // @spec SES-020, SES-021
     private void StartReading(DiscIdentity disc, DiscDescription description, ReadMode mode)
     {
+        _retried.Remove(disc);
         var run = new ReadingRun
         {
             Identity = disc,
@@ -434,6 +435,7 @@ public sealed partial class DiscSession
         if (_records.Get(disc) is not { } entry
             || AudioTrack(entry, trackNumber) is not { State: ItemState.Placed, StillChecking: false } track
             || _reading?.Identity == disc
+            || _retrying == disc
             || (attempt is { } wanted ? track.Attempts?.Any(a => a.Number == wanted) != true : track.ChosenAttempt is null))
         {
             return;
@@ -1079,6 +1081,14 @@ public sealed partial class DiscSession
     public void ItemPlaced(DiscIdentity disc, ItemRef item) => Run(() =>
     {
         _encoding.Remove(item);
+        // A repair tried again leaves the mark to be taken off once the new files are there.
+        // @spec SES-340
+        if (item is { Part: PartKind.AudioTracks, TrackNumber: { } saved }
+            && _records.Get(disc) is { } record && AudioTrack(record, saved) is { Mark.Pending: true })
+        {
+            MarkDamage(disc);
+        }
+
         // A file read again is placed over the old one.
         ForgetSizes(disc);
         if (item is { Part: PartKind.AudioTracks, TrackNumber: { } track })

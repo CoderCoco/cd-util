@@ -434,6 +434,33 @@ The reference speed is the drive's best where known, otherwise the disc's maximu
 
 Drives give no reason for their speed, so these are worked out from what the pipeline knows. The last is all it can honestly say: drives read the inner part of a disc slower than the outer part and slow themselves on discs they find hard, and report neither.
 
+## Trying a repair again
+
+A finished disc with unproven tracks can have repair tried again without being
+in the drive: the database may have gained entries or repair data since, and
+disc repair may have become able to do more. Everything it needs is at hand.
+The lookup is made afresh from the disc's table of contents, and the audio is
+the saved FLAC files, which hold the working audio exactly. Each is decoded into
+a copy in the disc's working folder, a chosen attempt's words are written back
+as read in that copy, and disc repair is given the whole disc as in a read.
+
+The try needs every audio track. It is not made, and the reason is given, where
+the disc was saved as MP3 only, a FLAC cannot be found, a track has no audio,
+some file of the disc is still to be saved, or the disc is being read.
+
+Repaired audio is held to the same proof and applied the same way as during a
+read: each changed place is kept as read, the corrections are written into the
+copy, the copy becomes the track's working audio and its files are made again.
+Every track is then proven, so regions, ratings, "sounds fine", attempts and a
+chosen attempt, which all describe the old audio, are cleared. A try that
+proves nothing changes no file and lifts no damage label. It may bring
+attempts, kept as during a read, except while a track has a chosen attempt:
+its words are what Go back to as read writes, so the kept attempts then stay as
+they are.
+
+A reading of the disc that starts during a try stops the try first. Once
+corrections are being applied they are finished.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |

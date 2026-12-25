@@ -169,6 +169,13 @@ Its tracks are rows that open. A track with something to hear is open from the s
 
 `Read this track again` and `Rip again` need the disc, so they work while it is in the drive and nothing is being read, and otherwise stand disabled beside the reason. The Now view's offer for the same disc decides, so the two never disagree.
 
+### Trying a repair again
+
+The open Finished card and the last disc show **Try repair again** at their foot
+where Session offers it, with a line under it: how far the try has got, then
+what came of it, or why it could not be made. A result that proves nothing says
+so plainly, and names the tracks that have attempts to listen to.
+
 ### Disc map
 
 The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so a full disc's spiral is drawn with 110 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Audio changes colour as it is read again: the drive's reads of a stretch either agree or they do not yet, and "read once" is kept for audio that has had one read. Distance from the centre is true to a CD's: audio starts 25 mm out and the radius follows from the sector's number at a CD's usual density, so a short disc leaves its outer part empty, filled in a colour of its own as `No audio`. A disc holding more than fits at that density ends at the edge. Discs differ a little in density, so the radius is good to a couple of millimetres. Angle is not true, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.

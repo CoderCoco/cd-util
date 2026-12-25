@@ -67,11 +67,19 @@
                 <WrapPanel x:Name="Actions" Grid.Row="1" Grid.Column="1">
                     <Button Content="Wrong album?" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnWrongAlbum" />
                     <Button Content="Make report" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnMakeReport" />
+                    <!-- @spec UI-581 -->
+                    <Button Content="Try repair again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnRepairAgain"
+                            IsEnabled="{Binding Disc.CanRepairAgain, Mode=OneWay}"
+                            Visibility="{Binding Disc.ShowsRepairAgain, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="Rip again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" IsEnabled="False"
                             ToolTip="{Binding RipAgainHint, Mode=OneWay}" ToolTipService.ShowOnDisabled="True"
                             AutomationProperties.HelpText="{Binding RipAgainHint, Mode=OneWay}" />
                     <TextBlock Text="{Binding RipAgainHint, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <!-- @spec UI-582, UI-583 -->
+                    <TextBlock Text="{Binding Disc.RepairAgainText, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                               VerticalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding Disc.RepairAgainText, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
                 </WrapPanel>
             </Grid>
 

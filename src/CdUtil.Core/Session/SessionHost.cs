@@ -166,6 +166,9 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.SaveTrackAgainAsync(disc, trackNumber, cancellationToken));
 
+    public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        Ask(() => _session.RepairAgainAsync(disc, cancellationToken));
+
     public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.UndoSoundsFineAsync(disc, trackNumber, cancellationToken));
 

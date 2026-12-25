@@ -275,6 +275,16 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
     // @spec UI-187
     public string? RipLine => _ripLine;
 
+    /// <summary>Whether the card shows the `Try repair again` button.</summary>
+    // @spec UI-581
+    public bool ShowsRepairAgain => _entry.RepairAgain is { Offered: true };
+
+    public bool CanRepairAgain => _entry.RepairAgain is { CanStart: true };
+
+    /// <summary>How far a try has got, or what the last one came to; null when there is neither.</summary>
+    // @spec UI-582, UI-583
+    public string? RepairAgainText => RepairAgainWords.Of(_entry.RepairAgain);
+
     public IReadOnlyList<FinishedTrackViewModel> Tracks => _tracks;
 
     public FinishedTrackViewModel? SelectedTrack
@@ -366,6 +376,12 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
         var totals = SpotText.Line(SpotCounts.Of(entry.Items.SelectMany(i => i.Spots)));
         Set(ref _totalsText, totals, nameof(TotalsText));
         Set(ref _ripLine, RipWords.Disc(entry.RipLookup, entry.Items), nameof(RipLine));
+        if (old.RepairAgain != entry.RepairAgain)
+        {
+            Raise(nameof(ShowsRepairAgain));
+            Raise(nameof(CanRepairAgain));
+            Raise(nameof(RepairAgainText));
+        }
     }
 
     // @spec UI-154, UI-155

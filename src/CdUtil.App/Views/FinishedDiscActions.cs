@@ -20,6 +20,9 @@ internal static class FinishedDiscActions
         }
     }
 
+    public static async Task RepairAgain(MainViewModel model, FinishedDiscViewModel disc) =>
+        await model.RepairAgainAsync(disc);
+
     public static async Task SoundsFine(MainViewModel model, object sender, bool fine)
     {
         if (sender is not FrameworkElement { DataContext: FinishedTrackViewModel row, Tag: FinishedDiscViewModel disc })

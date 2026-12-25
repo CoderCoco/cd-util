@@ -85,6 +85,20 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
         return Task.CompletedTask;
     }
 
+    public List<DiscIdentity> RepairsTried { get; } = new();
+
+    /// <summary>What a try again comes to; held until set where it is not.</summary>
+    public TaskCompletionSource<RetryResult> RepairAnswer { get; set; } = new();
+
+    public IProgress<double>? RepairProgress { get; private set; }
+
+    public Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        RepairsTried.Add(disc);
+        RepairProgress = progress;
+        return RepairAnswer.Task;
+    }
+
     /// <summary>The discs set aside to be cleaned, and what each is said to need.</summary>
     public List<DiscIdentity> SetAside { get; } = new();
 

@@ -311,3 +311,6 @@ Design: `session-design.md`
 - [x] **SES-303**: When a disc that is read or finished arrives whose audio-track part needs a name or awaits an answer and whose codes are not both answered, Session shall read and keep them before any eject.
 - [x] **SES-304**: If reading or keeping the codes fails, then Session shall finish the disc as it would have without them.
 - [x] **SES-326**: If a reading of the disc in the drive is asked for while its codes are being read, then Session shall abandon the request for the codes, start the reading without waiting for it and not open the tray.
+- [x] **SES-338**: Session shall offer trying a repair again for a finished disc where repair and comparing are on for it, its lookup has not answered not in database, it is not being read, and a placed audio track that is not proven and not said to sound fine is flagged, differs from other rips or has attempts.
+- [x] **SES-339**: When asked to try a repair again where it is offered and no other try is under way, Session shall have the rip pipeline try it, provide how far it has got and then what came of it until the app closes, and take no choice of attempt for that disc while it runs.
+- [x] **SES-340**: When a track whose damage mark is pending is saved, Session shall have the disc's tracks marked.

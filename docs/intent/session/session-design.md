@@ -298,6 +298,16 @@ verdict, so it is never taken as matching.
 
 The pipeline reports a speed only when audio arrives. When the drive is stuck on a spot nothing arrives, and saying nothing would leave the speed line and chart blank just when the person most wants to know what is going on. After five seconds without a report Session therefore states the speed as zero, with a reason, and fills the history every two seconds so the chart shows an unbroken line along the bottom.
 
+## Trying a repair again
+
+Session offers it for a finished disc where repair and comparing are on for the
+disc, the database is not known to lack it, the disc is not being read, and some
+saved track is neither proven nor said to sound fine and is flagged, differs
+from other rips or has attempts. One try runs at a time. Session provides how
+far it has got and then what came of it, which it keeps until the app closes.
+While it runs, an attempt cannot be chosen for that disc. A repaired track's
+damage mark is taken off once its new files are saved.
+
 ## Output formats
 
 Settings hold which of MP3 and FLAC are made from audio CDs: both by default, never neither. Like Verify, the choice in effect when a disc is started is stored on the disc and governs it from then on, so a change reaches only discs started afterwards. Ripping a disc again in full takes the choice in effect at that moment; files of a format no longer chosen stay in the library as they are. Discs whose files are copied are unaffected.

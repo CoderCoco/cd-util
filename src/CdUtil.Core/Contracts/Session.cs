@@ -435,7 +435,16 @@ public sealed record FinishedEntry(
 {
     /// <summary>Null where there is nothing to say of a cover. Serves SES-332.</summary>
     public ListCover? Cover { get; init; }
+
+    /// <summary>Null where a repair is neither offered nor has been tried. Serves SES-338, SES-339.</summary>
+    public RepairAgainView? RepairAgain { get; init; }
 }
+
+/// <summary>
+/// Trying a repair again on a finished disc: whether it is offered, whether one can be started now,
+/// how far the one under way for this disc has got and what the last one came to.
+/// </summary>
+public sealed record RepairAgainView(bool Offered, bool CanStart, double? Share = null, RetryResult? Result = null);
 
 /// <summary>
 /// The disc that left the drive last, shown until another goes in: it as a finished disc is
@@ -639,6 +648,9 @@ public interface ISession
 
     /// <summary>Has an attempt put into a finished track, or with none the track put back as read. Serves SES-337.</summary>
     Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken);
+
+    /// <summary>Tries a repair again on a finished disc from its saved files. Serves SES-339.</summary>
+    Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
     /// <summary>
     /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it

@@ -656,6 +656,14 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </Expander>
+                                <!-- @spec UI-581, UI-582, UI-583 -->
+                                <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowsRepairAgain, Converter={StaticResource BoolToVisibility}}">
+                                    <Button Content="Try repair again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0"
+                                            HorizontalAlignment="Right" IsEnabled="{Binding CanRepairAgain, Mode=OneWay}" Click="OnRepairAgain" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding RepairAgainText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"
+                                           TextAlignment="Right" TextWrapping="Wrap"
+                                           Visibility="{Binding RepairAgainText, Converter={StaticResource PresentToVisibility}}" />
                                 <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
                                     <!-- @spec UI-516 -->
                                     <TextBlock Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" Text="{Binding RipAgainHint}"

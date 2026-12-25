@@ -230,6 +230,30 @@ public sealed record StageProgress(
     public IReadOnlyDictionary<int, SecondReadSoFar>? SecondReads { get; init; }
 }
 
+/// <summary>What came of trying a repair again on a finished disc, or why it could not be tried. Serves RIP-260.</summary>
+public enum RetryOutcome
+{
+    Repaired,
+    AlreadyMatches,
+    TooDamaged,
+    NoRepairData,
+    NoAnswer,
+    NoFlac,
+    FlacUnread,
+    NoAudio,
+    FilesStillSaving,
+    Failed,
+}
+
+/// <summary>
+/// The outcome of a try again, with the rips a repair matches and the track at fault where one is.
+/// <see cref="AttemptTracks"/> are those with attempts to listen to after a try that proved nothing.
+/// </summary>
+public sealed record RetryResult(RetryOutcome Outcome, int Rips = 0, int? Track = null)
+{
+    public IReadOnlyList<int> AttemptTracks { get; init; } = Array.Empty<int>();
+}
+
 /// <summary>
 /// The rip pipeline as the Audio CD handler and Session use it.
 /// Serves RIP-001..124.
@@ -269,6 +293,12 @@ public interface IRipPipeline
 
     /// <summary>The clip of a place an attempt changes, attempt 0 being as read; empty where it is not kept. Serves RIP-254.</summary>
     string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place);
+
+    /// <summary>
+    /// Tries repair on a finished disc from its saved files, the disc not being needed. The progress
+    /// is the share of the try done. Serves RIP-259..264.
+    /// </summary>
+    Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken);
 
     /// <summary>Puts an attempt into a finished track, or with none takes the chosen one out. Serves RIP-256, RIP-257.</summary>
     Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken);
