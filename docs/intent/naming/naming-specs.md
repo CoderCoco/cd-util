@@ -89,6 +89,7 @@ Design: `naming-design.md`
 ## Applying a naming result
 
 - [x] **NAME-060**: When a naming result is applied to the audio-track part of a disc, Naming shall have every ripped file of that part already in the library moved to the path the new names give and have its tags and cover rewritten.
+- [x] **NAME-180**: If a file recorded for a disc is not in its reachable save folder when its tags are to be rewritten, then Naming shall write the disc's other files and shall not keep the operation pending for that file.
 - [x] **NAME-065**: When a naming result is applied to the audio-file part of a disc, Naming shall have moved only the copied files that lacked names, and shall leave copied files that already had names in the folders and under the file names they were placed with.
 - [x] **NAME-061**: When a naming result has been applied to a part of a disc, files of that part placed afterwards shall be placed and tagged according to that result, including files that were encoded before it was applied.
 - [x] **NAME-097**: When a naming result is applied to the audio-file part of a disc, Naming shall record in the disc record, for every audio file of that part that the disc record marks as lacking names, whether or not it has been placed, the track number and title that result gives it.

@@ -6,6 +6,8 @@ Design: `window-design.md`
 
 - [x] **UI-001**: The window shall make no decisions of its own: everything it shows shall come from Session, and every action it offers shall be a request to Session.
 - [x] **UI-002**: The window's view models shall be drivable by tests without a screen.
+- [x] **UI-602**: When the app starts, the main window shall open at the position and size it had when it last closed, on whichever screen that was, and maximized if it then was, or if it was minimized from maximized.
+- [x] **UI-603**: If no placement is saved or it cannot be read, then the main window shall open as it does on first run; if no screen shows enough of the saved title bar to drag it by, then the window shall open at the saved size, no larger than the main screen, in the middle of that screen.
 
 ## Setup view
 

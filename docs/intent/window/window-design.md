@@ -27,6 +27,14 @@ Dragging the window's edge asks for a new layout at every step, and a step is me
 
 The step from two areas to three is the dearest, since every area changes at once.
 
+## Where the window opens
+
+The window opens where it was left: position, size, screen and whether maximized,
+saved as it closes or as Windows ends. The placement is the window's own affair
+and is kept in `window.json` in the data folder, apart from the settings Session
+owns. Losing it costs nothing, so it carries no version and an unreadable file is
+ignored. A screen that has since gone must not take the window with it.
+
 ## Views
 
 ### Setup
