@@ -203,6 +203,7 @@ unread audio counts as wrong audio, so long unread stretches must be read first.
 | Graphics card | Direct3D 11 compute, from Windows | ComputeSharp; ILGPU; CUDA; OpenCL | Comes with Windows and adds no package. CUDA works only on NVIDIA cards and needs the toolkit's runtime; OpenCL drivers are uneven on Windows; the two libraries are third-party packages. |
 | Card answers | Identical to the processor's for the same work | Faster, approximate arithmetic | A repair is proven by checksum, but an attempt the person hears must not change because the card did a sum the processor would have done differently. |
 | AI models to fill gaps | Not used | Generative music models (ACE-Step, Stable Audio) | They write plausible new music rather than what was on the disc, need gigabytes of separately installed models and runtime, and the damage seen so far is single filled-in words that the sound around them fills better. |
+| Where repaired audio comes from | Only this disc's own reads and the repair data | Swapping in a bought lossless download that matches the track checksums | The app rips the disc in hand. A download is a different source, may come from a different master and seldom matches, and bringing one in turns a ripper into a store and library tool. Cleaning the disc and reading it again stays the way on for damage the repair data cannot mend. |
 | Implementation | Written here from the algorithm | Copy or ship `CDRepair.cs` | It is LGPL, and the app takes no new third-party packages. |
 
 ## Open Questions & Future Decisions
