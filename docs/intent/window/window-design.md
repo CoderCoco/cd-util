@@ -157,9 +157,9 @@ A track with many spots to check says how many on its row and lists them when se
 
 ### Current step
 
-A person watching a drive grind on one spot for a minute needs to see at a glance that something is happening, what it is, and whether it will get past. The *Right now* card answers in pieces and not in a sentence: a short headline naming what the app is doing, then, each under its own label, the place (`Where`: the track and the position in it), the try where tries are limited (`Try`, as `4 of 8` beside a row of marks), how long it has been at it once that passes three seconds (`Time so far`), and what happens next (`Next`). Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
+A person watching a drive grind on one spot for a minute needs to see at a glance that something is happening, what it is, and whether it will get past. The *Right now* card answers with a short headline naming what the app is doing and one line under it: the place (the track and the position in it, which moves along during a read), and the try, as `try 4 of 8` beside a row of marks, or what ends a wait; and how long it has been at it once that passes three seconds. Steps follow one another several times a second while differences are being settled, so the card keeps one size for all of them: nothing is added or taken away, only the words change, and a headline too long for the card shrinks instead of wrapping. Positions are written to a tenth of a second throughout, because chunks are about a third of a second long and neighbouring spots must not read as the same one.
 
-`Next` is given only for what the app does in every case of that step, and is left out otherwise.
+What happens next is a tip on those two lines. It is given only for what the app does in every case of that step.
 
 | Step | Headline | Beneath it |
 |---|---|---|
@@ -177,7 +177,7 @@ A person watching a drive grind on one spot for a minute needs to see at a glanc
 | Conversion behind | Waiting for conversion to catch up | Next: Carries on by itself once there is room. |
 | Starting over | Starting this disc over | Waiting for the drive to finish what it is doing. Next: Reads the disc again from the beginning. |
 
-The speedometer card states the speed, the drive's limits and the audio read, so this card does not repeat them. Where the window shows no speedometer (a narrow window, or a list open at middle width), the card states the current speed itself (`Speed`: `3.0 MB/s · 18x`) and, beside it, the audio read as the dashboard words it (`Read from this disc`, or `Read again to check`), so that both are always somewhere to be seen. Otherwise it names only why the drive is going slowly where the headline does not already say it (`Speed`): that it was slowed after a read problem, that the drive has limited it for this disc, or that the drive is choosing it.
+The speedometer card states the speed, the drive's limits and the audio read, so this card does not repeat them. Where the window shows no speedometer (a narrow window, or a list open at middle width), the card states the current speed itself (`Speed`: `3.0 MB/s · 18x`) and, beside it, the audio read as the dashboard words it (`Read from this disc`, or `Read again to check`), so that both are always somewhere to be seen. Otherwise it names only why the drive is going slowly where the headline does not already say it (`Speed`): that it was slowed after a read problem or that the drive has limited it for this disc. An ordinary read at whatever speed the drive picks has nothing to add.
 
 While there is a step the card stands above the disc's scrolling part, under the heading that names the disc, with an accent edge and its headline in large type. A spot the drive is hanging on, and a retry that has run ten seconds (the point at which the pipeline treats the spot as hopeless), turn the card to the needs-attention tone. With no step the card stands at the foot of the disc's area as a plain card whose headline is the status line.
 

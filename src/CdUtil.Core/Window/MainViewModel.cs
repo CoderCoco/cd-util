@@ -1202,14 +1202,13 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         SlowReadReason.SlowedAfterReadProblem => "Slowed down after a read problem on this disc",
         SlowReadReason.DriveLimitedForDisc => "The drive has limited its speed for this disc",
-        SlowReadReason.DriveChoosing => "The drive is choosing this speed",
         _ => null,
     };
 
     // @spec UI-135
     private void UpdateCurrentStep(CurrentStep? step)
     {
-        Set(ref _step, step is null ? null : StepCard.Of(step), nameof(Step));
+        Set(ref _step, step is null ? null : StepCard.Of(step, _speedNote), nameof(Step));
         Set(ref _currentStepNeedsAttention, step is not null && StepCard.NeedsAttention(step), nameof(CurrentStepNeedsAttention));
     }
 

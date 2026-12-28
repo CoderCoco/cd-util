@@ -99,7 +99,12 @@ public sealed partial class DiscSession
         }
 
         var pass = run.Pass == ReadPass.Second ? StepKind.Checking : StepKind.FirstRead;
-        return new CurrentStep(pass, track, null, null, null, run.LastReport, _clock.Now);
+        // How far into the track the pass has got, so that the place said moves with it.
+        var within = run.Progress is { } done && done.Item.TrackNumber == track && done.Pass == run.Pass
+            && entry?.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == track) is { } on
+                ? (int?)(on.LengthSectors * Math.Clamp(done.Percent / 100, 0, 1))
+                : null;
+        return new CurrentStep(pass, track, within, null, null, run.LastReport, _clock.Now);
     }
 
     private bool AudioBeingRead(DiscRecordEntry? entry)

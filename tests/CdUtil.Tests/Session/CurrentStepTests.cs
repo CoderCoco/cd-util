@@ -176,7 +176,9 @@ public class CurrentStepTests
 
         Progress(h, 2, 50, ReadPass.Second);
 
-        Assert.Equal(new CurrentStep(StepKind.Checking, 2, null, null, null, start + Seconds(7), start + Seconds(7)), Step(h));
+        // A read says how far into the track it has got.
+        var half = Disc.Description.TableOfContents.Value!.Tracks.Single(t => t.Number == 2).LengthSectors / 2;
+        Assert.Equal(new CurrentStep(StepKind.Checking, 2, half, null, null, start + Seconds(7), start + Seconds(7)), Step(h));
     }
 
     // @spec SES-176
@@ -230,7 +232,10 @@ public class CurrentStepTests
             Progress(h, 1, 40);
         }
 
-        Assert.Equal((StepKind.FirstRead, 1, (int?)null), (Step(h)!.Kind, Step(h)!.TrackNumber!.Value, Step(h)!.PositionSectors));
+        var length = Disc.Description.TableOfContents.Value!.Tracks.Single(t => t.Number == 1).LengthSectors;
+        Assert.Equal(
+            (StepKind.FirstRead, 1, end is null ? (int?)(int)(length * 0.4) : null),
+            (Step(h)!.Kind, Step(h)!.TrackNumber!.Value, Step(h)!.PositionSectors));
     }
 
     // @spec SES-176

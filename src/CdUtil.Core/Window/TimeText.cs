@@ -17,6 +17,10 @@ public static class TimeText
         return string.Create(CultureInfo.InvariantCulture, $"{tenths / 600}:{tenths / 10 % 60:00}.{tenths % 10}");
     }
 
+    /// <summary>A position within a track to the second, rounded down: 1:12.</summary>
+    // @spec UI-578
+    public static string WholeSeconds(int sectors) => Position(sectors)[..^2];
+
     /// <summary>A date and time of day, Dec 23, 1:06 pm, with the year where it is not this year's.</summary>
     // @spec UI-546
     public static string Moment(DateTimeOffset time, DateTimeOffset? now) =>

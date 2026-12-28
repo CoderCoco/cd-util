@@ -645,17 +645,21 @@
                                 Click="OnOpenLog" />
                         <TextBlock Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Text="RIGHT NOW" AutomationProperties.Name="Right now" />
                     </DockPanel>
-                    <TextBlock x:Name="Headline" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap">
+                    <TextBlock x:Name="Headline" Margin="0,6,0,0" FontWeight="SemiBold" ToolTip="{Binding Step.Next}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text" Value="{Binding Step.Headline}" />
                                 <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-                                <Setter Property="FontSize" Value="24" />
+                                <Setter Property="FontSize" Value="22" />
+                                <!-- One line while there is a step, so that the card keeps its height. @spec UI-604 -->
+                                <Setter Property="TextWrapping" Value="NoWrap" />
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Step}" Value="{x:Null}">
                                         <Setter Property="Text" Value="{Binding StatusText}" />
                                         <Setter Property="FontSize" Value="15" />
+                                        <Setter Property="TextWrapping" Value="Wrap" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding CurrentStepNeedsAttention}" Value="True">
                                         <Setter Property="Foreground" Value="{DynamicResource AttentionTextBrush}" />
@@ -664,66 +668,38 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <StackPanel DataContext="{Binding Step}" Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding Note}"
-                                   Visibility="{Binding Note, Converter={StaticResource PresentToVisibility}}" />
-                        <WrapPanel>
-                            <StackPanel Margin="0,12,28,0" Visibility="{Binding Where, Converter={StaticResource PresentToVisibility}}">
-                                <TextBlock Style="{StaticResource PieceLabel}" Text="Where" />
-                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding Where}" />
-                            </StackPanel>
-                            <StackPanel Margin="0,12,0,0" Visibility="{Binding TimeSoFar, Converter={StaticResource PresentToVisibility}}">
-                                <TextBlock Style="{StaticResource PieceLabel}" Text="Time so far" />
-                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding TimeSoFar}" />
-                            </StackPanel>
-                        </WrapPanel>
-                        <StackPanel Margin="0,12,0,0" DataContext="{Binding Try}"
-                                    Visibility="{Binding Converter={StaticResource PresentToVisibility}}">
-                            <TextBlock Style="{StaticResource PieceLabel}" Text="Try" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource PieceValue}" Text="{Binding Text, Mode=OneWay}" />
-                                <ItemsControl ItemsSource="{Binding Marks, Mode=OneWay}" Focusable="False" VerticalAlignment="Center" Margin="10,2,0,0"
-                                              AutomationProperties.Name="Tries made">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Rectangle Width="8" Height="12" RadiusX="2" RadiusY="2" Margin="0,0,3,0">
-                                                <Rectangle.Style>
-                                                    <Style TargetType="Rectangle">
-                                                        <Setter Property="Fill" Value="{DynamicResource RingTrackBrush}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding}" Value="True">
-                                                                <Setter Property="Fill" Value="{DynamicResource TextBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Rectangle.Style>
-                                            </Rectangle>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </StackPanel>
-                        <Border Margin="0,12,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
-                                Visibility="{Binding Next, Converter={StaticResource PresentToVisibility}}">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource PieceLabel}" Text="Next" />
-                                <TextBlock Margin="0,2,0,0" FontSize="14" TextWrapping="Wrap" Text="{Binding Next}" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                    <!-- One line for every step, so that the card stands still as the steps change. @spec UI-132, UI-133, UI-604 -->
+                    <DockPanel Height="20" Margin="0,6,0,0" DataContext="{Binding Step}" Visibility="{Binding Converter={StaticResource PresentToVisibility}}"
+                               Background="Transparent" ToolTip="{Binding Next}">
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Try.Marks, Mode=OneWay}" Focusable="False" VerticalAlignment="Center"
+                                      Margin="10,0,0,0" AutomationProperties.Name="Tries made">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Rectangle Width="8" Height="12" RadiusX="2" RadiusY="2" Margin="0,0,3,0">
+                                    <Rectangle.Style>
+                                        <Style TargetType="Rectangle">
+                                            <Setter Property="Fill" Value="{DynamicResource RingTrackBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource TextBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Rectangle.Style>
+                                </Rectangle>
+                            </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" Text="{Binding Line}" />
+                    </DockPanel>
                     <!-- @spec UI-582, UI-585, UI-586 -->
-                    <StackPanel Margin="0,10,0,0">
-                        <StackPanel.Visibility>
-                            <MultiBinding Converter="{StaticResource AnyPresent}">
-                                <Binding Path="SpeedNote" />
-                                <Binding Path="SpeedHere" RelativeSource="{RelativeSource AncestorType=views:DiscArea}" />
-                            </MultiBinding>
-                        </StackPanel.Visibility>
+                    <StackPanel Margin="0,10,0,0" Visibility="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}, Converter={StaticResource PresentToVisibility}}">
                         <WrapPanel>
                             <StackPanel Margin="0,0,28,0">
                                 <TextBlock Style="{StaticResource PieceLabel}" Text="Speed" />
@@ -738,8 +714,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </WrapPanel>
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding SpeedNote}"
-                                   Visibility="{Binding SpeedNote, Converter={StaticResource PresentToVisibility}}" />
                     </StackPanel>
                     <!-- With no disc being read, the genres being added are shown in full. @spec UI-598, UI-599, UI-600 -->
                     <Border x:Name="GenreFull" Margin="0,14,0,0" Padding="0,12,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">

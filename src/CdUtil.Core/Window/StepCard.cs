@@ -18,6 +18,8 @@ public sealed record StepTry(int Number, int Limit)
 /// </summary>
 public sealed record StepCard(string Headline, string? Where, StepTry? Try, string? TimeSoFar, string? Note, string? Next)
 {
+    /// <summary>The one line under the headline, which every step has so that the card keeps its size.</summary>
+    public string Line { get; init; } = "";
     private const int TimeSaidFrom = 3;
 
     /// <summary>Seconds with nothing from a re-read before the drive is said to be hanging.</summary>
@@ -38,7 +40,7 @@ public sealed record StepCard(string Headline, string? Where, StepTry? Try, stri
         Hanging(step) || (step.Kind == StepKind.Retrying && Elapsed(step) >= AttentionFrom);
 
     // @spec UI-130, UI-131, UI-132, UI-133, UI-143, UI-148, UI-266, UI-578, UI-579, UI-580, UI-581
-    internal static StepCard Of(CurrentStep step)
+    internal static StepCard Of(CurrentStep step, string? slowed = null)
     {
         var (headline, note, next) = step.Kind switch
         {
@@ -69,9 +71,10 @@ public sealed record StepCard(string Headline, string? Where, StepTry? Try, stri
         // A wait, and a disc being started over, are about no place on it.
         var reading = step.Kind is StepKind.FirstRead or StepKind.Checking or StepKind.Retrying or StepKind.ReReading
             or StepKind.ReadingBySector or StepKind.TryingSilenceAgain;
-        var where = reading && step.TrackNumber is { } track
-            ? string.Create(CultureInfo.InvariantCulture, $"Track {track}")
-                + (step.PositionSectors is { } sectors ? $", at {TimeText.Position(sectors)}" : "")
+        // The track alone is marked in the list of tracks, so only a position in it is worth saying. A read
+        // moves too fast for tenths of a second to be read.
+        var where = reading && step is { TrackNumber: { } track, PositionSectors: { } sectors }
+            ? string.Create(CultureInfo.InvariantCulture, $"Track {track}, at {(step.Kind is StepKind.FirstRead or StepKind.Checking ? TimeText.WholeSeconds(sectors) : TimeText.Position(sectors))}")
             : null;
 
         var made = step is { Kind: StepKind.Retrying or StepKind.ReReading, Attempt: { } attempt, AttemptLimit: { } limit }
@@ -83,6 +86,21 @@ public sealed record StepCard(string Headline, string? Where, StepTry? Try, stri
             : seconds >= TimeSaidFrom ? string.Create(CultureInfo.InvariantCulture, $"{seconds} s")
             : null;
 
-        return new StepCard(headline, where, made, time, note, next);
+        // @spec UI-582, UI-604
+        var said = step.Kind switch
+        {
+            StepKind.FirstRead => string.Join(" · ", new[] { where ?? "Copying the audio from the disc", slowed }.OfType<string>()),
+            StepKind.Checking => string.Join(" · ", new[] { where ?? "Reading it again to compare", slowed }.OfType<string>()),
+            StepKind.Retrying or StepKind.ReReading or StepKind.ReadingBySector or StepKind.TryingSilenceAgain =>
+                string.Join(" · ", new[] { where, made is null ? null : "try " + made.Text }.OfType<string>()),
+            StepKind.StartingOver => "Waiting for the drive to finish",
+            StepKind.Repairing => "The drive is not needed for this",
+            StepKind.WaitingForDrive => "Carries on when the drive answers",
+            StepKind.WaitingForSaveDrive => "Goes ahead once there is room",
+            _ => "Carries on once there is room",
+        };
+        var line = string.Join(" · ", new[] { said, time }.Where(p => !string.IsNullOrEmpty(p)));
+
+        return new StepCard(headline, where, made, time, note, next) { Line = line };
     }
 }
