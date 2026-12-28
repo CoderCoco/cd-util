@@ -49,7 +49,10 @@ internal static class TagPlan
             result.DiscNumber,
             result.DiscCount,
             result.Year,
-            albumArtist == NameRules.VariousArtists);
+            albumArtist == NameRules.VariousArtists)
+        {
+            Genre = track?.Genre,
+        };
     }
 
     /// <summary>
@@ -72,7 +75,10 @@ internal static class TagPlan
             result.DiscNumber,
             result.DiscCount,
             result.Year,
-            albumArtist == NameRules.VariousArtists);
+            albumArtist == NameRules.VariousArtists)
+        {
+            Genre = fromRelease ? track?.Genre : null,
+        };
     }
 
     // @spec NAME-073, NAME-074

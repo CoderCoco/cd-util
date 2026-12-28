@@ -33,7 +33,7 @@ does. Confident online results are applied only to parts not yet named.
 ## What a naming result contains
 
 - Album artist, album title, year, disc number and disc count.
-- For each track: title, track artist, number.
+- For each track: title, track artist, number, and genre when one is known.
 - A front cover image, when available.
 - The source: on-disc text, online, or supplied by the person.
 - For online results, the release identifier, so the cover and later lookups
@@ -186,7 +186,8 @@ text appears, each in the release title or the artist. One release of each
 release group comes first, then the rest. Each is asked for its front cover at
 1200 pixels from the Cover Art Archive, and a picture at least 600 pixels wide
 and 600 high is offered as soon as it arrives. The search ends after 8 pictures,
-12 releases, or two requests in a row with no answer. The same picture is offered
+12 releases, or two requests in a row with no answer. A refused picture is an
+answer: the search goes on to the next release. The same picture is offered
 once. Requests leave through the shared gate under the rules of *Online
 etiquette*, and reading never waits for them.
 
@@ -199,6 +200,49 @@ are. It is applied as a tag change (*Applying a naming result*), so files alread
 in the library are rewritten and files placed later carry it. An online answer
 for the same name never replaces it; a different album picked by the person
 brings that album's cover.
+
+## Genre
+
+Players and car stereos group songs by genre, so each file carries one when
+MusicBrainz knows it. No other source supplies a genre, and the person is never
+asked for one.
+
+A genre belongs to a track of the naming result and is chosen from the release
+used, in this order:
+
+1. the genres of the track's recording,
+2. else those of the release,
+3. else those of its release group.
+
+From the first of these that has any, the one with the most votes is taken, and
+of equals the first alphabetically. Its words are capitalised (`country` is
+written `Country`, `hip hop` is `Hip Hop`). A file carries one genre. A track
+with none anywhere is written without one.
+
+Genres come with the requests Naming already makes for releases, so they cost no
+extra request. A disc named from complete on-disc text takes its genres from the
+lookup made for year and cover, under the same test of confidence. **Use this
+name anyway** gives no genre, its fill-in of cover and year included.
+
+A copied file is given a genre only when its own genre field is empty, whenever
+Naming fills other fields into it from a release. A missing genre alone does not
+start a search. When a fill-in names no track for a file, the genre is that of
+the release's track with the file's title, and none where no title matches.
+
+The genre is written as `TCON` and the ID3v1 genre byte in MP3 (ID3v1 holds only
+its own fixed list; a genre outside it is left out of that tag alone), and as
+`GENRE` in FLAC.
+
+### Discs named without genres
+
+A disc whose applied result names a release, and was recorded without genres
+having been looked up, has its release asked for once more. The genres found are
+recorded on the result and written into the files as a tag change. Names, cover
+and naming status stay as they are. This runs at start, one disc at a time
+through the shared gate. An unanswered request is retried at a later start, and
+two in a row end the pass, leaving the rest for then.
+A result records that its genres were looked up, so a release that has none is
+not asked for again.
 
 ## Audio-file discs
 
@@ -294,7 +338,7 @@ drive stays with Library.
 | | MP3 | FLAC |
 |---|---|---|
 | Container | ID3v2.3 (text as UTF-16) plus ID3v1 | Vorbis comments |
-| Fields | Title, artist, album artist, album, track n/total, disc n/total, year | Same |
+| Fields | Title, artist, album artist, album, track n/total, disc n/total, year, genre | Same |
 | Cover | One front-cover JPEG, at most 600×600 | One front-cover JPEG, at most 1200×1200 |
 
 Covers larger than the limit are scaled down preserving aspect ratio; smaller
@@ -382,7 +426,9 @@ every finished track pending (`../data-versions/data-versions-design.md`).
   contact and throttles those without one. Nothing else goes in it: nothing
   about the person, the machine or the disc.
 - Covers come from the Cover Art Archive for the chosen release, falling back
-  to its release group.
+  to its release group when the release has none or the site refuses it
+  (HTTP 403). A refusal is not proof that there is no cover: where the group
+  yields none either, the download has failed.
 - A cover that fails to download is not retried in a loop: the disc completes
   without one and is retried with the other "no answer yet" discs. The success of
   that disc's own name lookup does not count as the request that triggers the
@@ -442,6 +488,7 @@ asked once, and the candidates already found still stand.
 | MP3 cover size | At most 600×600 JPEG | Embed at original size | Large or non-JPEG embedded covers are a common cause of players showing no art. |
 | Filling in copied files | Empty fields only | Overwrite with online data | What someone deliberately tagged is more trustworthy than a match. |
 | Cover-only fill-in | Only on exactly one matching release | Best match | Wrong cover art on an otherwise correct album is a silent error. |
+| A refused (403) release cover | Try the release group's cover; retry later if that yields none | Retry the same picture only; record that there is no cover | The archive can refuse one picture of an album for as long as it is asked, while the group's picture downloads. A refusal may also lift, so it does not settle the question. |
 | Rewriting tags | Copy, modify, replace | Modify in place | In-place rewrites shift file contents; an interruption on a USB stick corrupts the file. |
 | Failed request | "No answer yet", retried later | Treat as no match and ask the person | A network blip would otherwise turn a whole session into questions. |
 | A "busy" or server-error answer | Ask again after 2, 4 and 8 seconds | Treat it as a failed request at once; retry without limit | The lookup services shed load for seconds at a time; three spaced repeats get through nearly always and cost at most 14 seconds. Unlimited retries would hammer a service that is really down. |
@@ -453,6 +500,8 @@ asked once, and the candidates already found still stand.
 | Contact in the user-agent | The project's public web page | No contact; an email address | Without a contact MusicBrainz answers "busy" far more often. A project page satisfies its rule without putting a personal address in every request. |
 | A disc also listed inside a box set | Set the multi-disc release aside when a single-disc release has the same artist and track titles | Ask the person whenever titles differ; always prefer the earliest release | The disc in hand carries its own album's name, not the set's; asking for every reissued album stalls the stack. Requiring the same artist and track titles keeps a different recording from being set aside. |
 | Tagging library | TagLibSharp | Hand-written tag writers | Covers every audio format the app copies. |
+| Genre source | MusicBrainz genres: recording, then release, then release group | A second online service; asking the person; the artist's genres as a last resort | The requests are already made and need no key. An artist's genres describe a career, not the song, and are often wrong for it. |
+| Genres per file | One, the most voted | All of them | Many players and car stereos show or group by one genre only. |
 | Online source | MusicBrainz and Cover Art Archive | Commercial metadata services | No account or key, lookup by disc layout, open data. |
 
 | Which discs can have a cover searched for | Audio CDs that have a name | Also unnamed discs; also audio-file discs | A picture is part of a naming result, so an unnamed disc has nowhere to keep it. Audio files come with their own art, which is never overwritten. |

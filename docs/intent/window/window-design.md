@@ -169,7 +169,7 @@ A person watching a drive grind on one spot for a minute needs to see at a glanc
 | Conversion behind | Waiting for conversion to catch up | Next: Carries on by itself once there is room. |
 | Starting over | Starting this disc over | Waiting for the drive to finish what it is doing. Next: Reads the disc again from the beginning. |
 
-The speedometer card states the speed, the drive's limits and the audio read, so this card does not repeat them. Where the window shows no speedometer (a narrow window, or a list open at middle width), the card states the current speed itself (`Speed`: `3.0 MB/s · 18x`), so that the speed is always somewhere to be seen. Otherwise it names only why the drive is going slowly where the headline does not already say it (`Speed`): that it was slowed after a read problem, that the drive has limited it for this disc, or that the drive is choosing it.
+The speedometer card states the speed, the drive's limits and the audio read, so this card does not repeat them. Where the window shows no speedometer (a narrow window, or a list open at middle width), the card states the current speed itself (`Speed`: `3.0 MB/s · 18x`) and, beside it, the audio read as the dashboard words it (`Read from this disc`, or `Read again to check`), so that both are always somewhere to be seen. Otherwise it names only why the drive is going slowly where the headline does not already say it (`Speed`): that it was slowed after a read problem, that the drive has limited it for this disc, or that the drive is choosing it.
 
 While there is a step the card stands above the disc's scrolling part, under the heading that names the disc, with an accent edge and its headline in large type. A spot the drive is hanging on, and a retry that has run ten seconds (the point at which the pipeline treats the spot as hopeless), turn the card to the needs-attention tone. With no step the card stands at the foot of the disc's area as a plain card whose headline is the status line.
 
@@ -192,6 +192,13 @@ Its tracks are rows that open. A track with something to hear is open from the s
 ```
 
 `Read this track again` and `Rip again` need the disc, so they work while it is in the drive and nothing is being read, and otherwise stand disabled beside the reason. The Now view's offer for the same disc decides, so the two never disagree.
+
+### Trying a repair again
+
+The open Finished card and the last disc show **Try repair again** at their foot
+where Session offers it, with a line under it: how far the try has got, then
+what came of it, or why it could not be made. A result that proves nothing says
+so plainly, and names the tracks that have attempts to listen to.
 
 ### Disc map
 
@@ -261,6 +268,13 @@ A rating of each section is also how a track is settled, so a track with somethi
 `Split…` puts the editor in the block's place, and `Done` brings the block back. The block of a split section says how many pieces it is in and how many are rated where the rating would be, and `Split…` opens the pieces again. A row too narrow for its parts wraps them onto a further line.
 
 A rebuilt place adds `Hear it` with `As read` and `Rebuilt`, each played from its start so that the two can be compared.
+
+A section holding a place that a repair's attempts change adds `Attempts` with `As read` and a clip for each attempt, `Attempt 1 · solved parts` and `Attempt 2 · solved and filled`, played from their starts like the rebuilt pair. Where the section can be rated, each attempt not chosen has `Use this`. A chosen attempt shows `Chosen by ear`, with `Go back to as read` beside it, so the person can hear the choice in the track and take it back.
+
+```
+ Attempts  [▶ As read] [▶ Attempt 1 · solved parts] Use this
+           [▶ Attempt 2 · solved and filled] Chosen by ear  Go back to as read
+```
 
 The bar and the dividers can be reached with the keyboard; the left and right arrows move them by one second.
 

@@ -13,6 +13,9 @@ public sealed class TagLibTagWriter : ITagWriter
 {
     private const byte CarStereoVersion = 3;
 
+    // A genre is written by name: some players show TagLib's numeric form as a number.
+    static TagLibTagWriter() => TagLib.Id3v2.Tag.UseNumericGenres = false;
+
     public Task<bool> WriteAsync(string filePath, TagWriteRequest request, CancellationToken cancellationToken) =>
         Task.Run(() => Write(filePath, request, cancellationToken), cancellationToken);
 
@@ -169,6 +172,8 @@ public sealed class TagLibTagWriter : ITagWriter
         tag.Disc = Number(fields.DiscNumber);
         tag.DiscCount = fields.DiscNumber is null ? 0 : Number(fields.DiscTotal);
         tag.Year = Number(fields.Year);
+        // @spec NAME-174
+        tag.Genres = Names(fields.Genre);
         if (request.FrontCoverJpeg is { } cover)
             tag.Pictures = [FrontCover(cover)];
     }
@@ -209,6 +214,7 @@ public sealed class TagLibTagWriter : ITagWriter
         Add(present.AlbumArtists.All(Blank), !Blank(fields.AlbumArtist), () => target.AlbumArtists = Names(fields.AlbumArtist));
         Add(Blank(present.Album), !Blank(fields.Album), () => target.Album = fields.Album);
         Add(present.Year == 0, fields.Year > 0, () => target.Year = Number(fields.Year));
+        Add(present.Genres.All(Blank), !Blank(fields.Genre), () => target.Genres = Names(fields.Genre));
 
         // A total is written only beside a number. Number and total share one ID3 frame, so a
         // new ID3v2 tag is given both together.

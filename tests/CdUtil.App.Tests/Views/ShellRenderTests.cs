@@ -567,7 +567,7 @@ public partial class ViewRenderTests
         });
     }
 
-    // @spec UI-585
+    // @spec UI-585, UI-586
     [Theory]
     [InlineData(2560, false, false)]
     [InlineData(1280, false, false)]
@@ -581,6 +581,27 @@ public partial class ViewRenderTests
             var card = (FrameworkElement)Part<DiscArea>(panel, "Disc").FindName("RightNowCard");
 
             Assert.Equal(stated, Words(card).Contains("3.0 MB/s · 18x"));
+            Assert.Equal(stated, Words(card).Contains("Read from this disc"));
+            Assert.Equal(stated, Words(card).Contains("412 of 702 MB"));
+        });
+    }
+
+    // @spec UI-586
+    [Fact]
+    public void The_right_now_card_words_audio_read_again_as_the_dashboard_does()
+    {
+        OnSta(() =>
+        {
+            var view = Ripping();
+            var figures = view.Now!.Figures! with { AudioBytesReadAgain = 125_900_000 };
+            var root = Root(view with { Now = view.Now with { Figures = figures } });
+            var panel = new MainPanel { DataContext = root.Main, Root = root };
+            Paint("shell-ripping-read-again", panel, 760, 1100);
+            var card = Words((FrameworkElement)Part<DiscArea>(panel, "Disc").FindName("RightNowCard"));
+
+            Assert.Contains("Read again to check", card);
+            Assert.Contains("120 MB", card);
+            Assert.DoesNotContain("Read from this disc", card);
         });
     }
 

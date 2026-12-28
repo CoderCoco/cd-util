@@ -33,7 +33,10 @@ public sealed class TagLibTagReader : ITagReader
                 Number(tag.Disc),
                 Number(tag.DiscCount),
                 Number(tag.Year),
-                IsCompilation(file));
+                IsCompilation(file))
+            {
+                Genre = Text(tag.FirstGenre),
+            };
 
             var duration = file.Properties?.Duration;
             return new EmbeddedInfo(

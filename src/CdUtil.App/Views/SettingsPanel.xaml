@@ -67,6 +67,13 @@
                 </CheckBox>
                 <TextBlock Style="{StaticResource Note}" Text="{Binding RepairNote}"
                            Visibility="{Binding RepairNote, Converter={StaticResource PresentToVisibility}}" />
+                <!-- @spec UI-595 -->
+                <CheckBox Margin="26,6,0,0" IsChecked="{Binding RepairOnCard, Mode=OneWay}" IsEnabled="{Binding CanSetRepairOnCard, Mode=OneWay}"
+                          Click="OnRepairOnCard">
+                    <AccessText Text="Use the _graphics card for repairs" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Note}" Margin="52,2,0,0"
+                           Text="Faster, with the same results. Uses the processor when the card can't." />
 
                 <Rectangle Style="{StaticResource Separator}" />
                 <Button Content="Change drive and save folder…" Tag="&#xE958;" Style="{StaticResource MenuRow}"

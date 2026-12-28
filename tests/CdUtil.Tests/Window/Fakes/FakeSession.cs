@@ -95,6 +95,14 @@ internal sealed partial class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<bool> RepairOnCardRequests { get; } = new();
+
+    public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken)
+    {
+        RepairOnCardRequests.Add(onCard);
+        return Task.CompletedTask;
+    }
+
     public int StopHereCalls { get; private set; }
 
     public Task EjectToCleanAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -143,6 +151,22 @@ internal sealed partial class FakeSession : ISession
     public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken)
     {
         SoundsFineRequests.Add((disc, trackNumber));
+        return Task.CompletedTask;
+    }
+
+    public List<(DiscIdentity Disc, int Track, int? Attempt)> AttemptRequests { get; } = new();
+
+    public Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken)
+    {
+        AttemptRequests.Add((disc, trackNumber, attempt));
+        return Task.CompletedTask;
+    }
+
+    public List<DiscIdentity> RepairAgainRequests { get; } = new();
+
+    public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        RepairAgainRequests.Add(disc);
         return Task.CompletedTask;
     }
 

@@ -113,7 +113,10 @@ public sealed partial class NamingService
             var medium = byLength ? NameRules.CloseMedium(release, lengths) : NameRules.MediumFor(release, lengths);
             var result = new NamingResult(
                 NameRules.AlbumArtist(release), release.Title, NameRules.Year(release), medium?.Position, release.Media.Count,
-                ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id);
+                ReleaseTracks(entry, medium), cover, NamingSource.Online, release.Id)
+            {
+                GenresLookedUp = true,
+            };
             // @spec NAME-121
             Decide(disc, byLength
                 ? $"only one album of the approximate matches fits every track within 2 seconds: matched by track length, using {release.Id}"
@@ -232,6 +235,9 @@ public sealed partial class NamingService
                         ReleaseId = release.Id,
                         DiscNumber = placed.DiscNumber,
                         DiscCount = placed.DiscCount,
+                        // @spec NAME-173
+                        Tracks = WithGenres(n.AppliedResult!.Tracks, medium),
+                        GenresLookedUp = true,
                     },
                     RetryDue = coverFailed,
                 },
@@ -243,16 +249,16 @@ public sealed partial class NamingService
     }
 
     // The chosen release's cover, else its release group's.
-    // @spec NAME-082, NAME-083
+    // @spec NAME-082, NAME-083, NAME-168
     private async Task<(byte[]? Cover, bool Failed)> CoverAsync(
         DiscIdentity disc, MbRelease release, CancellationToken cancellationToken)
     {
         try
         {
             var reply = await FrontAsync(disc, release.Id, false, cancellationToken);
-            if (reply.Answered && reply.Value is null && release.ReleaseGroupId is { } group)
+            if (TryGroupAfter(reply) && release.ReleaseGroupId is { } group)
             {
-                reply = await FrontAsync(disc, group, true, cancellationToken);
+                reply = await GroupCoverAsync(disc, reply, group, cancellationToken);
             }
 
             return (reply.Value, !reply.Answered);
@@ -263,6 +269,21 @@ public sealed partial class NamingService
         }
     }
 
+    // The site can go on refusing one release's picture while the group's downloads.
+    private static bool Refused(OnlineReply<byte[]> reply) => reply.Failure?.HttpStatus == 403;
+
+    private static bool TryGroupAfter(OnlineReply<byte[]> release)
+        => Refused(release) || release is { Answered: true, Value: null };
+
+    // A refusal does not say there is no cover, so it stands unless the group gives a picture.
+    // @spec NAME-082, NAME-168
+    private async Task<OnlineReply<byte[]>> GroupCoverAsync(
+        DiscIdentity disc, OnlineReply<byte[]> release, string group, CancellationToken cancellationToken)
+    {
+        var reply = await FrontAsync(disc, group, true, cancellationToken);
+        return Refused(release) && reply.Value is null ? release : reply;
+    }
+
     private async Task RetryCoverAsync(DiscIdentity disc, PartKind part, string releaseId)
     {
         bool StillWanted(DiscPart p) => p.Naming.AppliedResult is { FrontCover: null } r && r.ReleaseId == releaseId;
@@ -271,7 +292,7 @@ public sealed partial class NamingService
         try
         {
             reply = await FrontAsync(disc, releaseId, false, CancellationToken.None);
-            if (reply.Answered && reply.Value is null)
+            if (TryGroupAfter(reply))
             {
                 var release = await musicBrainz.GetReleaseAsync(releaseId, CancellationToken.None);
                 if (!release.Answered)
@@ -281,7 +302,7 @@ public sealed partial class NamingService
 
                 if (release.Value?.ReleaseGroupId is { } group)
                 {
-                    reply = await FrontAsync(disc, group, true, CancellationToken.None);
+                    reply = await GroupCoverAsync(disc, reply, group, CancellationToken.None);
                 }
             }
         }
@@ -447,8 +468,14 @@ public sealed partial class NamingService
     private static List<NamedTrack> ReleaseTracks(DiscRecordEntry entry, MbMedium? medium)
         => AudioNumbers(entry)
             .Select((number, i) => medium is not null && i < medium.Tracks.Count
-                ? new NamedTrack(number, medium.Tracks[i].Title, medium.Tracks[i].Artist)
+                ? new NamedTrack(number, medium.Tracks[i].Title, medium.Tracks[i].Artist) { Genre = medium.Tracks[i].Genre }
                 : new NamedTrack(number, TagPlan.PlaceholderTitle(number), null))
+            .ToList();
+
+    // A result's tracks, in the disc's order, with the genres of the medium's tracks in the same order.
+    private static List<NamedTrack> WithGenres(IReadOnlyList<NamedTrack> tracks, MbMedium? medium)
+        => tracks
+            .Select((track, i) => track with { Genre = medium is not null && i < medium.Tracks.Count ? medium.Tracks[i].Genre : null })
             .ToList();
 
     // The copied audio files of a part, in file order.
