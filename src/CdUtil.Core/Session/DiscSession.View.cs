@@ -371,7 +371,7 @@ public sealed partial class DiscSession
             percent = progress.Percent;
         }
 
-        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine, Heard: item.Heard)
+        return new ItemView(part.Kind, item.TrackNumber, title, state, percent, item.FlaggedRegions, Spots: SpotsOf(entry, item), Verdict: item.Verdict, SoundsFine: item.SoundsFine, Heard: item.Heard, CanReadDeeply: item.CanReadDeeply())
         {
             // @spec SES-221
             StillChecking = item.StillChecking,

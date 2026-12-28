@@ -168,6 +168,7 @@ Design: `session-design.md`
 - [x] **SES-180**: While a recognised audio disc is in the drive, no disc is being read, and an audio track of it is read, placed, flagged or unreadable, Session shall offer reading that track again.
 - [x] **SES-181**: When asked to read a track again while that is offered, Session shall have the rip pipeline read that one track again and shall show the disc in the Now view as being read.
 - [x] **SES-182**: If asked to read a track again while that is not offered, then Session shall do nothing.
+- [x] **SES-341**: When asked to read a track deeply, Session shall have the rip pipeline read that one track again as a deep read where reading it again is offered, it is read or placed, not said to sound fine, has a stalled region, and is either not yet saved or saved as FLAC, and shall otherwise do nothing.
 - [x] **SES-183**: When the reading again of one track ends, Session shall neither eject the disc nor announce the disc as read, and shall show for the disc `Track N has been read again.`, or `Track N could not be read; the earlier copy is kept.` where the earlier files were kept.
 - [x] **SES-184**: When a disc arrives on which the reading again of one track was interrupted, Session shall have the rip pipeline continue it, whatever the disc's state.
 - [x] **SES-185**: While Session is starting a disc over and waiting for the read in progress to end, Session shall give starting over as the current step.

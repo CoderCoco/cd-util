@@ -43,6 +43,11 @@ internal sealed partial class DiscReader
     private const int DropsBeforeSkip = 3;
     private const int FirstSkipSectors = 75;
     private const int SlowGivenUpBeforeSkip = 2;
+    private const int SpotStalls = 2;
+    private const int DeepSpotStalls = 8;
+    private const int PatchStalls = 3;
+    private const int PatchReach = 3 * 75;
+    private const int PatchMargin = 75;
     private const int MaxSlowSkipSectors = 30 * 75;
     private static readonly TimeSpan SlowFailureAfter = TimeSpan.FromSeconds(10);
     /// <summary>A drive held to few retries of its own that still takes this long is in real trouble.</summary>
@@ -342,9 +347,9 @@ internal sealed partial class DiscReader
 
     /// <summary>Records audio of the track as unreadable or unchecked.</summary>
     // @spec RIP-157
-    private void Flag(FlaggedRegionKind kind, int start, int length, bool skipped)
+    private void Flag(FlaggedRegionKind kind, int start, int length, bool skipped, bool stalled = false)
     {
-        _checkpoint.AddRegion(kind, start, length, skipped);
+        _checkpoint.AddRegion(kind, start, length, skipped, stalled);
         ReportSpot(ActivityKind.RegionSkipped, start);
     }
 
@@ -451,7 +456,7 @@ internal sealed partial class DiscReader
             }
 
             WriteAudio(position, new byte[count * SectorBytes]);
-            Flag(FlaggedRegionKind.Unreadable, position, count, skipped: false);
+            Flag(FlaggedRegionKind.Unreadable, position, count, skipped: false, stalled: work.HadSlow);
             // Only a slow failure counts toward skipping ahead.
             if (work.HadSlow)
             {
@@ -515,7 +520,7 @@ internal sealed partial class DiscReader
         {
             var end = i + 1;
             while (end < count && silent[end] == silent[i]) end++;
-            if (!silent[i]) Flag(FlaggedRegionKind.Unchecked, position + i, end - i, skipped: false);
+            if (!silent[i]) Flag(FlaggedRegionKind.Unchecked, position + i, end - i, skipped: false, stalled: true);
             i = end;
         }
     }
@@ -1066,8 +1071,10 @@ internal sealed partial class DiscReader
         // The drive is not there to be asked; the level is taken up once the disc is back.
         var steppedDown = LowerLevel(Work(_spot?.ChunkStart ?? _checkpoint.NextSector));
         _checkpoint.CleanSectors = 0;
-        if (skip > 0 && _spot is not null) SkipSpot(_spot, skip);
-        else if (skip > 0) Skip(skip);
+        // A spot asked for by hand is not passed over; its own count of stalls ends it.
+        // @spec RIP-271
+        if (skip > 0 && _spot is { Deep: false }) SkipSpot(_spot, skip);
+        else if (skip > 0 && _spot is null) Skip(skip);
         await SaveCheckpointAsync();
         await WaitForDiscAsync(kind, steppedDown);
     }
@@ -1095,7 +1102,7 @@ internal sealed partial class DiscReader
         if (_checkpoint.Pass == ReadPass.First)
         {
             WriteAudio(first, new byte[length * SectorBytes]);
-            Flag(FlaggedRegionKind.Unreadable, first, length, skippedForDrops);
+            Flag(FlaggedRegionKind.Unreadable, first, length, skippedForDrops, stalled: true);
             return;
         }
 
@@ -1105,7 +1112,7 @@ internal sealed partial class DiscReader
             var silent = _checkpoint.IsSilent(i);
             var end = i + 1;
             while (end < first + length && _checkpoint.IsSilent(end) == silent) end++;
-            if (!silent) Flag(FlaggedRegionKind.Unchecked, i, end - i, skippedForDrops);
+            if (!silent) Flag(FlaggedRegionKind.Unchecked, i, end - i, skippedForDrops, stalled: true);
             i = end;
         }
     }

@@ -212,7 +212,7 @@ public class DropTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, 75, true), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, 75, true, Stalled: true), Assert.Single(rig.Regions(1)));
         Assert.Equal(Truth(0, 2600, Enumerable.Range(BadChunk, 75).ToArray()), rig.Audio(1));
     }
 
@@ -225,7 +225,7 @@ public class DropTests
 
         await rig.ReadToEnd();
 
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unchecked, BadChunk, 75, true), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unchecked, BadChunk, 75, true, Stalled: true), Assert.Single(rig.Regions(1)));
         Assert.Equal(Truth(0, 2600), rig.Audio(1));
     }
 

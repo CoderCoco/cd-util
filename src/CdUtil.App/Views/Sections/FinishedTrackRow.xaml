@@ -99,6 +99,10 @@
                     <Button Content="Read this track again" Style="{StaticResource ActionButton}" Margin="0,2,8,2" FontSize="13" Click="OnReadAgain"
                             IsEnabled="{Binding CanReadAgain, Mode=OneWay}" AutomationProperties.HelpText="{Binding ReadAgainHint}"
                             ToolTip="{Binding ReadAgainHint}" ToolTipService.ShowOnDisabled="True" />
+                    <!-- @spec UI-596 -->
+                    <Button Content="Deep read the given-up parts" Style="{StaticResource ActionButton}" Margin="0,2,8,2" FontSize="13" Click="OnDeepRead"
+                            Visibility="{Binding OffersDeepRead, Converter={StaticResource BoolToVisibility}}"
+                            IsEnabled="{Binding CanReadAgain, Mode=OneWay}" ToolTip="{Binding ReadAgainHint}" ToolTipService.ShowOnDisabled="True" />
                     <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Text="{Binding ReadAgainHint}"
                                Visibility="{Binding ReadAgainHint, Converter={StaticResource PresentToVisibility}}" />
                 </WrapPanel>

@@ -308,7 +308,7 @@ The last disc's figures show the read speed alone: the other lines describe the 
 
 ### Reading one track again
 
-Selecting a track's row in the Now view, or opening it on the Finished card, shows a Read this track again button, which works while Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it.
+Selecting a track's row in the Now view, or opening it on the Finished card, shows a Read this track again button, which works while Session offers it: the disc is in the drive and nothing is being read. It is the way to give one track another go after hearing a fault in it. Where part of a saved track was given up after stalling the drive, the Finished card also offers `Deep read the given-up parts`, which asks the disc for those parts alone, past the limits on stalls.
 
 ### A repaired track
 

@@ -49,6 +49,8 @@ public partial class FinishedTrackRow : UserControl
 
     private async void OnReadAgain(object sender, RoutedEventArgs e) => await Ask((main, disc, row) => main.ReadTrackAgainAsync(disc, row));
 
+    private async void OnDeepRead(object sender, RoutedEventArgs e) => await Ask((main, disc, row) => main.DeepReadTrackAsync(disc, row));
+
     private Task Ask(Func<MainViewModel, FinishedDiscViewModel, FinishedTrackViewModel, Task> what) =>
         Main is { } main && Disc is { } disc && Row is { } row ? what(main, disc, row) : Task.CompletedTask;
 }

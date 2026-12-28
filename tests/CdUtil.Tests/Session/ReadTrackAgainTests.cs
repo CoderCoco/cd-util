@@ -34,6 +34,23 @@ public class ReadTrackAgainTests
         Assert.Equal(new[] { true, true, true }, Offers(h));
     }
 
+    // @spec SES-341
+    [Fact]
+    public void A_deep_read_is_taken_only_for_a_track_with_a_given_up_part()
+    {
+        var given = new FlaggedRegion(FlaggedRegionKind.Unchecked, 0, 26, false, Stalled: true);
+        var h = With(e => e.AllItems(ItemState.Read) is var all
+            ? all with { Parts = all.Parts.Select(p => p with { Items = p.Items.Select(i => i.TrackNumber != 2 ? i : i with { FlaggedRegions = new[] { given } }).ToList() }).ToList() }
+            : all);
+
+        h.ActExpectingRefusal(() => h.Session.DeepReadTrackAsync(1, None));
+        Assert.Empty(h.Handlers.ProcessCalls);
+        h.Act(() => h.Session.DeepReadTrackAsync(2, None));
+
+        Assert.Equal(ReadMode.TrackAgain, Assert.Single(h.Handlers.ProcessCalls).Mode);
+        Assert.True(Track(h, 2).ReadingAgain!.Deep);
+    }
+
     // @spec SES-180
     [Fact]
     public void Is_not_offered_for_a_failed_track_nor_once_the_disc_has_left()

@@ -151,7 +151,7 @@ Design: `naming-design.md`
 
 ## Marking damaged tracks
 
-- [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions, counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
+- [x] **NAME-130**: Naming shall take a ripped track's damaged audio as the sectors covered by its flagged disagreement and unreadable regions and its stalled ones (NAME-147), counting a sector once however many cover it, and as none where the track matches other rips or the person has said it sounds fine.
 - [x] **NAME-131**: When asked to mark a disc's tracks, Naming shall give each ripped track of a finished disc that has damaged audio, and is not named by a rating (NAME-142), a comment tag saying how much of it is guessed or missing, in seconds under one minute and in minutes from one minute, on every library file of the track.
 - [x] **NAME-132**: When asked to mark a disc's tracks and a track not settled by ratings (NAME-140, NAME-142) has 750 sectors or more of damaged audio, Naming shall also end its title tag and each of its file names with ` (SCRATCHED)`, and shall leave the album title, artist names and folder names unchanged.
 - [x] **NAME-133**: When asked to mark a disc's tracks and a marked track calls for less marking than it has, Naming shall take off what it no longer calls for.
@@ -174,6 +174,7 @@ Design: `naming-design.md`
 - [x] **NAME-144**: When Naming changes the label of a title or file name, it shall take off only labels the app adds, and shall keep label words that are part of the song's real title.
 - [x] **NAME-145**: When asked to mark a disc's tracks and a track's files are labelled ` (SONG DAMAGED)`, Naming shall replace that label with the one the track now calls for.
 - [x] **NAME-146**: While every section of a track is rated and the worst rating is 2, Naming shall give the track no label and a comment tag saying it has slight defects, nothing major, rated 2 of 5.
+- [x] **NAME-147**: Naming shall count the sectors of a region recorded as stalled among the track's damaged audio (NAME-130), whatever the kind of the region.
 
 ## Genre
 

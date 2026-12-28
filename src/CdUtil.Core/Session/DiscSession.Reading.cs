@@ -375,10 +375,22 @@ public sealed partial class DiscSession
     public Task TryThoseAgainAsync(CancellationToken cancellationToken) => ReadAgainAsync(ReadMode.TryThoseAgain);
 
     // @spec SES-181, SES-182
-    public async Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken)
+    public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken) =>
+        ReadOneTrackAgainAsync(trackNumber, deep: false);
+
+    // @spec SES-341
+    public Task DeepReadTrackAsync(int trackNumber, CancellationToken cancellationToken) =>
+        ReadOneTrackAgainAsync(trackNumber, deep: true);
+
+    private async Task ReadOneTrackAgainAsync(int trackNumber, bool deep)
     {
         if (_current is not { Identity: { } identity } disc || _records.Get(identity) is not { } entry
             || !CanReadAgain(identity, AudioTrack(entry, trackNumber)))
+        {
+            return;
+        }
+
+        if (deep && AudioTrack(entry, trackNumber)?.CanReadDeeply() != true)
         {
             return;
         }
@@ -398,7 +410,8 @@ public sealed partial class DiscSession
                         {
                             ReadingAgain = new TrackReadAgain(
                                 i.ReadingAgain?.RecoveredRegions ?? i.RecoveredRegions,
-                                i.ReadingAgain?.HardToReadRegions ?? i.HardToReadRegions),
+                                i.ReadingAgain?.HardToReadRegions ?? i.HardToReadRegions,
+                                Deep: deep),
                         }).ToList(),
                     }).ToList(),
                 },
@@ -414,7 +427,7 @@ public sealed partial class DiscSession
             return;
         }
 
-        Log(identity, $"Reading track {trackNumber} again");
+        Log(identity, deep ? $"Deep read of track {trackNumber}" : $"Reading track {trackNumber} again");
         StartReading(identity, entry.Description, ReadMode.TrackAgain);
     }
 
