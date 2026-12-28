@@ -138,7 +138,7 @@ public partial class ViewRenderTests
         Assert.Single(Tree(RowOf(panel, 6)).OfType<Button>().Where(b => Equals(b.Content, "Use this") && Shows(b)));
     });
 
-    // @spec UI-593, UI-594
+    // @spec UI-593, UI-594, UI-604
     [Theory]
     [InlineData("working")]
     [InlineData("spread")]
@@ -162,15 +162,16 @@ public partial class ViewRenderTests
         var panel = Listing(view, MainList.Finished, $"lists-repair-{state}", 1280, 2400);
 
         var line = RepairAgainWords(state);
-        Assert.Contains(Tree(panel).OfType<TextBlock>(), b => b.Text == line && Shows(b));
+        // @spec UI-604
+        Assert.Contains(Tree(panel).OfType<TextBlock>(), b => b.Text == line && Shows(b) && b.ToolTip is string { Length: > 0 });
     });
 
     private static string RepairAgainWords(string state) => state switch
     {
-        "working" => "Repairing on the graphics card: checking against 222 rips' repair data… 40%",
-        "spread" => "Not proven: the damage is spread over the whole disc. 0 of 11,760 parts could be mended. Reading it again may help.",
-        "close" => "Not proven: 11,747 of 11,760 parts mended, 13 left. Attempts to listen to on tracks 2, 3.",
-        _ => "Repaired on the graphics card. The disc now matches 222 rips.",
+        "working" => "Checking repair data… 40%",
+        "spread" => "Couldn't repair: too damaged.",
+        "close" => "Couldn't repair. Attempts on tracks 2, 3.",
+        _ => "Repaired.",
     };
 
     // @spec UI-510

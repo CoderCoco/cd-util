@@ -76,8 +76,9 @@
                             AutomationProperties.HelpText="{Binding RipAgainHint, Mode=OneWay}" />
                     <TextBlock Text="{Binding RipAgainHint, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap" />
-                    <!-- @spec UI-593, UI-594 -->
-                    <TextBlock Text="{Binding Disc.RepairAgainText, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                    <!-- @spec UI-593, UI-594, UI-604 -->
+                    <TextBlock Text="{Binding Disc.RepairAgainText, Mode=OneWay}"
+                               ToolTip="{Binding Disc.RepairAgainDetail, Mode=OneWay}" AutomationProperties.HelpText="{Binding Disc.RepairAgainDetail, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap"
                                Visibility="{Binding Disc.RepairAgainText, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
                 </WrapPanel>

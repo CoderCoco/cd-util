@@ -203,22 +203,23 @@ Its tracks are rows that open. A track with something to hear is open from the s
 ### Trying a repair again
 
 The open Finished card and the last disc show **Try repair again** at their foot
-where Session offers it, with one line under it. While the try runs the line
-says where the arithmetic is done, the step (reading back the saved files,
-checking against the repair data of so many rips, searching the unsure spots)
-and how far it has got, so that a try that ends within a second still shows it
-ran. Afterwards the line stays until the next try and says what came of it, or
-why it could not be made. A result that proves nothing says how close it came,
-as the parts of the disc mended out of all of them: none mended means the
-damage is spread over the whole disc, and reading it again is the way on;
-some left over names the tracks with attempts to listen to.
+where Session offers it, with a few words under it. While the try runs they
+name the step (reading back the files, checking the repair data, searching the
+unsure spots) and how far it has got, so that a try that ends within a second
+still shows it ran. Afterwards they stay until the next try and say in a few
+words what came of it, or why it could not be made, and which tracks have
+attempts to listen to. The full detail is on hover: where the arithmetic is
+done, whose repair data was checked, and for a result that proves nothing how
+close it came, as the parts of the disc mended out of all of them. None mended
+means the damage is spread over the whole disc, and reading it again is the way
+on.
 
 ```
 [ Try repair again ]
-Repairing on the graphics card: checking against 222 rips' repair data… 40%
+Checking repair data… 40%
 
 [ Try repair again ]
-Not proven: 11,747 of 11,760 parts mended, 13 left. Attempts to listen to on tracks 2, 3.
+Couldn't repair. Attempts on tracks 2, 3.
 ```
 
 ### Disc map

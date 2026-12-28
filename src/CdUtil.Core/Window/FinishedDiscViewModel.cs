@@ -307,6 +307,8 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
     // @spec UI-593, UI-594
     public string? RepairAgainText => RepairAgainWords.Of(_entry.RepairAgain);
 
+    public string? RepairAgainDetail => RepairAgainWords.Detail(_entry.RepairAgain);
+
     public IReadOnlyList<FinishedTrackViewModel> Tracks => _tracks;
 
     public FinishedTrackViewModel? SelectedTrack
@@ -403,6 +405,7 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
             Raise(nameof(ShowsRepairAgain));
             Raise(nameof(CanRepairAgain));
             Raise(nameof(RepairAgainText));
+            Raise(nameof(RepairAgainDetail));
         }
     }
 
