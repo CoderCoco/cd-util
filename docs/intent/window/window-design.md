@@ -193,6 +193,13 @@ Its tracks are rows that open. A track with something to hear is open from the s
 
 `Read this track again` and `Rip again` need the disc, so they work while it is in the drive and nothing is being read, and otherwise stand disabled beside the reason. The Now view's offer for the same disc decides, so the two never disagree.
 
+### Trying a repair again
+
+The open Finished card and the last disc show **Try repair again** at their foot
+where Session offers it, with a line under it: how far the try has got, then
+what came of it, or why it could not be made. A result that proves nothing says
+so plainly, and names the tracks that have attempts to listen to.
+
 ### Disc map
 
 The ring shows tracks; the disc map shows the disc. It draws the audio as a spiral from the centre outward, as a disc is written, coloured run by run from Session's disc map. A disc holds far more sectors than a screen has pixels and some twenty thousand real turns, so a full disc's spiral is drawn with 110 turns, trouble is drawn at a minimum size, and the worst status wins a shared pixel; zooming shows finer detail. Audio changes colour as it is read again: the drive's reads of a stretch either agree or they do not yet, and "read once" is kept for audio that has had one read. Distance from the centre is true to a CD's: audio starts 25 mm out and the radius follows from the sector's number at a CD's usual density, so a short disc leaves its outer part empty, filled in a colour of its own as `No audio`. A disc holding more than fits at that density ends at the edge. Discs differ a little in density, so the radius is good to a couple of millimetres. Angle is not true, since the drive does not report how a disc is wound, so spots that line up across turns say nothing about a scratch's shape.
@@ -261,6 +268,13 @@ A rating of each section is also how a track is settled, so a track with somethi
 `Split…` puts the editor in the block's place, and `Done` brings the block back. The block of a split section says how many pieces it is in and how many are rated where the rating would be, and `Split…` opens the pieces again. A row too narrow for its parts wraps them onto a further line.
 
 A rebuilt place adds `Hear it` with `As read` and `Rebuilt`, each played from its start so that the two can be compared.
+
+A section holding a place that a repair's attempts change adds `Attempts` with `As read` and a clip for each attempt, `Attempt 1 · solved parts` and `Attempt 2 · solved and filled`, played from their starts like the rebuilt pair. Where the section can be rated, each attempt not chosen has `Use this`. A chosen attempt shows `Chosen by ear`, with `Go back to as read` beside it, so the person can hear the choice in the track and take it back.
+
+```
+ Attempts  [▶ As read] [▶ Attempt 1 · solved parts] Use this
+           [▶ Attempt 2 · solved and filled] Chosen by ear  Go back to as read
+```
 
 The bar and the dividers can be reached with the keyboard; the left and right arrows move them by one second.
 

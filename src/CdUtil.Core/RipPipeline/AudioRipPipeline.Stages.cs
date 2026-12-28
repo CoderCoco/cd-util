@@ -25,6 +25,13 @@ public sealed partial class AudioRipPipeline
         public readonly TaskCompletionSource Ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    // @spec RIP-254
+    public string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place)
+    {
+        var path = AttemptFiles.ClipFor(_system, disc, track, attempt, place);
+        return _fs.FileExists(path) ? path : "";
+    }
+
     // @spec RIP-199, RIP-209
     public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt)
         => rebuilt.Places.Select(p => AsReadClips.PathFor(_system, disc, track, p)).Select(path => _fs.FileExists(path) ? path : "").ToList();
@@ -554,8 +561,11 @@ public sealed partial class AudioRipPipeline
             if (_position is { } at) Progress(at);
             try
             {
+                // @spec RIP-258
+                var onCard = _pipeline.RepairOnCard is { } allowed && await allowed(_cancellation);
+                using var audio = new WorkingAudio(_pipeline, _comparing, -1, "", whole: true);
                 var result = await _pipeline._discRepair.TryAsync(
-                    lookup, new WorkingAudio(_pipeline, _comparing, -1, "", whole: true), _pipeline._working.GetDiscFolder(_disc), Entry.RepairOn,
+                    lookup, audio, _pipeline._working.GetDiscFolder(_disc), Entry.RepairOn, onCard,
                     // @spec RIP-227
                     new Report(progress =>
                     {
@@ -570,6 +580,8 @@ public sealed partial class AudioRipPipeline
                     RepairOutcome.AlreadyMatches => RepairStatus.NotNeeded,
                     _ => RepairStatus.NotAvailable,
                 };
+                if (result.Outcome is RepairOutcome.Repaired or RepairOutcome.TooDamaged)
+                    await _pipeline.KeepAttemptsAsync(_disc, jobs.Where(j => !Proven(j)).Select(j => (j.Track, j.Pcm)).ToList(), result, _cancellation);
                 if (result.Outcome == RepairOutcome.Repaired) await ApplyAsync(jobs, result);
             }
             catch (IOException error)

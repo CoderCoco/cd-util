@@ -737,6 +737,7 @@ public class SessionHostTests
 
         public Task SetCompareWithOtherRipsAsync(bool compare, CancellationToken cancellationToken) => Done("SetCompare");
         public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) => Done("SetRepair");
+        public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken) => Done("SetRepairOnCard");
         public Task StopHereAsync(CancellationToken cancellationToken) => Done("StopHere");
 
         public Task EjectToCleanAsync(CancellationToken cancellationToken) => Done("EjectToClean");
@@ -751,6 +752,9 @@ public class SessionHostTests
         public Task TryThoseAgainAsync(CancellationToken cancellationToken) => Done("TryThoseAgain");
 
         public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) => Done("SoundsFine");
+        public Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken) => Done("UseAttempt");
+
+        public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("RepairAgain");
 
         public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken) => Done("ReadTrackAgain");
 

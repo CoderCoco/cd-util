@@ -234,6 +234,7 @@ Design: `session-design.md`
 ## Stages and repair
 
 - [x] **SES-216**: Session shall remember the repair setting between runs, on by default, and shall store the setting in effect when it starts a disc as that disc's.
+- [x] **SES-335**: Session shall remember between runs whether repairs may use the graphics card, on by default, and shall have each repair tried with the setting in effect when the try starts.
 - [x] **SES-217**: While a disc is being read, Session shall provide its stage and what is left of it: tracks read of the total in the first read, tracks left in the second read, unsettled spots and the round of 8 in the rounds, and repairing or saving in the finish.
 - [x] **SES-218**: Session shall provide the outcome of the last repair try for the disc: not needed, rebuilt, not yet possible, or not available.
 - [x] **SES-219**: While a disc's first read has ended and its reading has not, Session shall offer Stop here and keep what I have.
@@ -256,6 +257,8 @@ Design: `session-design.md`
 - [x] **SES-266**: When asked to save a failed audio track again, Session shall have the rip pipeline try that one track again, whether or not the disc is in the drive, and shall do nothing for a track that is not failed.
 - [x] **SES-267**: Session shall leave a track the person has said sounds fine, and a failed item, out of every count of items needing checking.
 - [x] **SES-268**: While the person has said a track sounds fine, Session shall take every sector of its voted, not checked, silence and rebuilt spots as rated 1 (SES-327).
+- [x] **SES-336**: With each audio track that has attempts kept (RIP-254), Session shall provide each attempt's number, the number of words it changes, and for each place it changes the place, its clip as read and its clip as the attempt makes it, and which attempt is chosen.
+- [x] **SES-337**: When asked to choose an attempt for a track, or to go back to as read, Session shall have the rip pipeline put it in (RIP-256, RIP-257), where the track is placed, is not still being checked, its disc is not being read, and the attempt is one kept for it or, for going back, an attempt is chosen.
 - [x] **SES-269**: When asked to take back that a track sounds fine, Session shall have that recorded in the disc record, whether or not the disc is in the drive, and have the track's files marked again as their audio calls for (SES-232).
 - [x] **SES-283**: When told how a stretch of a saved track with flagged regions sounds, or that nothing is to be said of it, Session shall have that recorded in the disc record in place of what was said of any stretch it overlaps, and have the track's files marked again (SES-232).
 - [x] **SES-284**: When every flagged region of a track lies within a stretch said to sound fine, Session shall take the track as sounding fine (SES-267, SES-268); when a stretch of it is said not to be fine or is taken back, Session shall no longer do so.
@@ -308,3 +311,6 @@ Design: `session-design.md`
 - [x] **SES-303**: When a disc that is read or finished arrives whose audio-track part needs a name or awaits an answer and whose codes are not both answered, Session shall read and keep them before any eject.
 - [x] **SES-304**: If reading or keeping the codes fails, then Session shall finish the disc as it would have without them.
 - [x] **SES-326**: If a reading of the disc in the drive is asked for while its codes are being read, then Session shall abandon the request for the codes, start the reading without waiting for it and not open the tray.
+- [x] **SES-338**: Session shall offer trying a repair again for a finished disc where repair and comparing are on for it, its lookup has not answered not in database, it is not being read, and a placed audio track that is not proven and not said to sound fine is flagged, differs from other rips or has attempts.
+- [x] **SES-339**: When asked to try a repair again where it is offered and no other try is under way, Session shall have the rip pipeline try it, provide how far it has got and then what came of it until the app closes, and take no choice of attempt for that disc while it runs.
+- [x] **SES-340**: When a track whose damage mark is pending is saved, Session shall have the disc's tracks marked.

@@ -39,6 +39,9 @@ internal static class Galois
 
     public static ushort Power(long exponent) => Exp[(int)(((exponent % Order) + Order) % Order)];
 
+    /// <summary>The logarithm to base 2 of a word that is not zero.</summary>
+    public static int LogOf(ushort value) => Log[value];
+
     private static ushort Over(ushort a, ushort b) => a == 0 ? (ushort)0 : Exp[Log[a] - Log[b] + Order];
 
     /// <summary>

@@ -9,6 +9,9 @@ public sealed record AppSettings(DriveKey? Drive, char? DriveLetter, SaveFolder?
 {
     public bool Repair { get; init; } = true;
 
+    /// <summary>Whether repairs may use the graphics card. Serves SES-335.</summary>
+    public bool RepairOnCard { get; init; } = true;
+
     /// <summary>How labelling of damaged tracks was set when tracks were last marked; null before that was noted.</summary>
     public bool? LabelledAtLastStart { get; init; }
 }
@@ -115,9 +118,21 @@ public sealed record ItemView(
     /// <summary>The kept as-read clips, one for each rebuilt place; empty once they are gone.</summary>
     public IReadOnlyList<string> AsReadFiles { get; init; } = Array.Empty<string>();
 
+    /// <summary>The attempts kept for the track, to be heard and chosen. Serves SES-336.</summary>
+    public IReadOnlyList<AttemptView> Attempts { get; init; } = Array.Empty<AttemptView>();
+
+    /// <summary>The attempt chosen by ear; null while the track is as read.</summary>
+    public int? ChosenAttempt { get; init; }
+
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
+
+/// <summary>An attempt kept for a track: its number, how many words it changes, and its places. Serves SES-336.</summary>
+public sealed record AttemptView(int Number, int WordsChanged, IReadOnlyList<AttemptPlace> Places);
+
+/// <summary>A place an attempt changes, from the track's start, with its clips; a clip is empty where it is not kept.</summary>
+public sealed record AttemptPlace(RecoveredRegion Place, string AsRead, string Attempt);
 
 /// <summary>
 /// The saved audio of one audio track: the track's length in sectors, the library files that
@@ -420,7 +435,16 @@ public sealed record FinishedEntry(
 {
     /// <summary>Null where there is nothing to say of a cover. Serves SES-332.</summary>
     public ListCover? Cover { get; init; }
+
+    /// <summary>Null where a repair is neither offered nor has been tried. Serves SES-338, SES-339.</summary>
+    public RepairAgainView? RepairAgain { get; init; }
 }
+
+/// <summary>
+/// Trying a repair again on a finished disc: whether it is offered, whether one can be started now,
+/// how far the one under way for this disc has got and what the last one came to.
+/// </summary>
+public sealed record RepairAgainView(bool Offered, bool CanStart, double? Share = null, RetryResult? Result = null);
 
 /// <summary>
 /// The disc that left the drive last, shown until another goes in: it as a finished disc is
@@ -497,6 +521,8 @@ public sealed record SessionView(
     RunTotals? Run = null,
     bool CompareWithOtherRips = true)
 {
+    public bool RepairOnCard { get; init; } = true;
+
     public bool Repair { get; init; } = true;
 
     /// <summary>Whether files of damaged tracks are labelled. Serves ASK-027.</summary>
@@ -582,6 +608,8 @@ public interface ISession
 
     Task SetRepairAsync(bool repair, CancellationToken cancellationToken);
 
+    Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken);
+
     /// <summary>Stop here and keep what I have.</summary>
     Task StopHereAsync(CancellationToken cancellationToken);
 
@@ -617,6 +645,12 @@ public interface ISession
     /// nothing for a track that is not repaired. Serves SES-213.
     /// </summary>
     Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken);
+
+    /// <summary>Has an attempt put into a finished track, or with none the track put back as read. Serves SES-337.</summary>
+    Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken);
+
+    /// <summary>Tries a repair again on a finished disc from its saved files. Serves SES-339.</summary>
+    Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
     /// <summary>
     /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it

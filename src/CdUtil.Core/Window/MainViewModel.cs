@@ -410,6 +410,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private bool _stoppedHere;
     private string? _stopHereQuestion;
     private bool _repair = true;
+    private bool _repairOnCard = true;
 
     private readonly ISession _session;
     private readonly IDiagnostics _diagnostics;
@@ -775,6 +776,10 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Make report, on an entry of the Finished list; shows the folder the report is in.</summary>
     // @spec UI-078
+    // @spec UI-592
+    public Task RepairAgainAsync(FinishedDiscViewModel disc) =>
+        disc.CanRepairAgain ? _session.RepairAgainAsync(disc.Disc, CancellationToken.None) : Task.CompletedTask;
+
     public async Task MakeReportAsync(FinishedEntry entry)
     {
         var path = await _session.MakeReportAsync(entry.Disc, CancellationToken.None);
@@ -841,6 +846,13 @@ public sealed partial class MainViewModel : ViewModelBase
     public string? RepairNote => _discBeingRead ? RepairNextDiscNote : null;
 
     public Task SetRepairAsync(bool repair) => _session.SetRepairAsync(repair, CancellationToken.None);
+
+    // @spec UI-592
+    public bool RepairOnCard => _repairOnCard;
+
+    public bool CanSetRepairOnCard => _repair;
+
+    public Task SetRepairOnCardAsync(bool onCard) => _session.SetRepairOnCardAsync(onCard, CancellationToken.None);
 
     private void UpdateStage(NowView? now)
     {
@@ -1025,7 +1037,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Set(ref _verify, view.Verify, nameof(Verify));
         Set(ref _ejectWhenRead, view.EjectWhenRead, nameof(EjectWhenRead));
         Set(ref _compare, view.CompareWithOtherRips, nameof(CompareWithOtherRips));
-        Set(ref _repair, view.Repair, nameof(Repair));
+        if (Set(ref _repair, view.Repair, nameof(Repair))) Raise(nameof(CanSetRepairOnCard));
+        Set(ref _repairOnCard, view.RepairOnCard, nameof(RepairOnCard));
         if (Set(ref _outputFormats, view.OutputFormats, nameof(Mp3Chosen)))
         {
             Raise(nameof(FlacChosen));

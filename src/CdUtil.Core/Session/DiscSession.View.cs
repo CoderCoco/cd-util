@@ -31,6 +31,7 @@ public sealed partial class DiscSession
         Repair = _settings.Repair,
         LabelDamagedTracks = _settings.LabelDamagedTracks,
         DriveReadRetries = _settings.DriveReadRetries,
+        RepairOnCard = _settings.RepairOnCard,
         ToClean = _toClean?.Request,
         LastDisc = LastDisc(),
     };
@@ -379,6 +380,13 @@ public sealed partial class DiscSession
             Splits = item.Splits,
             Mark = item.Mark,
             AsReadFiles = item is { Rebuilt: { } rebuilt, TrackNumber: { } track } ? _rip.AsReadFiles(disc, track, rebuilt) : Array.Empty<string>(),
+            // @spec SES-336
+            Attempts = item is { Attempts: { } kept, TrackNumber: { } attemptTrack }
+                ? kept.Select(a => new AttemptView(a.Number, a.WordsChanged, a.Places
+                    .Select(p => new AttemptPlace(p, _rip.AttemptClip(disc, attemptTrack, 0, p), _rip.AttemptClip(disc, attemptTrack, a.Number, p)))
+                    .ToList())).ToList()
+                : Array.Empty<AttemptView>(),
+            ChosenAttempt = item.ChosenAttempt,
         };
     }
 
@@ -701,6 +709,7 @@ public sealed partial class DiscSession
             entry.RipLookup)
         {
             Cover = ListCoverOf(entry, volumes),
+            RepairAgain = RepairAgainOf(entry),
         };
     }
 

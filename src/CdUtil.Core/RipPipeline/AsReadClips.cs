@@ -39,3 +39,20 @@ public static class AsReadClips
         stream.Write(audio, 0, audio.Length);
     }
 }
+
+/// <summary>
+/// What a repair too damaged to prove worked out, kept so the person can hear it: for each track
+/// and attempt, each place it changes with five seconds either side, as read (attempt 0) and as
+/// the attempt makes it, and the attempt's words. Serves RIP-254.
+/// </summary>
+public static class AttemptFiles
+{
+    public static string Folder(ISystemInfo system, DiscIdentity disc) => $@"{system.LocalDataFolder}\attempts\{disc.Value}";
+
+    /// <summary>A place's clip; attempt 0 is the place as read.</summary>
+    public static string ClipFor(ISystemInfo system, DiscIdentity disc, int track, int attempt, RecoveredRegion place)
+        => $@"{Folder(system, disc)}\track{track:00}-{attempt}-{place.StartSector}.wav";
+
+    public static string WordsFor(ISystemInfo system, DiscIdentity disc, int track, int attempt)
+        => $@"{Folder(system, disc)}\track{track:00}-{attempt}.json";
+}
