@@ -518,6 +518,7 @@ internal sealed partial class DiscReader
             for (var i = 0; i < s.ChunkLength; i++) _avoid.Add(other.Track.StartSector + s.ChunkStart + i);
         try
         {
+            GiveUpStalled();
             while (job.Checkpoint!.Spots.Contains(spot))
             {
                 await GateAsync();
@@ -533,6 +534,8 @@ internal sealed partial class DiscReader
                     if (spot.SetAside) break;
                 }
             }
+            Use(job);
+            GiveUpStalled();
             await SaveCheckpointAsync();
         }
         finally
@@ -574,13 +577,19 @@ internal sealed partial class DiscReader
             if (data is null) spot.NoRunUp = true;
             else if (ranUp && !slow) await ReadAroundAsync(spot, spot.Start + spot.Length, tail);
         }
-        catch (DriveDropException)
+        catch (DriveDropException drop)
         {
+            // The drive stopped answering, as against being pulled out or opened.
+            if (drop.Kind == DriveFailureKind.Unresponsive) NoteStall(spot);
             spot.NoRunUp = true;
             SetAside(spot); // saved by the checkpoint the drop writes
             throw;
         }
-        if (slow) SetAside(spot);
+        if (slow)
+        {
+            NoteStall(spot);
+            SetAside(spot);
+        }
         _rereading = true;
         spot.Tries++;
         _lastRead[key] = _delivered;
@@ -594,7 +603,7 @@ internal sealed partial class DiscReader
             if (lastAttempt)
             {
                 GiveUp(work, spot.Start, spot.Length);
-                Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: false);
+                Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: false, stalled: true);
                 DropSpot(spot);
             }
             else
@@ -683,7 +692,11 @@ internal sealed partial class DiscReader
             var (data, slow) = await ReadTimedAsync(_track.StartSector + first + done, Math.Min(ChunkSectors, count - done));
             if (data is not null) continue;
             spot.NoRunUp = true;
-            if (slow) SetAside(spot);
+            if (slow)
+            {
+                NoteStall(spot);
+                SetAside(spot);
+            }
             return false;
         }
         return true;
@@ -691,7 +704,7 @@ internal sealed partial class DiscReader
 
     /// <summary>Builds a spot that never settled by vote over the reads that returned audio, and flags it.</summary>
     // @spec RIP-023, RIP-155, RIP-163, RIP-164
-    private void Vote(Spot spot)
+    private void Vote(Spot spot, bool stalled = false)
     {
         var reads = Reads(spot);
         var audio = SampleVote.Combine(reads);
@@ -700,17 +713,57 @@ internal sealed partial class DiscReader
             WriteAudio(spot.Start, audio);
             _checkpoint.Changed = true;
         }
-        _checkpoint.AddVotedRegion(spot.Start, spot.Length, reads.Count);
+        _checkpoint.AddVotedRegion(spot.Start, spot.Length, reads.Count, stalled || spot.Stalls > 0);
         _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
             $"Track {_track.Number}: disagreement region at sector {spot.Start}, {spot.Length} sectors, voted over {reads.Count} reads");
         Report(new Activity(ActivityKind.DisagreementRecorded, _track.Number, spot.ChunkStart, VotedReads: reads.Count));
         DropSpot(spot);
     }
 
+    private void NoteStall(Spot spot)
+    {
+        spot.Stalls++;
+        if (!spot.Deep) _checkpoint.StallSectors.Add(spot.Start);
+    }
+
+    /// <summary>
+    /// Gives up the spots of the track that have stalled the drive as often as one may, and every
+    /// spot of a damaged patch: where several stalls lie close together, what is left near them is
+    /// not asked for again. A spot asked for by hand is held only to a far higher count of its own.
+    /// </summary>
+    // @spec RIP-266, RIP-267, RIP-268, RIP-271
+    private void GiveUpStalled()
+    {
+        var stalls = _checkpoint.StallSectors.Order().ToList();
+        var patches = new List<(int Start, int End)>();
+        for (var i = 0; i + PatchStalls <= stalls.Count; i++)
+        {
+            var last = stalls[i + PatchStalls - 1];
+            if (last - stalls[i] <= PatchReach) patches.Add((stalls[i] - PatchMargin, last + ChunkSectors + PatchMargin));
+        }
+
+        foreach (var spot in _checkpoint.Spots.ToList())
+        {
+            var inPatch = !spot.Deep && patches.Any(p => spot.Start < p.End && p.Start < spot.Start + spot.Length);
+            if (!inPatch && spot.Stalls < (spot.Deep ? DeepSpotStalls : SpotStalls)) continue;
+
+            _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
+                $"Track {_track.Number}: gave up the spot at sector {spot.Start}, "
+                + (inPatch ? "in a patch that stalls the drive" : $"which stalled the drive {spot.Stalls} times"));
+            // Fewer reads than three are no vote: what is stored is kept.
+            if (Reads(spot).Count >= 3) Vote(spot, stalled: true);
+            else
+            {
+                Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: false, stalled: true);
+                DropSpot(spot);
+            }
+        }
+    }
+
     /// <summary>A spot passed over for repeated drops keeps what is stored.</summary>
     private void SkipSpot(Spot spot, int sectors)
     {
-        Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: true);
+        Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: true, stalled: true);
         _checkpoint.LastSkip = sectors;
         _holding = false;
         DropSpot(spot);

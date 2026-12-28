@@ -194,7 +194,7 @@ public class UnreadableTests
         await rig.ReadToEnd();
 
         Assert.Equal(3, rig.Guard.Waits.Count);
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, 75, true), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, 75, true, Stalled: true), Assert.Single(rig.Regions(1)));
     }
 
     // @spec RIP-045

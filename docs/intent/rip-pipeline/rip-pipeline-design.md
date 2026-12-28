@@ -407,6 +407,10 @@ A chunk the drive first reported unreadable and then delivered was got with diff
 
 A person who hears a fault in one track can have that track alone read again, from the start and under the present rules, whether or not it was flagged. The files already in the library stay until the new ones are placed, so nothing is lost if the read is interrupted, and a read that gets nothing at all leaves the track as it was.
 
+## Stalls
+
+A stall costs about half a minute and works the drive hard, so the rounds hold each spot to two, and give up a patch of 2 to 5 seconds of audio where three lie close together. A given-up part can be read deeply by hand, which reads it alone and past those limits. See `decisions/stalling-spots.md`.
+
 ## Recovered regions
 
 A spot where the two reads differed and re-reading then produced two identical reads ended well, so it is not flagged; but it is where the disc was hard to read, and the person may want to see that. The pipeline records each such chunk on the track in the disc record as a recovered region, beside the flagged regions, and clears them when the track is read afresh.
@@ -486,6 +490,9 @@ corrections are being applied they are finished.
 
 ### Deferred
 1. Whether the backlog limits (4 GB, 2 GB) should be settings.
+2. Giving up on spots at the same angle as a known scratch, once logged sectors
+   from a scratched disc show that the angles line up. See
+   `decisions/stalling-spots.md`.
 
 ## References
 

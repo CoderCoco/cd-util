@@ -345,6 +345,7 @@ Design: `window-design.md`
 - [x] **UI-513**: An open track row shall show what the block of UI-468 shows for a track with sections, and for any other saved track a player of the whole track with no rating and no splitting.
 - [x] **UI-514**: An open track row shall show how the track compares with other rips, its counts (UI-156), what repair changed, and, where it has spots, `Show spots`, which lists them (UI-157) under the play buttons of those spots that no section of the row holds.
 - [x] **UI-515**: An open track row shall show `Read this track again` under its players, which asks Session to read the track again, and which is disabled beside the reason unless the track's disc is in the drive and Session offers it.
+- [x] **UI-596**: While an open track row of a Finished card has a track that can be read deeply (SES-341), the window shall show `Deep read the given-up parts` beside `Read this track again`, enabled and disabled as that button is.
 - [x] **UI-516**: An open Finished card shall show `Rip again` at its foot, which asks Session to rip the disc again, and which is disabled beside the reason unless the disc is in the drive and Session offers it.
 - [x] **UI-517**: `Tracks and files` shall be unfolded on a Finished card at first, and shall fold and unfold when pressed.
 - [x] **UI-518**: A track row of the disc in the drive or of the last disc shall put its words about the track onto further lines where they would leave its title less than a third of the row.

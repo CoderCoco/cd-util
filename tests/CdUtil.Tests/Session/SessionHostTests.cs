@@ -758,6 +758,8 @@ public class SessionHostTests
 
         public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken) => Done("ReadTrackAgain");
 
+        public Task DeepReadTrackAsync(int trackNumber, CancellationToken cancellationToken) => Done("DeepReadTrack");
+
         public Task StartOverAsync(CancellationToken cancellationToken) => Done("StartOver");
 
         public Task TryAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("TryAgain");

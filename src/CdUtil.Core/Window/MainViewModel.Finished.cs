@@ -18,6 +18,13 @@ public sealed partial class MainViewModel
             ? _session.ReadTrackAgainAsync(track, CancellationToken.None)
             : Task.CompletedTask;
 
+    /// <summary>A deep read of a track's given-up parts, offered as reading it again is.</summary>
+    // @spec UI-596
+    public Task DeepReadTrackAsync(FinishedDiscViewModel disc, FinishedTrackViewModel row) =>
+        row is { CanReadAgain: true, OffersDeepRead: true, TrackNumber: { } track } && _disc == disc.Disc
+            ? _session.DeepReadTrackAsync(track, CancellationToken.None)
+            : Task.CompletedTask;
+
     private void OfferReadingAgain()
     {
         foreach (var disc in _finishedDiscs)

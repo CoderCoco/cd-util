@@ -51,7 +51,7 @@ public enum FlaggedRegionKind
 /// VotedReads is the number of reads voted on; otherwise 0.
 /// Serves RIP-045, RIP-075..077, RIP-164, REC-012, UI-024, UI-129.
 /// </summary>
-public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops, int VotedReads = 0) : Kept;
+public sealed record FlaggedRegion(FlaggedRegionKind Kind, int StartSector, int LengthSectors, bool SkippedForDrops, int VotedReads = 0, bool Stalled = false) : Kept;
 
 /// <summary>
 /// A spot of a track where the two passes differed and re-reading produced two identical reads:
@@ -98,7 +98,8 @@ public sealed record TrackReadAgain(
     IReadOnlyList<RecoveredRegion> RecoveredRegions,
     IReadOnlyList<HardToReadRegion> HardToReadRegions,
     bool Started = false,
-    ReadAgainResult? Result = null) : Kept;
+    ReadAgainResult? Result = null,
+    bool Deep = false) : Kept;
 
 /// <summary>What the new read of a track read again found. Serves RIP-177.</summary>
 public sealed record ReadAgainResult(IReadOnlyList<FlaggedRegion> FlaggedRegions, bool Checked, TrackVerdict? Verdict = null) : Kept;
@@ -147,6 +148,15 @@ public sealed record DiscItem(
     IReadOnlyList<HeardSection>? Heard = null) : Kept
 {
     public bool StillChecking { get; init; }
+
+    /// <summary>
+    /// Some part was given up after stalling the drive, and there is audio to start a reading of it
+    /// from: a saved FLAC, or a working copy still to be saved.
+    /// </summary>
+    // @spec SES-341
+    public bool CanReadDeeply() =>
+        State is ItemState.Read or ItemState.Placed && !SoundsFine && FlaggedRegions.Any(r => r.Stalled)
+        && (State == ItemState.Read || LibraryFiles.Any(f => f.Tree == LibraryTree.Flac));
 
     /// <summary>How far the track's second read has got; null where it has had none. Serves RIP-249.</summary>
     public SecondReadSoFar? SecondRead { get; init; }

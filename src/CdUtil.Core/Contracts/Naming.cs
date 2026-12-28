@@ -365,7 +365,7 @@ public static class Damage
     // @spec NAME-146
     private const string SlightNote = SlightStart + ", nothing major: rated 2 of 5, where 5 is the worst.";
 
-    // @spec NAME-130
+    // @spec NAME-130, NAME-147
     public static int Sectors(IReadOnlyList<FlaggedRegion> regions, TrackVerdict? verdict, bool soundsFine)
     {
         if (soundsFine || verdict is { Kind: TrackVerdictKind.Matches })
@@ -374,7 +374,7 @@ public static class Damage
         var total = 0;
         var covered = 0;
         foreach (var region in regions
-            .Where(r => r.Kind is FlaggedRegionKind.Disagreement or FlaggedRegionKind.Unreadable)
+            .Where(r => r.Kind is FlaggedRegionKind.Disagreement or FlaggedRegionKind.Unreadable || r.Stalled)
             .OrderBy(r => r.StartSector))
         {
             var end = region.StartSector + region.LengthSectors;

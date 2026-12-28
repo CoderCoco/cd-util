@@ -151,6 +151,9 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.ReadTrackAgainAsync(trackNumber, cancellationToken));
 
+    public Task DeepReadTrackAsync(int trackNumber, CancellationToken cancellationToken) =>
+        Ask(() => _session.DeepReadTrackAsync(trackNumber, cancellationToken));
+
     public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.SoundsFineAsync(disc, trackNumber, cancellationToken));
 

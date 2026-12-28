@@ -140,6 +140,14 @@ internal sealed partial class FakeSession : ISession
 
     public List<int> TracksReadAgain { get; } = new();
 
+    public List<int> TracksDeepRead { get; } = new();
+
+    public Task DeepReadTrackAsync(int trackNumber, CancellationToken cancellationToken)
+    {
+        TracksDeepRead.Add(trackNumber);
+        return Task.CompletedTask;
+    }
+
     public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken)
     {
         TracksReadAgain.Add(trackNumber);

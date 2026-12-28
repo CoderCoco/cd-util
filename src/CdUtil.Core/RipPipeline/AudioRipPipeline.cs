@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.RipPipeline;
@@ -322,6 +323,11 @@ public sealed partial class AudioRipPipeline : IRipPipeline
             // Anything here is from an earlier request.
             DropCandidates(j => j.Disc == disc && j.Track == track.Number);
             DeleteTrackFiles(disc, pcm);
+            if (marker.Deep && !await SeedDeepReadAsync(disc, track, item, pcm, state, cancellationToken))
+            {
+                await GotNothingAsync(disc, track.Number, pcm, cancellationToken);
+                return;
+            }
             marker = marker with { Started = true };
             await UpdateItemAsync(disc, track.Number, i => i with { ReadingAgain = marker }, cancellationToken);
         }
@@ -329,13 +335,12 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         var check = new TrackCheck();
         var reading = await ReadOneAsync(reader, comparing, track, pcm, state, verify, resume: true, check);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!reading.AnyRead)
+        // A deep read starts from the audio there is, so it has to leave less of it flagged.
+        // @spec RIP-270
+        if (!reading.AnyRead
+            || (marker.Deep && reading.Regions.Sum(r => r.LengthSectors) >= item.FlaggedRegions.Sum(r => r.LengthSectors)))
         {
-            _diagnostics.Log(LogLevel.Info, "RipPipeline", disc,
-                $"Track {track.Number}: nothing could be read again, the existing files are kept");
-            await RestoreAsync(disc, track.Number, cancellationToken);
-            DeleteTrackFiles(disc, pcm);
-            _events.ReadAgainGotNothing(disc, track.Number);
+            await GotNothingAsync(disc, track.Number, pcm, cancellationToken);
             return;
         }
 
@@ -344,6 +349,45 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         var result = new ReadAgainResult(reading.Regions, verify && reading.Regions.Count == 0, verdict);
         await UpdateItemAsync(disc, track.Number, i => i with { ReadingAgain = marker with { Result = result } }, cancellationToken);
         QueueReadAgain(disc, track.Number, result, generation);
+    }
+
+    private async Task GotNothingAsync(DiscIdentity disc, int track, string pcm, CancellationToken cancellationToken)
+    {
+        _diagnostics.Log(LogLevel.Info, "RipPipeline", disc,
+            $"Track {track}: nothing could be read again, the existing files are kept");
+        await RestoreAsync(disc, track, cancellationToken);
+        DeleteTrackFiles(disc, pcm);
+        _events.ReadAgainGotNothing(disc, track);
+    }
+
+    /// <summary>
+    /// Sets up a reading of just the given-up parts of a track: its saved audio as the copy to
+    /// start from, and a checkpoint with those parts as spots for the rounds. False where the
+    /// saved audio cannot be had.
+    /// </summary>
+    // @spec RIP-269
+    private async Task<bool> SeedDeepReadAsync(
+        DiscIdentity disc, TocTrack track, DiscItem item, string pcm, string state, CancellationToken cancellationToken)
+    {
+        // Audio not yet saved is in the working copy; saved audio comes back from its FLAC.
+        var waiting = PcmPath(disc, track.Number);
+        if (_fs.FileExists(waiting) && _fs.GetFileSize(waiting) == (long)track.LengthSectors * SectorBytes)
+            await CopyAsync(waiting, pcm, cancellationToken);
+        else if (!await RestoreAudioAsync(disc, track, item, pcm, cancellationToken)) return false;
+        var checkpoint = TrackCheckpoint.ForDeepRead(track.LengthSectors, item.FlaggedRegions);
+        using var stream = _fs.OpenWrite(state, WriteMode.Create);
+        var json = JsonSerializer.SerializeToUtf8Bytes(checkpoint);
+        stream.Write(json, 0, json.Length);
+        await _fs.FlushToDeviceAsync(stream, cancellationToken);
+        return true;
+    }
+
+    private async Task CopyAsync(string from, string to, CancellationToken cancellationToken)
+    {
+        using var source = _fs.OpenRead(from);
+        using var target = _fs.OpenWrite(to, WriteMode.Create);
+        await source.CopyToAsync(target, cancellationToken);
+        await _fs.FlushToDeviceAsync(target, cancellationToken);
     }
 
     private void QueueReadAgain(DiscIdentity disc, int track, ReadAgainResult result, int generation)

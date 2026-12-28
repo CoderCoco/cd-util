@@ -90,6 +90,10 @@ public sealed partial class FinishedTrackViewModel
 
     public bool CanReadAgain => _readAgainHint is null;
 
+    /// <summary>A part of the track was given up after stalling the drive, and can be asked for.</summary>
+    // @spec UI-596
+    public bool OffersDeepRead => _open && TrackNumber is not null && _item.CanReadDeeply;
+
     internal bool CanSayFine => TrackNumber is not null && RipWords.OffersSoundsFine(_item)
         && !SectionBook.HasSomethingToRate(_item);
 
@@ -164,7 +168,7 @@ public sealed partial class FinishedTrackViewModel
         }
 
         Set(ref _status, StatusOf(), nameof(Status));
-        var row = (ShowsSummary, CompareText, OpenCountsText, OpenRebuiltText, SpotsLinkText, SpotsListed, OffersSoundsFine, OffersUndoSoundsFine);
+        var row = (ShowsSummary, CompareText, OpenCountsText, OpenRebuiltText, SpotsLinkText, SpotsListed, OffersSoundsFine, OffersUndoSoundsFine, OffersDeepRead);
         if (!row.Equals(_row))
         {
             _row = row;
@@ -175,12 +179,12 @@ public sealed partial class FinishedTrackViewModel
         }
     }
 
-    private (bool, string?, string?, string?, string?, IReadOnlyList<SpotLine>, bool, bool) _row = (false, null, null, null, null, Array.Empty<SpotLine>(), false, false);
+    private (bool, string?, string?, string?, string?, IReadOnlyList<SpotLine>, bool, bool, bool) _row = (false, null, null, null, null, Array.Empty<SpotLine>(), false, false, false);
 
     private static readonly string[] RowNames =
     {
         nameof(ShowsSummary), nameof(CompareText), nameof(OpenCountsText), nameof(OpenRebuiltText),
-        nameof(SpotsLinkText), nameof(SpotsListed), nameof(OffersSoundsFine), nameof(OffersUndoSoundsFine),
+        nameof(SpotsLinkText), nameof(SpotsListed), nameof(OffersSoundsFine), nameof(OffersUndoSoundsFine), nameof(OffersDeepRead),
     };
 
     // @spec UI-512, UI-542

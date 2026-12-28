@@ -132,7 +132,7 @@ public class SlowFailureTests
 
         await ReadOnSteadyClock(rig);
 
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false, Stalled: true), Assert.Single(rig.Regions(1)));
         Assert.Equal(Truth(0, 3900, Range(BadChunk, BadChunk + Chunk)), rig.Audio(1));
         // The audio is declared unreadable only after a read elsewhere has succeeded since the failure.
         var last = rig.ReadsCovering(Bad)[^1];
@@ -152,7 +152,7 @@ public class SlowFailureTests
         await ReadOnSteadyClock(rig);
 
         Assert.Equal(2, rig.ReadsCovering(Bad).Count);
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false, Stalled: true), Assert.Single(rig.Regions(1)));
     }
 
     // @spec RIP-128
@@ -166,7 +166,7 @@ public class SlowFailureTests
         await ReadOnSteadyClock(rig);
 
         Assert.Equal(3, rig.ReadsCovering(Bad).Count); // one in the first pass, two in the second
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unchecked, BadChunk, Chunk, false), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unchecked, BadChunk, Chunk, false, Stalled: true), Assert.Single(rig.Regions(1)));
         Assert.Equal(Truth(0, 3900), rig.Audio(1));
     }
 
@@ -181,7 +181,7 @@ public class SlowFailureTests
 
         var attempts = rig.Drive.Reads.Where(r => r.Overlaps(BadChunk, Chunk)).ToList();
         Assert.Equal(4, attempts.Count); // two in each pass
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false), Assert.Single(rig.Regions(1)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, BadChunk, Chunk, false, Stalled: true), Assert.Single(rig.Regions(1)));
         Assert.Equal(Truth(0, 3900, Range(BadChunk, BadChunk + Chunk)), rig.Audio(1));
     }
 
@@ -454,7 +454,7 @@ public class SlowFailureTests
 
         await ReadOnSteadyClock(rig);
 
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, 0, Chunk, false), Assert.Single(rig.Regions(2)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, 0, Chunk, false, Stalled: true), Assert.Single(rig.Regions(2)));
     }
 
     // @spec RIP-138
@@ -466,6 +466,6 @@ public class SlowFailureTests
 
         await ReadOnSteadyClock(rig);
 
-        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, 0, 127, false), Assert.Single(rig.Regions(2)));
+        Assert.Equal(new FlaggedRegion(FlaggedRegionKind.Unreadable, 0, 127, false, Stalled: true), Assert.Single(rig.Regions(2)));
     }
 }

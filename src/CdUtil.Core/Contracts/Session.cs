@@ -104,7 +104,8 @@ public sealed record ItemView(
     TrackAudio? Audio = null,
     TrackVerdict? Verdict = null,
     bool SoundsFine = false,
-    IReadOnlyList<HeardSection>? Heard = null)
+    IReadOnlyList<HeardSection>? Heard = null,
+    bool CanReadDeeply = false)
 {
     public IReadOnlyList<TrackSpot> Spots { get; init; } = Spots ?? Array.Empty<TrackSpot>();
 
@@ -639,6 +640,13 @@ public interface ISession
     /// <see cref="ItemView.CanReadAgain"/> is set. Serves SES-180..182.
     /// </summary>
     Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads again only the parts of a track of the disc in the drive that were given up after
+    /// stalling it, past the limits on stalls. Does nothing for a track with no such part, or that
+    /// cannot be read again. Serves SES-341.
+    /// </summary>
+    Task DeepReadTrackAsync(int trackNumber, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes a repaired track as sounding fine, whether or not its disc is in the drive. Does

@@ -229,6 +229,25 @@ public class FinishedRowTests
         Assert.Equal(new[] { 2 }, h.Session.TracksReadAgain);
     }
 
+    // @spec UI-596
+    [Fact]
+    public async Task A_deep_read_is_offered_on_an_open_track_with_a_given_up_part()
+    {
+        var given = Spotted(2) with { CanReadDeeply = true };
+        var (h, disc) = Shown(View(Verified(1), given) with
+        {
+            Now = Views.Now("Half Past Harvest", Verified(1), given with { CanReadAgain = true }),
+        });
+        disc.Tracks[0].ToggleOpen();
+        Assert.False(disc.Tracks[0].OffersDeepRead);
+        if (!disc.Tracks[1].IsOpen) disc.Tracks[1].ToggleOpen();
+        Assert.True(disc.Tracks[1].OffersDeepRead);
+
+        await h.Window.Main.DeepReadTrackAsync(disc, disc.Tracks[1]);
+
+        Assert.Equal(new[] { 2 }, h.Session.TracksDeepRead);
+    }
+
     // @spec UI-515, UI-516
     [Fact]
     public void A_disc_being_read_says_to_wait()
