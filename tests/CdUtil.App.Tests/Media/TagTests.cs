@@ -359,7 +359,7 @@ public sealed class TagTests : IDisposable
         if (extension == "mp3")
         {
             var frame = Assert.Single(Frames(path), f => f.Id == "TCON");
-            Assert.Contains("Country", Encoding.Unicode.GetString(frame.Body));
+            Assert.Contains("Country", Encoding.Unicode.GetString(frame.Body, 1, frame.Body.Length - 1));
             using var file = TagLib.File.Create(path, "taglib/mp3", ReadStyle.Average);
             Assert.Equal("Country", file.GetTag(TagTypes.Id3v1).FirstGenre);
         }
