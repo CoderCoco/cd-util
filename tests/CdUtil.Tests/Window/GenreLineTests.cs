@@ -16,6 +16,15 @@ public class GenreLineTests
         Assert.Equal("Adding genres · 12 of 43 CDs", GenreLine.Of(new GenreProgress(12, 43, null), driveReachable: true));
     }
 
+    // @spec UI-598
+    [Fact]
+    public void The_bar_is_filled_to_the_share_of_discs_done()
+    {
+        Assert.Equal(0, GenreLine.Share(null));
+        Assert.Equal(0.25, GenreLine.Share(new GenreProgress(3, 12, null)));
+        Assert.Equal(0, GenreLine.Share(new GenreProgress(0, 0, null)));
+    }
+
     // @spec UI-599
     [Fact]
     public void The_line_says_what_it_waits_for()
