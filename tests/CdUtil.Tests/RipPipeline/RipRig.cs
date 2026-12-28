@@ -67,7 +67,15 @@ public sealed class RipRig
             DriveRetryLimit = DriveRetries is { } retries ? _ => Task.FromResult<int?>(retries) : null,
             RepairOnCard = RepairOnCard is { } onCard ? _ => Task.FromResult(onCard()) : null,
             Guesser = Guesser ?? BestGuess.Fill,
+            AiGuesser = AiGuesser ?? BestGuess.Fill,
+            LearnSteps = LearnSteps,
         };
+
+    /// <summary>What works out AI guesses; the real one where none is given.</summary>
+    internal Action<short[], int, int, double, SoundModel?>? AiGuesser { get; set; }
+
+    /// <summary>How many steps learning a disc's sound takes; few, to be quick.</summary>
+    public int LearnSteps { get; set; } = 20;
 
     /// <summary>What works out best guesses; the real one where none is given.</summary>
     public Action<short[], int, int, double>? Guesser { get; set; }

@@ -137,6 +137,12 @@ public sealed record ItemView(
     /// <summary>The parts whose guess is being put in or taken out. Serves SES-351.</summary>
     public IReadOnlyList<TrackStretch> Guessing { get; init; } = Array.Empty<TrackStretch>();
 
+    /// <summary>How far learning its disc's sound has got, from 0 to 1, while this track waits on it; null otherwise. Serves SES-355.</summary>
+    public double? Learning { get; init; }
+
+    /// <summary>How many tracks of its disc an AI guess can learn from. Serves SES-357.</summary>
+    public int SongsToLearnFrom { get; init; }
+
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
@@ -144,9 +150,10 @@ public sealed record ItemView(
 /// <summary>An attempt kept for a track: its number, how many words it changes, and its places. Serves SES-336.</summary>
 public sealed record AttemptView(int Number, int WordsChanged, IReadOnlyList<AttemptPlace> Places);
 
+/// <summary>A part with a guess in, its clip as read (empty where it is not kept), and its kind. Serves SES-351, SES-357.</summary>
+public sealed record GuessView(TrackStretch Part, string AsRead, GuessKind Kind = GuessKind.Best);
+
 /// <summary>A place an attempt changes, from the track's start, with its clips; a clip is empty where it is not kept.</summary>
-/// <summary>A part with a best guess in, and its clip as read (empty where it is not kept). Serves SES-351.</summary>
-public sealed record GuessView(TrackStretch Part, string AsRead);
 
 public sealed record AttemptPlace(RecoveredRegion Place, string AsRead, string Attempt);
 
@@ -694,10 +701,13 @@ public interface ISession
     Task RemovePartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Has a best guess put into a part: how many samples it changed, 0 where nothing stood out, null
-    /// where it was refused or failed. Serves SES-349, SES-353.
+    /// Has a guess of a kind put into a part: how many samples it changed, 0 where nothing stood out,
+    /// null where it was refused, stopped or failed. Serves SES-349, SES-353, SES-354, SES-358.
     /// </summary>
-    Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);
+    Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, GuessKind kind, CancellationToken cancellationToken);
+
+    /// <summary>Stops learning a disc's sound. Serves SES-355.</summary>
+    Task StopLearningAsync(DiscIdentity disc, CancellationToken cancellationToken);
 
     /// <summary>Has a part's guess taken out, back to as read. Serves SES-350.</summary>
     Task TakeOutGuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);

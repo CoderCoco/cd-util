@@ -393,9 +393,12 @@ public sealed partial class DiscSession
             // @spec SES-351
             MarkedParts = SectionRatings.Marked(item),
             Guesses = item is { Guesses: { } guesses, TrackNumber: { } guessed }
-                ? guesses.Select(g => new GuessView(g.Stretch, _rip.GuessClip(disc, guessed, g.Stretch))).ToList()
+                ? guesses.Select(g => new GuessView(g.Stretch, _rip.GuessClip(disc, guessed, g.Stretch), g.Kind)).ToList()
                 : Array.Empty<GuessView>(),
             Guessing = GuessingOn(disc, item.TrackNumber),
+            // @spec SES-355, SES-357
+            Learning = LearningOn(disc, item.TrackNumber),
+            SongsToLearnFrom = entry.State == DiscState.Finished && item.TrackNumber is not null ? _rip.SongsToLearnFrom(disc) : 0,
         };
     }
 

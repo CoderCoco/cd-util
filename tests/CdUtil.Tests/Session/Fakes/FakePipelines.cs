@@ -87,20 +87,50 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
 
     public List<(DiscIdentity Disc, int Track, TrackStretch Part, bool Marked)> Guessed { get; } = new();
 
+    public List<GuessKind> GuessKinds { get; } = new();
+
+    /// <summary>How many tracks each disc can learn from; 1 where not set.</summary>
+    public int Learnable { get; set; } = 1;
+
+    public bool Learnt { get; set; }
+
+    /// <summary>The learning asked for, with what it reports to and its stop; held until <see cref="LearnAnswer"/> is set.</summary>
+    public List<(DiscIdentity Disc, IProgress<double> Progress, CancellationToken Stop)> Learnings { get; } = new();
+
+    public TaskCompletionSource<bool> LearnAnswer { get; set; } = new();
+
+    public async Task<bool> LearnSoundAsync(DiscIdentity disc, IProgress<double> progress, CancellationToken cancellationToken)
+    {
+        Learnings.Add((disc, progress, cancellationToken));
+        var stopped = new TaskCompletionSource<bool>();
+        using (cancellationToken.Register(() => stopped.TrySetCanceled()))
+            Learnt = await await Task.WhenAny(LearnAnswer.Task, stopped.Task);
+        return Learnt;
+    }
+
+    public int SongsToLearnFrom(DiscIdentity disc) => Learnable;
+
+    public bool HasLearnt(DiscIdentity disc) => Learnt;
+
     /// <summary>What a guess comes to; held until set where it is not.</summary>
     public TaskCompletionSource<int?> GuessAnswer { get; set; } = new();
 
-    public Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, CancellationToken cancellationToken)
+    public Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, GuessKind kind, CancellationToken cancellationToken)
     {
         Guessed.Add((disc, track, part, marked));
+        GuessKinds.Add(kind);
         return GuessAnswer.Task;
     }
 
     public List<(DiscIdentity Disc, int Track, TrackStretch Part)> TakenOut { get; } = new();
 
+    /// <summary>What taking a guess out does besides being noted, such as forgetting it in the record.</summary>
+    public Action<DiscIdentity, int, TrackStretch>? OnTakeOut { get; set; }
+
     public Task TakeOutGuessAsync(DiscIdentity disc, int track, TrackStretch part, CancellationToken cancellationToken)
     {
         TakenOut.Add((disc, track, part));
+        OnTakeOut?.Invoke(disc, track, part);
         return Task.CompletedTask;
     }
 

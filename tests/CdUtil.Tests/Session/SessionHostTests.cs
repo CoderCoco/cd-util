@@ -757,7 +757,8 @@ public class SessionHostTests
         public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("RepairAgain");
         public Task MarkPartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) => Done("MarkPart");
         public Task RemovePartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) => Done("RemovePart");
-        public async Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) { await Done("Guess"); return null; }
+        public async Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, GuessKind kind, CancellationToken cancellationToken) { await Done("Guess"); return null; }
+        public Task StopLearningAsync(DiscIdentity disc, CancellationToken cancellationToken) => Done("StopLearning");
         public Task TakeOutGuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) => Done("TakeOutGuess");
 
         public Task ReadTrackAgainAsync(int trackNumber, CancellationToken cancellationToken) => Done("ReadTrackAgain");

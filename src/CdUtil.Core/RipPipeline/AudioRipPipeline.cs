@@ -80,6 +80,12 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     /// <summary>What works out a best guess in place: audio, the part's first and end frame, how far a sample must stand out.</summary>
     internal Action<short[], int, int, double> Guesser { get; init; } = BestGuess.Fill;
 
+    /// <summary>Works out an AI guess with a disc's learnt sound.</summary>
+    internal Action<short[], int, int, double, SoundModel?> AiGuesser { get; init; } = BestGuess.Fill;
+
+    /// <summary>How many steps learning a disc's sound takes.</summary>
+    internal int LearnSteps { get; init; } = SoundModel.Steps;
+
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;
@@ -204,6 +210,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
 
         // @spec SES-352
         DeleteFolder(disc, GuessFiles.Folder(_system, disc));
+        ForgetSound(disc);
         foreach (var item in AudioItems(disc).Where(i => i.State != ItemState.Pending).ToList())
         {
             await UpdateItemAsync(disc, item.TrackNumber!.Value, i => i with

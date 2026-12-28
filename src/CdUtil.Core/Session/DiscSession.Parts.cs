@@ -6,6 +6,7 @@ namespace CdUtil.Core.Session;
 public sealed partial class DiscSession
 {
     private readonly HashSet<(DiscIdentity Disc, int Track, TrackStretch Part)> _guessing = new();
+    private Learning? _learning;
 
     // @spec SES-346
     public async Task MarkPartAsync(
@@ -52,10 +53,18 @@ public sealed partial class DiscSession
     }
 
     // @spec SES-349, SES-353
+    // @spec SES-354, SES-358
     public async Task<int?> GuessAsync(
-        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)
+        DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, GuessKind kind, CancellationToken cancellationToken)
     {
         var part = new TrackStretch(startSector, lengthSectors);
+        // The other kind of guess in the same part is taken out first.
+        if (Judgeable(disc, trackNumber) is var (_, had) && had.Guesses?.FirstOrDefault(g => g.Stretch == part) is { } inPart)
+        {
+            if (inPart.Kind == kind) return null;
+            await TakeOutGuessAsync(disc, trackNumber, startSector, lengthSectors, cancellationToken);
+        }
+
         if (Judgeable(disc, trackNumber) is not var (_, item)
             || item.ChosenAttempt is not null
             || item.Verdict is { Kind: TrackVerdictKind.Matches }
@@ -63,6 +72,7 @@ public sealed partial class DiscSession
             || (item.Rebuilt?.Places ?? Array.Empty<RecoveredRegion>()).Any(p => part.Overlaps(new TrackStretch(p.StartSector, p.LengthSectors)))
             || item.Guesses?.Any(g => g.Stretch.Overlaps(part)) == true
             || !Guessable(item).Any(part.Overlaps)
+            || kind == GuessKind.Ai && (_reading is not null || _learning is not null || _rip.SongsToLearnFrom(disc) == 0)
             || !_guessing.Add((disc, trackNumber, part)))
         {
             return null;
@@ -71,8 +81,13 @@ public sealed partial class DiscSession
         Changed();
         try
         {
+            if (kind == GuessKind.Ai && !_rip.HasLearnt(disc) && !await LearnAsync(disc, trackNumber))
+            {
+                return null;
+            }
+
             var marked = SectionRatings.Marked(item).Any(part.Overlaps);
-            return await _rip.UseGuessAsync(disc, trackNumber, part, marked, cancellationToken);
+            return await _rip.UseGuessAsync(disc, trackNumber, part, marked, kind, cancellationToken);
         }
         finally
         {
@@ -80,6 +95,67 @@ public sealed partial class DiscSession
             Changed();
         }
     }
+
+    // @spec SES-355
+    public Task StopLearningAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        if (_learning is { } learning && learning.Disc == disc) learning.Stop.Cancel();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Has the disc's sound learnt, saying how far it has got on the track that asked.</summary>
+    // @spec SES-355
+    private async Task<bool> LearnAsync(DiscIdentity disc, int track)
+    {
+        var learning = new Learning(disc, track, new CancellationTokenSource());
+        _learning = learning;
+        Changed();
+        try
+        {
+            return await _rip.LearnSoundAsync(disc, new LearningShare(this, learning), learning.Stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            _learning = null;
+            learning.Stop.Dispose();
+            Changed();
+        }
+    }
+
+    /// <summary>Learning never runs while a disc is read.</summary>
+    // @spec SES-356
+    private void StopLearningWhileReading()
+    {
+        if (_reading is not null && _learning is { Stop.IsCancellationRequested: false } learning) learning.Stop.Cancel();
+    }
+
+    private sealed class Learning(DiscIdentity disc, int track, CancellationTokenSource stop)
+    {
+        public DiscIdentity Disc { get; } = disc;
+        public int Track { get; } = track;
+        public CancellationTokenSource Stop { get; } = stop;
+        public double Share { get; set; }
+    }
+
+    private sealed class LearningShare(DiscSession session, Learning learning) : IProgress<double>
+    {
+        void IProgress<double>.Report(double value) => session.Run(() =>
+        {
+            if (session._learning == learning && value > learning.Share)
+            {
+                learning.Share = value;
+                session.Changed();
+            }
+        });
+    }
+
+    /// <summary>How far learning has got, on the track that is waiting on it.</summary>
+    private double? LearningOn(DiscIdentity disc, int? track) =>
+        _learning is { } learning && learning.Disc == disc && learning.Track == track ? learning.Share : null;
 
     // @spec SES-350
     public async Task TakeOutGuessAsync(

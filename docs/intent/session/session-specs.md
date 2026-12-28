@@ -326,4 +326,9 @@ Design: `session-design.md`
 - [x] **SES-351**: With each audio track of a finished disc, Session shall provide the parts the person marked, the parts with a guess in each with its clip as read, and whether a guess is being put in or taken out.
 - [x] **SES-352**: When a track's recorded regions are replaced by those of a fresh read or cleared for one, its marked parts and guesses shall be dropped with them, and the guesses' kept words deleted.
 - [x] **SES-353**: When a best guess asked for changes nothing (RIP-276), Session shall say so to the one who asked.
+- [x] **SES-354**: When asked for an AI guess for a part where SES-349 allows a best guess, no disc is being read and the disc has a track to learn from (RIP-283), Session shall have the disc's sound learnt first where it has not been (RIP-281), then the AI guess put in (RIP-280); it shall refuse it otherwise.
+- [x] **SES-355**: While a disc's sound is being learnt, Session shall provide on the track that asked how far learning has got, and when told to stop shall have learning stopped and put in no guess.
+- [x] **SES-356**: When a disc starts to be read while a sound is being learnt, Session shall have learning stopped and put in no guess.
+- [x] **SES-357**: With each audio track of a finished disc, Session shall provide how many tracks of its disc can be learnt from, and with each guess which kind it is.
+- [x] **SES-358**: When asked for a guess of one kind for a part whose guess is of the other kind, Session shall have the guess in taken out (SES-350) before the one asked for is put in.
 - [x] **SES-340**: When a track whose damage mark is pending is saved, Session shall have the disc's tracks marked.

@@ -175,15 +175,18 @@ internal sealed class SectionBook
             ? session.HearSectionAsync(disc, track, at.StartSector, at.LengthSectors, false, CancellationToken.None)
             : session.RateSectionAsync(disc, track, at.StartSector, at.LengthSectors, said?.Rating, CancellationToken.None);
 
-    // @spec UI-606, UI-608
-    public Task<int?> GuessAsync(SectionViewModel section) =>
-        Session?.GuessAsync(section.Disc, section.TrackNumber, section.Recorded.StartSector, section.Recorded.LengthSectors, CancellationToken.None)
+    // @spec UI-606, UI-608, UI-630
+    public Task<int?> GuessAsync(SectionViewModel section, GuessKind kind) =>
+        Session?.GuessAsync(section.Disc, section.TrackNumber, section.Recorded.StartSector, section.Recorded.LengthSectors, kind, CancellationToken.None)
         ?? Task.FromResult<int?>(null);
 
     // @spec UI-606
     public Task TakeOutGuessAsync(SectionViewModel section) =>
         Session?.TakeOutGuessAsync(section.Disc, section.TrackNumber, section.Recorded.StartSector, section.Recorded.LengthSectors, CancellationToken.None)
         ?? Task.CompletedTask;
+
+    // @spec UI-631
+    public Task StopLearningAsync(DiscIdentity disc) => Session?.StopLearningAsync(disc, CancellationToken.None) ?? Task.CompletedTask;
 
     // @spec UI-613
     public Task RemovePartAsync(SectionViewModel section) =>

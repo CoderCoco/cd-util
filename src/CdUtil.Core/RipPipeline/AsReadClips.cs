@@ -55,6 +55,9 @@ public static class GuessFiles
 
     public static string WordsFor(ISystemInfo system, DiscIdentity disc, int track, TrackStretch part)
         => $@"{Folder(system, disc)}\track{track:00}-{part.StartSector}-{part.LengthSectors}.json";
+
+    /// <summary>Where the disc's learnt sound is kept. Serves RIP-281.</summary>
+    public static string SoundFor(ISystemInfo system, DiscIdentity disc) => $@"{Folder(system, disc)}\sound.model";
 }
 
 public static class AttemptFiles

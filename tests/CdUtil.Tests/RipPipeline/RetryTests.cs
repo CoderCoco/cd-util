@@ -194,7 +194,7 @@ public class RetryTests
     /// <summary>Has a best guess put into the second track that changes its sector 3's first sample.</summary>
     private static async Task Guessed(RipRig rig)
     {
-        var task = rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, new TrackStretch(3, 2), false, CancellationToken.None);
+        var task = rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, new TrackStretch(3, 2), false, GuessKind.Best, CancellationToken.None);
         await rig.Finish(task);
         Assert.Equal(1, await task);
         await rig.Until(() => rig.ItemOf(2) is { State: ItemState.Placed, LibraryFilesOutdated: false }, "the guess to be placed");
