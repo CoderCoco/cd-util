@@ -408,7 +408,7 @@ The cards stand in columns, as many as fit at 560 units each, and no card is wid
 
 ### Work on discs already ripped
 
-Genres for discs ripped earlier are looked up and written after the app starts. A muted line under the top bar says how far that has got, and what it is waiting for: MusicBrainz, or the music drive. It is one line of small text over a thin progress bar, not a card, so that it does not compete with the disc being read, and it goes when there is nothing left to do.
+Genres for discs ripped earlier are looked up and written after the app starts. This is shown with what is happening now, in the Right now card: how far it has got, the disc being done, and what it is waiting for, MusicBrainz or the music drive. While a disc is being read the card belongs to that disc, and the genres shrink to one quiet line under it. They go when there is nothing left to do, and they share the card's absence on a window too short for it.
 
 ### Covers
 
