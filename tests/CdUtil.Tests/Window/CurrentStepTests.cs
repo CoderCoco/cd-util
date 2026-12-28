@@ -67,15 +67,41 @@ public class CurrentStepTests
 
     // @spec UI-578
     [Theory]
-    [InlineData(StepKind.FirstRead, null, "Track 3")]
+    [InlineData(StepKind.FirstRead, 5460, "Track 3, at 1:12")]
+    [InlineData(StepKind.FirstRead, null, null)]
+    [InlineData(StepKind.ReReading, null, null)]
     [InlineData(StepKind.ReReading, 13050, "Track 3, at 2:54.0")]
-    public void The_place_is_the_track_and_the_position_where_there_is_one(StepKind kind, int? position, string where) =>
+    public void The_place_is_said_only_where_there_is_a_position_the_tracks_do_not_show(StepKind kind, int? position, string? where) =>
         Assert.Equal(where, Card(Step(kind, position: position)).Where);
 
     // @spec UI-578
     [Fact]
     public void A_step_of_no_track_has_no_place() =>
         Assert.Null(Card(new CurrentStep(StepKind.Repairing, null, null, null, null, Since, Since)).Where);
+
+    // @spec UI-604
+    [Theory]
+    [InlineData(StepKind.FirstRead, null, 0, "Copying the audio from the disc")]
+    [InlineData(StepKind.FirstRead, 5460, 0, "Track 3, at 1:12")]
+    [InlineData(StepKind.Checking, null, 0, "Reading it again to compare")]
+    [InlineData(StepKind.Checking, 5460, 0, "Track 3, at 1:12")]
+    [InlineData(StepKind.ReReading, 13050, 23, "Track 3, at 2:54.0 · try 4 of 8 · 23 s")]
+    [InlineData(StepKind.ReadingBySector, 13050, 0, "Track 3, at 2:54.0")]
+    [InlineData(StepKind.WaitingForDrive, null, 0, "Carries on when the drive answers")]
+    [InlineData(StepKind.StartingOver, null, 0, "Waiting for the drive to finish")]
+    public void Every_step_has_one_line_under_its_headline(StepKind kind, int? position, double seconds, string line) =>
+        Assert.Equal(line, Card(Step(kind, seconds, kind == StepKind.ReReading ? 4 : null, kind == StepKind.ReReading ? 8 : null, position)).Line);
+
+    // @spec UI-582, UI-604
+    [Fact]
+    public void A_read_slowed_by_the_app_says_so_on_that_line()
+    {
+        var h = new WindowHarness();
+
+        Show(h, Step(StepKind.Checking), speed: new ReadSpeed(4, 48, SlowReadReason.SlowedAfterReadProblem));
+
+        Assert.EndsWith("Slowed down after a read problem on this disc", h.Window.Main.Step!.Line);
+    }
 
     // @spec UI-130
     [Theory]
@@ -177,7 +203,7 @@ public class CurrentStepTests
     [Theory]
     [InlineData(SlowReadReason.SlowedAfterReadProblem, "Slowed down after a read problem on this disc")]
     [InlineData(SlowReadReason.DriveLimitedForDisc, "The drive has limited its speed for this disc")]
-    [InlineData(SlowReadReason.DriveChoosing, "The drive is choosing this speed")]
+    [InlineData(SlowReadReason.DriveChoosing, null)]
     [InlineData(SlowReadReason.RereadingDamagedSpot, null)]
     [InlineData(SlowReadReason.StrugglingToReadSpot, null)]
     [InlineData(null, null)]

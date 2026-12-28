@@ -532,9 +532,9 @@ public partial class ViewRenderTests
             var reading = Card("ripping");
             Assert.Contains("RIGHT NOW", reading);
             Assert.Single(reading, "Reading for the first time");
-            Assert.Contains("Where", reading);
-            Assert.Contains("Track 5", reading);
-            Assert.Contains("The drive is choosing this speed", reading);
+            Assert.DoesNotContain("Where", reading);
+            Assert.DoesNotContain("Speed", reading);
+            Assert.Contains("Copying the audio from the disc", reading);
             Assert.DoesNotContain("Next", reading);
             Assert.DoesNotContain(reading, w => w.StartsWith("Reading at", StringComparison.Ordinal));
             Assert.Contains("Waiting for a disc in drive E:", Card("ejected"));
