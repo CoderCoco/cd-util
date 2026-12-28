@@ -180,6 +180,9 @@ public partial class ViewRenderTests
     {
         var away = Listing(Judged(), MainList.Finished, "lists-out", 1280, 3400);
         var card = Tree(away).OfType<FinishedTrackRow>().First();
+        // Reading again is one of a row's details.
+        ((FinishedTrackViewModel)RowOf(away, 6).DataContext).ToggleSpots();
+        Paint("lists-out-details", away, 1280, 3400);
         Assert.False(In(RowOf(away, 6), "Read this track again").IsEnabled);
         Assert.Contains("Put the disc back in to read it again", Words(RowOf(away, 6)));
         Assert.Contains("Put it back in to rip it again", Words(away));
@@ -191,6 +194,8 @@ public partial class ViewRenderTests
         root.Main.OpenList(MainList.Finished);
         var here = new MainPanel { DataContext = root.Main, Root = root };
         Paint("lists-in", here, 1280, 3400);
+        ((FinishedTrackViewModel)RowOf(here, 6).DataContext).ToggleSpots();
+        Paint("lists-in-details", here, 1280, 3400);
         Assert.True(In(RowOf(here, 6), "Read this track again").IsEnabled);
         Assert.Contains(
             Tree(here).OfType<Button>(),
