@@ -481,7 +481,7 @@ public partial class ViewRenderTests
     // @spec UI-411
     [Theory]
     [InlineData("ripping", 2560, 1300, 38, 38)]
-    [InlineData("rereading", 2560, 1300, 25, 37)]
+    [InlineData("rereading", 2560, 1200, 25, 37)]
     [InlineData("naming", 1280, 860, 24, 24)]
     public void Track_rows_share_the_height_there_is(string state, int width, int height, double least, double most)
     {
