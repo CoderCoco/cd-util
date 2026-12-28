@@ -324,6 +324,14 @@ track's spots, verdict, ratings and label as they are: it is a choice made by
 ear, not a repair. Reading the track afresh drops its marked parts and guesses
 with its ratings, since they describe the old audio.
 
+The person may ask instead for an **AI guess**. The first one on a disc has the
+pipeline learn the disc's sound first; Session shows how far learning has got
+on the part that asked, lets the person stop it, and puts the guess in when it
+ends. Learning never runs while a disc is read: it is refused then, and stopped
+if a read starts. A disc whose tracks match no other rips has nothing to learn
+from, and Session says so instead of offering it. Asking for one kind of guess
+where the other is in takes that one out first.
+
 ## Speed while nothing is read
 
 The pipeline reports a speed only when audio arrives. When the drive is stuck on a spot nothing arrives, and saying nothing would leave the speed line and chart blank just when the person most wants to know what is going on. After five seconds without a report Session therefore states the speed as zero, with a reason, and fills the history every two seconds so the chart shows an unbroken line along the bottom.

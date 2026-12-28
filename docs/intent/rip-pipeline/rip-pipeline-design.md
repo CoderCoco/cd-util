@@ -502,6 +502,30 @@ chosen attempt's, so the repair data is checked against the audio as read; a
 try that proves the track clears its guesses with everything else. Reading a
 track afresh drops its guesses.
 
+### The AI guess
+
+Beside the best guess the person may ask for an **AI guess**: the same samples
+that stand out are refilled, but runs of up to 8 wrong samples are filled by a
+small network that has learnt this disc's own sound, and longer runs by the
+interpolation of the best guess. Judging which sounds better is left to the
+person's ear; the two often differ only slightly.
+
+The network learns from the disc's tracks that match other rips, since only
+their audio is known to be right. From up to four of them, decoded from their
+FLAC, it takes up to a minute each from the middle of the track, and learns to
+give a run of 1 to 8 samples from the 32 samples either side, each channel on
+its own: two hidden layers of 256, trained for 20,000 steps of 64 examples with
+Adam, on the processor. What it learns is how this disc's music departs from a
+straight line across a gap, scaled by the loudness around it. Learning takes
+under a minute on a desktop processor, runs only when the person first asks for an AI guess on the disc,
+reports how far it has got, can be stopped, and is kept in the disc's guess
+folder so later AI guesses on the disc are quick. A disc with no track that
+matches other rips has nothing to learn from and offers no AI guess.
+
+An AI guess is put in, kept, taken out and dropped exactly as a best guess is,
+and its record says which kind it is. A part holds one guess at a time: asking
+for the other kind takes the one in out first.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
@@ -521,7 +545,9 @@ track afresh drops its guesses.
 | FLAC check | Decode and compare before deleting the raw audio | Trust the encoder | The FLAC is the master copy; confirming it costs little and the raw audio is gone afterwards. |
 | FLAC encoder | A managed .NET library (candidate: `CUETools.Codecs.FLAKE`), accepted only if it passes the decode-and-compare test on real tracks | Bundling the reference `libFLAC` native library | Managed code keeps the app a single folder with no native build variants. The reference library is the fallback. |
 | MP3 encoder | LAME through `NAudio.Lame` | Windows Media Foundation's MP3 encoder | LAME's output quality at 320 kbps is the accepted reference, and it ships inside the package. |
-| What a best guess changes | Only samples that stand out, refilled from the music either side | Refill the whole part; a learnt model | Refilling a whole part smears seconds of real music, and least-squares interpolation over a long gap is unsound. A small model trained on one disc's verified songs missed single wrong samples by about ten times as much as interpolation. |
+| What a best guess changes | Only samples that stand out, refilled from the music either side | Refill the whole part | Refilling a whole part smears seconds of real music, and least-squares interpolation over a long gap is unsound. |
+| The AI guess | Offered beside the best guess, from a small network learnt on the disc's verified tracks | Leave it out; a large pretrained music model | Measured on single wrong samples it misses by more than interpolation, but the person judges by ear and asked for it. A pretrained generative model writes new music rather than the disc's, and needs gigabytes installed. |
+| Where the AI guess learns | On the processor, when first asked, kept per disc | During the rip; on the graphics card; one model for every disc | Learning while reading would slow the drive. Under a minute on the processor is short enough without adding a graphics path. Each disc's sound differs, and its verified tracks are the only audio known to be right. |
 | Undoing a guess | Keep every changed word with its value as read | Keep a copy of the part as read; decode the old FLAC | The words restore the as-read audio exactly and take little room, as attempts already do. |
 | Stubborn drops | Skip forward in doubling steps after 3 drops in one place | Retry forever; abandon the disc | Forever blocks the stack on one disc; abandoning loses the readable remainder. |
 
@@ -529,9 +555,7 @@ track afresh drops its guesses.
 
 ### Deferred
 1. Whether the backlog limits (4 GB, 2 GB) should be settings.
-2. An AI guess beside the best guess, from a model trained on the disc's own
-   verified songs, once one measures closer than interpolation.
-3. Giving up on spots at the same angle as a known scratch, once logged sectors
+2. Giving up on spots at the same angle as a known scratch, once logged sectors
    from a scratched disc show that the angles line up. See
    `decisions/stalling-spots.md`.
 

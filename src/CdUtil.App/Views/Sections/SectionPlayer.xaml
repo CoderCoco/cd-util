@@ -136,7 +136,7 @@
                     <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding AttemptAsRead.ErrorText}"
                                Visibility="{Binding AttemptAsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
                 </StackPanel>
-                <!-- What the part plays. @spec UI-606, UI-607, UI-608, UI-609 -->
+                <!-- What the part plays. @spec UI-606, UI-607, UI-608, UI-609, UI-630, UI-631 -->
                 <StackPanel Margin="0,8,0,0" Visibility="{Binding OffersUse, Converter={StaticResource BoolToVisibility}}">
                     <WrapPanel>
                         <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Use" />
@@ -158,8 +158,21 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SectionButton}">
                                     <Setter Property="Content" Value="Best guess" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding GuessInUse}" Value="True">
+                                        <DataTrigger Binding="{Binding BestGuessInUse}" Value="True">
                                             <Setter Property="Content" Value="Best guess · in use" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Click="OnUseAiGuess" Margin="6,0,0,0" IsEnabled="{Binding CanAiGuess}" AutomationProperties.Name="Use the AI guess">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SectionButton}">
+                                    <Setter Property="Content" Value="AI guess" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AiGuessInUse}" Value="True">
+                                            <Setter Property="Content" Value="AI guess · in use" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -168,7 +181,14 @@
                         </Button>
                         <TextBlock Style="{StaticResource SectionTime}" VerticalAlignment="Center" Margin="10,0,0,0" Text="{Binding GuessStatus}"
                                    Visibility="{Binding GuessStatus, Converter={StaticResource PresentToVisibility}}" />
+                        <TextBlock Style="{StaticResource SectionTime}" VerticalAlignment="Center" Margin="10,0,0,0" Text="{Binding LearningText}"
+                                   Visibility="{Binding LearningText, Converter={StaticResource PresentToVisibility}}" />
+                        <Button Style="{StaticResource SectionLink}" Content="Stop" Margin="6,0,0,0" Click="OnStopLearning"
+                                AutomationProperties.Name="Stop learning this CD's sound"
+                                Visibility="{Binding LearningText, Converter={StaticResource PresentToVisibility}}" />
                     </WrapPanel>
+                    <TextBlock Style="{StaticResource SectionNote}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding AiGuessNote}"
+                               Visibility="{Binding AiGuessNote, Converter={StaticResource PresentToVisibility}}" />
                     <!-- With a guess in, the part as it was read, to compare. -->
                     <WrapPanel Margin="0,6,0,0" Visibility="{Binding GuessAsRead, Converter={StaticResource PresentToVisibility}}">
                         <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Hear it" />

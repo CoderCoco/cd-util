@@ -283,6 +283,7 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
             return;
         }
 
+        StopLearningWhileReading();
         UpdateReadingClock();
         UpdateStepWait();
         WatchSaveFolders();

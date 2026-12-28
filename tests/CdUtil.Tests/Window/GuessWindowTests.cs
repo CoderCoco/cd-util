@@ -18,6 +18,7 @@ public class GuessWindowTests
                 Audio = new TrackAudio(75 * 200, new[] { Flac }, @"I:\"),
                 Verdict = new TrackVerdict(TrackVerdictKind.Differs, 3),
                 Spots = new[] { (750, 900), (1700, 550) }.Select(s => new TrackSpot(RingMarkKind.Voted, s.Item1, s.Item2)).ToArray(),
+                SongsToLearnFrom = 2,
             };
 
     private static FlaggedRegion Voted(int start, int length) => new(FlaggedRegionKind.Disagreement, start, length, false);
@@ -78,7 +79,7 @@ public class GuessWindowTests
     public async Task The_use_row_says_while_a_guess_works_and_when_it_found_nothing()
     {
         var h = Shown(Track() with { Guessing = new[] { Spots } });
-        Assert.Equal("Putting in the best guess…", First(h).GuessStatus);
+        Assert.Equal("Putting in the guess…", First(h).GuessStatus);
 
         var plain = Shown(Track());
         var asked = First(plain).UseGuessAsync();
@@ -131,5 +132,45 @@ public class GuessWindowTests
 
         Assert.Equal(("Mark", Views.Disc, 6, new TrackStretch(450, 250)), Assert.Single(h.Session.PartRequests));
         Assert.False(marker.IsOpen);
+    }
+
+    // @spec UI-630
+    [Fact]
+    public async Task A_section_offers_an_ai_guess_where_its_disc_has_a_song_to_learn_from()
+    {
+        var h = Shown(Track());
+        var section = First(h);
+
+        Assert.True(section.CanAiGuess);
+        Assert.Null(section.AiGuessNote);
+        _ = section.UseAiGuessAsync();
+
+        Assert.Equal(("AiGuess", Views.Disc, 6, Spots), Assert.Single(h.Session.PartRequests));
+
+        var shown = First(Shown(Track() with { Guesses = new[] { new GuessView(Spots, "kept.wav", GuessKind.Ai) } }));
+        Assert.True(shown.AiGuessInUse);
+        Assert.False(shown.BestGuessInUse);
+
+        var none = Shown(Track() with { SongsToLearnFrom = 0 });
+        Assert.False(First(none).CanAiGuess);
+        Assert.Equal("Nothing to learn from: no song on this CD matched other rips", First(none).AiGuessNote);
+        await First(none).UseAiGuessAsync();
+        Assert.Empty(none.Session.PartRequests);
+    }
+
+    // @spec UI-631
+    [Fact]
+    public async Task While_the_cd_is_learnt_the_section_says_how_far_and_can_stop_it()
+    {
+        var h = Shown(Track() with { Guessing = new[] { Spots }, Learning = 0.4 });
+        var section = First(h);
+
+        Assert.Equal("Learning this CD's sound… 40%", section.LearningText);
+        Assert.Null(section.GuessStatus);
+
+        await section.StopLearningAsync();
+
+        Assert.Equal("StopLearning", Assert.Single(h.Session.PartRequests).Item1);
+        Assert.Null(First(Shown(Track())).LearningText);
     }
 }

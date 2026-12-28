@@ -206,6 +206,7 @@ public sealed partial class AudioRipPipeline
         DeleteFolder(disc, AttemptFiles.Folder(_system, disc));
         // @spec RIP-279
         DeleteFolder(disc, GuessFiles.Folder(_system, disc));
+        ForgetSound(disc);
         foreach (var (track, copy) in copies)
         {
             var before = items[track.Number];

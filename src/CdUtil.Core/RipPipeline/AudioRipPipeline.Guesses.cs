@@ -21,11 +21,13 @@ public sealed partial class AudioRipPipeline
     /// Works out a best guess for a part of a finished track from the part as read, and where it
     /// changes anything writes it in, keeps its words and the part as read, and has the files made again.
     /// </summary>
-    // @spec RIP-274, RIP-275, RIP-276, RIP-278
+    // @spec RIP-274, RIP-275, RIP-276, RIP-278, RIP-280
     public async Task<int?> UseGuessAsync(
-        DiscIdentity disc, int trackNumber, TrackStretch part, bool marked, CancellationToken cancellationToken)
+        DiscIdentity disc, int trackNumber, TrackStretch part, bool marked, GuessKind kind, CancellationToken cancellationToken)
     {
-        if (Guessable(disc, trackNumber) is not var (track, item, pcm)
+        var sound = kind == GuessKind.Ai ? SoundOf(disc) : null;
+        if (kind == GuessKind.Ai && sound is null
+            || Guessable(disc, trackNumber) is not var (track, item, pcm)
             || part.StartSector < 0 || part.LengthSectors <= 0 || part.EndSector > track.LengthSectors
             || item.ChosenAttempt is not null
             || item.Guesses?.Any(g => g.Stretch.Overlaps(part)) == true)
@@ -58,7 +60,9 @@ public sealed partial class AudioRipPipeline
         var asRead = new short[bytes.Length / 2];
         Buffer.BlockCopy(bytes, 0, asRead, 0, bytes.Length);
         var guessed = (short[])asRead.Clone();
-        Guesser(guessed, part.StartSector * FramesPerSector - from, part.EndSector * FramesPerSector - from, marked ? BestGuess.Marked : BestGuess.Strict);
+        var (start, stop, times) = (part.StartSector * FramesPerSector - from, part.EndSector * FramesPerSector - from, marked ? BestGuess.Marked : BestGuess.Strict);
+        if (sound is null) Guesser(guessed, start, stop, times);
+        else AiGuesser(guessed, start, stop, times, sound);
 
         var words = new List<AttemptWord>();
         var first = part.StartSector * FramesPerSector * 2;
@@ -102,13 +106,13 @@ public sealed partial class AudioRipPipeline
             _audioGate.Release();
         }
 
-        var guess = new PartGuess(part.StartSector, part.LengthSectors, words.Count);
+        var guess = new PartGuess(part.StartSector, part.LengthSectors, words.Count, kind);
         await UpdateItemAsync(disc, trackNumber, i => i with
         {
             Guesses = (i.Guesses ?? Array.Empty<PartGuess>()).Append(guess).OrderBy(g => g.StartSector).ToList(),
             LibraryFilesOutdated = true,
         }, cancellationToken);
-        _diagnostics.Log(LogLevel.Info, "RipPipeline", disc, $"Track {trackNumber}: best guess put in at {part.StartSector}, {words.Count} samples");
+        _diagnostics.Log(LogLevel.Info, "RipPipeline", disc, $"Track {trackNumber}: {(kind == GuessKind.Ai ? "AI" : "best")} guess put in at {part.StartSector}, {words.Count} samples");
         Replace(disc, trackNumber, pcm);
         return words.Count;
     }

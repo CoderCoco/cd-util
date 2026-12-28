@@ -187,10 +187,16 @@ internal sealed partial class FakeSession : ISession
         return Task.CompletedTask;
     }
 
-    public Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)
+    public Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, GuessKind kind, CancellationToken cancellationToken)
     {
-        PartRequests.Add(("Guess", disc, trackNumber, new TrackStretch(startSector, lengthSectors)));
+        PartRequests.Add((kind == GuessKind.Ai ? "AiGuess" : "Guess", disc, trackNumber, new TrackStretch(startSector, lengthSectors)));
         return GuessAnswer.Task;
+    }
+
+    public Task StopLearningAsync(DiscIdentity disc, CancellationToken cancellationToken)
+    {
+        PartRequests.Add(("StopLearning", disc, 0, default));
+        return Task.CompletedTask;
     }
 
     public Task TakeOutGuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)

@@ -312,9 +312,15 @@ public sealed record CleaningAsk(bool Answered, IReadOnlyList<int> Unreadable, I
 /// <summary>An attempt kept for a track: its number, the places it changes, counted from the track's start, and how many words.</summary>
 public sealed record TrackAttempt(int Number, IReadOnlyList<RecoveredRegion> Places, int WordsChanged) : Kept;
 
-/// <summary>What repair changed in a track.</summary>
-/// <summary>A part of a track with a best guess in, from the track's start, and how many samples it changed. Serves RIP-275.</summary>
-public sealed record PartGuess(int StartSector, int LengthSectors, int SamplesChanged) : Kept
+/// <summary>Which way a guess was worked out. Serves RIP-280.</summary>
+public enum GuessKind
+{
+    Best,
+    Ai,
+}
+
+/// <summary>A part of a track with a guess in, from the track's start, how many samples it changed, and its kind. Serves RIP-275, RIP-280.</summary>
+public sealed record PartGuess(int StartSector, int LengthSectors, int SamplesChanged, GuessKind Kind = GuessKind.Best) : Kept
 {
     public TrackStretch Stretch => new(StartSector, LengthSectors);
 }
@@ -325,6 +331,7 @@ public sealed record MarkedPart(int StartSector, int LengthSectors) : Kept
     public TrackStretch Stretch => new(StartSector, LengthSectors);
 }
 
+/// <summary>What repair changed in a track.</summary>
 public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead) : Kept;
 
 /// <summary>

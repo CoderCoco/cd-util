@@ -32,7 +32,7 @@ public class GuessTests
 
     private static async Task<int?> Guess(RipRig rig, bool marked = false)
     {
-        var task = rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, Part, marked, None);
+        var task = rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, Part, marked, GuessKind.Best, None);
         await rig.Finish(task);
         await rig.Until(() => rig.ItemOf(2) is { State: ItemState.Placed, LibraryFilesOutdated: false }, "track 2 to be placed again");
         return await task;
@@ -83,7 +83,7 @@ public class GuessTests
         var rig = await Read((_, _, _, _) => { });
         var asRead = rig.Audio(2);
 
-        Assert.Equal(0, await rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, Part, false, None));
+        Assert.Equal(0, await rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, Part, false, GuessKind.Best, None));
 
         Assert.Null(rig.ItemOf(2).Guesses);
         Assert.Equal(asRead, rig.Audio(2));
@@ -106,7 +106,7 @@ public class GuessTests
             }).ToList(),
         }, None);
 
-        Assert.Null(await rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, Part, false, None));
+        Assert.Null(await rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, Part, false, GuessKind.Best, None));
         Assert.Null(rig.ItemOf(2).Guesses);
     }
 

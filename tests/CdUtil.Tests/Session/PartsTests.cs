@@ -109,14 +109,14 @@ public class PartsTests
     {
         var h = Finished(i => i with { MarkedParts = new[] { new MarkedPart(3000, 50) } });
 
-        var flagged = (Task<int?>)h.Act((Func<Task>)(() => h.Session.GuessAsync(Disc.Id, 1, 900, 300, None)));
+        var flagged = (Task<int?>)h.Act((Func<Task>)(() => h.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Best, None)));
         Assert.Equal(new[] { new TrackStretch(900, 300) }, h.View.Finished.Single().Items[0].Guessing);
         h.Act(() => h.Rip.GuessAnswer.SetResult(0));
 
         Assert.Equal(0, flagged.Result);
         Assert.Empty(h.View.Finished.Single().Items[0].Guessing);
         h.Rip.GuessAnswer = new TaskCompletionSource<int?>(); h.Rip.GuessAnswer.SetResult(7);
-        Assert.Equal(7, h.Act(() => h.Session.GuessAsync(Disc.Id, 1, 3000, 50, None)));
+        Assert.Equal(7, h.Act(() => h.Session.GuessAsync(Disc.Id, 1, 3000, 50, GuessKind.Best, None)));
         Assert.Equal(
             new[] { (Disc.Id, 1, new TrackStretch(900, 300), false), (Disc.Id, 1, new TrackStretch(3000, 50), true) },
             h.Rip.Guessed);
@@ -130,11 +130,11 @@ public class PartsTests
         {
             Rebuilt = new RebuiltInfo(3, 4, new[] { new RecoveredRegion(1000, 10) }, 0.99),
         });
-        rebuilt.ActExpectingRefusal(() => rebuilt.Session.GuessAsync(Disc.Id, 1, 900, 300, None));
+        rebuilt.ActExpectingRefusal(() => rebuilt.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Best, None));
         var chosen = Finished(i => i with { Attempts = new[] { new TrackAttempt(1, new[] { new RecoveredRegion(1, 1) }, 1) }, ChosenAttempt = 1 });
-        chosen.ActExpectingRefusal(() => chosen.Session.GuessAsync(Disc.Id, 1, 900, 300, None));
+        chosen.ActExpectingRefusal(() => chosen.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Best, None));
         var plain = Finished();
-        plain.ActExpectingRefusal(() => plain.Session.GuessAsync(Disc.Id, 1, 5000, 30, None));
+        plain.ActExpectingRefusal(() => plain.Session.GuessAsync(Disc.Id, 1, 5000, 30, GuessKind.Best, None));
 
         Assert.Empty(rebuilt.Rip.Guessed.Concat(chosen.Rip.Guessed).Concat(plain.Rip.Guessed));
     }
@@ -151,5 +151,99 @@ public class PartsTests
         h.Act(() => h.Session.TakeOutGuessAsync(Disc.Id, 1, 900, 300, None));
 
         Assert.Equal(new[] { (Disc.Id, 1, new TrackStretch(900, 300)) }, h.Rip.TakenOut);
+    }
+
+    private static Task<int?> AskAi(SessionHarness h) =>
+        (Task<int?>)h.Act((Func<Task>)(() => h.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Ai, None)));
+
+    // @spec SES-354, SES-355, SES-357
+    [Fact]
+    public void An_ai_guess_learns_the_disc_first_showing_how_far_it_has_got()
+    {
+        var h = Finished();
+        h.Rip.GuessAnswer.SetResult(5);
+        Assert.Equal(1, h.View.Finished.Single().Items[0].SongsToLearnFrom);
+
+        var asked = AskAi(h);
+        var (disc, progress, _) = Assert.Single(h.Rip.Learnings);
+        Assert.Equal(Disc.Id, disc);
+        Assert.Equal(0.0, h.View.Finished.Single().Items[0].Learning);
+        h.Act(() => progress.Report(0.4));
+        Assert.Equal(0.4, h.View.Finished.Single().Items[0].Learning);
+        Assert.Null(h.View.Finished.Single().Items[1].Learning);
+        Assert.Empty(h.Rip.Guessed);
+
+        h.Act(() => h.Rip.LearnAnswer.SetResult(true));
+
+        Assert.Equal(5, asked.Result);
+        Assert.Equal(new[] { GuessKind.Ai }, h.Rip.GuessKinds);
+        Assert.Null(h.View.Finished.Single().Items[0].Learning);
+
+        // Once learnt, an AI guess goes straight in.
+        h.Act(() => h.Session.TakeOutGuessAsync(Disc.Id, 1, 900, 300, None));
+        Assert.Equal(5, h.Act(() => h.Session.GuessAsync(Disc.Id, 1, 3000 - 2000, 50, GuessKind.Ai, None)));
+        Assert.Single(h.Rip.Learnings);
+    }
+
+    // @spec SES-355
+    [Fact]
+    public void Stopping_learning_puts_no_guess_in()
+    {
+        var h = Finished();
+        var asked = AskAi(h);
+
+        h.Act(() => h.Session.StopLearningAsync(Disc.Id, None));
+
+        Assert.True(Assert.Single(h.Rip.Learnings).Stop.IsCancellationRequested);
+        Assert.Null(asked.Result);
+        Assert.Empty(h.Rip.Guessed);
+        Assert.Null(h.View.Finished.Single().Items[0].Learning);
+    }
+
+    // @spec SES-356
+    [Fact]
+    public void A_disc_starting_to_be_read_stops_learning()
+    {
+        var h = Finished();
+        var asked = AskAi(h);
+
+        h.Insert(TestDisc.AudioCd("disc-B"));
+
+        Assert.True(Assert.Single(h.Rip.Learnings).Stop.IsCancellationRequested);
+        Assert.Null(asked.Result);
+        Assert.Empty(h.Rip.Guessed);
+        h.ActExpectingRefusal(() => h.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Ai, None));
+    }
+
+    // @spec SES-354, SES-357
+    [Fact]
+    public void No_ai_guess_is_asked_for_a_disc_with_nothing_to_learn_from()
+    {
+        var h = Finished();
+        h.Rip.Learnable = 0;
+
+        h.ActExpectingRefusal(() => h.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Ai, None));
+
+        Assert.Empty(h.Rip.Learnings);
+        Assert.Equal(0, h.View.Finished.Single().Items[0].SongsToLearnFrom);
+    }
+
+    // @spec SES-357, SES-358
+    [Fact]
+    public void Asking_for_the_other_kind_of_guess_takes_the_one_in_out_first()
+    {
+        var h = Finished(i => i with { Guesses = new[] { new PartGuess(900, 300, 4, GuessKind.Best) } });
+        h.Rip.Learnt = true;
+        h.Rip.GuessAnswer.SetResult(3);
+        h.Rip.OnTakeOut = (_, _, _) => h.Records.Mutate(Disc.Id, e => e with
+        {
+            Parts = e.Parts.Select(p => p with { Items = p.Items.Select(i => i with { Guesses = null }).ToList() }).ToList(),
+        });
+        Assert.Equal(GuessKind.Best, h.View.Finished.Single().Items[0].Guesses.Single().Kind);
+
+        Assert.Equal(3, h.Act(() => h.Session.GuessAsync(Disc.Id, 1, 900, 300, GuessKind.Ai, None)));
+
+        Assert.Equal(new[] { (Disc.Id, 1, new TrackStretch(900, 300)) }, h.Rip.TakenOut);
+        Assert.Equal(new[] { GuessKind.Ai }, h.Rip.GuessKinds);
     }
 }

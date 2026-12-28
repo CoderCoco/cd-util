@@ -323,10 +323,19 @@ public interface IRipPipeline
     Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Puts a best guess into a part of a finished track: the number of samples it changed, 0 where
-    /// nothing stood out, null where it was refused or failed. Serves RIP-274..276, RIP-278.
+    /// Puts a guess of a kind into a part of a finished track: the number of samples it changed, 0 where
+    /// nothing stood out, null where it was refused or failed. Serves RIP-274..276, RIP-278, RIP-280.
     /// </summary>
-    Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, CancellationToken cancellationToken);
+    Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, GuessKind kind, CancellationToken cancellationToken);
+
+    /// <summary>Learns a finished disc's sound from its tracks that match other rips; false where it could not or was stopped. Serves RIP-281, RIP-282.</summary>
+    Task<bool> LearnSoundAsync(DiscIdentity disc, IProgress<double> progress, CancellationToken cancellationToken);
+
+    /// <summary>How many tracks of a disc its sound can be learnt from. Serves RIP-283.</summary>
+    int SongsToLearnFrom(DiscIdentity disc);
+
+    /// <summary>Whether a disc's sound has been learnt. Serves RIP-283.</summary>
+    bool HasLearnt(DiscIdentity disc);
 
     /// <summary>Takes a part's guess out, back to as read. Serves RIP-277.</summary>
     Task TakeOutGuessAsync(DiscIdentity disc, int track, TrackStretch part, CancellationToken cancellationToken);

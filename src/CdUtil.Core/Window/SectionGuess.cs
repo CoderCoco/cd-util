@@ -5,11 +5,15 @@ namespace CdUtil.Core.Window;
 // What a section plays: as read, or a best guess put in. Serves UI-606..609, UI-613.
 public sealed partial class SectionViewModel
 {
-    private const string Working = "Putting in the best guess…";
+    private const string Working = "Putting in the guess…";
+    private const string NothingToLearn = "Nothing to learn from: no song on this CD matched other rips";
     private const string NothingFound = "Nothing here stands out to change";
 
     private bool _offersUse;
     private bool _guessInUse;
+    private GuessKind? _kindInUse;
+    private bool _canAiGuess;
+    private double? _learning;
     private bool _guessBusy;
     private bool _nothingFound;
     private bool _canRemove;
@@ -22,6 +26,24 @@ public sealed partial class SectionViewModel
     /// <summary>Whether a best guess is in the track for the section.</summary>
     public bool GuessInUse => _guessInUse;
 
+    /// <summary>Whether the guess in is a best guess.</summary>
+    public bool BestGuessInUse => _kindInUse == GuessKind.Best;
+
+    /// <summary>Whether the guess in is an AI guess.</summary>
+    // @spec UI-630
+    public bool AiGuessInUse => _kindInUse == GuessKind.Ai;
+
+    /// <summary>Whether AI guess can be pressed: its disc has a song to learn from.</summary>
+    // @spec UI-630
+    public bool CanAiGuess => _canAiGuess;
+
+    /// <summary>Why AI guess cannot be pressed; null where it can.</summary>
+    public string? AiGuessNote => _offersUse && !_canAiGuess ? NothingToLearn : null;
+
+    /// <summary>How far learning the CD's sound has got, while this section waits on it; null otherwise.</summary>
+    // @spec UI-631
+    public string? LearningText => _learning is { } share ? $"Learning this CD's sound… {(int)Math.Round(share * 100)}%" : null;
+
     /// <summary>Whether the section plays as it was read.</summary>
     public bool AsReadInUse => !_guessInUse;
 
@@ -31,7 +53,7 @@ public sealed partial class SectionViewModel
 
     /// <summary>What the Use row says of a guess under way, or of one that found nothing; null otherwise.</summary>
     // @spec UI-608
-    public string? GuessStatus => _guessBusy ? Working : _nothingFound ? NothingFound : null;
+    public string? GuessStatus => _learning is not null ? null : _guessBusy ? Working : _nothingFound ? NothingFound : null;
 
     /// <summary>The quiet line under the Use row.</summary>
     // @spec UI-609
@@ -43,15 +65,25 @@ public sealed partial class SectionViewModel
 
     /// <summary>Best guess.</summary>
     // @spec UI-606, UI-608
-    public async Task UseGuessAsync()
+    public Task UseGuessAsync() => GuessAsync(GuessKind.Best);
+
+    /// <summary>AI guess.</summary>
+    // @spec UI-630
+    public Task UseAiGuessAsync() => _canAiGuess ? GuessAsync(GuessKind.Ai) : Task.CompletedTask;
+
+    /// <summary>Stop, while the CD's sound is learnt.</summary>
+    // @spec UI-631
+    public Task StopLearningAsync() => _learning is null ? Task.CompletedTask : Book.StopLearningAsync(Disc);
+
+    private async Task GuessAsync(GuessKind kind)
     {
-        if (!_offersUse || _guessInUse || _guessBusy)
+        if (!_offersUse || _kindInUse == kind || _guessBusy)
         {
             return;
         }
 
         SetNothingFound(false);
-        var changed = await Book.GuessAsync(this);
+        var changed = await Book.GuessAsync(this, kind);
         SetNothingFound(changed == 0);
     }
 
@@ -85,6 +117,23 @@ public sealed partial class SectionViewModel
             _guessInUse = guess is not null;
             Raise(nameof(GuessInUse));
             Raise(nameof(AsReadInUse));
+        }
+
+        if (_kindInUse != guess?.Kind)
+        {
+            _kindInUse = guess?.Kind;
+            Raise(nameof(BestGuessInUse));
+            Raise(nameof(AiGuessInUse));
+        }
+
+        Set(ref _canAiGuess, item.SongsToLearnFrom > 0, nameof(CanAiGuess));
+        Raise(nameof(AiGuessNote));
+        var learning = item.Learning is not null && item.Guessing.Any(part.Overlaps) ? item.Learning : null;
+        if (_learning != learning)
+        {
+            _learning = learning;
+            Raise(nameof(LearningText));
+            Raise(nameof(GuessStatus));
         }
 
         Set(ref _guessAsRead, guess is null ? null : Book.GuessAsReadClip(Disc, item, guess), nameof(GuessAsRead));

@@ -486,7 +486,7 @@ public class SectionPlayerTests
             Assert.Equal(new[] { 0d, 0, 24 }, narrow.Select(r => r.Y));
         });
     }
-    // @spec UI-606, UI-607, UI-609, UI-610, UI-611, UI-612, UI-613
+    // @spec UI-606, UI-607, UI-609, UI-610, UI-611, UI-612, UI-613, UI-630, UI-631
     [Fact]
     public void The_audio_of_a_part_is_chosen_and_parts_are_marked()
     {
@@ -503,13 +503,20 @@ public class SectionPlayerTests
                     {
                         Guesses = new[] { new GuessView(spots, @"C:\guesses\track03.wav") },
                         MarkedParts = new[] { new TrackStretch(44 * Second, 3 * Second) },
+                        SongsToLearnFrom = 2,
                     },
+                    Track(4, "Ironweed", (60, 2)) with { Guessing = new[] { new TrackStretch(60 * Second, 2 * Second) }, Learning = 0.4, SongsToLearnFrom = 2 },
                 });
-                var track = rig.Tracks[0];
+                var track = rig.Tracks.Single(t => t.TrackNumber == 3);
                 track.Marker!.Open();
                 track.Marker.DragEnd(104.0 / 271);
                 track.Marker.DragStart(100.0 / 271);
                 var view = new ListenTrackView { DataContext = track };
+                var learning = new ListenTrackView { DataContext = rig.Tracks.Single(t => t.TrackNumber == 4) };
+                Paint($"learning-{look}", learning, 720, 330);
+                Assert.Contains("Learning this CD's sound… 40%", Words(learning));
+                Assert.DoesNotContain("Nothing to learn from: no song on this CD matched other rips", Words(learning));
+                Press(Named(learning, "Stop learning this CD's sound"));
 
                 Paint($"guess-and-mark-{look}", view, 720, 760);
                 var words = Words(view);
@@ -522,14 +529,15 @@ public class SectionPlayerTests
                 }
 
                 Assert.Equal("Best guess · in use", Named(view, "Use the best guess").Content);
+                Assert.Equal("AI guess", Named(view, "Use the AI guess").Content);
                 Assert.Equal("As read", Named(view, "Use the part as read").Content);
                 Assert.NotNull(Named(view, "Play the part as read"));
                 Press(Named(view, "Use the part as read"));
                 Press(Named(view, "Remove this marked part"));
                 Press(Named(view, "Mark"));
                 Assert.Equal(
-                    new[] { "TakeOutGuessAsync", "RemovePartAsync", "MarkPartAsync" },
-                    rig.Session.Calls.Select(c => c.Method).Where(m => m.EndsWith("PartAsync") || m.EndsWith("GuessAsync")));
+                    new[] { "StopLearningAsync", "TakeOutGuessAsync", "RemovePartAsync", "MarkPartAsync" },
+                    rig.Session.Calls.Select(c => c.Method).Where(m => m.EndsWith("PartAsync") || m.EndsWith("GuessAsync") || m.EndsWith("LearningAsync")));
             }
         });
     }

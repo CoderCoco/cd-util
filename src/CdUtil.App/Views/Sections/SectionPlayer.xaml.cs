@@ -69,6 +69,22 @@ public partial class SectionPlayer : UserControl
         }
     }
 
+    private async void OnUseAiGuess(object sender, RoutedEventArgs e)
+    {
+        if (Section is { } section)
+        {
+            await section.UseAiGuessAsync();
+        }
+    }
+
+    private async void OnStopLearning(object sender, RoutedEventArgs e)
+    {
+        if (Section is { } section)
+        {
+            await section.StopLearningAsync();
+        }
+    }
+
     private async void OnUseAsRead(object sender, RoutedEventArgs e)
     {
         if (Section is { } section)

@@ -22,8 +22,14 @@ internal static class BestGuess
     /// than <paramref name="times"/> their stretch's typical miss, with a neighbour either side.
     /// The audio either side of the part is read, never changed.
     /// </summary>
-    // @spec RIP-274
-    public static void Fill(short[] interleaved, int from, int to, double times)
+    // @spec RIP-274, RIP-280
+    public static void Fill(short[] interleaved, int from, int to, double times) => Fill(interleaved, from, to, times, null);
+
+    /// <summary>
+    /// As the best guess, but with a disc's learnt sound filling each unbroken run of at most 8 of the
+    /// samples that stand out; the rest are interpolated.
+    /// </summary>
+    public static void Fill(short[] interleaved, int from, int to, double times, SoundModel? model)
     {
         var frames = interleaved.Length / 2;
         for (var c = 0; c < 2; c++)
@@ -35,6 +41,24 @@ internal static class BestGuess
             for (var start = from; start < to; start += Block) Spot(channel, start, Math.Min(Block, to - start), times, bad);
 
             var list = bad.Where(i => i >= from && i < to && i >= Order && i < frames - Order).ToList();
+            var all = list;
+            if (model is not null)
+            {
+                // Each unbroken run short enough for the network is its to fill; the rest are interpolated.
+                var rest = new List<int>();
+                for (var i = 0; i < list.Count;)
+                {
+                    var j = i;
+                    while (j + 1 < list.Count && list[j + 1] == list[j] + 1) j++;
+                    var (at, length) = (list[i], j - i + 1);
+                    if (SoundModel.Fits(frames, at, length)) model.Fill(channel, at, length);
+                    else rest.AddRange(list.GetRange(i, length));
+                    i = j + 1;
+                }
+
+                list = rest;
+            }
+
             for (var i = 0; i < list.Count;)
             {
                 var j = i;
@@ -43,7 +67,7 @@ internal static class BestGuess
                 i = j + 1;
             }
 
-            foreach (var at in list) interleaved[at * 2 + c] = (short)Math.Clamp(Math.Round(channel[at]), short.MinValue, short.MaxValue);
+            foreach (var at in all) interleaved[at * 2 + c] = (short)Math.Clamp(Math.Round(channel[at]), short.MinValue, short.MaxValue);
         }
     }
 
