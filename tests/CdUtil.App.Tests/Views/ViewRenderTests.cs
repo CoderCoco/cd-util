@@ -1192,7 +1192,7 @@ public partial class ViewRenderTests
         thread.Start();
         thread.Join();
         Assert.Null(failure);
-        Assert.Contains("Listen to the hard spots", shown);
+        Assert.Contains("Spots to check", shown);
         Assert.Contains("11", shown);
         Assert.Contains("Lonely Grill", shown);
     }

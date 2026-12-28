@@ -1,4 +1,5 @@
 using System.IO;
+using CdUtil.App.Media;
 using CdUtil.App.Platform;
 
 namespace CdUtil.App.Tests.Platform;
@@ -35,6 +36,49 @@ public class MediaAudioPlayerTests
         thread.Join();
 
         Assert.Null(failure);
+    }
+
+    // @spec UI-636, UI-268
+    [Fact]
+    public void A_short_stretch_of_flac_is_under_way_at_once_and_runs_to_its_end()
+    {
+        using var folder = new TempFolder();
+        var saved = Path.Combine(folder.Path, "track.flac");
+        using (var flac = File.Create(saved))
+        {
+            new CueToolsFlacEncoder().EncodeAsync(new MemoryStream(new byte[44100 * 4 * 4]), flac, CancellationToken.None).Wait();
+        }
+
+        Exception? failure = null;
+        var soon = TimeSpan.Zero;
+        var moves = 0;
+        var ended = false;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var player = new MediaAudioPlayer();
+                player.Moved += (_, _) => moves++;
+                player.Ended += (_, _) => ended = true;
+                player.Play(saved, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(3));
+                Pump(TimeSpan.FromMilliseconds(200));
+                soon = player.Position;
+                File.Delete(saved);
+                Pump(TimeSpan.FromSeconds(1.5));
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(failure);
+        Assert.InRange(soon, TimeSpan.FromSeconds(2.1), TimeSpan.FromSeconds(2.5));
+        Assert.True(moves >= 20, $"moved {moves} times");
+        Assert.True(ended);
     }
 
     private static void Pump(TimeSpan time)

@@ -143,7 +143,7 @@ public sealed class SectionBar : FrameworkElement
             FollowPieces();
             InvalidateVisual();
         }
-        else if (e.PropertyName is nameof(SectionViewModel.Marks) || e.PropertyName is nameof(SectionViewModel.Playhead) && !IsZoomed)
+        else if (e.PropertyName is nameof(SectionViewModel.Marks) or nameof(SectionViewModel.SectionStart) or nameof(SectionViewModel.SectionEnd) || e.PropertyName is nameof(SectionViewModel.Playhead) && !IsZoomed)
         {
             InvalidateVisual();
         }
@@ -188,14 +188,34 @@ public sealed class SectionBar : FrameworkElement
 
             DrawMarks(22, 14, 2);
             drawingContext.Pop();
+
+            // What is only heard, either side of the section, is veiled. @spec UI-637
+            drawingContext.PushOpacity(0.6);
+            var (start, end) = (section.SectionStart * width, section.SectionEnd * width);
+            drawingContext.DrawRectangle(Colour("SurfaceBrush"), null, new Rect(0, 0, Math.Max(0, start), height));
+            drawingContext.DrawRectangle(Colour("SurfaceBrush"), null, new Rect(end, 0, Math.Max(0, width - end), height));
+            drawingContext.Pop();
         }
         else
+        {
+            var top = (height - 8) / 2;
+            // What is only heard, either side of the section, is dimmer. @spec UI-637
+            drawingContext.PushOpacity(0.4);
+            DrawTrack();
+            drawingContext.Pop();
+            var (start, end) = (section.SectionStart * width, section.SectionEnd * width);
+            drawingContext.PushClip(new RectangleGeometry(new Rect(start, 0, Math.Max(0, end - start), height)));
+            DrawTrack();
+            drawingContext.Pop();
+            DrawMarks(top, 8, 1);
+        }
+
+        void DrawTrack()
         {
             var top = (height - 8) / 2;
             drawingContext.DrawRoundedRectangle(Colour("RingTrackBrush"), null, new Rect(0, top, width, 8), 4, 4);
             drawingContext.DrawRoundedRectangle(
                 Colour("GoodBrush"), null, new Rect(0, top, width * Math.Clamp(section.Playhead ?? 0, 0, 1), 8), 4, 4);
-            DrawMarks(top, 8, 1);
         }
 
         void DrawMarks(double top, double high, double radius)

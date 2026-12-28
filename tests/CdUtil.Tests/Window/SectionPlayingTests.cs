@@ -68,6 +68,26 @@ public class SectionPlayingTests
         Assert.Equal("0:12 / 0:24", section.PositionText);
     }
 
+    // @spec UI-319, UI-637
+    [Fact]
+    public void The_bar_covers_the_audio_played_either_side_of_the_section()
+    {
+        // A part marked a second after the spot ends at 0:30, so each section stops half way to the other.
+        var h = Shown(Track() with { MarkedParts = new[] { new TrackStretch(2325, 75) } });
+        var sections = h.Window.Main.DamagedDiscs[0].Tracks[0].RatedSections;
+        var (spot, marked) = (sections[0], sections[1]);
+
+        Assert.Equal((0.0, 0.937), (spot.SectionStart, Math.Round(spot.SectionEnd, 3)));
+        Assert.Equal((0.299, 1.0), (Math.Round(marked.SectionStart, 3), marked.SectionEnd));
+        Assert.Equal("0:00 / 0:05", marked.PositionText);
+
+        marked.TogglePlay();
+        Assert.Equal((29, 34), Last(h));
+        h.Player.MoveTo(29.5);
+
+        Assert.InRange(marked.Playhead!.Value, 0.09, 0.11);
+    }
+
     // @spec UI-453
     [Fact]
     public void Playing_starts_over_once_it_has_reached_the_end()

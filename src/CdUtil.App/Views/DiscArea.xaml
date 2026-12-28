@@ -298,7 +298,7 @@
                             </Style>
                         </Border.Style>
                         <StackPanel x:Name="Listen" DataContext="{Binding Listen}">
-                            <TextBlock Text="Listen to the hard spots" Style="{StaticResource CardHeadline}" />
+                            <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource CardHeadline}" />
                             <TextBlock Style="{StaticResource Muted}" Text="{Binding Name}" />
                             <ItemsControl ItemsSource="{Binding Tracks}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -601,7 +601,7 @@
                             </Style>
                         </Border.Style>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionLabel}" Text="LISTEN TO THE HARD SPOTS" AutomationProperties.Name="Listen to the hard spots" />
+                            <TextBlock Style="{StaticResource SectionLabel}" Text="{Binding HardSpotsLabel, Mode=OneWay}" AutomationProperties.Name="{Binding HardSpotsTitle, Mode=OneWay}" />
                             <ItemsControl ItemsSource="{Binding HardSpots}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>

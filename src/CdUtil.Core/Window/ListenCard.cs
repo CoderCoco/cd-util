@@ -31,6 +31,9 @@ public sealed record ListenTrack(
     // @spec UI-468
     public CardTag? SummaryTag { get; init; }
 
+    /// <summary>Whether the track was repaired and matches other rips, so there is nothing left to judge.</summary>
+    public bool IsProven { get; init; }
+
     /// <summary>Whether the track was rebuilt.</summary>
     public bool IsRebuilt { get; init; }
 
@@ -45,6 +48,13 @@ public sealed record ListenTrack(
 /// <summary>A finished disc's unsettled spots, ready to play.</summary>
 public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
 {
+    /// <summary>What heads the card.</summary>
+    public string Title => TitleOf(Tracks);
+
+    // @spec UI-416
+    internal static string TitleOf(IReadOnlyList<ListenTrack> tracks) =>
+        tracks.All(t => t.IsProven) ? "Repaired spots" : "Spots to check";
+
     /// <summary>The card of a disc; null where it has no unsettled spot that can be offered.</summary>
     internal static ListenCard? For(FinishedEntry? entry, ClipPlayback playback)
     {
@@ -66,6 +76,9 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
                 playback.ClipsFor(entry.Disc, i, i.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors))),
                 entry.Disc,
                 i.TrackNumber ?? 0)
+            {
+                IsProven = i.Rebuilt is not null && i.Verdict?.Kind == TrackVerdictKind.Matches,
+            }
                 .WithSections(entry, i, playback))
             .Where(t => t.Clips.Count > 0)
             .ToArray();
@@ -75,6 +88,6 @@ public sealed record ListenCard(string Name, IReadOnlyList<ListenTrack> Tracks)
         a is null || b is null
             ? a is null && b is null
             : a.Name == b.Name && a.Tracks.Count == b.Tracks.Count
-              && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.Clips.SequenceEqual(p.Second.Clips)
+              && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading && p.First.IsProven == p.Second.IsProven && p.First.Clips.SequenceEqual(p.Second.Clips)
                   && ListenWords.SameSections(p.First, p.Second));
 }

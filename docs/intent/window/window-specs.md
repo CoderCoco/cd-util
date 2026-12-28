@@ -90,6 +90,7 @@ Design: `window-design.md`
 - [x] **UI-178**: The window shall show for each clip a play button worded `▶ M:SS – M:SS`, followed by `· N spots` where the clip holds more than one spot.
 - [x] **UI-179**: When a clip's play button is pressed, the window shall play that stretch of the track's saved file through the default audio output, from the FLAC file where the track has one in the library and otherwise the MP3 file, and shall stop at the clip's end.
 - [x] **UI-180**: While a clip is playing, the window shall show its button as a stop button, shall show how far through the clip playback is with a mark at each spot's place and a playhead drawn over the marks, and shall stop playing when that button is pressed or another clip is started.
+- [x] **UI-636**: When a stretch of 60 seconds or less of a FLAC file is played, the window shall have it under way within 200 milliseconds of the press, and while it plays shall move the playhead at least 20 times a second to its end.
 - [x] **UI-181**: While a track has no saved file that can be opened, the window shall disable the track's play buttons and give the reason: `not saved yet`, or `the save drive is not connected`.
 - [x] **UI-182**: When a spot on the disc map is clicked, the disc map shall play the clip that holds that spot.
 - [x] **UI-222**: The disc map shall redraw a view of 800 by 800 pixels in no more than 33 milliseconds at every zoom.
@@ -277,7 +278,7 @@ Design: `window-design.md`
 - [x] **UI-316**: When a rating leaves every section of a track rated 2 or better, the window shall say `<album>, track N, <times> rated <rating> · <name>`, the name being that of the rating given, in the line of UI-274, whose Undo shall restore what was said of that section before.
 - [x] **UI-317**: The window shall provide the help card `What to listen for`, with its introduction and the name and description of each of the five ratings, open at first and foldable.
 - [x] **UI-318**: A section shall give its times with its count of spots, `rebuilt` for a rebuilt place, or `Whole track` before the times of a whole track.
-- [x] **UI-319**: A section shall give the place last played in it, or chosen on its bar (UI-452), as a share of its length and as `elapsed / length`, keeping it when playing stops.
+- [x] **UI-319**: A section shall give the place last played in it, or chosen on its bar (UI-452), as a share of its bar (UI-637) and as `elapsed / length` of it, keeping it when playing stops.
 
 ## Splitting a section
 
@@ -286,7 +287,8 @@ Design: `window-design.md`
 - [x] **UI-322**: While a divider is dragged, it and the times of the pieces beside it shall follow, staying at least one second from the neighbouring divider or end; when it is let go, the window shall ask Session to record it.
 - [x] **UI-323**: When asked to join a piece with the next, the window shall ask Session to remove the divider between them; the last piece shall not offer it.
 - [x] **UI-324**: A split section shall provide each piece with its times, count of spots, own clip, rating and Undo, and shall offer no rating as a whole.
-- [x] **UI-325**: A section shall provide the times to write under its bar: its start, and round times within it.
+- [x] **UI-325**: A section shall provide the times to write under its bar: the start of the bar (UI-637), and round times within it.
+- [x] **UI-637**: A section's bar shall cover all that the section's play button plays, with the part before and after the section itself drawn dimmer.
 - [x] **UI-326**: Sections of one track shall not overlap: where the audio heard around two of them does, each shall end half way between their spots.
 
 ## The section player
@@ -455,7 +457,7 @@ Design: `window-design.md`
 - [x] **UI-413**: While Session provides a last disc, the disc's area shall show `Put the next CD in drive F:`, F being the selected drive, above the last disc's cover, album, artist, when it came out, how it stands, ring and figures. A title too long for one line shall take a second there before it is cut short.
 - [x] **UI-414**: While Session provides a last disc, the disc's area shall offer for it `Wrong album?`, `Make report` and the disc map as its card in the Finished list does, and show `Rip again` disabled beside the reason of UI-376.
 - [x] **UI-415**: While Session provides a last disc, the disc's area shall list its tracks, with `Sounds fine` and `Undo sounds fine` on the selected one under the conditions of UI-258 and UI-275.
-- [x] **UI-416**: While Session provides a last disc with a spot to listen to (UI-374), the disc's area shall show `Listen to the hard spots` with the block of UI-468 for each such track, once.
+- [x] **UI-416**: While Session provides a last disc with a spot to listen to (UI-374), the disc's area shall show the block of UI-468 for each such track, once, headed `Repaired spots` while every track listed was repaired and matches other rips, and `Spots to check` otherwise; the spots offered once a disc is out shall be headed the same way.
 
 ## The figures' area
 
