@@ -191,6 +191,54 @@ public class RetryTests
         Assert.Equal(new[] { 2 }, result.AttemptTracks);
     }
 
+    /// <summary>Has a best guess put into the second track that changes its sector 3's first sample.</summary>
+    private static async Task Guessed(RipRig rig)
+    {
+        var task = rig.Pipeline.UseGuessAsync(RipRig.Disc, 2, new TrackStretch(3, 2), false, CancellationToken.None);
+        await rig.Finish(task);
+        Assert.Equal(1, await task);
+        await rig.Until(() => rig.ItemOf(2) is { State: ItemState.Placed, LibraryFilesOutdated: false }, "the guess to be placed");
+        rig.Fs.Seed(FlacPath(2), rig.Library.Files[(2, AudioFormat.Flac)]);
+    }
+
+    // @spec RIP-279
+    [Fact]
+    public async Task A_guess_is_taken_out_of_the_copy_before_the_try()
+    {
+        var rig = Finished();
+        rig.Guesser = (audio, from, _, _) => audio[from * 2] = 77;
+        await Guessed(rig);
+        var seen = new byte[Length * RipRig.Sector];
+        rig.Repair.Answer = (_, audio) =>
+        {
+            audio.Read(Length, Length, seen);
+            return new RepairResult(RepairOutcome.TooDamaged, Array.Empty<Correction>());
+        };
+
+        await Try(rig);
+
+        Assert.Equal(RipRig.Truth(Length, Length), seen);
+        Assert.Single(rig.ItemOf(2).Guesses!);
+    }
+
+    // @spec RIP-279
+    [Fact]
+    public async Task A_proven_repair_clears_the_guesses()
+    {
+        var rig = Finished();
+        rig.Guesser = (audio, from, _, _) => audio[from * 2] = 77;
+        await Guessed(rig);
+        var clip = rig.Pipeline.GuessClip(RipRig.Disc, 2, new TrackStretch(3, 2));
+        Answer(rig, Repaired);
+
+        await Try(rig);
+        await rig.Until(() => rig.ItemOf(2) is { State: ItemState.Placed, LibraryFilesOutdated: false }, "track 2 to be placed again");
+
+        Assert.Null(rig.ItemOf(2).Guesses);
+        Assert.Equal(Changed(), FakeFlacEncoder.Payload(rig.Library.Files[(2, AudioFormat.Flac)]));
+        Assert.False(rig.Fs.FileExists(clip));
+    }
+
     // @spec RIP-263
     [Fact]
     public async Task A_disc_found_to_match_already_has_its_tracks_recorded_as_matching()

@@ -15,6 +15,9 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <!-- @spec UI-610 -->
+                <views:MarkPartView DataContext="{Binding Block.Marker}"
+                                    Visibility="{Binding Converter={StaticResource PresentToVisibility}}" />
                 <WrapPanel Margin="0,8,0,0">
                     <!-- @spec UI-220, UI-275 -->
                     <Button Content="Sounds fine" Style="{StaticResource GoodButton}" Margin="0,2,8,2" FontSize="13" Click="OnSoundsFine"

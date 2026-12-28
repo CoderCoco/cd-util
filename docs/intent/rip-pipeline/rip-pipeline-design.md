@@ -468,6 +468,40 @@ they are.
 A reading of the disc that starts during a try stops the try first. Once
 corrections are being applied they are finished.
 
+## A best guess for a part
+
+Where repair cannot prove a track, the person may still prefer a smoother guess
+to what the drive gave for a part of it. A best guess changes only the samples
+of the part that stand out from the music around them, and nothing else of the
+track.
+
+A sample stands out when both the forward and the backward prediction of it, by
+a 32nd-order model fitted to the music either side, miss it by more than eight
+times the typical miss of the quieter nine tenths of its stretch of 2048
+samples; five times for a part the person marked, since they have heard
+something there. Each such sample and its neighbour either side are refilled by
+least-squares interpolation from that model, fitted on 1024 samples either side,
+in runs of at most 64 samples, each channel on its own. The guess is worked out
+from the part as read, so putting it in again gives the same audio.
+
+The guess is written into the track's audio the way an attempt is, decoded from
+the FLAC where the working audio is gone, and the track's files are made again.
+Its words, each with its value as read and as guessed, are kept in a file of the
+disc's working folder and the part is recorded on the track in the disc record,
+so going back to as read writes exactly the as-read values back and makes the
+files again. A clip of the part as read, with 5 seconds either side, is kept
+beside the words so the two can be compared by ear. A part where nothing stands
+out changes nothing and is not recorded. A guess is never proof: the track keeps its regions, verdict and
+damage label.
+
+A guess and a chosen attempt both rewrite samples and both undo by writing
+as-read values, so a track has only one kind at a time: no guess is put in while
+an attempt is chosen, and no attempt is chosen while a guess is in. Trying a
+repair again writes each guess's words back as read in its copy, as it does a
+chosen attempt's, so the repair data is checked against the audio as read; a
+try that proves the track clears its guesses with everything else. Reading a
+track afresh drops its guesses.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
@@ -487,13 +521,17 @@ corrections are being applied they are finished.
 | FLAC check | Decode and compare before deleting the raw audio | Trust the encoder | The FLAC is the master copy; confirming it costs little and the raw audio is gone afterwards. |
 | FLAC encoder | A managed .NET library (candidate: `CUETools.Codecs.FLAKE`), accepted only if it passes the decode-and-compare test on real tracks | Bundling the reference `libFLAC` native library | Managed code keeps the app a single folder with no native build variants. The reference library is the fallback. |
 | MP3 encoder | LAME through `NAudio.Lame` | Windows Media Foundation's MP3 encoder | LAME's output quality at 320 kbps is the accepted reference, and it ships inside the package. |
+| What a best guess changes | Only samples that stand out, refilled from the music either side | Refill the whole part; a learnt model | Refilling a whole part smears seconds of real music, and least-squares interpolation over a long gap is unsound. A small model trained on one disc's verified songs missed single wrong samples by about ten times as much as interpolation. |
+| Undoing a guess | Keep every changed word with its value as read | Keep a copy of the part as read; decode the old FLAC | The words restore the as-read audio exactly and take little room, as attempts already do. |
 | Stubborn drops | Skip forward in doubling steps after 3 drops in one place | Retry forever; abandon the disc | Forever blocks the stack on one disc; abandoning loses the readable remainder. |
 
 ## Open Questions & Future Decisions
 
 ### Deferred
 1. Whether the backlog limits (4 GB, 2 GB) should be settings.
-2. Giving up on spots at the same angle as a known scratch, once logged sectors
+2. An AI guess beside the best guess, from a model trained on the disc's own
+   verified songs, once one measures closer than interpolation.
+3. Giving up on spots at the same angle as a known scratch, once logged sectors
    from a scratched disc show that the angles line up. See
    `decisions/stalling-spots.md`.
 

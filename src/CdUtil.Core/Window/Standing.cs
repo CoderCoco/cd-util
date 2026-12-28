@@ -61,7 +61,7 @@ internal static class Standings
         }
 
         var spots = SectionRatings.Spots(item);
-        return worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits) ? rated : Standing.Scratched;
+        return worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits, item.MarkedParts) ? rated : Standing.Scratched;
     }
 
     /// <summary>The tag of a standing that is said by name; null for one that is not.</summary>

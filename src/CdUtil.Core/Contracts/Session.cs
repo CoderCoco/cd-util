@@ -128,6 +128,15 @@ public sealed record ItemView(
     /// <summary>Stretches agreed on only after re-reading, to be confirmed by ear. Serves SES-343.</summary>
     public IReadOnlyList<TrackStretch> ToConfirm { get; init; } = Array.Empty<TrackStretch>();
 
+    /// <summary>The parts the person marked to be heard. Serves SES-351.</summary>
+    public IReadOnlyList<TrackStretch> MarkedParts { get; init; } = Array.Empty<TrackStretch>();
+
+    /// <summary>The parts with a best guess in, each with its clip as read. Serves SES-351.</summary>
+    public IReadOnlyList<GuessView> Guesses { get; init; } = Array.Empty<GuessView>();
+
+    /// <summary>The parts whose guess is being put in or taken out. Serves SES-351.</summary>
+    public IReadOnlyList<TrackStretch> Guessing { get; init; } = Array.Empty<TrackStretch>();
+
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }
@@ -136,6 +145,9 @@ public sealed record ItemView(
 public sealed record AttemptView(int Number, int WordsChanged, IReadOnlyList<AttemptPlace> Places);
 
 /// <summary>A place an attempt changes, from the track's start, with its clips; a clip is empty where it is not kept.</summary>
+/// <summary>A part with a best guess in, and its clip as read (empty where it is not kept). Serves SES-351.</summary>
+public sealed record GuessView(TrackStretch Part, string AsRead);
+
 public sealed record AttemptPlace(RecoveredRegion Place, string AsRead, string Attempt);
 
 /// <summary>
@@ -674,6 +686,21 @@ public interface ISession
 
     /// <summary>Tries a repair again on a finished disc from its saved files. Serves SES-339.</summary>
     Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken);
+
+    /// <summary>Marks a part of a finished track to be heard. Serves SES-346.</summary>
+    Task MarkPartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);
+
+    /// <summary>Removes a marked part, its guess first. Serves SES-348.</summary>
+    Task RemovePartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Has a best guess put into a part: how many samples it changed, 0 where nothing stood out, null
+    /// where it was refused or failed. Serves SES-349, SES-353.
+    /// </summary>
+    Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);
+
+    /// <summary>Has a part's guess taken out, back to as read. Serves SES-350.</summary>
+    Task TakeOutGuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken);
 
     /// <summary>
     /// Discards what was read but not yet placed of the unfinished disc in the drive and reads it

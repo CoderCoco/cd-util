@@ -71,8 +71,8 @@ public sealed partial class DiscSession
             return true;
         }
 
-        // @spec SES-343
-        if (SectionRatings.ToConfirm(item).Any(stretch.Overlaps))
+        // @spec SES-343, SES-347
+        if (SectionRatings.ToConfirm(item).Concat(SectionRatings.Marked(item)).Any(stretch.Overlaps))
         {
             return true;
         }
@@ -91,8 +91,13 @@ public sealed partial class DiscSession
     private Task SayAsync(DiscIdentity disc, int trackNumber, TrackStretch stretch, HeardSection? said) =>
         ChangeTrackAsync(disc, trackNumber, item =>
         {
+            // What was said of a marked part stands beside what is said of the whole track around it.
+            // @spec SES-347
+            var marked = SectionRatings.Marked(item);
+            bool Inside(TrackStretch s) => marked.Any(m => m.Holds(s));
             var heard = (item.Heard ?? Array.Empty<HeardSection>())
-                .Where(h => !h.Overlaps(stretch.StartSector, stretch.LengthSectors))
+                .Where(h => !h.Overlaps(stretch.StartSector, stretch.LengthSectors)
+                    || Inside(new TrackStretch(h.StartSector, h.LengthSectors)) != Inside(stretch))
                 .ToList();
             if (said is not null)
             {
@@ -103,7 +108,8 @@ public sealed partial class DiscSession
             var splits = item.Splits?.Where(s => s.Pieces().Contains(stretch) || !s.Stretch.Overlaps(stretch)).ToList();
             // @spec SES-345
             var settles = SpotsToHear(item).Count > 0 || item.Verdict is { Kind: TrackVerdictKind.Differs };
-            var fine = said is { Fine: true } && (item.SoundsFine || settles && SectionRatings.AllFine(SpotsToHear(item), heard, splits));
+            var fine = said is { Fine: true } && heard.All(h => h.Rating is not >= 3)
+                && (item.SoundsFine || settles && SectionRatings.AllFine(SpotsToHear(item), heard, splits, SectionRatings.Marked(item)));
             return item with { Heard = heard, Splits = splits, SoundsFine = fine };
         });
 

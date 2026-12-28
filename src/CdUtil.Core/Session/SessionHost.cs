@@ -172,6 +172,18 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.RepairAgainAsync(disc, cancellationToken));
 
+    public Task MarkPartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) =>
+        Ask(() => _session.MarkPartAsync(disc, trackNumber, startSector, lengthSectors, cancellationToken));
+
+    public Task RemovePartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) =>
+        Ask(() => _session.RemovePartAsync(disc, trackNumber, startSector, lengthSectors, cancellationToken));
+
+    public Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) =>
+        Ask(() => _session.GuessAsync(disc, trackNumber, startSector, lengthSectors, cancellationToken));
+
+    public Task TakeOutGuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken) =>
+        Ask(() => _session.TakeOutGuessAsync(disc, trackNumber, startSector, lengthSectors, cancellationToken));
+
     public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.UndoSoundsFineAsync(disc, trackNumber, cancellationToken));
 

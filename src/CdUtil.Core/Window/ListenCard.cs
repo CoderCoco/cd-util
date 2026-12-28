@@ -16,6 +16,9 @@ public sealed record ListenTrack(
     // @spec UI-314
     public IReadOnlyList<SectionViewModel> RatedSections { get; init; } = Array.Empty<SectionViewModel>();
 
+    /// <summary>Where a part of the track is marked to be heard; null where none may be. Serves UI-610.</summary>
+    public MarkEditorViewModel? Marker { get; init; }
+
     /// <summary>What is left to hear, or what is wrong, in a few words.</summary>
     // @spec UI-330
     public string? SummaryText { get; init; }

@@ -86,6 +86,10 @@
                             <!-- @spec UI-456 -->
                             <TextBlock Style="{StaticResource SectionTime}" Text="{Binding PiecesText}"
                                        Visibility="{Binding PiecesText, Converter={StaticResource PresentToVisibility}}" />
+                            <!-- @spec UI-613 -->
+                            <Button Style="{StaticResource SectionLink}" Content="Remove" Click="OnRemove"
+                                    AutomationProperties.Name="Remove this marked part"
+                                    Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}" />
                             <!-- Always there, so that it is the one at the end; empty where there is nothing to split. -->
                             <Grid>
                                 <Button Style="{StaticResource SectionLink}" Content="Split…" Click="OnSplit"
@@ -131,6 +135,50 @@
                     </ItemsControl>
                     <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding AttemptAsRead.ErrorText}"
                                Visibility="{Binding AttemptAsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
+                </StackPanel>
+                <!-- What the part plays. @spec UI-606, UI-607, UI-608, UI-609 -->
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding OffersUse, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel>
+                        <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Use" />
+                        <Button Click="OnUseAsRead" Margin="0,0,6,0" AutomationProperties.Name="Use the part as read">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SectionButton}">
+                                    <Setter Property="Content" Value="As read" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AsReadInUse}" Value="True">
+                                            <Setter Property="Content" Value="As read · in use" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Click="OnUseGuess" AutomationProperties.Name="Use the best guess">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SectionButton}">
+                                    <Setter Property="Content" Value="Best guess" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GuessInUse}" Value="True">
+                                            <Setter Property="Content" Value="Best guess · in use" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <TextBlock Style="{StaticResource SectionTime}" VerticalAlignment="Center" Margin="10,0,0,0" Text="{Binding GuessStatus}"
+                                   Visibility="{Binding GuessStatus, Converter={StaticResource PresentToVisibility}}" />
+                    </WrapPanel>
+                    <!-- With a guess in, the part as it was read, to compare. -->
+                    <WrapPanel Margin="0,6,0,0" Visibility="{Binding GuessAsRead, Converter={StaticResource PresentToVisibility}}">
+                        <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Hear it" />
+                        <Button Style="{StaticResource PlayChip}" FontSize="13" DataContext="{Binding GuessAsRead}" Content="{Binding Label}"
+                                IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="Play the part as read" Click="OnClip" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource SectionNote}" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" Text="{Binding GuessNote}" />
+                    <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding GuessAsRead.ErrorText}"
+                               Visibility="{Binding GuessAsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
                 </StackPanel>
             </StackPanel>
         </DataTemplate>

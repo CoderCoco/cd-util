@@ -321,6 +321,21 @@ public interface IRipPipeline
 
     /// <summary>Puts an attempt into a finished track, or with none takes the chosen one out. Serves RIP-256, RIP-257.</summary>
     Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts a best guess into a part of a finished track: the number of samples it changed, 0 where
+    /// nothing stood out, null where it was refused or failed. Serves RIP-274..276, RIP-278.
+    /// </summary>
+    Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, CancellationToken cancellationToken);
+
+    /// <summary>Takes a part's guess out, back to as read. Serves RIP-277.</summary>
+    Task TakeOutGuessAsync(DiscIdentity disc, int track, TrackStretch part, CancellationToken cancellationToken);
+
+    /// <summary>The kept clip of a guessed part as read; empty where it is not kept. Serves RIP-275.</summary>
+    string GuessClip(DiscIdentity disc, int track, TrackStretch part);
+
+    /// <summary>Deletes what the guesses of a track keep. Serves SES-352.</summary>
+    void DropGuesses(DiscIdentity disc, int track);
 }
 
 /// <summary>

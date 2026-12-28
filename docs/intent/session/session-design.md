@@ -307,6 +307,23 @@ the disc's reading has ended the person may choose one by ear, or go back to as
 read. A chosen attempt is shown as chosen, and the track keeps its spots and its
 verdict, so it is never taken as matching.
 
+### Parts the person marks, and best guesses
+
+The app's own sections miss what a misplaced read hides: two reads that agree
+by chance sound like a skip, and nothing flags them. So the person may **mark a
+part** of any placed track of a finished disc that does not match other rips,
+outside the sections already offered. A marked part is a section like the
+others, rated and split the same way, and its ratings count the same; marking
+alone settles nothing and adds no label. Removing it drops what was said of it,
+going back to as read first where a guess is in.
+
+For a section of flagged spots, a stretch to confirm or a marked part, the
+person may have the pipeline put in a **best guess** and go back to as read, one
+part at a time. Rebuilt places are proven and take no guess. A guess leaves the
+track's spots, verdict, ratings and label as they are: it is a choice made by
+ear, not a repair. Reading the track afresh drops its marked parts and guesses
+with its ratings, since they describe the old audio.
+
 ## Speed while nothing is read
 
 The pipeline reports a speed only when audio arrives. When the drive is stuck on a spot nothing arrives, and saying nothing would leave the speed line and chart blank just when the person most wants to know what is going on. After five seconds without a report Session therefore states the speed as zero, with a reason, and fills the history every two seconds so the chart shows an unbroken line along the bottom.

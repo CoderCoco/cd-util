@@ -66,7 +66,11 @@ public sealed class RipRig
             AsksToClean = AsksToClean,
             DriveRetryLimit = DriveRetries is { } retries ? _ => Task.FromResult<int?>(retries) : null,
             RepairOnCard = RepairOnCard is { } onCard ? _ => Task.FromResult(onCard()) : null,
+            Guesser = Guesser ?? BestGuess.Fill,
         };
+
+    /// <summary>What works out best guesses; the real one where none is given.</summary>
+    public Action<short[], int, int, double>? Guesser { get; set; }
 
     public bool AsksToClean { get; set; }
 

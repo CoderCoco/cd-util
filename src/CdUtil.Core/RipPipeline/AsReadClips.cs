@@ -45,6 +45,18 @@ public static class AsReadClips
 /// and attempt, each place it changes with five seconds either side, as read (attempt 0) and as
 /// the attempt makes it, and the attempt's words. Serves RIP-254.
 /// </summary>
+/// <summary>What a best guess keeps for each part: its words and the part as read with five seconds either side. Serves RIP-275.</summary>
+public static class GuessFiles
+{
+    public static string Folder(ISystemInfo system, DiscIdentity disc) => $@"{system.LocalDataFolder}\guesses\{disc.Value}";
+
+    public static string ClipFor(ISystemInfo system, DiscIdentity disc, int track, TrackStretch part)
+        => $@"{Folder(system, disc)}\track{track:00}-{part.StartSector}-{part.LengthSectors}.wav";
+
+    public static string WordsFor(ISystemInfo system, DiscIdentity disc, int track, TrackStretch part)
+        => $@"{Folder(system, disc)}\track{track:00}-{part.StartSector}-{part.LengthSectors}.json";
+}
+
 public static class AttemptFiles
 {
     public static string Folder(ISystemInfo system, DiscIdentity disc) => $@"{system.LocalDataFolder}\attempts\{disc.Value}";

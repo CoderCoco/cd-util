@@ -45,7 +45,7 @@ internal sealed class SectionBook
         }
 
         var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
-        if (spots.Count == 0 && item.ToConfirm.Count == 0 && item.Verdict is not { Kind: TrackVerdictKind.Differs })
+        if (spots.Count == 0 && item.ToConfirm.Count == 0 && item.MarkedParts.Count == 0 && item.Verdict is not { Kind: TrackVerdictKind.Differs })
         {
             return Array.Empty<SectionViewModel>();
         }
@@ -53,7 +53,7 @@ internal sealed class SectionBook
         var canRate = !item.StillChecking && audio.Files.Count > 0 && BeingRead != disc;
         var clips = spots.Count > 0
             ? _playback.ClipsFor(disc, item, item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))
-            : item.ToConfirm.Count > 0 ? Array.Empty<ClipViewModel>()
+            : item.ToConfirm.Count > 0 || item.Verdict is not { Kind: TrackVerdictKind.Differs } ? Array.Empty<ClipViewModel>()
             : _playback.WholeTrack(disc, item);
         var found = new List<(ClipViewModel Clip, ClipViewModel? AsRead, SectionKind Kind, TrackStretch[] Spots, TrackStretch Core)>();
         ClipViewModel? asRead = null;
@@ -81,6 +81,14 @@ internal sealed class SectionBook
             var held = clip.Spots.Select(s => new TrackStretch(s.StartSector, s.LengthSectors)).ToArray();
             var start = held.Min(s => s.StartSector);
             found.Add((clip, null, SectionKind.ToConfirm, held, new TrackStretch(start, held.Max(s => s.EndSector) - start)));
+        }
+
+        // Each part the person marked is heard by itself.
+        // @spec UI-613
+        foreach (var part in item.MarkedParts)
+        {
+            var clip = _playback.ClipsFor(disc, plain, new[] { new ClipSpot(part.StartSector, part.LengthSectors) })[0];
+            found.Add((clip, null, SectionKind.Marked, new[] { part }, part));
         }
 
         found = found.OrderBy(f => f.Core.StartSector).ToList();
@@ -166,6 +174,51 @@ internal sealed class SectionBook
         : said is { Rating: null }
             ? session.HearSectionAsync(disc, track, at.StartSector, at.LengthSectors, false, CancellationToken.None)
             : session.RateSectionAsync(disc, track, at.StartSector, at.LengthSectors, said?.Rating, CancellationToken.None);
+
+    // @spec UI-606, UI-608
+    public Task<int?> GuessAsync(SectionViewModel section) =>
+        Session?.GuessAsync(section.Disc, section.TrackNumber, section.Recorded.StartSector, section.Recorded.LengthSectors, CancellationToken.None)
+        ?? Task.FromResult<int?>(null);
+
+    // @spec UI-606
+    public Task TakeOutGuessAsync(SectionViewModel section) =>
+        Session?.TakeOutGuessAsync(section.Disc, section.TrackNumber, section.Recorded.StartSector, section.Recorded.LengthSectors, CancellationToken.None)
+        ?? Task.CompletedTask;
+
+    // @spec UI-613
+    public Task RemovePartAsync(SectionViewModel section) =>
+        Session?.RemovePartAsync(section.Disc, section.TrackNumber, section.Recorded.StartSector, section.Recorded.LengthSectors, CancellationToken.None)
+        ?? Task.CompletedTask;
+
+    // @spec UI-612
+    public Task MarkPartAsync(DiscIdentity disc, int track, TrackStretch part) =>
+        Session?.MarkPartAsync(disc, track, part.StartSector, part.LengthSectors, CancellationToken.None) ?? Task.CompletedTask;
+
+    internal ClipViewModel GuessAsReadClip(DiscIdentity disc, ItemView item, GuessView guess) => _playback.GuessAsRead(disc, item, guess);
+
+    private readonly Dictionary<(DiscIdentity, int), MarkEditorViewModel> _markers = new();
+
+    /// <summary>The mark editor of a track whose parts may be marked; null for any other.</summary>
+    // @spec UI-610
+    public MarkEditorViewModel? MarkerFor(DiscIdentity disc, ItemView item, IReadOnlyList<SectionViewModel> sections)
+    {
+        if (item is not { TrackNumber: { } track, Audio: { } audio, State: var state }
+            || !RipWords.IsPlaced(state) && state != ItemDisplayState.Flagged
+            || item.Verdict is { Kind: TrackVerdictKind.Matches }
+            || item.StillChecking || audio.Files.Count == 0 || BeingRead == disc)
+        {
+            if (item.TrackNumber is { } gone && _markers.TryGetValue((disc, gone), out var stale)) stale.Close();
+            return null;
+        }
+
+        if (!_markers.TryGetValue((disc, track), out var marker))
+        {
+            _markers[(disc, track)] = marker = new MarkEditorViewModel(this, disc, track);
+        }
+
+        marker.Take(audio.LengthSectors, sections.Where(s => s.Kind != SectionKind.WholeTrack).Select(s => s.Recorded).ToArray(), PlayerFor(disc, item));
+        return marker;
+    }
 
     public Task SplitAsync(SectionViewModel section, IReadOnlyList<int> dividers) =>
         Session?.SplitSectionAsync(
