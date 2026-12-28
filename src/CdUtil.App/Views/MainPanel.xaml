@@ -611,11 +611,7 @@
                                 <Border Margin="0,14,0,0" Padding="0,4,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
                                         Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
                                 <views:SteadyStack>
-                                <!-- The summary: what the rip was like and how damaged the disc is. -->
-                                <TextBlock Text="{Binding TotalsText}" Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
-                                           Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
-                                <TextBlock Text="{Binding RipLine}" Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap"
-                                           Visibility="{Binding RipLine, Converter={StaticResource PresentToVisibility}}" />
+                                <!-- How the disc stands; the rest of its figures are a press away. @spec UI-154, UI-620 -->
                                 <DockPanel Margin="0,8,0,0">
                                     <StackPanel DockPanel.Dock="Left" Margin="0,0,16,0" VerticalAlignment="Top">
                                     <Button Style="{StaticResource RingButton}"
@@ -630,6 +626,13 @@
                                         <Button Content="Open disc map" Style="{StaticResource LinkButton}" Click="OnFinishedDiscMap"
                                                 Visibility="{Binding HasDiscMap, Converter={StaticResource BoolToVisibility}}" />
                                     </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding RipLine}" FontSize="14" TextWrapping="Wrap"
+                                                   Visibility="{Binding RipLine, Converter={StaticResource PresentToVisibility}}" />
+                                        <Expander Header="Rip details" Margin="0,8,0,0" IsExpanded="{Binding ShowsRipDetails, Mode=TwoWay}">
+                                            <views:SteadyStack Margin="0,6,0,0" TextElement.Foreground="{DynamicResource TextBrush}">
+                                                <TextBlock Text="{Binding TotalsText}" Margin="0,0,0,8" FontSize="13" TextWrapping="Wrap"
+                                                           Visibility="{Binding TotalsText, Converter={StaticResource PresentToVisibility}}" />
                                     <ItemsControl ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactTile}" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -642,9 +645,11 @@
                                             </Style>
                                         </ItemsControl.ItemContainerStyle>
                                     </ItemsControl>
+                                                <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding Legend}" />
+                                            </views:SteadyStack>
+                                        </Expander>
+                                    </StackPanel>
                                 </DockPanel>
-                                <ItemsControl Style="{StaticResource Legend}" ItemsSource="{Binding Legend}" Margin="0,4,0,0" />
-
                                 <!-- @spec UI-517 -->
                                 <Expander Header="Tracks and files" Margin="0,8,0,0" IsExpanded="{Binding ShowsTracks, Mode=TwoWay}">
                                     <ItemsControl ItemsSource="{Binding Tracks}" Margin="0,6,0,0" Focusable="False" AutomationProperties.Name="Tracks and files">

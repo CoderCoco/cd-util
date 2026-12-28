@@ -59,6 +59,20 @@ public class RatedColourTests
         Assert.Equal(new int?[] { null, null }, section.Clip.Marks.Select(m => m.Rating));
     }
 
+    // @spec UI-157
+    [Fact]
+    public void Spots_of_one_kind_are_listed_together()
+    {
+        var h = Shown(Track(HeardSection.Rated(750, 75, 1), HeardSection.Rated(900, 75, 1)));
+
+        var row = h.Window.Main.FinishedDiscs[0].Tracks[0];
+        row.ToggleSpots();
+
+        Assert.Equal(
+            new[] { "2 sounds fine to you · 0:10.0, 0:12.0" },
+            row.SpotsListed.Select(l => l.Text));
+    }
+
     // @spec UI-534
     [Fact]
     public void A_rated_spot_is_listed_by_its_rating()
@@ -70,7 +84,7 @@ public class RatedColourTests
         var lines = row.SpotsListed;
 
         Assert.Equal(
-            new[] { (RingArcKind.Rated4, "0:10.0 · Bad"), (RingArcKind.Fill, "0:12.0 · sounds fine to you") },
+            new[] { (RingArcKind.Rated4, "1 Bad · 0:10.0"), (RingArcKind.Fill, "1 sounds fine to you · 0:12.0") },
             lines.Select(l => (l.Kind, l.Text)));
     }
 

@@ -164,20 +164,25 @@ public class FinishedRowTests
 
     // @spec UI-156, UI-157, UI-514
     [Fact]
-    public void An_open_row_lists_its_spots_when_asked()
+    public void An_open_row_keeps_its_words_and_spots_behind_Details()
     {
         var (_, disc) = Shown(View(Spotted(1)));
         var row = disc.Tracks[0];
 
-        Assert.NotNull(row.OpenCountsText);
-        Assert.Equal("Show spots", row.SpotsLinkText);
+        Assert.False(row.ShowsDetails);
+        Assert.Null(row.OpenCountsText);
+        Assert.Null(row.CompareText);
+        Assert.Null(row.DamageText);
+        Assert.Equal("Details", row.SpotsLinkText);
         Assert.Empty(row.SpotsListed);
         Assert.Empty(row.OtherClips);
 
         row.ToggleSpots();
 
-        Assert.Equal("Hide spots", row.SpotsLinkText);
-        Assert.Equal(2, row.SpotsListed.Count);
+        Assert.True(row.ShowsDetails);
+        Assert.Equal("Hide details", row.SpotsLinkText);
+        Assert.NotNull(row.OpenCountsText);
+        Assert.NotEmpty(row.SpotsListed);
         // The first spot is in the section above; the settled one is not.
         Assert.Contains("1:38", Assert.Single(row.OtherClips).TimesText);
 
