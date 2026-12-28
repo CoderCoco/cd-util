@@ -160,6 +160,99 @@ public partial class ViewRenderTests
         Assert.All(below, c => Assert.NotEqual(0, c.Measured));
     });
 
+    // @spec UI-519
+    [Fact]
+    public void Cards_built_for_a_large_size_are_still_there_after_a_restore() => OnSta(() =>
+    {
+        var (list, offer) = CountedList();
+        offer(new Size(1300, 400));
+        Pump(CardColumnsPanel.SettledAfter * 3);
+        var large = Tree(list).OfType<Counted>().ToList();
+
+        offer(new Size(700, 100));
+        Pump(CardColumnsPanel.SettledAfter * 3);
+        Assert.All(large, c => Assert.Contains(c, Tree(list).OfType<Counted>()));
+
+        var panel = Tree(list).OfType<CardColumnsPanel>().Single();
+        panel.SetVerticalOffset(4000);
+        list.UpdateLayout();
+        Assert.All(large, c => Assert.DoesNotContain(c, Tree(list).OfType<Counted>()));
+    });
+
+    // @spec UI-522, UI-588
+    [Theory]
+    [InlineData(690, 100)]
+    [InlineData(1300, 400)]
+    [InlineData(700, 400)]
+    public void Cards_near_view_are_laid_out_one_at_a_time(double width, double height) => OnSta(() =>
+    {
+        var (list, offer) = CountedList();
+        offer(new Size(700, 100));
+        Pump(CardColumnsPanel.SettledAfter * 3);
+        offer(new Size(width, height));
+
+        int Total() => Tree(list).OfType<Counted>().Sum(c => c.Measured);
+        var atOnce = Total();
+        var (most, seen) = (0, atOnce);
+        list.LayoutUpdated += (_, _) =>
+        {
+            most = Math.Max(most, Total() - seen);
+            seen = Total();
+        };
+        Pump(CardColumnsPanel.SettledAfter * 4);
+        Assert.True(Total() > atOnce, "Nothing near view was laid out.");
+        Assert.Equal(1, most);
+
+        // A view's height below what is in view is there in the end.
+        var bottom = Tree(list).OfType<Counted>().Max(c => c.TranslatePoint(new Point(0, 20), list).Y);
+        Assert.True(bottom >= 2 * height - 20, $"Built down to {bottom}");
+    });
+
+    private static (ListBox List, Action<Size> Offer) CountedList()
+    {
+        var list = new ListBox
+        {
+            ItemsSource = Enumerable.Range(0, 300).ToList(),
+            ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(Counted)) },
+            ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(CardColumnsPanel))),
+        };
+        ScrollViewer.SetCanContentScroll(list, true);
+        list.BeginInit();
+        list.EndInit();
+        return (list, size =>
+        {
+            list.Measure(size);
+            list.Arrange(new Rect(size));
+            list.UpdateLayout();
+        });
+    }
+
+    // @spec UI-587
+    [Fact]
+    public void A_cover_in_use_is_shown_at_once_on_a_further_card() => OnSta(() =>
+    {
+        var store = new CoverStore(new Art());
+        CoverView Card()
+        {
+            var card = new CoverView { File = "made-up.flac" };
+            CoverView.SetStore(card, store);
+            card.Measure(new Size(64, 64));
+            return card;
+        }
+
+        var first = Card();
+        Assert.False(first.HasPicture);
+        for (var i = 0; i < 100 && !first.HasPicture; i++)
+        {
+            Pump(TimeSpan.FromMilliseconds(20));
+        }
+
+        Assert.True(first.HasPicture);
+        var second = Card();
+        Assert.True(second.HasPicture);
+        Assert.Same(((ImageBrush)first.Background).ImageSource, ((ImageBrush)second.Background).ImageSource);
+    });
+
     private static void Pump(TimeSpan time)
     {
         var frame = new DispatcherFrame();

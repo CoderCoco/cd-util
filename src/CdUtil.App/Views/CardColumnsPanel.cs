@@ -10,9 +10,9 @@ namespace CdUtil.App.Views;
 /// <summary>
 /// A list's cards in as many equal columns as fit, none wider than a card is easy to read at. A card's column follows from its place in the
 /// list, so opening one moves only the cards under it. Inside a scrolling list it builds only the
-/// cards in or near what is in view, and while its width is changing lays out only those in view.
+/// cards in or near what is in view: at a new size those in view at once, and the rest one at a time after.
 /// </summary>
-// @spec UI-300, UI-301, UI-519, UI-522
+// @spec UI-300, UI-301, UI-519, UI-522, UI-588
 public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
 {
     private const double MinColumn = 560;
@@ -31,9 +31,31 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
     private Size _viewport;
     private double _offset;
 
-    // Laid out for the cards in view alone, until the width has stood still this long.
+    /// <summary>How far the cards near view, but not in it, have got at the size on offer.</summary>
+    private enum Near
+    {
+        /// <summary>All laid out.</summary>
+        Done,
+
+        /// <summary>Left alone until the size has stood still.</summary>
+        Waiting,
+
+        /// <summary>Laid out one at a time.</summary>
+        Filling,
+    }
+
+    /// <summary>The column width a card was last laid out for.</summary>
+    private static readonly DependencyProperty LaidWidthProperty = DependencyProperty.RegisterAttached(
+        "LaidWidth", typeof(double), typeof(CardColumnsPanel), new PropertyMetadata(double.NaN));
+
     private readonly DispatcherTimer _settle;
-    private bool _resizing;
+    private Near _near;
+    private Size _offered;
+    private bool _mayFill;
+    private bool _leftOver;
+
+    /// <summary>Where the list was scrolled to when cards were last dropped.</summary>
+    private double _droppedAt;
 
     public CardColumnsPanel()
     {
@@ -43,19 +65,20 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
         Unloaded += (_, _) => _settle.Stop();
         Loaded += (_, _) =>
         {
-            if (_resizing)
+            if (_near != Near.Done)
             {
                 Settle();
             }
         };
     }
 
-    /// <summary>How long a width stands before the cards out of view are laid out at it.</summary>
+    /// <summary>How long a size stands before the cards near view are laid out at it.</summary>
     public static TimeSpan SettledAfter { get; } = TimeSpan.FromMilliseconds(200);
 
     private void Settle()
     {
         _settle.Stop();
+        _near = Near.Filling;
         InvalidateMeasure();
     }
 
@@ -66,12 +89,21 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
         _columnWidth = Math.Clamp((width - (_columns - 1) * Gap) / _columns, 0, MaxColumn);
         var virtualizing = ScrollOwner is not null && !double.IsInfinity(availableSize.Height);
 
-        _resizing = virtualizing && _viewport.Width > 0 && width != _viewport.Width;
-        _settle.Stop();
-        if (_resizing)
+        if (!virtualizing)
         {
+            _settle.Stop();
+            _near = Near.Done;
+        }
+        else if (availableSize != _offered)
+        {
+            _near = Near.Waiting;
+            _settle.Stop();
             _settle.Start();
         }
+
+        _offered = availableSize;
+        _mayFill = _near == Near.Filling;
+        _leftOver = false;
 
         // One guess for every card not yet built, held while placing again. Most cards are folded,
         // so the middle height is a better guess than the average.
@@ -85,11 +117,25 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
             built = Place(virtualizing, availableSize.Height, estimate);
         }
 
-        // A card out of view at this width is often back in it at the next step of the same drag, and
-        // building it again is what stalls a resize.
-        if (!_resizing)
+        // A card out of view at this size is often back in it at the next, in a drag or on maximizing
+        // again, and building it again is what stalls a resize.
+        if (_offset != _droppedAt)
         {
+            _droppedAt = _offset;
             DropAllBut(built);
+        }
+
+        if (_near == Near.Filling)
+        {
+            if (_leftOver)
+            {
+                // Behind drawing and input, so that the window goes on between one card and the next.
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, InvalidateMeasure);
+            }
+            else
+            {
+                _near = Near.Done;
+            }
         }
 
         var height = virtualizing ? Math.Min(_extent.Height, availableSize.Height) : _extent.Height;
@@ -99,7 +145,7 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
         return new Size(width, height);
     }
 
-    /// <summary>Stacks every card in its column, building those in view; says which were built.</summary>
+    /// <summary>Stacks every card in its column, building those in view and, as far as they have got, those near it; says which are wanted.</summary>
     private HashSet<int> Place(bool virtualizing, double viewport, double estimate)
     {
         var items = ItemsControl.GetItemsOwner(this)?.Items;
@@ -116,15 +162,20 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
             var height = _heights.TryGetValue(item, out var known) ? known : estimate;
 
             // A view's height to either side is built too, so the keyboard can move on to it.
-            // While the width is changing that waits, or each step would lay out three views of cards.
-            var beside = _resizing ? 0 : viewport;
-            var near = !virtualizing || (top + height >= _offset - beside && top <= _offset + viewport + beside);
-            if (near && Build(i) is { } card)
+            // At a new size that waits, or the jump would lay out three views of cards.
+            var inView = !virtualizing || (top + height >= _offset && top <= _offset + viewport);
+            var near = inView || (top + height >= _offset - viewport && top <= _offset + 2 * viewport);
+            if (near)
+            {
+                built.Add(i);
+            }
+
+            if ((inView || (near && MayLayOut(i))) && Build(i) is { } card)
             {
                 card.Measure(new Size(_columnWidth, double.PositiveInfinity));
+                card.SetValue(LaidWidthProperty, _columnWidth);
                 height = card.DesiredSize.Height;
                 _heights[item] = height;
-                built.Add(i);
             }
 
             _tops[i] = top;
@@ -133,6 +184,33 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
 
         _extent.Height = bottoms.Max();
         return built;
+    }
+
+    /// <summary>Whether a card near view may be laid out now: one that has yet to be for this width takes the turn of this pass.</summary>
+    // @spec UI-588
+    private bool MayLayOut(int index)
+    {
+        if (_near == Near.Done || (Realized(index) is { } card && (double)card.GetValue(LaidWidthProperty) == _columnWidth))
+        {
+            return true;
+        }
+
+        if (_mayFill)
+        {
+            _mayFill = false;
+            return true;
+        }
+
+        _leftOver = true;
+        return false;
+    }
+
+    private UIElement? Realized(int index)
+    {
+        // The children must be asked for before the generator exists.
+        var children = InternalChildren;
+        var position = ItemContainerGenerator.GeneratorPositionFromIndex(index);
+        return position.Offset == 0 && position.Index >= 0 && position.Index < children.Count ? children[position.Index] : null;
     }
 
     private UIElement? Build(int index)
@@ -191,8 +269,8 @@ public sealed class CardColumnsPanel : VirtualizingPanel, IScrollInfo
                 var card = InternalChildren[child];
                 var top = _tops[index] - _offset;
 
-                // Out of view while the width is changing, a card only moves: at a new size it would be laid out after all.
-                var size = _resizing && card.RenderSize.Height > 0 && (top > finalSize.Height || top + card.RenderSize.Height < 0)
+                // Not laid out for this width, a card out of view only moves: at a new size it would be laid out after all.
+                var size = (double)card.GetValue(LaidWidthProperty) != _columnWidth && card.RenderSize.Height > 0
                     ? card.RenderSize
                     : new Size(_columnWidth, card.DesiredSize.Height);
                 card.Arrange(new Rect(new Point(index % _columns * (_columnWidth + Gap), top), size));
