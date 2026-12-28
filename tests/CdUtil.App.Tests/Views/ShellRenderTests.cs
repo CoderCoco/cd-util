@@ -628,7 +628,7 @@ public partial class ViewRenderTests
                 Assert.Contains(words, w => w.Contains("0:09:12", StringComparison.Ordinal));
                 Assert.Contains(words, w => w.Contains("640", StringComparison.Ordinal));
 
-                Assert.Single(words, w => w.Equals("Listen to the hard spots", StringComparison.OrdinalIgnoreCase));
+                Assert.Single(words, w => w.Equals("Spots to check", StringComparison.OrdinalIgnoreCase));
                 // @spec UI-374, UI-416
                 Assert.True(Tree(area).OfType<SectionPlayer>().Count(Shows) > 1);
                 Assert.DoesNotContain(Tree(area).OfType<ClipControl>(), Shows);

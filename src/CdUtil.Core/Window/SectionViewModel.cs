@@ -72,6 +72,10 @@ public sealed partial class SectionViewModel : RatedStretch
     private readonly List<PieceViewModel> _known = new();
     private readonly HashSet<ClipViewModel> _heard = new();
     private TrackStretch _stretch;
+
+    /// <summary>What the bar covers: the section, and what is played either side of it.</summary>
+    private TrackStretch _shown;
+
     private IReadOnlyList<TrackStretch> _spots = Array.Empty<TrackStretch>();
     private IReadOnlyList<PieceViewModel> _pieces = Array.Empty<PieceViewModel>();
     private IReadOnlyList<DividerViewModel> _dividers = Array.Empty<DividerViewModel>();
@@ -95,9 +99,17 @@ public sealed partial class SectionViewModel : RatedStretch
     // @spec UI-513
     public bool IsPlain => Kind == SectionKind.Song;
 
-    /// <summary>The stretch of the track the bar shows, in sectors within the track.</summary>
+    /// <summary>The section itself, which is what is rated, in sectors within the track.</summary>
     public int StartSector => _stretch.StartSector;
     public int LengthSectors => _stretch.LengthSectors;
+
+    /// <summary>Where on the bar the section starts and ends; what is outside is only heard.</summary>
+    // @spec UI-637
+    public double SectionStart => ShareOf(_stretch.StartSector);
+    public double SectionEnd => ShareOf(_stretch.EndSector);
+
+    /// <summary>How long the bar is, in sectors.</summary>
+    internal int ShownSectors => _shown.LengthSectors;
 
     public override string TimesText => Times(_stretch.StartSector, _stretch.EndSector);
 
@@ -156,10 +168,10 @@ public sealed partial class SectionViewModel : RatedStretch
     // @spec UI-319
     public double? Playhead => _playhead is { } sector ? ShareOf(sector) : null;
 
-    /// <summary>How far into the section that is, and how long the section is: "0:05 / 0:17".</summary>
+    /// <summary>How far into what is played that is, and how long that is: "0:05 / 0:17".</summary>
     // @spec UI-319
     public string PositionText =>
-        $"{TimeText.Length(Window.Clip.Time((_playhead ?? _stretch.StartSector) - _stretch.StartSector))} / {TimeText.Length(Window.Clip.Time(_stretch.LengthSectors))}";
+        $"{TimeText.Length(Window.Clip.Time((_playhead ?? _shown.StartSector) - _shown.StartSector))} / {TimeText.Length(Window.Clip.Time(_shown.LengthSectors))}";
 
     /// <summary>Whether Split at playhead can be pressed.</summary>
     public bool CanSplitAtPlayhead => _canSplit && _playhead is { } sector && HasRoom(sector);
@@ -245,10 +257,10 @@ public sealed partial class SectionViewModel : RatedStretch
 
     private Task DivideAsync(IEnumerable<int> dividers) => Book.SplitAsync(this, dividers.ToArray());
 
-    internal double ShareOf(int sector) => (double)(sector - _stretch.StartSector) / Math.Max(1, _stretch.LengthSectors);
+    internal double ShareOf(int sector) => (double)(sector - _shown.StartSector) / Math.Max(1, _shown.LengthSectors);
 
     private int SectorAt(double position) =>
-        _stretch.StartSector + (int)Math.Round(Math.Clamp(position, 0, 1) * _stretch.LengthSectors);
+        _shown.StartSector + (int)Math.Round(Math.Clamp(position, 0, 1) * _shown.LengthSectors);
 
     private IEnumerable<int> Sectors() => _dividers.Select(d => d.Sector);
 
@@ -286,12 +298,15 @@ public sealed partial class SectionViewModel : RatedStretch
             ? spots.All(s.Stretch.Holds)
             : s.Stretch == stretch);
         stretch = split?.Stretch ?? stretch;
-        if (_stretch != stretch || !_spots.SequenceEqual(spots))
+        var from = Math.Min(stretch.StartSector, clip.Heard.StartSector);
+        var shown = new TrackStretch(from, Math.Max(stretch.EndSector, clip.Heard.EndSector) - from);
+        if (_stretch != stretch || _shown != shown || !_spots.SequenceEqual(spots))
         {
             _stretch = stretch;
+            _shown = shown;
             _spots = spots;
             _times = TimesUnder();
-            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(BarTimes), nameof(PositionText), nameof(Playhead) })
+            foreach (var name in new[] { nameof(StartSector), nameof(LengthSectors), nameof(TimesText), nameof(Text), nameof(PlayLabel), nameof(BarTimes), nameof(PositionText), nameof(Playhead), nameof(SectionStart), nameof(SectionEnd) })
             {
                 Raise(name);
             }
@@ -299,7 +314,7 @@ public sealed partial class SectionViewModel : RatedStretch
 
         // Each mark takes the colour of what was said of the sectors under it. @spec UI-532
         var marks = spots.SelectMany(s => SectionRatings.Cut(s, item.Heard, item.SoundsFine))
-            .Select(p => new ClipMark(ShareOf(p.Stretch.StartSector), (double)p.Stretch.LengthSectors / stretch.LengthSectors, p.Rating))
+            .Select(p => new ClipMark(ShareOf(p.Stretch.StartSector), (double)p.Stretch.LengthSectors / shown.LengthSectors, p.Rating))
             .ToArray();
         if (!_marks.SequenceEqual(marks))
         {
@@ -400,10 +415,10 @@ public sealed partial class SectionViewModel : RatedStretch
     // @spec UI-325
     private IReadOnlyList<BarTime> TimesUnder()
     {
-        var seconds = (double)_stretch.LengthSectors / SectorsPerSecond;
+        var seconds = (double)_shown.LengthSectors / SectorsPerSecond;
         var step = TimeSteps.FirstOrDefault(s => seconds / s <= 5, 3600) * SectorsPerSecond;
-        var times = new List<BarTime> { new(0, TimeText.Length(Window.Clip.Time(_stretch.StartSector))) };
-        for (var at = (_stretch.StartSector / step + 1) * step; at < _stretch.EndSector; at += step)
+        var times = new List<BarTime> { new(0, TimeText.Length(Window.Clip.Time(_shown.StartSector))) };
+        for (var at = (_shown.StartSector / step + 1) * step; at < _shown.EndSector; at += step)
         {
             // One right beside the start would be written over it.
             if (ShareOf(at) >= 0.08)

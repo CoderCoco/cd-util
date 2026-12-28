@@ -48,6 +48,11 @@ public sealed class LastDiscViewModel : ViewModelBase
     // @spec UI-374
     public IReadOnlyList<ListenTrack> HardSpots => _hardSpots;
 
+    /// <summary>What heads them, and as the small heading writes it.</summary>
+    public string HardSpotsTitle => ListenCard.TitleOf(_hardSpots);
+
+    public string HardSpotsLabel => HardSpotsTitle.ToUpperInvariant();
+
     /// <summary>Why Rip again cannot be pressed: the disc is out of the drive.</summary>
     // @spec UI-376
     public string RipAgainHint => FinishedDiscViewModel.PutBack;
@@ -84,6 +89,8 @@ public sealed class LastDiscViewModel : ViewModelBase
         if (!ListenCard.Same(new ListenCard(entry.Name, _hardSpots.ToArray()), new ListenCard(entry.Name, hard)))
         {
             Sync(_hardSpots, hard);
+            Raise(nameof(HardSpotsTitle));
+            Raise(nameof(HardSpotsLabel));
         }
 
         // Given before what it places.

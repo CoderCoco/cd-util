@@ -128,7 +128,7 @@ public sealed partial class PieceViewModel : RatedStretch
 
     /// <summary>Where the piece starts on the section's bar and how wide it is, as shares of the bar.</summary>
     public double Start => _section.ShareOf(_stretch.StartSector);
-    public double Length => (double)_stretch.LengthSectors / _section.LengthSectors;
+    public double Length => (double)_stretch.LengthSectors / _section.ShownSectors;
 
     /// <summary>Whether it offers to be joined with the next; the last piece does not.</summary>
     // @spec UI-323

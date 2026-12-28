@@ -76,7 +76,7 @@ public sealed partial class SectionViewModel
         }
 
         var clip = sounding == Clip || sounding == _asRead ? sounding
-            : _pieces.LastOrDefault(p => p.StartSector <= _playhead)?.Clip ?? Clip;
+            : _pieces.FirstOrDefault(p => p.StartSector <= _playhead && _playhead < p.StartSector + p.LengthSectors)?.Clip ?? Clip;
         if (_playhead + NothingLeft > HeardOf(clip).EndSector)
         {
             sounding.Toggle();
@@ -90,7 +90,7 @@ public sealed partial class SectionViewModel
     /// <summary>Drags the playhead by so many seconds, from the start where it has not been placed.</summary>
     // @spec UI-455
     public void StepPlayhead(int seconds) =>
-        DragPlayhead(ShareOf((_playhead ?? _stretch.StartSector) + seconds * SectorsPerSecond));
+        DragPlayhead(ShareOf((_playhead ?? _shown.StartSector) + seconds * SectorsPerSecond));
 
     /// <summary>Drags a divider by so many seconds.</summary>
     // @spec UI-455
@@ -114,7 +114,7 @@ public sealed partial class SectionViewModel
 
     private void MovePlayhead(int sector)
     {
-        _playhead = Math.Clamp(sector, _stretch.StartSector, _stretch.EndSector);
+        _playhead = Math.Clamp(sector, _shown.StartSector, _shown.EndSector);
         Raise(nameof(Playhead));
         Raise(nameof(PositionText));
         Raise(nameof(CanSplitAtPlayhead));

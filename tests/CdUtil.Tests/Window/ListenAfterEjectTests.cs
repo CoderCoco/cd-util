@@ -19,6 +19,24 @@ public class ListenAfterEjectTests
 
     private static SessionView Out(params FinishedEntry[] finished) => Views.MainView() with { Finished = finished };
 
+    // @spec UI-416
+    [Theory]
+    [InlineData(true, TrackVerdictKind.Matches, "Repaired spots")]
+    [InlineData(true, TrackVerdictKind.Differs, "Spots to check")]
+    [InlineData(false, TrackVerdictKind.Matches, "Spots to check")]
+    public void The_spots_are_headed_by_whether_any_still_need_an_ear(bool repaired, TrackVerdictKind verdict, string heading)
+    {
+        var h = new WindowHarness();
+        var sound = Track(1, 750) with { Rebuilt = Rebuilt, Verdict = new TrackVerdict(TrackVerdictKind.Matches, 244) };
+        var other = Track(2, 750) with { Rebuilt = repaired ? Rebuilt : null, Verdict = new TrackVerdict(verdict, 244) };
+
+        h.Show(Out(Entry(Views.Disc, "Mine", sound, other)));
+
+        Assert.Equal(heading, h.Window.Main.Listen!.Title);
+    }
+
+    private static readonly RebuiltInfo Rebuilt = new(244, 10, new[] { new RecoveredRegion(750, 26) }, 0.1);
+
     // @spec UI-252
     [Fact]
     public void The_spots_of_the_disc_that_left_are_offered()

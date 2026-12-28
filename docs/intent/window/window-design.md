@@ -266,7 +266,9 @@ A section is the same object wherever it is listed, like its clip, so an open ed
 
 ### The section player
 
-A section is one block wherever it is listed: a round play button, the section in words, how far in it is, its bar with the spots marked, and the rating under it. The bar is a scrubber. Pressing or dragging it moves the playhead, and while something of the section is playing it carries on from where the playhead is let go. The play button stops and carries on, so a doubtful second can be heard again without hearing the whole section: it starts from the playhead, or from the start where the playhead is at the end. A piece's button does the same within the piece, and starts at the piece's beginning while the playhead is elsewhere.
+A section is one block wherever it is listed: a round play button, the section in words, how far in it is, its bar with the spots marked, and the rating under it. The bar covers everything the play button plays: a clip runs a little past its spots, and where a neighbouring section starts close by, the section itself stops half way to it, so what is heard outside the section is drawn dimmer. The times under the bar and beside it count what is played; the section's title gives the section, which is what is rated.
+
+The bar is a scrubber. Pressing or dragging it moves the playhead, and while something of the section is playing it carries on from where the playhead is let go. The play button stops and carries on, so a doubtful second can be heard again without hearing the whole section: it starts from the playhead, or from the start where the playhead is at the end. A piece's button does the same within the piece, and starts at the piece's beginning while the playhead is elsewhere.
 
 The playhead is drawn last, over the marks, the pieces and the dividers, in the strongest colour of the appearance with a rim of the card's colour, since a section with many spots is nearly solid marks. While something of the section is playing, its block is raised and its button shows a pause mark.
 
@@ -428,7 +430,9 @@ A hard-to-read spot waiting for the check is drawn in pale blue and named `hard 
 
 ### Hearing spots after the disc is out
 
-A disc ejects when it is read, which is when the person wants to hear how its hard spots came out. While no disc and no last disc is shown, the main view offers the spots of the disc it last showed: the disc's name, and each track with an unsettled or rebuilt spot with its sections to hear and rate. After the app starts, before any disc has been shown, it offers the newest finished disc that has such spots. Spots that reading settled are left to the Finished list.
+A disc ejects when it is read, which is when the person wants to hear how its hard spots came out. While no disc and no last disc is shown, the main view offers the spots of the disc it last showed: the disc's name, and each track with an unsettled or rebuilt spot with its sections to hear and rate. After the app starts, before any disc has been shown, it offers the newest finished disc that has such spots. Spots that reading settled are left to the Finished list. The heading says what is asked of the person: `Repaired spots` where every track listed was repaired and matches other rips, which proves it, and `Spots to check` where any still needs an ear.
+
+A spot to listen to is often two or three seconds long, so a press has to be heard at once and the playhead has to run with the sound. Windows' own player takes about half a second to open a file, so a stretch of FLAC up to a minute long is decoded into memory, at half volume as that player plays, and played from there, with the playhead timed by the clock. Longer stretches and MP3 files go through Windows' player.
 
 A track can have hundreds of spots. Wherever a row lists them, its play buttons stand above the list.
 
