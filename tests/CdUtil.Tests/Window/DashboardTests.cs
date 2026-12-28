@@ -34,8 +34,9 @@ public class DashboardTests
     private static SpeedSample Sample(double secondsAgo, double speed, bool rereading = false) =>
         new(Now.AddSeconds(-secondsAgo), speed, rereading);
 
+    // Without the lag of UI-580, so that a place is that of an entry's own age.
     private static SpeedChart Chart(double? maximum, params SpeedSample[] samples) =>
-        Show(Figures(), new SpeedHistory(samples, maximum, Now)).Chart;
+        Show(Figures(), new SpeedHistory(samples, maximum, Now)).Chart with { Lag = default };
 
     // @spec UI-118, UI-402, UI-403
     [Theory]
@@ -93,12 +94,11 @@ public class DashboardTests
 
         // The oldest has moved off the left edge.
         Assert.Equal(new[] { new ChartPoint(1 - 4.5 / 300, 20.0 / 52), new ChartPoint(1 - 3.5 / 300, 30.0 / 52) }, later.Points);
-        Assert.Equal(later.Points[^1], later.Dot);
     }
 
     // @spec UI-140
     [Fact]
-    public void The_line_ends_at_the_latest_entry_with_a_dot_and_is_broken_across_more_than_ten_seconds()
+    public void The_line_ends_at_the_latest_entry_and_is_broken_across_more_than_ten_seconds()
     {
         var drawn = Drawn(Chart(40, Sample(30, 20), Sample(20, 20), Sample(9, 10), Sample(6, 10)));
 
@@ -109,7 +109,6 @@ public class DashboardTests
                 new[] { new ChartPoint(1 - 9.0 / 300, 10.0 / 52), new ChartPoint(1 - 6.0 / 300, 10.0 / 52) },
             },
             drawn.Lines);
-        Assert.Equal(new ChartPoint(1 - 6.0 / 300, 10.0 / 52), drawn.Dot);
     }
 
     // @spec UI-150
@@ -172,13 +171,12 @@ public class DashboardTests
     [InlineData(1.9)]
     [InlineData(30)]
     [InlineData(299)]
-    public void While_the_latest_entry_is_zero_the_line_and_its_dot_stay_at_the_present(double later)
+    public void While_the_latest_entry_is_zero_the_line_stays_at_the_right_edge(double later)
     {
         var chart = Chart(40, Sample(60, 30), Sample(58, 0), Sample(4, 0));
 
         var drawn = Drawn(chart, later);
 
-        Assert.Equal(new ChartPoint(1, 0), drawn.Dot);
         Assert.Equal(new ChartPoint(1, 0), drawn.Points[^1]);
         Assert.Single(drawn.Lines);
     }
@@ -228,7 +226,47 @@ public class DashboardTests
 
         Assert.Empty(drawn.Points);
         Assert.Empty(drawn.Shaded);
-        Assert.Null(drawn.Dot);
+    }
+
+    // @spec UI-580
+    [Fact]
+    public void A_lagging_chart_grows_its_line_and_shading_up_to_the_right_edge_between_entries()
+    {
+        var chart = Chart(40, Sample(2, 10, true), Sample(0, 30, true)) with { Lag = TimeSpan.FromSeconds(3) };
+
+        // The edge stands 2 seconds, then 1 second, behind the latest entry.
+        var earlier = Drawn(chart, 1);
+        var later = Drawn(chart, 2);
+
+        Assert.Equal(new ChartPoint(1, 10.0 / 52), earlier.Points[^1]);
+        Assert.Equal(1, later.Points[^1].X);
+        Assert.Equal(20.0 / 52, later.Points[^1].Y, 9);
+        Assert.Equal(1, Assert.Single(later.Shaded).To);
+        Assert.True(chart.MovesAt(chart.AsOf.AddSeconds(302)));
+        Assert.False(chart.MovesAt(chart.AsOf.AddSeconds(304)));
+    }
+
+    // @spec UI-580
+    [Fact]
+    public void The_left_end_of_the_line_slides_out_rather_than_dropping_a_point_at_a_time()
+    {
+        var chart = Chart(40, Sample(300, 10), Sample(292, 30));
+
+        var drawn = Drawn(chart, 4);
+
+        Assert.Equal(0, drawn.Points[0].X);
+        Assert.Equal(20.0 / 52, drawn.Points[0].Y, 9);
+    }
+
+    // @spec UI-580
+    [Fact]
+    public void The_dashboard_of_a_disc_being_read_draws_its_graphs_behind_the_present()
+    {
+        var h = new WindowHarness();
+        var view = View(Figures(), new SpeedHistory(new[] { Sample(1, 4) }, 40, Now));
+        h.Show(view);
+
+        Assert.Equal(TimeSpan.FromSeconds(3), h.Window.Main.Dashboard.Chart.Lag);
     }
 
     // @spec UI-121

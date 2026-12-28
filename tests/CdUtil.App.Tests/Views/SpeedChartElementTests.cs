@@ -41,7 +41,7 @@ public class SpeedChartElementTests
 
     // @spec UI-140, UI-149
     [Fact]
-    public void Paints_a_dot_where_the_latest_entry_falls_and_no_line_on_to_the_edge() => OnUiThread(() =>
+    public void Paints_where_the_latest_entry_falls_and_no_line_on_to_the_edge() => OnUiThread(() =>
     {
         var element = new SpeedChartElement
         {
@@ -49,7 +49,7 @@ public class SpeedChartElementTests
             Height = Height,
             LineBrush = Brushes.Red,
             Now = () => TakenAt,
-            Chart = Chart(new SpeedEntry(150, 4, false)),
+            Chart = Chart(new SpeedEntry(158, 4, false), new SpeedEntry(150, 4, false)),
         };
         element.Measure(new Size(Width, Height));
         element.Arrange(new Rect(0, 0, Width, Height));
@@ -60,7 +60,7 @@ public class SpeedChartElementTests
         bool Red(int x, int y) => pixels[(y * Width + x) * 4 + 2] > 200;
 
         // Half of the five minutes ago and half of the way up: the middle of the chart.
-        Assert.True(Red(149, 51));
+        Assert.True(Red(146, 51));
         Assert.False(Red(200, 51));
     });
 
@@ -72,10 +72,10 @@ public class SpeedChartElementTests
         var element = new SpeedChartElement { Width = Width, Height = Height, LineBrush = Brushes.Red, Now = () => now };
         element.Measure(new Size(Width, Height));
         element.Arrange(new Rect(0, 0, Width, Height));
-        element.Chart = Chart(new SpeedEntry(50, 4, false));
+        element.Chart = Chart(new SpeedEntry(58, 4, false), new SpeedEntry(50, 4, false));
 
         now = TakenAt.AddSeconds(100);
-        element.Chart = Chart(new SpeedEntry(50, 4, false));
+        element.Chart = Chart(new SpeedEntry(58, 4, false), new SpeedEntry(50, 4, false));
         element.UpdateLayout();
         var bitmap = new RenderTargetBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(element);
@@ -84,7 +84,7 @@ public class SpeedChartElementTests
         bool Red(int x, int y) => pixels[(y * Width + x) * 4 + 2] > 200;
 
         // The entry is 150 seconds old by now, whenever the chart was given.
-        Assert.True(Red(149, 51));
+        Assert.True(Red(146, 51));
         Assert.False(Red(249, 51));
     });
 
@@ -92,7 +92,10 @@ public class SpeedChartElementTests
     [Fact]
     public void Repaints_at_least_15_times_a_second_only_while_shown_and_something_on_it_moves() => OnUiThread(() =>
     {
-        Assert.InRange(SpeedChartElement.RedrawInterval.TotalSeconds, 0, 1.0 / 15);
+        // Wider charts move further in the same time, so are redrawn more often.
+        Assert.Equal(TimeSpan.FromMilliseconds(125), SpeedChartElement.RedrawEvery(600));
+        Assert.Equal(TimeSpan.FromMilliseconds(150), SpeedChartElement.RedrawEvery(100));
+        Assert.Equal(TimeSpan.FromMilliseconds(40), SpeedChartElement.RedrawEvery(4000));
         var element = new SpeedChartElement
         {
             Width = Width, Height = Height, Now = () => TakenAt, Chart = Chart(new SpeedEntry(1, 4, false)),

@@ -6,18 +6,23 @@ using CdUtil.Core.Window;
 namespace CdUtil.App.Views;
 
 /// <summary>
-/// Draws the read speed chart: shading, the baseline, the disc's limit, the line and a dot at its
-/// end. The right edge is the present moment, so while anything on it is still in view it redraws
-/// itself many times a second and the line moves left.
+/// Draws one chart of a speed or a share against time: shading, the scale's lines, the disc's
+/// limit and the line. While anything on it is still in view it redraws itself as often as its
+/// width needs for the line to move left without visible steps.
 /// </summary>
 // @spec UI-120, UI-140, UI-149
 public sealed class SpeedChartElement : FrameworkElement
 {
     private const double LineWidth = 2;
-    private const double DotRadius = 3.5;
+    private const double MostMovedAtOnce = 0.25;
 
-    /// <summary>A dispatcher timer runs late by up to a system tick, so this leaves room under 15 a second.</summary>
-    public static TimeSpan RedrawInterval { get; } = TimeSpan.FromMilliseconds(40);
+    /// <summary>
+    /// The time between redraws of a chart so wide: that in which it moves a quarter of a unit,
+    /// no shorter than 40 ms and no longer than 150, which leaves a late timer room over 5 a second.
+    /// </summary>
+    // @spec UI-149
+    public static TimeSpan RedrawEvery(double width) => TimeSpan.FromMilliseconds(
+        width > 0 ? Math.Clamp(1000 * MostMovedAtOnce * SpeedChart.Seconds / width, 40, 150) : 150);
 
     public static readonly DependencyProperty ChartProperty = DependencyProperty.Register(
         nameof(Chart), typeof(SpeedChart), typeof(SpeedChartElement),
@@ -34,7 +39,7 @@ public sealed class SpeedChartElement : FrameworkElement
 
     public SpeedChartElement()
     {
-        _redraw = new DispatcherTimer(DispatcherPriority.Render, Dispatcher) { Interval = RedrawInterval };
+        _redraw = new DispatcherTimer(DispatcherPriority.Render, Dispatcher) { Interval = RedrawEvery(0) };
         _redraw.Stop();
         _redraw.Tick += (_, _) =>
         {
@@ -44,6 +49,7 @@ public sealed class SpeedChartElement : FrameworkElement
         Loaded += (_, _) => UpdateRedrawing();
         Unloaded += (_, _) => UpdateRedrawing();
         IsVisibleChanged += (_, _) => UpdateRedrawing();
+        SizeChanged += (_, _) => _redraw.Interval = RedrawEvery(ActualWidth);
     }
 
     /// <summary>Whether the chart is being redrawn as time passes.</summary>
@@ -126,16 +132,6 @@ public sealed class SpeedChartElement : FrameworkElement
 
             geometry.Freeze();
             drawingContext.DrawGeometry(null, pen, geometry);
-        }
-
-        if (drawing.Dot is { } dot)
-        {
-            // Kept whole at the edges it sits on when the speed is the newest, or zero.
-            var centre = At(dot.X, dot.Y);
-            centre = new Point(
-                Math.Min(centre.X, width - DotRadius),
-                Math.Clamp(centre.Y, DotRadius, Math.Max(DotRadius, RenderSize.Height - DotRadius)));
-            drawingContext.DrawEllipse(LineBrush, null, centre, DotRadius, DotRadius);
         }
     }
 
