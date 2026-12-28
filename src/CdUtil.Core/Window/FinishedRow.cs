@@ -215,6 +215,12 @@ public sealed partial class FinishedTrackViewModel
             return Standings.Tag(standing)!;
         }
 
+        // @spec UI-605
+        if (_block?.RatedSections.Any(s => s.Kind == SectionKind.ToConfirm && s.Rating is null) == true)
+        {
+            return new CardTag("To confirm", CardTone.Attention);
+        }
+
         // What the person checked by ear counts as much as a match with other rips.
         if (ShowsRepaired || State == ItemDisplayState.Repaired)
         {

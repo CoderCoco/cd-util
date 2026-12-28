@@ -264,7 +264,7 @@ public sealed partial class DiscSession
 
     // @spec SES-292
     private static bool NothingMajor(DiscItem item) =>
-        SectionRatings.NothingMajor(SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt), item.Heard, item.Splits);
+        SectionRatings.NothingMajor(SectionRatings.Spots(item), item.Heard, item.Splits);
 
     /// <summary>A flagged track that other people's rips show to be right.</summary>
     private static bool Repaired(DiscItem item) =>
@@ -388,6 +388,8 @@ public sealed partial class DiscSession
                     .ToList())).ToList()
                 : Array.Empty<AttemptView>(),
             ChosenAttempt = item.ChosenAttempt,
+            // @spec SES-343
+            ToConfirm = entry.State == DiscState.Finished && item is { State: ItemState.Placed, SoundsFine: false } ? SectionRatings.ToConfirm(item) : Array.Empty<TrackStretch>(),
         };
     }
 

@@ -125,6 +125,9 @@ public sealed record ItemView(
     /// <summary>The attempt chosen by ear; null while the track is as read.</summary>
     public int? ChosenAttempt { get; init; }
 
+    /// <summary>Stretches agreed on only after re-reading, to be confirmed by ear. Serves SES-343.</summary>
+    public IReadOnlyList<TrackStretch> ToConfirm { get; init; } = Array.Empty<TrackStretch>();
+
     /// <summary>How many of the spots are of each kind. Serves SES-189.</summary>
     public SpotCounts Counts => SpotCounts.Of(Spots);
 }

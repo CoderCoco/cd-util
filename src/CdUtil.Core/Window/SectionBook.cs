@@ -45,7 +45,7 @@ internal sealed class SectionBook
         }
 
         var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
-        if (spots.Count == 0 && item.Verdict is not { Kind: TrackVerdictKind.Differs })
+        if (spots.Count == 0 && item.ToConfirm.Count == 0 && item.Verdict is not { Kind: TrackVerdictKind.Differs })
         {
             return Array.Empty<SectionViewModel>();
         }
@@ -53,6 +53,7 @@ internal sealed class SectionBook
         var canRate = !item.StillChecking && audio.Files.Count > 0 && BeingRead != disc;
         var clips = spots.Count > 0
             ? _playback.ClipsFor(disc, item, item.FlaggedRegions.Select(r => new ClipSpot(r.StartSector, r.LengthSectors)))
+            : item.ToConfirm.Count > 0 ? Array.Empty<ClipViewModel>()
             : _playback.WholeTrack(disc, item);
         var found = new List<(ClipViewModel Clip, ClipViewModel? AsRead, SectionKind Kind, TrackStretch[] Spots, TrackStretch Core)>();
         ClipViewModel? asRead = null;
@@ -70,6 +71,16 @@ internal sealed class SectionBook
             var core = held.Length == 0 ? clip.Heard : new TrackStretch(start, held.Max(s => s.EndSector) - start);
             found.Add((clip, asRead, kind, held, core));
             asRead = null;
+        }
+
+        // @spec UI-605
+        var plain = item with { Rebuilt = null, AsReadFiles = Array.Empty<string>() };
+        foreach (var clip in item.ToConfirm.Count == 0 ? Array.Empty<ClipViewModel>()
+                     : _playback.ClipsFor(disc, plain, item.ToConfirm.Select(s => new ClipSpot(s.StartSector, s.LengthSectors))))
+        {
+            var held = clip.Spots.Select(s => new TrackStretch(s.StartSector, s.LengthSectors)).ToArray();
+            var start = held.Min(s => s.StartSector);
+            found.Add((clip, null, SectionKind.ToConfirm, held, new TrackStretch(start, held.Max(s => s.EndSector) - start)));
         }
 
         found = found.OrderBy(f => f.Core.StartSector).ToList();

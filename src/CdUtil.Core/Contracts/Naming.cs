@@ -416,7 +416,7 @@ public static class Damage
             return new DamageMark(Sectors(item.FlaggedRegions, item.Verdict, false), false, label);
         }
 
-        var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
+        var spots = SectionRatings.Spots(item);
         if (worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits))
             return new DamageMark(0, false, "", worst == 2);
 

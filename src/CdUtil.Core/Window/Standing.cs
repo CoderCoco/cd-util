@@ -60,7 +60,7 @@ internal static class Standings
             return worst == 2 ? Standing.BarelyThere : Standing.None;
         }
 
-        var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
+        var spots = SectionRatings.Spots(item);
         return worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits) ? rated : Standing.Scratched;
     }
 

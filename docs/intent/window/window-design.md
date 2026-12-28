@@ -256,6 +256,8 @@ A section is what is heard as one clip and judged as one: a cluster of spots, a 
 | 4 | Bad | Several clicks, a stutter, a dropout, a jump or a repeat. |
 | 5 | Ruined | Long silence, harsh noise or garbled sound. |
 
+A stretch Session offers to confirm (one the drive agreed on only after re-reading, on a track not proven by other rips) is a section like any other, with the big rating buttons and splitting, but its words say `3 spots to confirm` rather than `3 spots`, and a folded row whose only sections left are these says `To confirm`. It is softer than a flagged spot: until a rating of 3 or worse is given it adds no damage tag to the disc or the track.
+
 A long section can be bad in one place and fine elsewhere, so it can be split. The split editor shows the section alone, zoomed to its width, with a divider between pieces. A divider is added at the playhead or where the bar is double-clicked, moved by dragging, and removed by joining a piece with the next. Pieces are at least a second long, since times are shown in seconds. A divider being dragged moves on screen at once and is recorded when it is let go.
 
 A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two rebuilt places overlaps, each section ends half way between them.

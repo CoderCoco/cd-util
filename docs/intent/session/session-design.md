@@ -111,6 +111,19 @@ The person can also rate a section of a saved track from 1 to 5, where a section
 
 What the ring, the disc map, the spot lists and the counts show of a rated sector is its rating, worked out from the record each time: a sector rated 1 is shown as sounding fine and left out of the counts, one rated 2 to 5 is shown by that number, and one not rated by how it was read. The regions and spots in the record are never rewritten, so a rating taken back restores the picture, and later repair work can still tell what was judged by ear from what matched other rips. A track said to sound fine shows all its spots as rated 1.
 
+Two reads that agree show only that the drive gave the same answer twice. A
+stretch whose second read matched the first at once, or a track proven by other
+rips, is trusted; any other stretch that needed re-reading before two reads
+agreed (a recovered region) may hold audio the drive got wrong the same way
+twice, such as a stretch read from slightly the wrong place. On a track not
+proven by other rips such stretches are offered as **to confirm**: sections to
+hear and rate like flagged ones, but softer. They add no damage label, keep no
+track from sounding fine and put no disc in the Problems list; only a rating of
+3 or worse given one marks the track, as any rating does. On a track that
+differs from other rips with no flagged spot to point at, they are where to
+listen, so they stand for its sections in place of the whole track and settle
+it when each is rated 1.
+
 A section can be split into pieces, each rated on its own. Until every piece is rated 1, the whole section counts as damaged: a spot may lie across a divider, and a piece with no spot in it may still have been heard to be bad. A piece keeps its rating when a divider is moved; dividing a piece gives both parts its rating; joining two pieces keeps the rating they share and otherwise leaves the joined piece unrated. Splitting alone therefore never settles a track or unsettles it.
 
 Ratings are taken for a finished disc that is not being read, since a reading under way may replace the very audio that was heard.

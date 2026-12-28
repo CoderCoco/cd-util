@@ -10,6 +10,9 @@ public enum SectionKind
     Rebuilt,
     WholeTrack,
 
+    /// <summary>Stretches agreed on only after re-reading, to be confirmed by ear.</summary>
+    ToConfirm,
+
     /// <summary>A whole track with nothing to judge: it is heard, not rated.</summary>
     Song,
 }
@@ -101,6 +104,8 @@ public sealed partial class SectionViewModel : RatedStretch
     {
         SectionKind.Rebuilt => $"{TimesText} · rebuilt",
         SectionKind.WholeTrack or SectionKind.Song => $"Whole track · {TimesText}",
+        // @spec UI-605
+        SectionKind.ToConfirm => $"{TimesText} · {SpotCount(_spots.Count)} to confirm",
         _ => $"{TimesText} · {SpotCount(_spots.Count)}",
     };
 

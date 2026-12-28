@@ -109,6 +109,33 @@ public class FinishedRowTests
             disc.Tracks.Select(t => t.Status is { } s ? (s.Text, s.Tone) : ((string, CardTone)?)null));
     }
 
+    // @spec UI-512, UI-605
+    [Fact]
+    public void A_track_with_stretches_to_confirm_has_a_section_for_them_and_says_so_until_rated()
+    {
+        var unproven = Verified(1) with
+        {
+            Verdict = new TrackVerdict(TrackVerdictKind.CannotCompare),
+            ToConfirm = new[] { new TrackStretch(7500, 26), new TrackStretch(7560, 26) },
+        };
+        var (_, disc) = Shown(View(unproven, Spotted(2) with { ToConfirm = new[] { new TrackStretch(7500, 26) } }));
+
+        var row = disc.Tracks[0];
+        Assert.True(row.IsOpen);
+        var section = Assert.Single(row.Players);
+        Assert.Equal(SectionKind.ToConfirm, section.Kind);
+        Assert.EndsWith("· 2 spots to confirm", section.Text);
+        Assert.True(section.CanRate);
+        Assert.Equal(("To confirm", CardTone.Attention), (row.Status!.Text, row.Status.Tone));
+
+        // A flagged track says what its flagged spots make it, with a section for each kind.
+        Assert.Equal("Scratched", disc.Tracks[1].Status!.Text);
+        Assert.Equal(
+            new[] { SectionKind.Spots, SectionKind.ToConfirm },
+            disc.Tracks[1].Players.Select(p => p.Kind));
+        Assert.EndsWith("· 1 spot to confirm", disc.Tracks[1].Players[1].Text);
+    }
+
     // @spec UI-314, UI-513
     [Fact]
     public void An_open_track_with_spots_is_the_track_of_the_Problems_list()

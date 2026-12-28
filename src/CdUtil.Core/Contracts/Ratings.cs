@@ -85,6 +85,51 @@ public static class SectionRatings
             .Concat((rebuilt?.Places ?? Array.Empty<RecoveredRegion>()).Select(p => new TrackStretch(p.StartSector, p.LengthSectors)))
             .ToArray();
 
+    /// <summary>
+    /// Where a track not proven by other rips was agreed on only after re-reading, outside its flagged
+    /// regions and rebuilt places: stretches offered to be confirmed by ear.
+    /// </summary>
+    // @spec SES-343
+    public static IReadOnlyList<TrackStretch> ToConfirm(
+        IReadOnlyList<FlaggedRegion> regions, RebuiltInfo? rebuilt, TrackVerdict? verdict, IReadOnlyList<RecoveredRegion> recovered)
+    {
+        if (verdict is { Kind: TrackVerdictKind.Matches } || recovered.Count == 0)
+        {
+            return Array.Empty<TrackStretch>();
+        }
+
+        var spots = Spots(regions, rebuilt);
+        return recovered.Select(r => new TrackStretch(r.StartSector, r.LengthSectors))
+            .Where(r => !spots.Any(r.Overlaps))
+            .Distinct()
+            .OrderBy(r => r.StartSector)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// The spots that settle a track: its flagged regions and rebuilt places, or, for a track that differs
+    /// with neither, its stretches to confirm.
+    /// </summary>
+    // @spec SES-344, SES-345
+    public static IReadOnlyList<TrackStretch> Spots(
+        IReadOnlyList<FlaggedRegion> regions, RebuiltInfo? rebuilt, TrackVerdict? verdict, IReadOnlyList<TrackStretch> toConfirm)
+    {
+        var spots = Spots(regions, rebuilt);
+        return spots.Count == 0 && verdict is { Kind: TrackVerdictKind.Differs } ? toConfirm : spots;
+    }
+
+    /// <summary>A recorded track's stretches to confirm (SES-343).</summary>
+    public static IReadOnlyList<TrackStretch> ToConfirm(DiscItem item) =>
+        ToConfirm(item.FlaggedRegions, item.Rebuilt, item.Verdict, item.RecoveredRegions);
+
+    /// <summary>A recorded track's spots that settle it (SES-344, SES-345).</summary>
+    public static IReadOnlyList<TrackStretch> Spots(DiscItem item) =>
+        Spots(item.FlaggedRegions, item.Rebuilt, item.Verdict, ToConfirm(item));
+
+    /// <summary>A shown track's spots that settle it (SES-344, SES-345).</summary>
+    public static IReadOnlyList<TrackStretch> Spots(ItemView item) =>
+        Spots(item.FlaggedRegions, item.Rebuilt, item.Verdict, item.ToConfirm);
+
     /// <summary>Whether every section of a track is rated 1, the whole track being one where it has no spot.</summary>
     // @spec SES-292
     public static bool AllFine(

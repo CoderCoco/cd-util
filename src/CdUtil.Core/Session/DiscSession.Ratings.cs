@@ -53,7 +53,7 @@ public sealed partial class DiscSession
         });
     }
 
-    private static IReadOnlyList<TrackStretch> SpotsToHear(DiscItem item) => SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
+    private static IReadOnlyList<TrackStretch> SpotsToHear(DiscItem item) => SectionRatings.Spots(item);
 
     // @spec SES-290, SES-296
     private bool CanRate(DiscIdentity disc, int trackNumber, TrackStretch stretch)
@@ -67,6 +67,12 @@ public sealed partial class DiscSession
         }
 
         if (item.Splits?.Any(s => s.Pieces().Contains(stretch)) == true)
+        {
+            return true;
+        }
+
+        // @spec SES-343
+        if (SectionRatings.ToConfirm(item).Any(stretch.Overlaps))
         {
             return true;
         }
@@ -95,7 +101,9 @@ public sealed partial class DiscSession
 
             // Judged as a whole, a section is no longer in pieces.
             var splits = item.Splits?.Where(s => s.Pieces().Contains(stretch) || !s.Stretch.Overlaps(stretch)).ToList();
-            var fine = said is { Fine: true } && (item.SoundsFine || SectionRatings.AllFine(SpotsToHear(item), heard, splits));
+            // @spec SES-345
+            var settles = SpotsToHear(item).Count > 0 || item.Verdict is { Kind: TrackVerdictKind.Differs };
+            var fine = said is { Fine: true } && (item.SoundsFine || settles && SectionRatings.AllFine(SpotsToHear(item), heard, splits));
             return item with { Heard = heard, Splits = splits, SoundsFine = fine };
         });
 
