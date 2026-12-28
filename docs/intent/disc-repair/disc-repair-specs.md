@@ -30,7 +30,7 @@ Design: `disc-repair-design.md`
 - [x] **REPAIR-032**: When solving a column with suspects, Disc repair shall change only suspects, and shall take an answer only where every word it changes lands within the likely distance of what the 24 words either side of it in its channel call for, and the answer is clearly more likely than the next best.
 - [x] **REPAIR-033**: When solving a column with suspects, Disc repair shall change at most as many words as the levels fetched plus 3.
 - [x] **REPAIR-034**: Disc repair shall weigh suspects by how far each lies from what the sound around it calls for, by how many suspects lie near it, and by whether the words at the distances a scratch spreads across are wrong too, as learnt on the same try from the columns already solved.
-- [x] **REPAIR-035**: After each round of solving columns with suspects, Disc repair shall mend the words taken as wrong, predict the sound again from the mended audio and try again the columns still open, for at most 4 rounds and 2 minutes in all.
+- [ ] **REPAIR-035**: After each round of solving columns with suspects, Disc repair shall mend the words taken as wrong, predict the sound again from the mended audio and try again the columns still open, for at most 4 rounds and 4 minutes in all.
 - [x] **REPAIR-036**: Disc repair shall answer repaired from a try with suspects only as REPAIR-014 says.
 
 ## Attempts
@@ -50,4 +50,5 @@ Design: `disc-repair-design.md`
 - [x] **REPAIR-050**: Where the graphics card is allowed, Disc repair shall work out syndromes, root searches, suspects and guesses on the Direct3D 11 hardware adapter with the most memory of its own, other than Windows' software renderer.
 - [x] **REPAIR-051**: Disc repair shall give, for the same work, exactly the answers on the graphics card that it gives on the processor.
 - [x] **REPAIR-052**: If no graphics card can be used, or the card fails, is lost or takes longer than 2 seconds over one piece of work during a try, then Disc repair shall carry on with the try on the processor from where it was, and shall log that once for the try.
+- [ ] **REPAIR-057**: While Disc repair uses the graphics card, it shall ask for low priority on the card and, after each piece of work, pause for as long as the piece took before giving the card another.
 - [x] **REPAIR-053**: Where the graphics card is not allowed, Disc repair shall make no use of it.

@@ -203,6 +203,7 @@ flowchart LR
 | **Session** | The state machine that ties a disc's life together: setup, inserted, working, done, needs a name, problem. Decides what the person is told and when the disc is ejected. |
 | **Speech to text** | Turns a spoken phrase into editable text, entirely on the local machine. |
 | **Diagnostics** | Running log and problem reports. |
+| **Heavy work** | Holds repair, encoding and sound learning to a share of the processor and memory that leaves the PC usable, and logs what the app is using while they run. |
 | **Window** | Presents setup, current progress, and the lists of discs awaiting a name, unfinished, or in trouble. Holds no logic of its own. |
 | **Assistant access** | Answers questions from an assistant on the same PC about the running app: what it is doing, its discs, its settings and its recent log. Only the person's own Windows account can ask. It reads what Session and Diagnostics already hold and changes nothing. |
 

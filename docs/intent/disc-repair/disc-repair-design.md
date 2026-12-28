@@ -96,7 +96,7 @@ Where more than half the columns are beyond the plain calculation, the entry is
 not this rip's music, or is from another pressing or offset, and no suspect
 search is made: such an entry leaves nearly every column beyond reach, while a
 badly scratched rip of the entry's own music has been seen with over a third,
-and the search would only spend its 2 minutes for nothing.
+and the search would only spend its 4 minutes for nothing.
 
 - **Looks filled in.** A word is a suspect when it lies within 1 of the value
   halfway between the words either side of it in the same channel, or when it
@@ -120,7 +120,7 @@ and the search would only spend its 2 minutes for nothing.
   answer is taken only when it is clearly more likely than the next best.
 - **Rounds.** Words taken as wrong are mended, the sound is predicted again
   from the mended audio, and the columns still open are tried again, up to 4
-  rounds or 2 minutes, whichever comes first.
+  rounds or 4 minutes, whichever comes first.
 
 The result is held to the same proof as any other. Where every column is solved
 and the checksums match, the answer is repaired.
@@ -166,6 +166,11 @@ renderer), or the card fails, is lost or takes longer than 2 seconds over one pi
 carries on, from where it was, on the processor, and says so once in the log.
 The card with the most memory of its own is used, so a separate card is chosen
 over one built into the processor.
+
+The card also draws the person's screen, so repair leaves it room: it asks for
+low priority on the card, and after each piece of work it pauses for as long as
+the piece took. The pause does not count towards the 2 seconds a piece may
+take.
 
 On an RTX 5080 the guessing runs about 3.5 times as fast as on all 32 threads of
 a Ryzen 9 9950X. So within the time allowed a try with the card may solve

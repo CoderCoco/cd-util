@@ -138,7 +138,7 @@ Design: `rip-pipeline-design.md`
 ## Encoding
 
 - [x] **RIP-080**: When the first read of an audio track is complete, the rip pipeline shall queue it for encoding without waiting for any other track to be read.
-- [x] **RIP-081**: The rip pipeline shall run encoding on background workers numbering the machine's logical processor count minus one, with a minimum of one.
+- [ ] **RIP-081**: The rip pipeline shall run encoding on background workers numbering half the machine's logical processor count, rounded down, with a minimum of one.
 - [x] **RIP-082**: The rip pipeline shall continue reading audio tracks while earlier tracks are being encoded.
 - [x] **RIP-083**: When encoding an audio track, the rip pipeline shall produce from the track's working audio a FLAC file where FLAC is among the disc's output formats and an MP3 file at 320 kbps constant bitrate where MP3 is among them, and no file of a format that is not.
 - [x] **RIP-084**: When a FLAC file has been encoded for an audio track, the rip pipeline shall decode it and compare the result with the track's working audio.

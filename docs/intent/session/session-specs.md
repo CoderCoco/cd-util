@@ -100,6 +100,7 @@ Design: `session-design.md`
 - [x] **SES-243**: While the naming question for a disc's audio tracks is open, Session shall offer no candidates for it in the main view.
 - [x] **SES-244**: When a pick from the main view succeeds while the naming question for that disc is open, Session shall close the question.
 - [x] **SES-074**: If the tray does not open when Session asks, then Session shall ask once more after 2 seconds, and if it still does not open, show "Open the tray and take the disc out" in the notification and the main view, and continue.
+- [ ] **SES-359**: When Session asks a tray to open, it shall log that it asked, whether the tray opened, and how long the drive took to answer.
 - [x] **SES-075**: While eject-when-read is off and a disc whose reading is complete remains in the drive, Session shall show it as "Read — can be removed".
 - [x] **SES-076**: When Library reports that a numeric suffix was added to a disc's album folder because the folder name was already taken, Session shall state the folder actually used in that disc's entry in the main view, and in the disc's read notification when the suffix was added before that notification is shown.
 - [x] **SES-134**: Session shall keep the folder actually used for a disc whose album folder was given a numeric suffix in the disc record, and shall state it in that disc's entry in the main view after the app restarts.
