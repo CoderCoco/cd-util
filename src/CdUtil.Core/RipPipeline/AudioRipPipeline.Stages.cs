@@ -564,7 +564,7 @@ public sealed partial class AudioRipPipeline
                 // @spec RIP-258
                 var onCard = _pipeline.RepairOnCard is { } allowed && await allowed(_cancellation);
                 using var audio = new WorkingAudio(_pipeline, _comparing, -1, "", whole: true);
-                var result = await _pipeline._discRepair.TryAsync(
+                var result = await _pipeline.RunHeavyAsync("repairing the disc", _disc, () => _pipeline._discRepair.TryAsync(
                     lookup, audio, _pipeline._working.GetDiscFolder(_disc), Entry.RepairOn, onCard,
                     // @spec RIP-227
                     new Report(progress =>
@@ -572,7 +572,7 @@ public sealed partial class AudioRipPipeline
                         _trying = progress;
                         if (_position is { } now) Progress(now);
                     }),
-                    _cancellation);
+                    _cancellation), _cancellation);
                 _repair = result.Outcome switch
                 {
                     RepairOutcome.Repaired => RepairStatus.Rebuilt,

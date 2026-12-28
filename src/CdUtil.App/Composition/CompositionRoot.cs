@@ -91,6 +91,11 @@ public sealed class CompositionRoot : IAsyncDisposable
         var naming = new NamingService(
             new MusicBrainzClient(gate), new CoverArtClient(gate), records, library,
             tagReader, new TagLibTagWriter(), new WpfImageScaler(), clock, _diagnostics);
+        // @spec HEAVY-001, HEAVY-021
+        var probe = new WindowsResourceProbe();
+        var heavy = Owned(new CdUtil.Core.HeavyWork.HeavyWorkService(clock, systemInfo, probe, _diagnostics));
+        // Let go of after what reads it.
+        Owned(probe);
         var ripPipeline = new AudioRipPipeline(
             working, records, library, naming, new LameMp3Encoder(), new CueToolsFlacEncoder(),
             fileSystem, clock, systemInfo, pipelineEvents, _diagnostics,
@@ -98,6 +103,7 @@ public sealed class CompositionRoot : IAsyncDisposable
             new CdUtil.Core.DiscRepair.CueToolsDiscRepair(transport, fileSystem, clock, systemInfo, _diagnostics, new Direct3DRepairCards()))
         {
             AsksToClean = true,
+            Heavy = heavy,
             DriveRetryLimit = async token => (await settings.LoadAsync(token))?.DriveReadRetries,
             RepairOnCard = async token => (await settings.LoadAsync(token))?.RepairOnCard ?? true,
         };
@@ -109,7 +115,10 @@ public sealed class CompositionRoot : IAsyncDisposable
         _diagnostics.Attach(diagnostics);
         var session = new DiscSession(
             drives, handlers, records, library, naming, ripPipeline, fileDiscCopy, working, _diagnostics,
-            settings, clock, fileSystem, sleepBlocker, singleInstance, new CdUtil.Core.DataVersions.DataUpgrader(fileSystem, systemInfo, _diagnostics, () => clock.Now));
+            settings, clock, fileSystem, sleepBlocker, singleInstance, new CdUtil.Core.DataVersions.DataUpgrader(fileSystem, systemInfo, _diagnostics, () => clock.Now))
+        {
+            Heavy = heavy,
+        };
         pipelineEvents.Attach(session);
         _session = new SessionHost(
             session, new WindowContext(dispatcher), clock, onSessionError ?? (error => _ = ReportUnhandledErrorAsync(error)));

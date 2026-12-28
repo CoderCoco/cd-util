@@ -135,7 +135,8 @@ public sealed partial class AudioRipPipeline
 
             foreach (var format in formats.Where(f => !job.Encoded.Contains(f)))
             {
-                var failure = await AttemptAsync(job, () => EncodeAsync(job.Disc, job.Pcm, format, cancellationToken), cancellationToken);
+                var failure = await AttemptAsync(job, () => RunHeavyAsync($"encoding track {job.Track}", job.Disc,
+                    async () => { await EncodeAsync(job.Disc, job.Pcm, format, cancellationToken); return true; }, cancellationToken), cancellationToken);
                 if (failure is not null)
                 {
                     await FailAsync(job, failure, cancellationToken);

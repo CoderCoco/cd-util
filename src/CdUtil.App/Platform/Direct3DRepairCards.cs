@@ -65,6 +65,18 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
         byte* source, nuint length, byte* name, void* defines, void* include, byte* entry, byte* target, uint flags1, uint flags2,
         void** code, void** errors);
 
+    // @spec REPAIR-057
+    /// <summary>Puts the device's work behind other programs' on the card; a card that will not is used as it is.</summary>
+    private static void BehindOthers(void* device)
+    {
+        var id = new Guid("54ec77fa-1377-44e6-8c32-88fd5f44c84c");
+        void* shared;
+        if (((delegate* unmanaged[Stdcall]<void*, Guid*, void**, int>)Method(device, 0))(device, &id, &shared) < 0) return;
+        // IDXGIDevice.SetGPUThreadPriority, from -7 (lowest) to 7.
+        ((delegate* unmanaged[Stdcall]<void*, int, int>)Method(shared, 10))(shared, -7);
+        Release(shared);
+    }
+
     private static void* Method(void* o, int index) => (*(void***)o)[index];
 
     private static void Release(void* o)
@@ -205,6 +217,7 @@ public sealed unsafe class Direct3DRepairCards : IRepairCards
                 Ok(D3D11CreateDevice(adapter, 0, 0, 0, &level, 1, 7, &device, &got, &context), "D3D11CreateDevice");
                 _device = device;
                 _context = context;
+                BehindOthers(device);
                 _syn = Shader("Syn");
                 _roots = Shader("Roots");
                 _guess = Shader("Guess");

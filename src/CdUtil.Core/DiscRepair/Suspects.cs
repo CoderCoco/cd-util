@@ -9,6 +9,9 @@ namespace CdUtil.Core.DiscRepair;
 /// </summary>
 internal sealed class Suspects
 {
+    /// <summary>Keeps a loop on the scheduler its caller is on, which limits the threads at it.</summary>
+    private static ParallelOptions Here() => new() { TaskScheduler = TaskScheduler.Current };
+
     private const int Stride = 11760;
     private const int WordsPerSector = 1176;
     private const int Order = 24;
@@ -125,7 +128,7 @@ internal sealed class Suspects
             var deep = round == Rounds || round > 1 && watch.Elapsed > allowed / 2;
             var limit = round switch { 1 => 3000L, 2 => 20000L, _ => 150000L };
             var searches = new ColumnSearch?[Stride];
-            Parallel.ForEach(open, new ParallelOptions { CancellationToken = cancellationToken }, c =>
+            Parallel.ForEach(open, new ParallelOptions { CancellationToken = cancellationToken, TaskScheduler = TaskScheduler.Current }, c =>
             {
                 if (watch.Elapsed > allowed) return;
                 var candidates = Candidates(c, fit, rate, p0, guess, scale);
@@ -192,7 +195,7 @@ internal sealed class Suspects
     {
         var guess = new float[_at.Length];
         var scale = new float[_sectors * 2];
-        Parallel.For(1, _sectors - 1, s =>
+        Parallel.For(1, _sectors - 1, Here(), s =>
         {
             if (_sectorFirst[s] == _sectorFirst[s + 1]) return;
             var x = new double[Window];
@@ -280,7 +283,7 @@ internal sealed class Suspects
     private Model Learn((HashSet<long> Wrong, bool[] Sure) known, float[] guess, float[] scale, out double[] rate, out byte[] p0)
     {
         var like = new float[_at.Length];
-        Parallel.For(0, _at.Length, k =>
+        Parallel.For(0, _at.Length, Here(), k =>
         {
             var word = (short)_asRead[_at[k] - _start];
             like[k] = (float)Math.Clamp((_kind[_at[k] - _start] == 1 ? -0.4 : -3.5) - LogDensity(word - guess[k], ScaleOf(scale, k)), -6, 25);
@@ -292,7 +295,7 @@ internal sealed class Suspects
         for (var iteration = 0; iteration < 6; iteration++)
         {
             var counts = new double[_sectors];
-            Parallel.For(0, _sectors, s =>
+            Parallel.For(0, _sectors, Here(), s =>
             {
                 var logit = Math.Log(rates[s] / (1 - rates[s]));
                 var t = 0.0;
@@ -322,7 +325,7 @@ internal sealed class Suspects
         rate = rates;
         p0 = p;
         var weights = new double[Phases][];
-        Parallel.For(0, Phases, phase =>
+        Parallel.For(0, Phases, Here(), phase =>
         {
             var samples = new List<(double[] X, bool Y)>();
             for (var k = 0; k < _at.Length; k++)

@@ -10,7 +10,8 @@ namespace CdUtil.App.Media;
 public sealed class LameMp3Encoder : IMp3Encoder
 {
     public Task EncodeAsync(Stream pcm, Stream mp3Output, CancellationToken cancellationToken) =>
-        Task.Run(() => Encode(pcm, mp3Output, cancellationToken), cancellationToken);
+        Task.Factory.StartNew(() => Encode(pcm, mp3Output, cancellationToken),
+            cancellationToken, TaskCreationOptions.DenyChildAttach, TaskScheduler.Current);
 
     private static void Encode(Stream pcm, Stream output, CancellationToken cancellationToken)
     {

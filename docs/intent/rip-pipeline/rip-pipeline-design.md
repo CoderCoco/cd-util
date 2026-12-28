@@ -327,8 +327,8 @@ A repaired candidate replaces the existing files like any better read.
 ## Encoding
 
 When a track's reading is complete it becomes an encode job. Jobs run on a pool
-of background workers sized to the machine's processor count minus one (minimum
-one). A job:
+of background workers sized to half the machine's logical processor count
+(minimum one), under the limits of `../heavy-work/heavy-work-design.md`. A job:
 
 1. encodes the `.pcm` to FLAC and to MP3 (320 kbps constant bitrate), each into
    a local temporary file;

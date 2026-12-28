@@ -46,6 +46,24 @@ public class PresenceEventTests
         Assert.Equal(new object[] { new DriveArrivedEvent(Key, 'E') }, recorder.All);
     }
 
+    // @spec DIAG-003
+    [Fact]
+    public async Task Drives_and_discs_coming_and_going_are_logged()
+    {
+        var (rig, _, recorder) = Start();
+        var device = await AttachAndReportAsync(rig, recorder, media: true, letter: 'F');
+
+        device.MediaPresent = false;
+        rig.Layer.NotifyChange();
+        await recorder.WaitForCountAsync(3);
+        rig.Layer.Detach(device);
+        rig.Layer.NotifyChange();
+        await recorder.WaitForCountAsync(4);
+
+        foreach (var said in new[] { "Drive arrived", "Disc put in", "Disc taken out", "Drive lost" })
+            Assert.Single(rig.Diagnostics.Lines, l => l.Contains(said) && l.Contains("F:"));
+    }
+
     // @spec DRIVE-011
     [Fact]
     public async Task Raises_drive_lost_with_key_and_last_letter_when_a_drive_stops_being_attached()

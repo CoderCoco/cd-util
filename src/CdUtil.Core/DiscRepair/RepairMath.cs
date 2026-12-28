@@ -15,11 +15,13 @@ internal sealed class RepairMath : IDisposable
     private static readonly TimeSpan PieceLimit = TimeSpan.FromSeconds(2);
 
     private readonly IDiagnostics _diagnostics;
+    private readonly Action<TimeSpan> _rest;
     private readonly object _gate = new();
     private IRepairCard? _card;
 
-    private RepairMath(IRepairCard? card, IDiagnostics diagnostics)
+    private RepairMath(IRepairCard? card, IDiagnostics diagnostics, Action<TimeSpan>? rest = null)
     {
+        _rest = rest ?? Thread.Sleep;
         _card = card;
         _diagnostics = diagnostics;
     }
@@ -34,7 +36,7 @@ internal sealed class RepairMath : IDisposable
     }
 
     // @spec REPAIR-050, REPAIR-052, REPAIR-053
-    public static RepairMath For(IRepairCards? cards, bool useCard, IDiagnostics diagnostics)
+    public static RepairMath For(IRepairCards? cards, bool useCard, IDiagnostics diagnostics, Action<TimeSpan>? rest = null)
     {
         if (!useCard || cards is null) return new RepairMath(null, diagnostics);
         IRepairCard? card;
@@ -54,7 +56,7 @@ internal sealed class RepairMath : IDisposable
             diagnostics.Log(LogLevel.Info, Component, null, "no graphics card can be used, so the processor does the repair");
         else
             diagnostics.Log(LogLevel.Info, Component, null, $"repair arithmetic on {card.Name}");
-        return new RepairMath(card, diagnostics);
+        return new RepairMath(card, diagnostics, rest);
     }
 
     /// <summary>The syndromes of whole rows, from none.</summary>
@@ -68,7 +70,7 @@ internal sealed class RepairMath : IDisposable
                 try
                 {
                     card.Syndromes(rows, levels, into);
-                    TooLong(watch);
+                    Finished(watch);
                     return;
                 }
                 catch (Exception error)
@@ -93,7 +95,7 @@ internal sealed class RepairMath : IDisposable
                 try
                 {
                     var found = card.Roots(locators, rows);
-                    TooLong(watch);
+                    Finished(watch);
                     return found;
                 }
                 catch (Exception error)
@@ -118,7 +120,7 @@ internal sealed class RepairMath : IDisposable
                 try
                 {
                     card.Guess(sets, results);
-                    TooLong(watch);
+                    Finished(watch);
                     return;
                 }
                 catch (Exception error)
@@ -131,10 +133,16 @@ internal sealed class RepairMath : IDisposable
         ProcessorMath.Guess(sets, results);
     }
 
-    private void TooLong(Stopwatch watch)
+    // @spec REPAIR-057
+    /// <summary>
+    /// Drops a card that took too long. One that did not is left alone for as long as the piece took,
+    /// so that the rest of the PC gets at it.
+    /// </summary>
+    private void Finished(Stopwatch watch)
     {
-        if (watch.Elapsed <= PieceLimit) return;
-        Drop($"the graphics card took {watch.Elapsed.TotalSeconds:0.0} s over one piece of work, so the processor does the rest");
+        var took = watch.Elapsed;
+        if (took <= PieceLimit) _rest(took);
+        else Drop($"the graphics card took {took.TotalSeconds:0.0} s over one piece of work, so the processor does the rest");
     }
 
     private void Failed(Exception error) =>

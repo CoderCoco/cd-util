@@ -57,7 +57,7 @@ internal sealed class SoundModel
         for (var step = 1; step <= steps; step++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, t =>
+            Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads, TaskScheduler = TaskScheduler.Current }, t =>
                 model.Gradient(usable, randoms[t], each, threads * each, grads[t]));
             model.Adam(grads, m, v, step, steps);
             var share = (int)((long)step * 100 / steps);

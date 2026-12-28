@@ -79,6 +79,10 @@ public sealed class OpticalDrives : IOpticalDrives
         }
     }
 
+    // @spec DIAG-003
+    private void Logged(string what, char letter) =>
+        _diagnostics.Log(LogLevel.Info, "DriveAccess", null, $"{what}: {letter}:");
+
     /// <summary>Compares the drives with the state last reported and raises an event per difference.</summary>
     // @spec DRIVE-010, DRIVE-011, DRIVE-012, DRIVE-013, DRIVE-014, DRIVE-015, DRIVE-017, DRIVE-047, DRIVE-050
     private async Task CheckAsync(bool report)
@@ -96,6 +100,7 @@ public sealed class OpticalDrives : IOpticalDrives
 
             foreach (var gone in before.Values.Where(d => !_reported.ContainsKey(d.DevicePath)))
             {
+                Logged("Drive lost", gone.Letter);
                 DriveLost?.Invoke(this, new DriveLostEvent(DeviceAccess.KeyOf(gone), gone.Letter));
             }
 
@@ -109,15 +114,18 @@ public sealed class OpticalDrives : IOpticalDrives
                 }
                 else
                 {
+                    Logged("Drive arrived", device.Letter);
                     DriveArrived?.Invoke(this, new DriveArrivedEvent(key, device.Letter));
                 }
 
                 if (device.MediaPresent && !hadMedia)
                 {
+                    Logged("Disc put in", device.Letter);
                     MediaArrived?.Invoke(this, new MediaArrivedEvent(key, device.Letter));
                 }
                 else if (!device.MediaPresent && hadMedia)
                 {
+                    Logged("Disc taken out", device.Letter);
                     MediaRemoved?.Invoke(this, new MediaRemovedEvent(key, device.Letter));
                 }
             }

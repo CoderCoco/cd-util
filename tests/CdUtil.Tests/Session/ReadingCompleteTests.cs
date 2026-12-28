@@ -51,6 +51,26 @@ public class ReadingCompleteTests
         Assert.Equal(expectedEjects, h.Drive.Ejects);
     }
 
+    // @spec SES-359, HEAVY-021
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void Each_ask_of_the_tray_to_open_is_logged_with_what_came_of_it(bool stuck, int asks)
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = ReadingWith(disc, Names.Confident());
+        if (stuck) h.Drive.EjectResults.Enqueue(FakeOpticalDrive.TrayStuck);
+
+        h.ReadToEnd(disc);
+
+        if (stuck) h.Advance(TimeSpan.FromSeconds(10));
+        var lines = h.Diagnostics.LogLines.Select(l => l.Message).ToList();
+        Assert.Equal(asks, lines.Count(m => m == "Asked the tray to open"));
+        Assert.Single(lines, m => m.StartsWith("The tray opened after "));
+        Assert.Equal(asks - 1, lines.Count(m => m.StartsWith("The tray did not open after ")));
+        Assert.Equal(asks, h.Heavy.TraysAsked);
+    }
+
     // @spec NAME-109, UI-159
     [Fact]
     public void The_question_carries_the_cause_recorded_for_a_lookup_without_an_answer()

@@ -33,6 +33,9 @@ public sealed class RipRig
     /// <summary>Whether the records this rig writes compare with other rips.</summary>
     public bool Compare { get; set; }
 
+    /// <summary>What runs heavy work; null runs it as it comes.</summary>
+    public IHeavyWork? Heavy { get; set; }
+
     public FakeRipCheck RipCheck { get; } = new();
 
     private FakeDiscRepair? _repair;
@@ -69,6 +72,7 @@ public sealed class RipRig
             Guesser = Guesser ?? BestGuess.Fill,
             AiGuesser = AiGuesser ?? BestGuess.Fill,
             LearnSteps = LearnSteps,
+            Heavy = Heavy,
         };
 
     /// <summary>What works out AI guesses; the real one where none is given.</summary>

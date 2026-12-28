@@ -40,10 +40,10 @@ public class EncodingTests
 
     // @spec RIP-081
     [Theory]
-    [InlineData(4, 3)]
-    [InlineData(2, 1)]
+    [InlineData(8, 4)]
+    [InlineData(5, 2)]
     [InlineData(1, 1)]
-    public async Task Runs_one_fewer_background_workers_than_processors_and_at_least_one(int processors, int workers)
+    public async Task Runs_as_many_background_workers_as_half_the_processors_and_at_least_one(int processors, int workers)
     {
         var rig = new RipRig();
         rig.System.LogicalProcessorCount = processors;

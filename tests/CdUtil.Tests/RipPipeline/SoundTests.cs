@@ -18,12 +18,13 @@ public class SoundTests
     }
 
     /// <summary>Track 1 matches other rips and is in the library; track 2 differs and is placed.</summary>
-    private static async Task<(RipRig Rig, List<SoundModel?> Models)> Read(bool oneMatches = true)
+    private static async Task<(RipRig Rig, List<SoundModel?> Models)> Read(bool oneMatches = true, IHeavyWork? heavy = null)
     {
         var models = new List<SoundModel?>();
         var rig = new RipRig
         {
             Compare = true,
+            Heavy = heavy,
             AiGuesser = (audio, from, _, _, model) => { models.Add(model); audio[from * 2] = 777; },
         }.Insert(true, Length, Length, Length);
         foreach (var t in new[] { 1, 2, 3 }) rig.RipCheck.Verdicts[t] = new TrackVerdict(t == 1 && oneMatches ? TrackVerdictKind.Matches : TrackVerdictKind.Differs);
@@ -52,6 +53,18 @@ public class SoundTests
         Assert.True(rig.Fs.FileExists(GuessFiles.SoundFor(rig.System, RipRig.Disc)));
         Assert.Equal(1.0, shares.Seen.Max());
         Assert.Equal(shares.Seen.OrderBy(s => s), shares.Seen);
+    }
+
+    // @spec HEAVY-001, HEAVY-002
+    [Fact]
+    public async Task Learning_a_discs_sound_is_run_as_heavy_work()
+    {
+        var heavy = new HeavyWork.Fakes.FakeHeavyWork();
+        var (rig, _) = await Read(heavy: heavy);
+
+        Assert.True(await Learn(rig));
+
+        Assert.Contains("learning the disc's sound", heavy.Jobs);
     }
 
     // @spec RIP-282
