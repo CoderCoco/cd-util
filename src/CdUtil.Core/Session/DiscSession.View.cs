@@ -34,6 +34,7 @@ public sealed partial class DiscSession
         RepairOnCard = _settings.RepairOnCard,
         ToClean = _toClean?.Request,
         LastDisc = LastDisc(),
+        Genres = _naming.Genres,
     };
 
     private SetupView? SetupView() => _setup is { } setup

@@ -50,6 +50,15 @@ internal sealed class Harness
     public Task Begin(PartKind part = PartKind.AudioTracks, DiscIdentity? disc = null)
         => Run(Naming.BeginAsync(disc ?? Disc, part, CancellationToken.None));
 
+    /// <summary>Waits for work the clock has set going behind the test.</summary>
+    public async Task Settle(Func<bool> done)
+    {
+        for (var i = 0; i < 500 && !done(); i++)
+        {
+            await Task.Delay(10);
+        }
+    }
+
     public Task Retry(RetryTrigger trigger, DiscIdentity? disc = null)
         => Run(Naming.RetryAsync(trigger, disc, CancellationToken.None));
 

@@ -8,10 +8,54 @@ public sealed partial class NamingService
     /// <summary>Unanswered requests in a row after which the rest wait for a later start.</summary>
     private const int UnansweredLimit = 2;
 
-    // @spec NAME-172, NAME-176, NAME-177
+    private static readonly TimeSpan GenreWait = TimeSpan.FromMinutes(5);
+
+    private static readonly TimeSpan GenreSpacing = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan GenreSpacingMost = TimeSpan.FromSeconds(60);
+
+    // The wait between two genre requests; the first of a pass goes at once.
+    private TimeSpan genreSpacing = GenreSpacing;
+
+    public GenreProgress? Genres { get; private set; }
+
+    public event EventHandler? GenresChanged;
+
+    // @spec NAME-172, NAME-176
     private async Task LookUpMissingGenresAsync(CancellationToken cancellationToken)
     {
-        var parts = records.GetNeedingNameOrAwaitingAnswer()
+        var total = MissingGenres().Select(p => p.Disc).Distinct().Count();
+        if (total > 0 && !await GenrePassAsync(total, cancellationToken))
+        {
+            // Not awaited: the caller has had its pass.
+            _ = KeepAskingForGenresAsync(total, cancellationToken);
+        }
+    }
+
+    // @spec NAME-177
+    private async Task KeepAskingForGenresAsync(int total, CancellationToken cancellationToken)
+    {
+        try
+        {
+            do
+            {
+                ReportGenres(total, clock.Now + GenreWait);
+                await clock.DelayAsync(GenreWait, cancellationToken);
+            }
+            while (!await GenrePassAsync(total, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            // The app is closing; the next start takes it up.
+        }
+        catch (Exception error)
+        {
+            diagnostics.Log(LogLevel.Warning, Component, null, "genre lookups stopped: " + error.Message);
+            SetGenres(null);
+        }
+    }
+
+    private List<(DiscIdentity Disc, PartKind Kind, string ReleaseId)> MissingGenres() =>
+        records.GetNeedingNameOrAwaitingAnswer()
             .Concat(records.GetReading())
             .Concat(records.GetWithItemsRead())
             .Concat(records.GetFinished())
@@ -21,17 +65,34 @@ public sealed partial class NamingService
                 .Select(p => (Disc: e.Identity, p.Kind, ReleaseId: p.Naming.AppliedResult!.ReleaseId!)))
             .ToList();
 
+    // Asks for every release still to be asked for; true when none is left.
+    private async Task<bool> GenrePassAsync(int total, CancellationToken cancellationToken)
+    {
         var unanswered = 0;
-        foreach (var (disc, kind, releaseId) in parts)
+        var first = true;
+        foreach (var (disc, kind, releaseId) in MissingGenres())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ReportGenres(total, null);
+            // @spec NAME-179
+            if (!first)
+            {
+                await clock.DelayAsync(genreSpacing, cancellationToken);
+            }
+
+            first = false;
             var reply = await musicBrainz.GetReleaseAsync(releaseId, cancellationToken);
+            var doubled = genreSpacing * 2;
+            var halved = genreSpacing / 2;
+            genreSpacing = !reply.Answered || reply.Busy
+                ? (doubled < GenreSpacing * 2 ? GenreSpacing * 2 : doubled < GenreSpacingMost ? doubled : GenreSpacingMost)
+                : (halved > GenreSpacing ? halved : GenreSpacing);
             if (!reply.Answered)
             {
-                Decide(disc, "no answer to the genre lookup, to be asked again at a later start: " + reply.Error);
+                Decide(disc, "no answer to the genre lookup, to be asked again: " + reply.Error);
                 if (++unanswered == UnansweredLimit)
                 {
-                    return;
+                    break;
                 }
 
                 continue;
@@ -39,6 +100,30 @@ public sealed partial class NamingService
 
             unanswered = 0;
             await RecordGenresAsync(disc, kind, releaseId, reply.Value);
+        }
+
+        if (MissingGenres().Count > 0)
+        {
+            return false;
+        }
+
+        SetGenres(null);
+        return true;
+    }
+
+    // @spec NAME-178
+    private void ReportGenres(int total, DateTimeOffset? nextTry)
+    {
+        var left = MissingGenres().Select(p => p.Disc).Distinct().Count();
+        SetGenres(new GenreProgress(Math.Max(0, total - left), total, nextTry));
+    }
+
+    private void SetGenres(GenreProgress? progress)
+    {
+        if (Genres != progress)
+        {
+            Genres = progress;
+            GenresChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 

@@ -118,6 +118,10 @@
                 </StackPanel>
             </WrapPanel>
             </ContentControl>
+            <!-- @spec UI-596, UI-597 -->
+            <TextBlock x:Name="GenreLine" Text="{Binding GenreText}" Margin="24,8,24,6" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource MutedBrush}"
+                       Visibility="{Binding GenreText, Converter={StaticResource PresentToVisibility}}" />
             <Border Margin="24,12,24,12" Style="{StaticResource AttentionCard}" Padding="14,10"
                     Visibility="{Binding SaveDriveBanner, Converter={StaticResource PresentToVisibility}}">
                 <TextBlock Text="{Binding SaveDriveBanner}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
