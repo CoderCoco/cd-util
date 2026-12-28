@@ -614,6 +614,8 @@ public partial class ViewRenderTests
             foreach (var width in new[] { 2560, 1280 })
             {
                 var panel = Panel("ejected", width, 1300, name: $"shell-ejected-tall-{width}");
+                foreach (var track in ((MainViewModel)panel.DataContext).LastDisc!.HardSpots) track.Fold.Toggle();
+                Paint($"shell-ejected-open-{width}", panel, width, 1300);
                 var area = Part<DiscArea>(panel, "Disc");
                 var words = Words(area);
                 Assert.Contains("Put the next CD in drive E:", words);

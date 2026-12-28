@@ -260,6 +260,7 @@ public class SectionPlayerTests
                 var list = new StackPanel();
                 foreach (var track in rig.Tracks)
                 {
+                    track.Fold.Toggle();
                     list.Children.Add(new ListenTrackView { DataContext = track, Margin = new Thickness(0, 0, 0, 28) });
                 }
 
@@ -511,6 +512,7 @@ public class SectionPlayerTests
                 track.Marker!.Open();
                 track.Marker.DragEnd(104.0 / 271);
                 track.Marker.DragStart(100.0 / 271);
+                foreach (var each in rig.Tracks) each.Fold.Toggle();
                 var view = new ListenTrackView { DataContext = track };
                 var learning = new ListenTrackView { DataContext = rig.Tracks.Single(t => t.TrackNumber == 4) };
                 Paint($"learning-{look}", learning, 720, 330);

@@ -83,6 +83,8 @@ public partial class ViewRenderTests
         Assert.Contains(Tree(problems).OfType<ListenTrackView>(), Shows);
 
         var finished = Listing(Judged(), MainList.Finished, $"lists-finished-{look}", width, height);
+        foreach (var row in ((MainViewModel)finished.DataContext).FinishedDiscs[0].Tracks.Where(t => t.TrackNumber is 3 or 6)) row.ToggleOpen();
+        Paint($"lists-finished-open-{look}", finished, width, height);
         Assert.Contains("Verified", Words(RowOf(finished, 1)));
         Assert.Contains("Verified", Words(RowOf(finished, 9)));
         Assert.True(Tree(RowOf(finished, 3)).OfType<SectionPlayer>().Count(Shows) == 2);
@@ -217,6 +219,7 @@ public partial class ViewRenderTests
         var away = Listing(Judged(), MainList.Finished, "lists-out", 1280, 3400);
         var card = Tree(away).OfType<FinishedTrackRow>().First();
         // Reading again is one of a row's details.
+        ((FinishedTrackViewModel)RowOf(away, 6).DataContext).ToggleOpen();
         ((FinishedTrackViewModel)RowOf(away, 6).DataContext).ToggleSpots();
         Paint("lists-out-details", away, 1280, 3400);
         Assert.False(In(RowOf(away, 6), "Read this track again").IsEnabled);
@@ -230,6 +233,7 @@ public partial class ViewRenderTests
         root.Main.OpenList(MainList.Finished);
         var here = new MainPanel { DataContext = root.Main, Root = root };
         Paint("lists-in", here, 1280, 3400);
+        ((FinishedTrackViewModel)RowOf(here, 6).DataContext).ToggleOpen();
         ((FinishedTrackViewModel)RowOf(here, 6).DataContext).ToggleSpots();
         Paint("lists-in-details", here, 1280, 3400);
         Assert.True(In(RowOf(here, 6), "Read this track again").IsEnabled);

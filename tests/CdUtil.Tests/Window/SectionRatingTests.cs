@@ -52,6 +52,7 @@ public class SectionRatingTests
 
         Assert.Equal(new[] { "0:08 – 0:32 · 2 spots", "0:58 – 1:03 · 1 spot" }, sections.Select(s => s.Text));
         Assert.Equal(sections, h.Window.Main.Listen!.Tracks[0].RatedSections);
+        h.Window.Main.FinishedDiscs[0].Tracks[0].ToggleOpen();
         Assert.Equal(sections, h.Window.Main.FinishedDiscs[0].Tracks[0].Players);
     }
 

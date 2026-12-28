@@ -66,6 +66,7 @@ public class RatedColourTests
         var h = Shown(Track(HeardSection.Rated(750, 75, 1), HeardSection.Rated(900, 75, 1)));
 
         var row = h.Window.Main.FinishedDiscs[0].Tracks[0];
+        row.ToggleOpen();
         row.ToggleSpots();
 
         Assert.Equal(
@@ -80,6 +81,7 @@ public class RatedColourTests
         var h = Shown(Track(HeardSection.Rated(750, 75, 4), HeardSection.Rated(900, 75, 1)));
 
         var row = h.Window.Main.FinishedDiscs[0].Tracks[0];
+        row.ToggleOpen();
         row.ToggleSpots();
         var lines = row.SpotsListed;
 

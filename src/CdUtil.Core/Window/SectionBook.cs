@@ -34,6 +34,21 @@ internal sealed class SectionBook
         && (item.FlaggedRegions.Count > 0 || item.Rebuilt is { Places.Count: > 0 }
             || item.Verdict is { Kind: TrackVerdictKind.Differs });
 
+    private readonly Dictionary<(DiscIdentity, int), TrackFold> _folds = new();
+
+    /// <summary>What has been opened and shown of a track, the same wherever the track is listed.</summary>
+    // @spec UI-634
+    public TrackFold FoldFor(DiscIdentity disc, int track, IReadOnlyList<SectionViewModel> sections)
+    {
+        if (!_folds.TryGetValue((disc, track), out var fold))
+        {
+            fold = _folds[(disc, track)] = new TrackFold();
+        }
+
+        fold.Take(sections);
+        return fold;
+    }
+
     /// <summary>The sections of a track of a finished disc, in the order they are in it.</summary>
     // @spec UI-310, UI-313, UI-326
     public IReadOnlyList<SectionViewModel> SectionsFor(DiscIdentity disc, string name, ItemView item)

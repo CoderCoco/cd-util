@@ -3,7 +3,7 @@ using CdUtil.Core.Contracts;
 namespace CdUtil.Core.Window;
 
 /// <summary>What the Finished card's row of a track shows, folded and open.</summary>
-// @spec UI-510, UI-511, UI-512, UI-513, UI-514, UI-515
+// @spec UI-510, UI-511, UI-512, UI-633, UI-513, UI-514, UI-515
 public sealed partial class FinishedTrackViewModel
 {
     private const string PutBack = "Put the disc back in to read it again";
@@ -16,7 +16,8 @@ public sealed partial class FinishedTrackViewModel
     private CardTag? _status;
     private string? _readAgainHint = PutBack;
     private bool _open;
-    private bool _asksToBeHeard;
+    private TrackFold? _fold;
+    private string? _moreText;
     private bool _showsSpots;
 
     /// <summary>Whether the row opens: a data file has nothing under it.</summary>
@@ -49,6 +50,17 @@ public sealed partial class FinishedTrackViewModel
     /// <summary>The players under the row while it is open: of its sections, or of the whole track.</summary>
     // @spec UI-314, UI-513
     public IReadOnlyList<SectionViewModel> Players => _players;
+
+    /// <summary>The words of the button that shows more of the track's sections; null where there is no more.</summary>
+    // @spec UI-633
+    public string? MoreText => _moreText;
+
+    // @spec UI-633
+    public void ShowMore()
+    {
+        _fold?.ShowMore();
+        TakeRow();
+    }
 
     /// <summary>How the track compares with other rips, where the summary does not say it; null while folded.</summary>
     // @spec UI-514
@@ -133,17 +145,8 @@ public sealed partial class FinishedTrackViewModel
             Raise(nameof(Block));
         }
 
-        var asks = CanOpen && block.RatedSections.Count > 0 && !_item.SoundsFine;
-        var opens = asks && !_asksToBeHeard;
-        _asksToBeHeard = asks;
-        if (opens && !_open)
-        {
-            Open(true);
-        }
-        else
-        {
-            TakeRow();
-        }
+        _fold = block.Fold;
+        TakeRow();
     }
 
     private void Open(bool open)
@@ -157,7 +160,7 @@ public sealed partial class FinishedTrackViewModel
     {
         var sections = _block?.RatedSections ?? Array.Empty<SectionViewModel>();
         var players = !_open ? Array.Empty<SectionViewModel>()
-            : sections.Count > 0 ? sections
+            : sections.Count > 0 ? _fold?.First(sections) ?? sections
             : _playback?.Sections.PlayerFor(_disc, _item) is { } whole ? new[] { whole }
             : Array.Empty<SectionViewModel>();
         if (!_players.SequenceEqual(players))
@@ -165,6 +168,8 @@ public sealed partial class FinishedTrackViewModel
             _players = players;
             Raise(nameof(Players));
         }
+
+        Set(ref _moreText, _open && sections.Count > 0 ? _fold?.MoreOf(sections) : null, nameof(MoreText));
 
         // A section already plays what lies inside it, so buttons are cut from the other spots alone.
         var others = ShowsDetails && _playback is { } playback

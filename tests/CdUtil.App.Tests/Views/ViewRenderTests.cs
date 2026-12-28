@@ -1311,6 +1311,7 @@ public partial class ViewRenderTests
 
                 var listed = Model(view);
                 listed.Main.OpenList(MainList.Problems);
+                foreach (var track in listed.Main.DamagedDiscs.SelectMany(d => d.Tracks)) track.Fold.Toggle();
                 var panel = new MainPanel { DataContext = listed.Main };
                 Paint("damaged-problems", panel, 620, 760);
                 sayFine = Tree(panel).OfType<Button>().Count(b => b.Content is "Sounds fine" && b.DataContext is ListenTrack && Shows(b));
@@ -1326,6 +1327,7 @@ public partial class ViewRenderTests
 
                 var all = Model(view);
                 all.Main.OpenList(MainList.Finished);
+                foreach (var row in all.Main.FinishedDiscs.SelectMany(d => d.Tracks).Where(t => !t.IsOpen && t.Block is { RatedSections.Count: > 0 })) row.ToggleOpen();
                 var open = new MainPanel { DataContext = all.Main };
                 Paint("damaged-finished", open, 620, 1100);
                 finished = Tree(open).OfType<SectionPlayer>().Count(Shows);

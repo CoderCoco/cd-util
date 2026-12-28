@@ -206,6 +206,9 @@ public partial class DiscArea : UserControl
 
     private void OnNoneOfThese(object sender, RoutedEventArgs e) => _model?.NoneOfThese();
 
+    // @spec UI-635
+    private void OnShowMoreClips(object sender, RoutedEventArgs e) => ((sender as FrameworkElement)?.DataContext as FinishedTrackViewModel)?.ShowMoreClips();
+
     private async void OnEjectToClean(object sender, RoutedEventArgs e)
     {
         if (_model is { } model)

@@ -15,6 +15,7 @@ internal static class ListenWords
         {
             Title = item.Title + Damage.SuffixOf(item.Mark),
             RatedSections = sections,
+            Fold = playback.Sections.FoldFor(entry.Disc, track.TrackNumber, sections),
             Marker = playback.Sections.MarkerFor(entry.Disc, item, sections),
             SummaryText = Summary(item, sections),
             SummaryTag = TagOf(item, sections),

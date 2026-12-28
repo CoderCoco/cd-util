@@ -43,6 +43,8 @@ public partial class FinishedTrackRow : UserControl
 
     private void OnToggleSpots(object sender, RoutedEventArgs e) => Row?.ToggleSpots();
 
+    private void OnShowMore(object sender, RoutedEventArgs e) => Row?.ShowMore();
+
     private async void OnSoundsFine(object sender, RoutedEventArgs e) => await Ask((main, disc, row) => main.SoundsFineAsync(disc, row));
 
     private async void OnUndoSoundsFine(object sender, RoutedEventArgs e) => await Ask((main, disc, row) => main.UndoSoundsFineAsync(disc, row));
