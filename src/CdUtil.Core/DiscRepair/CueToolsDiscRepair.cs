@@ -77,7 +77,9 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             async () =>
             {
                 using var math = RepairMath.For(_cards, useCard, _diagnostics);
-                return await Try(lookup, candidates, tracks, audio, folder, math, new Meter(progress), cancellationToken);
+                var result = await Try(lookup, candidates, tracks, audio, folder, math, new Meter(progress), cancellationToken);
+                // @spec REPAIR-056
+                return result with { OnCard = math.OnCard };
             },
             cancellationToken);
     }
@@ -93,15 +95,28 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         private int _copies = 1;
         private double _within;
         private int _said = -1;
+        private int _rips;
+        private bool _searching;
 
         public Meter(IProgress<RepairProgress>? to) => _to = to;
 
-        public void Next(int copies)
+        // @spec REPAIR-054
+        public void Next(int copies, int rips)
         {
             _copy++;
             _copies = copies;
             _within = 0;
+            _rips = rips;
+            _searching = false;
             Say(0);
+        }
+
+        /// <summary>Says that suspect words are now being looked for.</summary>
+        public void Searching()
+        {
+            _searching = true;
+            _said = -1;
+            Say(_within);
         }
 
         /// <summary>Reports one stretch of work, taken from none of it to all of it.</summary>
@@ -122,7 +137,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             var percent = (int)(share * 100);
             if (percent == _said && within > 0) return;
             _said = percent;
-            _to.Report(new RepairProgress(_copy, _copies, share));
+            _to.Report(new RepairProgress(_copy, _copies, share) { Rips = _rips, Searching = _searching });
         }
     }
 
@@ -171,7 +186,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         var kept = new Kept();
         foreach (var (entry, index) in candidates)
         {
-            meter.Next(candidates.Count);
+            meter.Next(candidates.Count, entry.Confidence);
             var syndrome = Column(entry.Syndrome);
             int offset;
             if (lookup.Offsets.TryGetValue(index, out var known))
@@ -199,14 +214,20 @@ public sealed class CueToolsDiscRepair : IDiscRepair
                 return Nothing(RepairOutcome.AlreadyMatches);
             }
 
-            var (result, checkedData) = await Repair(disc, audio, math, entry, offset, read, folder, syndrome, kept, cancellationToken);
+            var (result, checkedData) = await Repair(disc, audio, math, entry, offset, read, folder, syndrome, kept, meter, cancellationToken);
             tried |= checkedData;
             if (result is not null) return result;
         }
 
         // @spec REPAIR-040
         return tried
-            ? Nothing(RepairOutcome.TooDamaged) with { Attempts = kept.Attempts }
+            ? Nothing(RepairOutcome.TooDamaged) with
+            {
+                Attempts = kept.Attempts,
+                // @spec REPAIR-055
+                Mended = Math.Max(0, kept.Mended),
+                Columns = kept.Mended < 0 ? 0 : Stride,
+            }
             : Nothing(RepairOutcome.NotAvailable);
     }
 
@@ -486,6 +507,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         string folder,
         ushort[]? syndrome,
         Kept kept,
+        Meter meter,
         CancellationToken cancellationToken)
     {
         var address = Allowed(entry.ParityAddress)!;
@@ -514,11 +536,13 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             {
                 // @spec REPAIR-030
                 if (levels < strength && Steps.Any(s => s > levels)) continue;
-                columns = WithSuspects(disc, audio, math, entry, read, columns, errors, levels, offset, kept, cancellationToken);
+                kept.See(columns.Count(c => c is not null));
+                columns = WithSuspects(disc, audio, math, entry, read, columns, errors, levels, offset, kept, meter, cancellationToken);
                 if (columns is null) return (null, checkedData);
                 guessed = true;
             }
 
+            kept.See(Stride);
             var changes = Changes(disc, audio, columns!);
             if (changes.Count == 0 || !Matches(entry, read, changes))
             {
@@ -544,7 +568,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     // @spec REPAIR-030, REPAIR-031, REPAIR-036, REPAIR-037
     private IReadOnlyList<(long Word, ushort Error)>?[]? WithSuspects(
         Layout disc, IDiscAudio audio, RepairMath math, RipEntry entry, Pass read,
-        IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, Kept kept, CancellationToken cancellationToken)
+        IReadOnlyList<(long Word, ushort Error)>?[] columns, ushort[] errors, int levels, int offset, Kept kept, Meter meter, CancellationToken cancellationToken)
     {
         if (columns.Count(c => c is null) > Stride / 2)
         {
@@ -566,6 +590,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         var words = new ushort[bytes.Length / 2];
         for (var i = 0; i < words.Length; i++) words[i] = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(i * 2));
 
+        meter.Searching();
         var open = columns.Count(c => c is null);
         var problem = new Suspects.Problem(disc.From + shift, disc.Rows, levels, errors);
         var outcome = Suspects.Solve(problem, columns, (long)firstSector * WordsPerSector, words, differing, math, SuspectLimit, cancellationToken);
@@ -573,6 +598,7 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         var left = solved.Count(c => c is null);
         _diagnostics.Log(LogLevel.Info, Component, null,
             $"suspect words solved {open - left} of {open} columns beyond {levels} levels at offset {offset}");
+        kept.See(Stride - left);
         if (left == 0) return solved;
         if (left == open) return null;
 
@@ -593,6 +619,11 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         private int _solved = -1;
 
         public IReadOnlyList<RepairAttempt> Attempts { get; private set; } = Array.Empty<RepairAttempt>();
+
+        /// <summary>The most columns solved for one entry and level; -1 before any were counted.</summary>
+        public int Mended { get; private set; } = -1;
+
+        public void See(int solved) => Mended = Math.Max(Mended, solved);
 
         public void Offer(int solved, IReadOnlyList<RepairAttempt> attempts)
         {

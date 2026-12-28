@@ -163,9 +163,10 @@ internal sealed class RepairRig : IDiscAudio
         return this;
     }
 
-    public async Task<RepairResult> Try(bool offsetKnown = true, bool enabled = true, bool useCard = false)
+    public async Task<RepairResult> Try(
+        bool offsetKnown = true, bool enabled = true, bool useCard = false, IProgress<RepairProgress>? progress = null)
     {
-        var task = Repair.TryAsync(Lookup(offsetKnown), this, Folder, enabled, useCard, null, CancellationToken.None);
+        var task = Repair.TryAsync(Lookup(offsetKnown), this, Folder, enabled, useCard, progress, CancellationToken.None);
         await Clock.RunUntilAsync(task, TimeSpan.FromMinutes(5));
         return await task;
     }

@@ -14,6 +14,9 @@ public sealed class FakeDiscRepair : IDiscRepair
 
     public List<Try> Tries { get; } = new();
 
+    /// <summary>Reported, in order, before each answer.</summary>
+    public List<RepairProgress> Reports { get; } = new();
+
     /// <summary>Answers by the number of the try, from 1. Not available unless set.</summary>
     public Func<int, IDiscAudio, RepairResult> Answer { get; set; } =
         (_, _) => new RepairResult(RepairOutcome.NotAvailable, Array.Empty<Correction>());
@@ -24,6 +27,7 @@ public sealed class FakeDiscRepair : IDiscRepair
         lock (_gate)
         {
             Tries.Add(new Try(_readsSoFar(), enabled, useCard));
+            foreach (var report in Reports) progress?.Report(report);
             return Task.FromResult(Answer(Tries.Count, audio));
         }
     }

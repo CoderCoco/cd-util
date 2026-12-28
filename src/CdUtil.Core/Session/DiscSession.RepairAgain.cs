@@ -6,10 +6,10 @@ namespace CdUtil.Core.Session;
 public sealed partial class DiscSession
 {
     private DiscIdentity? _retrying;
-    private double _retryShare;
+    private RetryProgress _retryProgress = new(RetryStep.ReadingBack, 0);
     private readonly Dictionary<DiscIdentity, RetryResult> _retried = new();
 
-    // @spec SES-339
+    // @spec SES-339, SES-342
     public async Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)
     {
         if (_retrying is not null || _records.Get(disc) is not { } entry || !OffersRepairAgain(entry))
@@ -18,7 +18,7 @@ public sealed partial class DiscSession
         }
 
         _retrying = disc;
-        _retryShare = 0;
+        _retryProgress = new(RetryStep.ReadingBack, 0);
         _retried.Remove(disc);
         Log(disc, "Trying a repair again");
         Changed();
@@ -54,20 +54,27 @@ public sealed partial class DiscSession
     private RepairAgainView? RepairAgainOf(DiscRecordEntry entry)
     {
         var offered = OffersRepairAgain(entry);
-        double? share = _retrying == entry.Identity ? _retryShare : null;
+        var running = _retrying == entry.Identity;
+        double? share = running ? _retryProgress.Share : null;
         var result = _retried.GetValueOrDefault(entry.Identity);
         return offered || share is not null || result is not null
             ? new RepairAgainView(offered, offered && _retrying is null, share, result)
+            {
+                Step = _retryProgress.Step,
+                Rips = _retryProgress.Rips,
+                OnCard = _settings.RepairOnCard,
+            }
             : null;
     }
 
-    private sealed class RetryShare(DiscSession session, DiscIdentity disc) : IProgress<double>
+    private sealed class RetryShare(DiscSession session, DiscIdentity disc) : IProgress<RetryProgress>
     {
-        void IProgress<double>.Report(double value) => session.Run(() =>
+        void IProgress<RetryProgress>.Report(RetryProgress value) => session.Run(() =>
         {
-            if (session._retrying == disc && value > session._retryShare)
+            var now = session._retryProgress;
+            if (session._retrying == disc && (value.Step > now.Step || (value.Step == now.Step && value.Share > now.Share)))
             {
-                session._retryShare = value;
+                session._retryProgress = value;
                 session.Changed();
             }
         });

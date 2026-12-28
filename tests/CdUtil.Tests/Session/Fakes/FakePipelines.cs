@@ -90,9 +90,9 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
     /// <summary>What a try again comes to; held until set where it is not.</summary>
     public TaskCompletionSource<RetryResult> RepairAnswer { get; set; } = new();
 
-    public IProgress<double>? RepairProgress { get; private set; }
+    public IProgress<RetryProgress>? RepairProgress { get; private set; }
 
-    public Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken)
+    public Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<RetryProgress>? progress, CancellationToken cancellationToken)
     {
         RepairsTried.Add(disc);
         RepairProgress = progress;

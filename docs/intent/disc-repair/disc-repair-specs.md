@@ -39,6 +39,12 @@ Design: `disc-repair-design.md`
 - [x] **REPAIR-041**: Disc repair shall offer an attempt only where it changes at least one word and changes only tracks whose checksum differs from the entry's.
 - [x] **REPAIR-042**: Disc repair shall give each correction of an attempt with the word's value as read.
 
+## What a try tells
+
+- [x] **REPAIR-054**: While trying, Disc repair shall report, with how far it has got, the rips of the entry it is working with and whether it is looking for suspect words.
+- [x] **REPAIR-055**: When a try answers too damaged after checking repair data, Disc repair shall give the most columns of the 11,760 that the calculation, with or without suspect words, solved for any one entry and level.
+- [x] **REPAIR-056**: Disc repair shall give, with each answer of a try that worked anything out, whether the graphics card did the arithmetic to the end of the try.
+
 ## The graphics card
 
 - [x] **REPAIR-050**: Where the graphics card is allowed, Disc repair shall work out syndromes, root searches, suspects and guesses on the Direct3D 11 hardware adapter with the most memory of its own, other than Windows' software renderer.

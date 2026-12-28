@@ -84,10 +84,16 @@ public class SuspectTests
         // Drive-filled words in the column that stays open, which the second attempt fills from the sound.
         rig.Smooth(new[] { rig.WordAt(12, 9001), rig.WordAt(14, 9001) });
 
-        var result = await rig.Try();
+        var reports = new List<RepairProgress>();
+        var result = await rig.Try(progress: new Collect(reports));
 
         Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
         Assert.Equal(new[] { 1, 2 }, result.Attempts.Select(a => a.Number));
+        // @spec REPAIR-054, REPAIR-055
+        Assert.Equal(11760, result.Columns);
+        Assert.InRange(result.Mended, 11000, 11759);
+        Assert.Contains(reports, r => !r.Searching && r.Rips == rig.Lookup(true).Entries[0].Confidence);
+        Assert.Contains(reports, r => r.Searching);
         foreach (var attempt in result.Attempts)
         {
             foreach (var word in attempt.Words)
@@ -120,6 +126,14 @@ public class SuspectTests
         Assert.Equal(RepairOutcome.TooDamaged, result.Outcome);
         Assert.DoesNotContain(rig.Diagnostics.Lines, l => l.Message.Contains("suspect words solved"));
         Assert.Contains(rig.Diagnostics.Lines, l => l.Message.Contains("too many columns beyond 16 levels to look for suspect words"));
+        // @spec REPAIR-055
+        Assert.Equal(11760, result.Columns);
+        Assert.InRange(result.Mended, 0, 5879);
+    }
+
+    private sealed class Collect(List<RepairProgress> into) : IProgress<RepairProgress>
+    {
+        public void Report(RepairProgress value) { lock (into) into.Add(value); }
     }
 
     // @spec REPAIR-033

@@ -304,7 +304,9 @@ Session offers it for a finished disc where repair and comparing are on for the
 disc, the database is not known to lack it, the disc is not being read, and some
 saved track is neither proven nor said to sound fine and is flagged, differs
 from other rips or has attempts. One try runs at a time. Session provides how
-far it has got and then what came of it, which it keeps until the app closes.
+far it has got, the step it is at and the rips whose data it is checking, and
+then what came of it, which it keeps until the disc is tried again or the app
+closes.
 While it runs, an attempt cannot be chosen for that disc. A repaired track's
 damage mark is taken off once its new files are saved.
 
