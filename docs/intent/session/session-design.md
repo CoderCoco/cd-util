@@ -111,6 +111,19 @@ The person can also rate a section of a saved track from 1 to 5, where a section
 
 What the ring, the disc map, the spot lists and the counts show of a rated sector is its rating, worked out from the record each time: a sector rated 1 is shown as sounding fine and left out of the counts, one rated 2 to 5 is shown by that number, and one not rated by how it was read. The regions and spots in the record are never rewritten, so a rating taken back restores the picture, and later repair work can still tell what was judged by ear from what matched other rips. A track said to sound fine shows all its spots as rated 1.
 
+Two reads that agree show only that the drive gave the same answer twice. A
+stretch whose second read matched the first at once, or a track proven by other
+rips, is trusted; any other stretch that needed re-reading before two reads
+agreed (a recovered region) may hold audio the drive got wrong the same way
+twice, such as a stretch read from slightly the wrong place. On a track not
+proven by other rips such stretches are offered as **to confirm**: sections to
+hear and rate like flagged ones, but softer. They add no damage label, keep no
+track from sounding fine and put no disc in the Problems list; only a rating of
+3 or worse given one marks the track, as any rating does. On a track that
+differs from other rips with no flagged spot to point at, they are where to
+listen, so they stand for its sections in place of the whole track and settle
+it when each is rated 1.
+
 A section can be split into pieces, each rated on its own. Until every piece is rated 1, the whole section counts as damaged: a spot may lie across a divider, and a piece with no spot in it may still have been heard to be bad. A piece keeps its rating when a divider is moved; dividing a piece gives both parts its rating; joining two pieces keeps the rating they share and otherwise leaves the joined piece unrated. Splitting alone therefore never settles a track or unsettles it.
 
 Ratings are taken for a finished disc that is not being read, since a reading under way may replace the very audio that was heard.
@@ -293,6 +306,23 @@ places it changes, each with its clip as read and as the attempt makes it. Once
 the disc's reading has ended the person may choose one by ear, or go back to as
 read. A chosen attempt is shown as chosen, and the track keeps its spots and its
 verdict, so it is never taken as matching.
+
+### Parts the person marks, and best guesses
+
+The app's own sections miss what a misplaced read hides: two reads that agree
+by chance sound like a skip, and nothing flags them. So the person may **mark a
+part** of any placed track of a finished disc that does not match other rips,
+outside the sections already offered. A marked part is a section like the
+others, rated and split the same way, and its ratings count the same; marking
+alone settles nothing and adds no label. Removing it drops what was said of it,
+going back to as read first where a guess is in.
+
+For a section of flagged spots, a stretch to confirm or a marked part, the
+person may have the pipeline put in a **best guess** and go back to as read, one
+part at a time. Rebuilt places are proven and take no guess. A guess leaves the
+track's spots, verdict, ratings and label as they are: it is a choice made by
+ear, not a repair. Reading the track afresh drops its marked parts and guesses
+with its ratings, since they describe the old audio.
 
 ## Speed while nothing is read
 

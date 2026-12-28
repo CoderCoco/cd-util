@@ -50,6 +50,28 @@ public class StartOverTests
         Assert.Equal(2, h.Handlers.ProcessCalls.Count);
     }
 
+    // @spec SES-352
+    [Fact]
+    public void Starting_over_drops_the_marked_parts_and_guesses_with_what_they_keep()
+    {
+        var h = PartRead();
+        h.Change(Disc, e => e with
+        {
+            Parts = e.Parts.Select(p => p with
+            {
+                Items = p.Items.Select(i => i.TrackNumber == 1
+                    ? i with { Guesses = new[] { new PartGuess(1000, 100, 12) }, MarkedParts = new[] { new MarkedPart(3000, 50) } }
+                    : i).ToList(),
+            }).ToList(),
+        });
+
+        StartOver(h);
+
+        Assert.Equal((Disc.Id, 1), Assert.Single(h.Rip.GuessesDropped));
+        Assert.All(ItemsOf(h), i => Assert.Null(i.Guesses));
+        Assert.All(ItemsOf(h), i => Assert.Null(i.MarkedParts));
+    }
+
     // @spec SES-149
     [Fact]
     public void Start_over_is_offered_while_the_unfinished_disc_in_the_drive_is_being_read()

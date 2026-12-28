@@ -77,6 +77,9 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     /// <summary>Whether the settings allow repairs the graphics card, asked as each try starts; null for not.</summary>
     public Func<CancellationToken, Task<bool>>? RepairOnCard { get; init; }
 
+    /// <summary>What works out a best guess in place: audio, the part's first and end frame, how far a sample must stand out.</summary>
+    internal Action<short[], int, int, double> Guesser { get; init; } = BestGuess.Fill;
+
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;
@@ -199,6 +202,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         StopComparing(disc);
         await _record.UpdateAsync(disc, e => e.RipLookup is null ? e : e with { RipLookup = null }, cancellationToken);
 
+        // @spec SES-352
+        DeleteFolder(disc, GuessFiles.Folder(_system, disc));
         foreach (var item in AudioItems(disc).Where(i => i.State != ItemState.Pending).ToList())
         {
             await UpdateItemAsync(disc, item.TrackNumber!.Value, i => i with
@@ -216,6 +221,9 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 SoundsFine = false,
                 Heard = null,
                 Splits = null,
+                // @spec SES-352
+                Guesses = null,
+                MarkedParts = null,
                 StillChecking = false,
                 Rebuilt = null,
                 Attempts = null,

@@ -83,6 +83,8 @@ public sealed partial class AudioRipPipeline
             || AudioItems(disc).FirstOrDefault(i => i.TrackNumber == trackNumber) is not { State: ItemState.Placed } item
             || entry.Description.TableOfContents.Value?.Tracks.FirstOrDefault(t => t.Number == trackNumber) is not { } track
             || attempt == item.ChosenAttempt
+            // @spec RIP-278
+            || (attempt is not null && item.Guesses is { Count: > 0 })
             || (attempt is { } wanted && item.Attempts?.Any(a => a.Number == wanted) != true))
         {
             return;

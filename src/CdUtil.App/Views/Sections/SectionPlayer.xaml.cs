@@ -61,6 +61,30 @@ public partial class SectionPlayer : UserControl
         }
     }
 
+    private async void OnUseGuess(object sender, RoutedEventArgs e)
+    {
+        if (Section is { } section)
+        {
+            await section.UseGuessAsync();
+        }
+    }
+
+    private async void OnUseAsRead(object sender, RoutedEventArgs e)
+    {
+        if (Section is { } section)
+        {
+            await section.UseAsReadAsync();
+        }
+    }
+
+    private async void OnRemove(object sender, RoutedEventArgs e)
+    {
+        if (Section is { } section)
+        {
+            await section.RemoveAsync();
+        }
+    }
+
     private void OnSplit(object sender, RoutedEventArgs e) => Section?.OpenSplit();
 
     private void OnDone(object sender, RoutedEventArgs e) => Section?.CloseSplit();

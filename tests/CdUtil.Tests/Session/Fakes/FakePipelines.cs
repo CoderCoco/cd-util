@@ -85,6 +85,31 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
         return Task.CompletedTask;
     }
 
+    public List<(DiscIdentity Disc, int Track, TrackStretch Part, bool Marked)> Guessed { get; } = new();
+
+    /// <summary>What a guess comes to; held until set where it is not.</summary>
+    public TaskCompletionSource<int?> GuessAnswer { get; set; } = new();
+
+    public Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, CancellationToken cancellationToken)
+    {
+        Guessed.Add((disc, track, part, marked));
+        return GuessAnswer.Task;
+    }
+
+    public List<(DiscIdentity Disc, int Track, TrackStretch Part)> TakenOut { get; } = new();
+
+    public Task TakeOutGuessAsync(DiscIdentity disc, int track, TrackStretch part, CancellationToken cancellationToken)
+    {
+        TakenOut.Add((disc, track, part));
+        return Task.CompletedTask;
+    }
+
+    public string GuessClip(DiscIdentity disc, int track, TrackStretch part) => $"guess-{track}-{part.StartSector}.wav";
+
+    public List<(DiscIdentity Disc, int Track)> GuessesDropped { get; } = new();
+
+    public void DropGuesses(DiscIdentity disc, int track) => GuessesDropped.Add((disc, track));
+
     public List<DiscIdentity> RepairsTried { get; } = new();
 
     /// <summary>What a try again comes to; held until set where it is not.</summary>

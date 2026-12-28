@@ -319,6 +319,8 @@ public sealed partial class AudioRipPipeline
     // @spec RIP-003, RIP-086, RIP-122, RIP-123, RIP-148
     private async Task CompleteAsync(Job job, CancellationToken cancellationToken)
     {
+        // @spec SES-352
+        if (job.Candidate) DropGuesses(job.Disc, job.Track);
         await UpdateItemAsync(job.Disc, job.Track, i => job.Candidate
             ? i with
             {
@@ -335,6 +337,9 @@ public sealed partial class AudioRipPipeline
                 SoundsFine = false,
                 Heard = null,
                 Splits = null,
+                // @spec SES-352
+                Guesses = null,
+                MarkedParts = null,
                 // A file of a format not made this time stays the disc's own.
                 LibraryFiles = Merge(i.LibraryFiles, job.Placed.Values),
                 LibraryFilesOutdated = false,
@@ -400,6 +405,8 @@ public sealed partial class AudioRipPipeline
                     SoundsFine = false,
                     Heard = null,
                     Splits = null,
+                    Guesses = null,
+                    MarkedParts = null,
                     LibraryFiles = job.Placed.Values.ToList(),
                     ReadingAgain = null,
                 }

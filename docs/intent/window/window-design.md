@@ -256,6 +256,8 @@ A section is what is heard as one clip and judged as one: a cluster of spots, a 
 | 4 | Bad | Several clicks, a stutter, a dropout, a jump or a repeat. |
 | 5 | Ruined | Long silence, harsh noise or garbled sound. |
 
+A stretch Session offers to confirm (one the drive agreed on only after re-reading, on a track not proven by other rips) is a section like any other, with the big rating buttons and splitting, but its words say `3 spots to confirm` rather than `3 spots`, and a folded row whose only sections left are these says `To confirm`. It is softer than a flagged spot: until a rating of 3 or worse is given it adds no damage tag to the disc or the track.
+
 A long section can be bad in one place and fine elsewhere, so it can be split. The split editor shows the section alone, zoomed to its width, with a divider between pieces. A divider is added at the playhead or where the bar is double-clicked, moved by dragging, and removed by joining a piece with the next. Pieces are at least a second long, since times are shown in seconds. A divider being dragged moves on screen at once and is recorded when it is let go.
 
 A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two rebuilt places overlaps, each section ends half way between them.
@@ -290,6 +292,46 @@ A rating of each section is also how a track is settled, so a track with somethi
 `Split…` puts the editor in the block's place, and `Done` brings the block back. The block of a split section says how many pieces it is in and how many are rated where the rating would be, and `Split…` opens the pieces again. A row too narrow for its parts wraps them onto a further line.
 
 A rebuilt place adds `Hear it` with `As read` and `Rebuilt`, each played from its start so that the two can be compared.
+
+### Choosing what a part plays
+
+A section of flagged spots, a stretch to confirm or a part the person marked
+adds a `Use` row: `As read` and `Best guess`, the one in the track marked
+`in use`. Pressing `Best guess` puts it in, and the section's player then plays
+it; pressing `As read` takes it out. While a guess is in, a `Hear it` line
+under the row plays the kept clip as read, so the two can be compared. The row says
+`Putting in the best guess…` while that works, and `Nothing here stands out to
+change` where the guess found nothing. Under it a quiet line says that a guess
+changes only this part and the song keeps its damage label. The row is not
+offered while an attempt of the track is chosen, nor an attempt while a guess
+is in.
+
+```
+┌ (▶) 0:42 – 0:45 · 4 spots                          0:00 / 0:03 ┐
+│     ━━━━━●──▮─▮▮─────────                                      │
+│     Rate it [1][2][3][4][5]  Bad                       Split…  │
+│     Use  [As read]  [Best guess · in use]                      │
+│     Hear it  [(▶) As read]                                     │
+│     A guess only changes this part. The song keeps its label.  │
+└────────────────────────────────────────────────────────────────┘
+```
+
+### Marking a part
+
+An open row or track block of a track that does not match other rips has
+`Mark a part…`. It opens the whole song as one bar, with the sections already
+listed shaded, and a stretch three seconds long from the playhead whose two
+edges can be dragged, its times beside it. `Mark` makes it a section of its own,
+and is disabled with the words `Overlaps a part already listed` while it does;
+`Cancel` closes the editor. A marked part says `marked by you` where a section
+gives its spots, and has `Remove`.
+
+```
+┌ Mark a part of The Stubborn One    0:43.0 – 0:46.0   [Mark] [Cancel] ┐
+│ ━━━━━━━━━━▒▒▒━━━━━━━┃████┃━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│ 0:00        0:30         1:00         1:30         2:00             │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 A section holding a place that a repair's attempts change adds `Attempts` with `As read` and a clip for each attempt, `Attempt 1 · solved parts` and `Attempt 2 · solved and filled`, played from their starts like the rebuilt pair. Where the section can be rated, each attempt not chosen has `Use this`. A chosen attempt shows `Chosen by ear`, with `Go back to as read` beside it, so the person can hear the choice in the track and take it back.
 

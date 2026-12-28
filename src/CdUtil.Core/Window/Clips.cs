@@ -382,6 +382,23 @@ internal sealed class ClipPlayback
         }
     }
 
+    /// <summary>The kept clip of a guessed part as read, the part with five seconds either side. Serves UI-607.</summary>
+    public ClipViewModel GuessAsRead(DiscIdentity disc, ItemView item, GuessView guess)
+    {
+        var length = item.Audio?.LengthSectors ?? guess.Part.EndSector;
+        var spot = new ClipSpot(guess.Part.StartSector, guess.Part.LengthSectors);
+        var around = Clip.Group(new[] { spot }, length, AsReadClips.ContextSectors)[0];
+        var clip = new Clip(0, around.ToSector - around.FromSector, new[] { spot with { StartSector = spot.StartSector - around.FromSector } });
+        var key = (disc, item.TrackNumber ?? 0, clip.FromSector, clip.ToSector, string.Join(';', clip.Spots), $"As read {guess.AsRead}");
+        if (_clips.TryGetValue(key, out var known))
+        {
+            known.Offer(item);
+            return known;
+        }
+
+        return _clips[key] = new ClipViewModel(this, clip, item, "As read", guess.AsRead.Length > 0 ? guess.AsRead : null);
+    }
+
     private static string AttemptName(int number) => number switch
     {
         1 => "Attempt 1 · solved parts",

@@ -59,7 +59,7 @@ internal static class RipWords
     public static bool IsSlight(ItemView item) =>
         item is { SoundsFine: false, StillChecking: false }
         && item.Heard?.Max(h => h.Rating) == 2
-        && SectionRatings.NothingMajor(SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt), item.Heard, item.Splits);
+        && SectionRatings.NothingMajor(SectionRatings.Spots(item), item.Heard, item.Splits, item.MarkedParts);
 
     /// <summary>Whether a track's difference from other rips is still something to look at.</summary>
     // @spec UI-185, UI-543

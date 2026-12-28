@@ -15,6 +15,7 @@ internal static class ListenWords
         {
             Title = item.Title + Damage.SuffixOf(item.Mark),
             RatedSections = sections,
+            Marker = playback.Sections.MarkerFor(entry.Disc, item, sections),
             SummaryText = Summary(item, sections),
             SummaryTag = TagOf(item, sections),
             IsRebuilt = item.Rebuilt is not null,
@@ -98,5 +99,5 @@ internal static class ListenWords
     /// <summary>Whether two listed tracks say the same of their sections.</summary>
     public static bool SameSections(ListenTrack a, ListenTrack b) =>
         a.Title == b.Title && a.SummaryText == b.SummaryText && a.SummaryTag == b.SummaryTag && a.DamageText == b.DamageText
-        && a.RatedSections.SequenceEqual(b.RatedSections);
+        && a.RatedSections.SequenceEqual(b.RatedSections) && a.Marker == b.Marker;
 }

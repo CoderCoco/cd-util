@@ -84,6 +84,13 @@ public sealed partial class AudioRipPipeline
                 // A chosen attempt is a guess, so repair works from the audio as it was read.
                 if (item.ChosenAttempt is { } chosen && !await TakeOutAsync(disc, track, pcm, chosen, cancellationToken))
                     return new RetryResult(RetryOutcome.Failed, Track: track.Number);
+                // @spec RIP-279
+                foreach (var guess in item.Guesses ?? Array.Empty<PartGuess>())
+                {
+                    if (ReadGuessWords(disc, track.Number, guess.Stretch) is not { } words)
+                        return new RetryResult(RetryOutcome.Failed, Track: track.Number);
+                    await WriteWordsAsync(track, pcm, words, asRead: true, cancellationToken);
+                }
             }
 
             var matched = new Dictionary<int, TrackVerdict>();
@@ -197,11 +204,13 @@ public sealed partial class AudioRipPipeline
         RepairResult result)
     {
         DeleteFolder(disc, AttemptFiles.Folder(_system, disc));
+        // @spec RIP-279
+        DeleteFolder(disc, GuessFiles.Folder(_system, disc));
         foreach (var (track, copy) in copies)
         {
             var before = items[track.Number];
             var rebuilt = await ApplyCorrectionsAsync(disc, track, copy, result, CancellationToken.None);
-            var changed = rebuilt is not null || before.ChosenAttempt is not null;
+            var changed = rebuilt is not null || before.ChosenAttempt is not null || before.Guesses is { Count: > 0 };
             var pcm = PcmPath(disc, track.Number);
             if (changed) _fs.MoveFile(copy, pcm, replace: true);
 
@@ -217,6 +226,8 @@ public sealed partial class AudioRipPipeline
                 Splits = null,
                 Attempts = null,
                 ChosenAttempt = null,
+                Guesses = null,
+                MarkedParts = null,
                 // Looked at again once the new files are there, which may not be in this run.
                 Mark = i.Mark is null ? null : i.Mark with { Pending = true },
                 LibraryFilesOutdated = changed || i.LibraryFilesOutdated,

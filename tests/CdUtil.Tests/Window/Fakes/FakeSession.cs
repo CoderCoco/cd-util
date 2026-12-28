@@ -170,6 +170,35 @@ internal sealed partial class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<(string Call, DiscIdentity Disc, int Track, TrackStretch Part)> PartRequests { get; } = new();
+
+    /// <summary>What a guess comes to; held until set where it is not.</summary>
+    public TaskCompletionSource<int?> GuessAnswer { get; set; } = new();
+
+    public Task MarkPartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)
+    {
+        PartRequests.Add(("Mark", disc, trackNumber, new TrackStretch(startSector, lengthSectors)));
+        return Task.CompletedTask;
+    }
+
+    public Task RemovePartAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)
+    {
+        PartRequests.Add(("Remove", disc, trackNumber, new TrackStretch(startSector, lengthSectors)));
+        return Task.CompletedTask;
+    }
+
+    public Task<int?> GuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)
+    {
+        PartRequests.Add(("Guess", disc, trackNumber, new TrackStretch(startSector, lengthSectors)));
+        return GuessAnswer.Task;
+    }
+
+    public Task TakeOutGuessAsync(DiscIdentity disc, int trackNumber, int startSector, int lengthSectors, CancellationToken cancellationToken)
+    {
+        PartRequests.Add(("TakeOut", disc, trackNumber, new TrackStretch(startSector, lengthSectors)));
+        return Task.CompletedTask;
+    }
+
     public List<DiscIdentity> RepairAgainRequests { get; } = new();
 
     public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)

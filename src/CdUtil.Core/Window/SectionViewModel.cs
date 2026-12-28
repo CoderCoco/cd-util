@@ -10,6 +10,12 @@ public enum SectionKind
     Rebuilt,
     WholeTrack,
 
+    /// <summary>Stretches agreed on only after re-reading, to be confirmed by ear.</summary>
+    ToConfirm,
+
+    /// <summary>A part the person marked to be heard.</summary>
+    Marked,
+
     /// <summary>A whole track with nothing to judge: it is heard, not rated.</summary>
     Song,
 }
@@ -101,6 +107,10 @@ public sealed partial class SectionViewModel : RatedStretch
     {
         SectionKind.Rebuilt => $"{TimesText} · rebuilt",
         SectionKind.WholeTrack or SectionKind.Song => $"Whole track · {TimesText}",
+        // @spec UI-605
+        SectionKind.ToConfirm => $"{TimesText} · {SpotCount(_spots.Count)} to confirm",
+        // @spec UI-613
+        SectionKind.Marked => $"{TimesText} · marked by you",
         _ => $"{TimesText} · {SpotCount(_spots.Count)}",
     };
 
@@ -161,6 +171,9 @@ public sealed partial class SectionViewModel : RatedStretch
     internal override TrackStretch Recorded => _spots.Count == 0
         ? _stretch
         : new TrackStretch(_spots.Min(s => s.StartSector), _spots.Max(s => s.EndSector) - _spots.Min(s => s.StartSector));
+
+    /// <summary>Where the section was last played, in sectors within the track; null before it has been.</summary>
+    internal int? PlayheadSector => _playhead;
 
     internal bool HasSpot(int startSector) => _spots.Any(s => s.StartSector == startSector);
 
@@ -297,6 +310,7 @@ public sealed partial class SectionViewModel : RatedStretch
         TakeClip(clip);
         Set(ref _asRead, asRead, nameof(AsRead));
         TakeAttempts(item, canRate);
+        TakeGuess(item, canRate);
 
         var could = CanSplitAtPlayhead;
         Set(ref _canSplit, canRate && stretch.LengthSectors >= 2 * ShortestPiece, nameof(CanSplit));

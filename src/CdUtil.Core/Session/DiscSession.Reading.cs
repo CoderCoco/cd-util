@@ -663,6 +663,9 @@ public sealed partial class DiscSession
         {
             _closing.Token.ThrowIfCancellationRequested();
             await _working.DeleteDiscAsync(identity, _closing.Token);
+            // @spec SES-352
+            foreach (var track in _records.Get(identity)?.Parts.SelectMany(p => p.Items).Where(i => i.Guesses is not null).Select(i => i.TrackNumber) ?? Enumerable.Empty<int?>())
+                if (track is { } number) _rip.DropGuesses(identity, number);
             await _records.UpdateAsync(
                 identity,
                 e => e with
@@ -734,6 +737,9 @@ public sealed partial class DiscSession
         SoundsFine = false,
         Heard = null,
         Splits = null,
+        // @spec SES-352
+        Guesses = null,
+        MarkedParts = null,
     };
 
     private async Task ReadAgainAsync(ReadMode mode)

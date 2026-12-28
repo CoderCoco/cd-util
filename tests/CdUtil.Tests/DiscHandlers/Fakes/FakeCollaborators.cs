@@ -7,6 +7,10 @@ internal sealed class FakeRipPipeline : IRipPipeline
     public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt) => Array.Empty<string>();
     public string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place) => "";
     public Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task<int?> UseGuessAsync(DiscIdentity disc, int track, TrackStretch part, bool marked, CancellationToken cancellationToken) => Task.FromResult<int?>(null);
+    public Task TakeOutGuessAsync(DiscIdentity disc, int track, TrackStretch part, CancellationToken cancellationToken) => Task.CompletedTask;
+    public string GuessClip(DiscIdentity disc, int track, TrackStretch part) => "";
+    public void DropGuesses(DiscIdentity disc, int track) { }
 
     public Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<RetryProgress>? progress, CancellationToken cancellationToken)
         => Task.FromResult(new RetryResult(RetryOutcome.Failed));

@@ -85,22 +85,82 @@ public static class SectionRatings
             .Concat((rebuilt?.Places ?? Array.Empty<RecoveredRegion>()).Select(p => new TrackStretch(p.StartSector, p.LengthSectors)))
             .ToArray();
 
+    /// <summary>
+    /// Where a track not proven by other rips was agreed on only after re-reading, outside its flagged
+    /// regions and rebuilt places: stretches offered to be confirmed by ear.
+    /// </summary>
+    // @spec SES-343
+    public static IReadOnlyList<TrackStretch> ToConfirm(
+        IReadOnlyList<FlaggedRegion> regions, RebuiltInfo? rebuilt, TrackVerdict? verdict, IReadOnlyList<RecoveredRegion> recovered)
+    {
+        if (verdict is { Kind: TrackVerdictKind.Matches } || recovered.Count == 0)
+        {
+            return Array.Empty<TrackStretch>();
+        }
+
+        var spots = Spots(regions, rebuilt);
+        return recovered.Select(r => new TrackStretch(r.StartSector, r.LengthSectors))
+            .Where(r => !spots.Any(r.Overlaps))
+            .Distinct()
+            .OrderBy(r => r.StartSector)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// The spots that settle a track: its flagged regions and rebuilt places, or, for a track that differs
+    /// with neither, its stretches to confirm.
+    /// </summary>
+    // @spec SES-344, SES-345
+    public static IReadOnlyList<TrackStretch> Spots(
+        IReadOnlyList<FlaggedRegion> regions, RebuiltInfo? rebuilt, TrackVerdict? verdict, IReadOnlyList<TrackStretch> toConfirm)
+    {
+        var spots = Spots(regions, rebuilt);
+        return spots.Count == 0 && verdict is { Kind: TrackVerdictKind.Differs } ? toConfirm : spots;
+    }
+
+    /// <summary>A recorded track's stretches to confirm (SES-343).</summary>
+    public static IReadOnlyList<TrackStretch> ToConfirm(DiscItem item) =>
+        ToConfirm(item.FlaggedRegions, item.Rebuilt, item.Verdict, item.RecoveredRegions);
+
+    /// <summary>A recorded track's spots that settle it (SES-344, SES-345).</summary>
+    public static IReadOnlyList<TrackStretch> Spots(DiscItem item) =>
+        Spots(item.FlaggedRegions, item.Rebuilt, item.Verdict, ToConfirm(item));
+
+    /// <summary>A shown track's spots that settle it (SES-344, SES-345).</summary>
+    public static IReadOnlyList<TrackStretch> Spots(ItemView item) =>
+        Spots(item.FlaggedRegions, item.Rebuilt, item.Verdict, item.ToConfirm);
+
     /// <summary>Whether every section of a track is rated 1, the whole track being one where it has no spot.</summary>
     // @spec SES-292
+    // @spec SES-347
     public static bool AllFine(
-        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits) =>
+        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits,
+        IReadOnlyList<TrackStretch>? marked = null) =>
         spots.Count > 0 ? spots.All(s => IsFine(s, heard, splits))
-        : splits is { Count: > 0 } ? splits.All(s => IsFine(s.Stretch, heard, splits))
-        : heard?.Any(h => h.Fine) == true;
+        : Whole(splits, marked) is { Count: > 0 } whole ? whole.All(s => IsFine(s.Stretch, heard, splits))
+        : Whole(heard, marked)?.Any(h => h.Fine) == true;
+
+    /// <summary>What was said or split of a track as a whole: none of it inside a part the person marked.</summary>
+    private static IReadOnlyList<T>? Whole<T>(IReadOnlyList<T>? said, IReadOnlyList<TrackStretch>? marked) where T : class =>
+        said is null || marked is not { Count: > 0 } ? said
+        : said.Where(s => !marked.Any(m => m.Holds(StretchOf(s)))).ToArray();
+
+    private static TrackStretch StretchOf(object said) => said switch
+    {
+        HeardSection h => new TrackStretch(h.StartSector, h.LengthSectors),
+        SectionSplit s => s.Stretch,
+        _ => default,
+    };
 
     /// <summary>Whether every section of a track has a rating, the sections being those of <see cref="AllFine"/>.</summary>
     // @spec NAME-141
     public static bool AllRated(
-        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits)
+        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits,
+        IReadOnlyList<TrackStretch>? marked = null)
     {
         return spots.Count > 0 ? spots.All(Spot)
-            : splits is { Count: > 0 } ? splits.All(s => Spot(s.Stretch))
-            : heard?.Any(h => h.Rating is not null) == true;
+            : Whole(splits, marked) is { Count: > 0 } whole ? whole.All(s => Spot(s.Stretch))
+            : Whole(heard, marked)?.Any(h => h.Rating is not null) == true;
 
         bool Spot(TrackStretch spot)
         {
@@ -118,8 +178,13 @@ public static class SectionRatings
     /// </summary>
     // @spec SES-292, UI-255
     public static bool NothingMajor(
-        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits) =>
-        heard?.Max(h => h.Rating) <= 2 && AllRated(spots, heard, splits);
+        IReadOnlyList<TrackStretch> spots, IReadOnlyList<HeardSection>? heard, IReadOnlyList<SectionSplit>? splits,
+        IReadOnlyList<TrackStretch>? marked = null) =>
+        heard?.Max(h => h.Rating) <= 2 && AllRated(spots, heard, splits, marked);
+
+    /// <summary>The parts a recorded track's person marked.</summary>
+    public static IReadOnlyList<TrackStretch> Marked(DiscItem item) =>
+        item.MarkedParts?.Select(m => m.Stretch).ToArray() ?? Array.Empty<TrackStretch>();
 
     /// <summary>Whether a spot of this kind is one the person judges: audio not shown right by reading.</summary>
     public static bool IsJudged(RingMarkKind kind) =>

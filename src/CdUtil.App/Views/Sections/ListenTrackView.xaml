@@ -20,6 +20,9 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- @spec UI-610 -->
+        <views:MarkPartView DataContext="{Binding Marker, Mode=OneTime}"
+                            Visibility="{Binding Converter={StaticResource PresentToVisibility}}" />
         <TextBlock Style="{StaticResource SectionNote}" Margin="0,8,0,0" Text="{Binding DamageText, Mode=OneTime}"
                    Visibility="{Binding DamageText, Mode=OneTime, Converter={StaticResource PresentToVisibility}}" />
     </StackPanel>

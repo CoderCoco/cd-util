@@ -60,8 +60,8 @@ internal static class Standings
             return worst == 2 ? Standing.BarelyThere : Standing.None;
         }
 
-        var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
-        return worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits) ? rated : Standing.Scratched;
+        var spots = SectionRatings.Spots(item);
+        return worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits, item.MarkedParts) ? rated : Standing.Scratched;
     }
 
     /// <summary>The tag of a standing that is said by name; null for one that is not.</summary>

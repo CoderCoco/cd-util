@@ -416,8 +416,8 @@ public static class Damage
             return new DamageMark(Sectors(item.FlaggedRegions, item.Verdict, false), false, label);
         }
 
-        var spots = SectionRatings.Spots(item.FlaggedRegions, item.Rebuilt);
-        if (worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits))
+        var spots = SectionRatings.Spots(item);
+        if (worst is not null && SectionRatings.AllRated(spots, item.Heard, item.Splits, SectionRatings.Marked(item)))
             return new DamageMark(0, false, "", worst == 2);
 
         // Ratings that fall short of all of them take nothing off.

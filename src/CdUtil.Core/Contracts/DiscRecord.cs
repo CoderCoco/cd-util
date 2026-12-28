@@ -173,6 +173,12 @@ public sealed record DiscItem(
 
     /// <summary>The attempt the person chose by ear for the track; null while it is as read. Serves RIP-256.</summary>
     public int? ChosenAttempt { get; init; }
+
+    /// <summary>The parts with a best guess in. Serves RIP-275.</summary>
+    public IReadOnlyList<PartGuess>? Guesses { get; init; }
+
+    /// <summary>The parts the person marked to be heard. Serves SES-346.</summary>
+    public IReadOnlyList<MarkedPart>? MarkedParts { get; init; }
     public IReadOnlyList<RecoveredRegion> RecoveredRegions { get; init; } = RecoveredRegions ?? Array.Empty<RecoveredRegion>();
     public IReadOnlyList<HardToReadRegion> HardToReadRegions { get; init; } = HardToReadRegions ?? Array.Empty<HardToReadRegion>();
 }
@@ -307,6 +313,18 @@ public sealed record CleaningAsk(bool Answered, IReadOnlyList<int> Unreadable, I
 public sealed record TrackAttempt(int Number, IReadOnlyList<RecoveredRegion> Places, int WordsChanged) : Kept;
 
 /// <summary>What repair changed in a track.</summary>
+/// <summary>A part of a track with a best guess in, from the track's start, and how many samples it changed. Serves RIP-275.</summary>
+public sealed record PartGuess(int StartSector, int LengthSectors, int SamplesChanged) : Kept
+{
+    public TrackStretch Stretch => new(StartSector, LengthSectors);
+}
+
+/// <summary>A part of a track the person marked to be heard, from the track's start. Serves SES-346.</summary>
+public sealed record MarkedPart(int StartSector, int LengthSectors) : Kept
+{
+    public TrackStretch Stretch => new(StartSector, LengthSectors);
+}
+
 public sealed record RebuiltInfo(int Rips, long SamplesChanged, IReadOnlyList<RecoveredRegion> Places, double ShareAsRead) : Kept;
 
 /// <summary>
