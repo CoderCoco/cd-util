@@ -15,6 +15,9 @@ internal sealed class FakeMusicBrainz : IMusicBrainzClient
     public List<(string Album, string? Artist)> Searches { get; } = new();
     public List<string> ReleaseRequests { get; } = new();
 
+    /// <summary>Releases whose first answer comes only after the server was busy.</summary>
+    public HashSet<string> BusyOnce { get; } = new();
+
     /// <summary>
     /// What fetching a release by identifier gives. A release not listed here is given as it
     /// appeared in an earlier lookup or search reply.
@@ -87,7 +90,8 @@ internal sealed class FakeMusicBrainz : IMusicBrainzClient
             await hold.Task;
         }
 
-        return await FetchAsync(releaseId);
+        var reply = await FetchAsync(releaseId);
+        return reply with { Busy = BusyOnce.Remove(releaseId) };
     }
 
     private Task<OnlineReply<MbRelease>> FetchAsync(string releaseId)

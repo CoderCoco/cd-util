@@ -406,6 +406,10 @@ A clip offered outside a section, on a track of the disc in the drive or among a
 
 The cards stand in columns, as many as fit at 560 units each, and no card is wider than 720 units, so that none is stretched and a track's actions stay near its name. A card's column follows from its place in the list, reading left to right, and each card sits under the one before it in its column: opening a card moves only the cards under it, and a short card beside a tall one leaves no gap. A long list builds only the cards near what is in view. When its size changes, as in a drag of the window's edge or on maximizing, it keeps the cards it has built until it is next scrolled, since a card dropped at one size is often wanted at the next and building it is slow: a window maximized, restored and maximized again builds nothing the second time. The cards out of view keep the size they had until the list's size stands still. Those near view are then built or laid out one at a time, because a maximized window has more of them than one frame can hold; a list first shown fills up the same way.
 
+### Work on discs already ripped
+
+Genres for discs ripped earlier are looked up and written after the app starts. A muted line under the top bar says how far that has got, and what it is waiting for: MusicBrainz, or the music drive. It is one line of small text over a thin progress bar, not a card, so that it does not compete with the disc being read, and it goes when there is nothing left to do.
+
 ### Covers
 
 A cover is the front picture embedded in the disc's saved audio, the same one a music player shows, so the window keeps no store of art and shows a changed cover once the files are rewritten. A card with no picture to show (the disc has none, nothing is saved yet, the save drive is away, the file cannot be read) shows a plain disc.

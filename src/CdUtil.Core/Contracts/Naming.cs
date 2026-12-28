@@ -92,6 +92,9 @@ public sealed record TextSearchResult(
     bool Answered, IReadOnlyList<NamingCandidate> Results, LookupFailure? Failure = null, bool Exchanged = false);
 
 /// <summary>Raised when a part's naming status or applied result changes. Serves NAME-002, NAME-028, NAME-044, NAME-045, SES-072.</summary>
+/// <summary>Discs having genres looked up: how many are done, and when the next pass starts while one is waited for.</summary>
+public sealed record GenreProgress(int Done, int Total, DateTimeOffset? NextTry);
+
 public sealed record NamingChangedEvent(DiscIdentity Disc, PartKind Part, NamingStatus Status);
 
 /// <summary>What prompts a retry of lookups awaiting an answer. Serves NAME-042, NAME-043, NAME-046.</summary>
@@ -199,13 +202,23 @@ public interface INaming
     Task MarkDamageAsync(DiscIdentity disc, bool mark, CancellationToken cancellationToken) => Task.CompletedTask;
 
     event EventHandler<NamingChangedEvent>? NamingChanged;
+
+    /// <summary>How far the looking up of genres has got; null while there is none. Serves NAME-178.</summary>
+    GenreProgress? Genres => null;
+
+    /// <summary>Raised when <see cref="Genres"/> changes. Serves NAME-178.</summary>
+    event EventHandler? GenresChanged { add { } remove { } }
 }
 
 /// <summary>
 /// Reply to one online request: answered with a value, or no answer (failed or timed out),
 /// which is never the same as "no match". Serves NAME-040, NAME-041.
 /// </summary>
-public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error, LookupFailure? Failure = null);
+public sealed record OnlineReply<T>(bool Answered, T? Value, string? Error, LookupFailure? Failure = null)
+{
+    /// <summary>The server said it was busy before this answer, or instead of one. Serves NAME-179.</summary>
+    public bool Busy { get; init; }
+}
 
 /// <summary>One track of a MusicBrainz medium. Serves NAME-030, NAME-055.</summary>
 public sealed record MbTrack(int Number, string Title, string? Artist, TimeSpan? Length)

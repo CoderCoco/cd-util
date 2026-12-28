@@ -403,6 +403,8 @@ Design: `window-design.md`
 ## The areas of the window
 
 - [x] **UI-400**: The main view shall show a bar along its top with the app's name, the status line of UI-020, the drive, save folder, free space and discs remaining of UI-021, and the settings button.
+- [x] **UI-598**: While Naming reports discs being looked up for genres (NAME-178), the window shall show under the top bar a muted line `Adding genres · N of M CDs` with a progress bar under it filled to N of M, and nothing of it otherwise.
+- [x] **UI-599**: While the line of UI-598 shows and the save folder is not reachable, it shall add `· the songs are tagged when the music drive is back`; while it shows, the save folder is reachable and the next pass is waiting, it shall add `· MusicBrainz isn't answering, trying again at` and the time of that pass.
 - [x] **UI-401**: The widths of the main view's areas shall not depend on whether a disc is in the drive or being read.
 - [x] **UI-402**: While the main view is at least 1,000 and less than 1,900 units wide, it shall show the disc in an area 420 units wide on the left and, in the rest, either the open list or, while none is open, the figures.
 - [x] **UI-403**: While the main view is less than 1,000 units wide, it shall show either the open list or, while none is open, the disc.

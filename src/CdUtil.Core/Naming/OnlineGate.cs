@@ -79,14 +79,14 @@ public sealed class OnlineGate
                         retrying?.Report(new LookupAttempt(1, attempts));
                     }
 
-                    return reply;
+                    return reply with { Busy = repeats > 0 };
                 }
 
                 if (repeats == BusyWaits.Length)
                 {
                     var status = reply.Value.StatusCode;
                     return new OnlineReply<HttpGetResponse>(
-                        false, null, $"HTTP {status}", new LookupFailure(LookupFailureCause.SiteError, status));
+                        false, null, $"HTTP {status}", new LookupFailure(LookupFailureCause.SiteError, status)) { Busy = true };
                 }
 
                 // Told before the wait, which is the long part of trying again.

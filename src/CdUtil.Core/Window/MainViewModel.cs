@@ -435,6 +435,8 @@ public sealed partial class MainViewModel : ViewModelBase
     private string _statusText = "";
     private StatusTone _statusTone;
     private string? _saveDriveBanner;
+    private string? _genreText;
+    private double _genreShare;
     private char? _selectedDriveLetter;
     private string? _saveFolderPath;
     private long? _freeBytes;
@@ -499,6 +501,10 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>The save-drive message, shown apart from the status line; null when there is none.</summary>
     // @spec UI-030
+    public string? GenreText => _genreText;
+
+    public double GenreShare => _genreShare;
+
     public string? SaveDriveBanner => _saveDriveBanner;
 
     // @spec UI-021
@@ -1006,6 +1012,9 @@ public sealed partial class MainViewModel : ViewModelBase
         Set(ref _statusText, view.Status.Text, nameof(StatusText));
         Set(ref _statusTone, view.Status.Tone, nameof(StatusTone));
         Set(ref _saveDriveBanner, view.SaveDriveMessage?.Text, nameof(SaveDriveBanner));
+        // @spec UI-598
+        Set(ref _genreText, GenreLine.Of(view.Genres, view.SaveFolderSpace is not { Reachable: false }), nameof(GenreText));
+        Set(ref _genreShare, GenreLine.Share(view.Genres), nameof(GenreShare));
 
         var space = view.SaveFolderSpace is { Reachable: true } reachable ? reachable : null;
         Set(ref _selectedDriveLetter, view.SelectedDrive?.Details.Letter, nameof(SelectedDriveLetter));

@@ -218,6 +218,11 @@ public sealed partial class MusicBrainzClient : IMusicBrainzClient
         IProgress<LookupAttempt>? retrying = null)
     {
         var reply = await gate.GetAsync(new Uri(address), cancellationToken, retrying);
+        return Read(reply, parse, notFound) with { Busy = reply.Busy };
+    }
+
+    private static OnlineReply<T> Read<T>(OnlineReply<HttpGetResponse> reply, Func<JsonElement, T> parse, Func<T> notFound)
+    {
         if (!reply.Answered)
         {
             return new OnlineReply<T>(false, default, reply.Error, reply.Failure);

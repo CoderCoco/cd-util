@@ -141,6 +141,83 @@ public class GenreTests
         Assert.Equal("Country", h.Applied().Tracks[0].Genre);
     }
 
+    // @spec NAME-177, NAME-178
+    [Fact]
+    public async Task A_pass_cut_short_is_taken_up_again_after_five_minutes()
+    {
+        var h = Placed(Result());
+
+        await h.Retry(RetryTrigger.AppStart);
+
+        Assert.Equal(new GenreProgress(0, 1, h.Clock.Now + TimeSpan.FromMinutes(5)), h.Naming.Genres);
+
+        h.MusicBrainz.Releases["r1"] = WithGenres("r1", "Country");
+        h.Clock.Advance(TimeSpan.FromMinutes(5));
+        await h.Settle(() => h.Naming.Genres is null);
+
+        Assert.Equal("Country", h.Applied().Tracks[0].Genre);
+        Assert.Equal(2, h.MusicBrainz.ReleaseRequests.Count);
+    }
+
+    // @spec NAME-178
+    [Fact]
+    public async Task How_far_the_look_up_has_got_is_reported_and_then_nothing()
+    {
+        var h = Placed(Result());
+        h.MusicBrainz.Releases["r1"] = WithGenres("r1", "Country");
+        var seen = new List<GenreProgress?>();
+        h.Naming.GenresChanged += (_, _) => seen.Add(h.Naming.Genres);
+
+        await h.Retry(RetryTrigger.AppStart);
+
+        Assert.Equal(new GenreProgress?[] { new(0, 1, null), null }, seen);
+    }
+
+    // @spec NAME-178
+    [Fact]
+    public async Task Nothing_is_reported_where_no_disc_needs_genres()
+    {
+        var h = Placed(Result(lookedUp: true));
+        var changes = 0;
+        h.Naming.GenresChanged += (_, _) => changes++;
+
+        await h.Retry(RetryTrigger.AppStart);
+
+        Assert.Equal(0, changes);
+        Assert.Null(h.Naming.Genres);
+    }
+
+    // @spec NAME-179
+    [Fact]
+    public async Task Genre_requests_are_spaced_out_and_further_after_a_busy_server()
+    {
+        var h = new Harness();
+        foreach (var n in new[] { 1, 2, 3 })
+        {
+            h.PutDisc(disc: new DiscIdentity("d" + n), state: DiscState.Finished,
+                parts: h.PlacedAudioPart(Harness.Status(NamingStatus.Confident, applied: Result("r" + n))));
+            h.MusicBrainz.Releases["r" + n] = WithGenres("r" + n);
+        }
+
+        h.MusicBrainz.BusyOnce.Add("r2");
+
+        var pass = h.Naming.RetryAsync(RetryTrigger.AppStart, null, CancellationToken.None);
+        Assert.Single(h.MusicBrainz.ReleaseRequests);
+
+        h.Clock.Advance(TimeSpan.FromSeconds(4));
+        Assert.Single(h.MusicBrainz.ReleaseRequests);
+        h.Clock.Advance(TimeSpan.FromSeconds(1));
+        await h.Settle(() => h.MusicBrainz.ReleaseRequests.Count == 2);
+
+        // The second found the server busy, so the third waits twice as long.
+        h.Clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(2, h.MusicBrainz.ReleaseRequests.Count);
+        h.Clock.Advance(TimeSpan.FromSeconds(5));
+        await pass;
+
+        Assert.Equal(3, h.MusicBrainz.ReleaseRequests.Count);
+    }
+
     // @spec NAME-175
     [Fact]
     public async Task Fill_in_offers_a_file_the_genre_of_the_track_with_its_title()
