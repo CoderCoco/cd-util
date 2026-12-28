@@ -333,7 +333,9 @@ and album, used only when exactly one release fits.
 
 Both are recorded as a pending operation in the disc record before they start.
 An interrupted operation is completed as soon as it can be: when the save drive
-returns, or on the next start.
+returns, or on the next start. A recorded file that the person has removed from
+a reachable save folder is passed over, so the other files are still written and
+nothing stays pending for it.
 
 **Tag writes never modify a library file in place.** Naming hands Library the
 change to make; Library copies the file to a `.part` file beside it, the change
