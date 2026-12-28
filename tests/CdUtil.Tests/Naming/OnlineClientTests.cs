@@ -84,6 +84,31 @@ public class OnlineClientTests
         Assert.Equal(240 * 75, toc[2] - toc[5]);
     }
 
+    // @spec NAME-170, NAME-171, NAME-172
+    [Theory]
+    [InlineData("""[{ "name": "rock", "count": 2 }, { "name": "hip hop", "count": 5 }]""", "[]", "[]", "Hip Hop")]
+    [InlineData("""[{ "name": "rock", "count": 2 }, { "name": "pop", "count": 2 }]""", "[]", "[]", "Pop")]
+    [InlineData("[]", """[{ "name": "r&b", "count": 1 }]""", """[{ "name": "rock", "count": 9 }]""", "R&B")]
+    [InlineData("[]", "[]", """[{ "name": "lo-fi", "count": 1 }]""", "Lo-Fi")]
+    [InlineData("[]", "[]", "[]", null)]
+    public async Task A_tracks_genre_comes_from_its_recording_then_the_release_then_the_group(
+        string recording, string release, string group, string? expected)
+    {
+        transport.Json(IsDiscIdRequest, $$"""
+            { "id": "{{DiscId}}", "releases": [ {
+              "id": "r1", "title": "Album", "genres": {{release}},
+              "release-group": { "id": "rg", "genres": {{group}} },
+              "media": [ { "position": 1, "tracks": [
+                { "position": 1, "title": "Song", "recording": { "genres": {{recording}} } } ] } ]
+            } ] }
+            """);
+
+        var reply = await Lookup();
+
+        Assert.Equal(expected, reply.Value!.Releases[0].Media[0].Tracks[0].Genre);
+        Assert.Contains("+genres", Assert.Single(transport.Requests).Address.Query);
+    }
+
     // @spec NAME-021, NAME-022, NAME-026
     [Fact]
     public async Task An_exact_disc_id_answer_is_parsed_with_releases_tracks_dates_and_cover_art()
@@ -279,6 +304,18 @@ public class OnlineClientTests
 
         Assert.True(reply.Answered);
         Assert.Null(reply.Value);
+    }
+
+    // @spec NAME-082, NAME-168
+    [Fact]
+    public async Task A_refused_cover_says_the_status_the_site_gave()
+    {
+        transport.Bytes(a => a.AbsolutePath == "/release/r1/front", Array.Empty<byte>(), 403);
+
+        var reply = await Drive(coverArt.GetFrontCoverForReleaseAsync("r1", CancellationToken.None));
+
+        Assert.False(reply.Answered);
+        Assert.Equal(new LookupFailure(LookupFailureCause.SiteError, 403), reply.Failure);
     }
 
     // @spec NAME-083

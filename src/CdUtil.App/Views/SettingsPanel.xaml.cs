@@ -46,6 +46,8 @@ public partial class SettingsPanel : UserControl
 
     private async void OnRepair(object sender, RoutedEventArgs e) => await Set(sender, (m, on) => m.SetRepairAsync(on));
 
+    private async void OnRepairOnCard(object sender, RoutedEventArgs e) => await Set(sender, (m, on) => m.SetRepairOnCardAsync(on));
+
     private void OnOpenReports(object sender, RoutedEventArgs e) => Model?.OpenReportsFolder();
 
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Model?.OpenLogFolder();

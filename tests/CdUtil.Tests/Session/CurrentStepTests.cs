@@ -280,7 +280,7 @@ public class CurrentStepTests
 
     // ---- the activity list ----
 
-    // @spec SES-156, UI-138
+    // @spec SES-156
     [Fact]
     public void Re_reads_and_further_retries_add_no_activity_entry()
     {

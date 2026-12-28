@@ -38,8 +38,6 @@ public class SteadyNumbersTests
 
     // @spec UI-276
     [Theory]
-    [InlineData("Reading at 9x (1.5 MB/s) · 9 of 439 MB read", "Reading at 31x (5.2 MB/s) · 363 of 439 MB read")]
-    [InlineData("Reading at 4x (689 KB/s) · 7 MB read again", "Reading at 12x (706 KB/s) · 120 MB read again")]
     [InlineData("Reading every track — 9 of 11", "Reading every track — 10 of 11")]
     [InlineData("Second read — 9 of 11 tracks left", "Second read — 10 of 11 tracks left")]
     [InlineData("Re-reading 9 spots — round 3 of up to 8", "Re-reading 37 spots — round 3 of up to 8")]

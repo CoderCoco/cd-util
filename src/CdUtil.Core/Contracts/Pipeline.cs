@@ -22,7 +22,7 @@ public enum ReadSpeedLevel
 /// <summary>
 /// The moments of reading a person watching would want to know about. The rip pipeline reports
 /// those up to <see cref="SpeedChanged"/>; Session adds the rest. Serves RIP-152..158,
-/// SES-155..159, UI-100..107.
+/// SES-155..159.
 /// </summary>
 public enum ActivityKind
 {
@@ -33,17 +33,17 @@ public enum ActivityKind
     UnreadableRetrying,
     RegionSkipped,
 
-    /// <summary>The read speed level stepped down or back up. Serves RIP-158, RIP-182, UI-151.</summary>
+    /// <summary>The read speed level stepped down or back up. Serves RIP-158, RIP-182.</summary>
     SpeedChanged,
     TrackRead,
     TrackSaved,
     DriveStoppedResponding,
     DriveBack,
 
-    /// <summary>A further read of a chunk whose passes differed is starting. Serves RIP-166, UI-138.</summary>
+    /// <summary>A further read of a chunk whose passes differed is starting. Serves RIP-166.</summary>
     ReReadStarting,
 
-    /// <summary>A chunk has been read after one or more attempts failed. Serves RIP-167, UI-137.</summary>
+    /// <summary>A chunk has been read after one or more attempts failed. Serves RIP-167.</summary>
     SpotRead,
 
     /// <summary>A first-pass chunk is being read one sector at a time. Serves RIP-168, SES-178.</summary>
@@ -52,7 +52,7 @@ public enum ActivityKind
     /// <summary>The second pass is trying sectors the first stored as silence. Serves RIP-169, SES-178.</summary>
     TryingSilenceAgain,
 
-    /// <summary>A track matched other rips, so its second read is not needed. Serves RIP-186, UI-188.</summary>
+    /// <summary>A track matched other rips, so its second read is not needed. Serves RIP-186.</summary>
     MatchedOtherRips,
 }
 
@@ -80,7 +80,7 @@ public sealed record Activity(
     bool SteppedUp = false,
     int? Rips = null);
 
-/// <summary>An activity and when it happened. Serves SES-155, UI-099.</summary>
+/// <summary>An activity and when it happened. Serves SES-155.</summary>
 public sealed record TimedActivity(DateTimeOffset Time, Activity Activity);
 
 /// <summary>
@@ -98,7 +98,7 @@ public enum WaitingReason
     WaitingForDisc,
 }
 
-/// <summary>Why audio is arriving slower than the reference speed. Serves RIP-143..145, RIP-160, UI-091.</summary>
+/// <summary>Why audio is arriving slower than the reference speed. Serves RIP-143..145, RIP-160, UI-582.</summary>
 public enum SlowReadReason
 {
     RereadingDamagedSpot,
@@ -106,7 +106,7 @@ public enum SlowReadReason
     DriveChoosing,
     DriveLimitedForDisc,
 
-    /// <summary>Nothing is arriving: the drive cannot get past a spot. Serves SES-174, UI-139.</summary>
+    /// <summary>Nothing is arriving: the drive cannot get past a spot. Serves SES-174.</summary>
     StrugglingToReadSpot,
 }
 
@@ -114,7 +114,7 @@ public enum SlowReadReason
 /// Measured read speed as a multiple of playback speed; the maximum for the loaded disc and the
 /// drive's best read speed likewise, each null when not known; and the reason when the measured
 /// speed is under 90% of the reference speed.
-/// Serves RIP-139..146, RIP-159, RIP-160, SES-140, UI-089..093, UI-109, UI-110.
+/// Serves RIP-139..146, RIP-159, RIP-160, SES-140, UI-582.
 /// </summary>
 public sealed record ReadSpeed(double Current, double? Maximum, SlowReadReason? Reason, double? DriveBest = null)
 {
@@ -230,6 +230,30 @@ public sealed record StageProgress(
     public IReadOnlyDictionary<int, SecondReadSoFar>? SecondReads { get; init; }
 }
 
+/// <summary>What came of trying a repair again on a finished disc, or why it could not be tried. Serves RIP-260.</summary>
+public enum RetryOutcome
+{
+    Repaired,
+    AlreadyMatches,
+    TooDamaged,
+    NoRepairData,
+    NoAnswer,
+    NoFlac,
+    FlacUnread,
+    NoAudio,
+    FilesStillSaving,
+    Failed,
+}
+
+/// <summary>
+/// The outcome of a try again, with the rips a repair matches and the track at fault where one is.
+/// <see cref="AttemptTracks"/> are those with attempts to listen to after a try that proved nothing.
+/// </summary>
+public sealed record RetryResult(RetryOutcome Outcome, int Rips = 0, int? Track = null)
+{
+    public IReadOnlyList<int> AttemptTracks { get; init; } = Array.Empty<int>();
+}
+
 /// <summary>
 /// The rip pipeline as the Audio CD handler and Session use it.
 /// Serves RIP-001..124.
@@ -266,6 +290,18 @@ public interface IRipPipeline
 
     /// <summary>The kept audio, as read, of each place a repair changed in a track, in their order; empty where it is gone.</summary>
     IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt);
+
+    /// <summary>The clip of a place an attempt changes, attempt 0 being as read; empty where it is not kept. Serves RIP-254.</summary>
+    string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place);
+
+    /// <summary>
+    /// Tries repair on a finished disc from its saved files, the disc not being needed. The progress
+    /// is the share of the try done. Serves RIP-259..264.
+    /// </summary>
+    Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken);
+
+    /// <summary>Puts an attempt into a finished track, or with none takes the chosen one out. Serves RIP-256, RIP-257.</summary>
+    Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken);
 }
 
 /// <summary>

@@ -239,6 +239,20 @@ public class CoverTests
 
     // @spec NAME-164
     [Fact]
+    public async Task Refused_pictures_do_not_end_the_search()
+    {
+        var online = new Online();
+        online.Releases(("a", "A"), ("b", "B"), ("c", "C"));
+        online.Http.Bytes(a => a.Host == "coverartarchive.org" && a.AbsolutePath != "/release/c/front-1200", Array.Empty<byte>(), 403);
+        online.Front("c", Jpeg(800, 800));
+
+        var result = await online.Search("album");
+
+        Assert.Equal(new CoverSearchResult(true, 1), result);
+    }
+
+    // @spec NAME-164
+    [Fact]
     public async Task A_release_search_with_no_answer_is_not_answered()
     {
         var online = new Online();

@@ -116,7 +116,11 @@ public sealed partial class NamingService
             foreach (var (item, info, _) in files)
             {
                 // Not a pending operation: files not reached simply stay as they were.
-                if (!await AddMissingAsync(disc, item, info, year, cover, cancellationToken))
+                // @spec NAME-175
+                var genre = matches[0].Media.Where(m => m.Tracks.Count == files.Count)
+                    .SelectMany(m => m.Tracks)
+                    .FirstOrDefault(t => NameRules.Same(t.Title, info.Fields.Title!))?.Genre;
+                if (!await AddMissingAsync(disc, item, info, year, cover, genre, cancellationToken))
                 {
                     return;
                 }
@@ -154,7 +158,8 @@ public sealed partial class NamingService
     // Adds the cover and year a file lacks. False when the change could not be made.
     // @spec NAME-051
     private async Task<bool> AddMissingAsync(
-        DiscIdentity disc, DiscItem item, EmbeddedInfo info, int? year, byte[]? cover, CancellationToken cancellationToken)
+        DiscIdentity disc, DiscItem item, EmbeddedInfo info, int? year, byte[]? cover, string? genre,
+        CancellationToken cancellationToken)
     {
         var addYear = info.Fields.Year is null ? year : null;
         var addCover = info.HasCover ? null : cover;
@@ -163,7 +168,7 @@ public sealed partial class NamingService
             return true;
         }
 
-        var fields = new TagFields(null, null, null, null, null, null, null, null, addYear, false);
+        var fields = new TagFields(null, null, null, null, null, null, null, null, addYear, false) { Genre = genre };
         return await RewriteAsync(disc, item, item.LibraryFiles[0].RelativePath, fields, addCover,
             TagWriteMode.FillEmptyFieldsOnly, cancellationToken);
     }

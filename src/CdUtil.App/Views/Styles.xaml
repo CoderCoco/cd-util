@@ -16,7 +16,6 @@
     <views:ArcBrushConverter x:Key="ArcBrush" />
     <views:MomentConverter x:Key="Moment" />
     <views:LengthConverter x:Key="Length" />
-    <views:ActivityPartConverter x:Key="ActivityPart" />
     <views:CardTitleConverter x:Key="CardTitleText" />
     <views:CardArtistConverter x:Key="CardArtistText" />
     <views:ToFinishTagConverter x:Key="ToFinishTag" />
@@ -27,7 +26,6 @@
     <window:CardTag x:Key="WaitingForName" Text="Waiting for a name" Tone="Attention" />
     <window:CardTag x:Key="NotFinished" Text="Not finished" Tone="Plain" />
     <views:SteadyNumbers x:Key="SteadyNumbers" />
-    <views:StepWordsConverter x:Key="StepWords" />
     <views:JoinedConverter x:Key="Joined" />
     <views:AnyPresentConverter x:Key="AnyPresent" />
     <views:TilesLineConverter x:Key="TilesLine" />

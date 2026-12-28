@@ -82,7 +82,8 @@ public sealed partial class NamingService : IDiscCovers
             cancellationToken.ThrowIfCancellationRequested();
             if (!reply.Answered)
             {
-                unanswered++;
+                // A refused picture is an answer about that release only.
+                unanswered = Refused(reply) ? 0 : unanswered + 1;
                 failed = true;
                 failure = reply.Failure ?? failure;
                 continue;

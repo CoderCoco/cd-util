@@ -163,22 +163,4 @@ public class RipCheckTests
         Assert.Equal("1 of 1 tracks match other rips", h.Window.Main.FinishedDiscs[0].RipLine);
         Assert.Equal("matches 3 other rips", h.Window.Main.FinishedDiscs[0].Tracks[0].RipText);
     }
-
-    // @spec UI-188
-    [Fact]
-    public void The_activity_says_the_second_read_is_not_needed()
-    {
-        var h = new WindowHarness();
-        h.Show(Views.MainView() with
-        {
-            Activities = new[]
-            {
-                new TimedActivity(DateTimeOffset.UnixEpoch, new Activity(ActivityKind.MatchedOtherRips, 4, Rips: 23)),
-                new TimedActivity(DateTimeOffset.UnixEpoch, new Activity(ActivityKind.MatchedOtherRips, 3, Rips: 2)),
-            },
-        });
-
-        Assert.EndsWith("Track 4: matches 23 other rips — second read not needed", h.Window.Main.ActivityLines[0]);
-        Assert.EndsWith("Track 3: matches 2 other rips — second read not needed", h.Window.Main.ActivityLines[1]);
-    }
 }

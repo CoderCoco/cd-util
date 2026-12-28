@@ -43,7 +43,9 @@ public sealed class CoverArtClient : ICoverArtClient, ICoverGallery
         {
             200 => new OnlineReply<byte[]>(true, response.Body, null),
             404 => new OnlineReply<byte[]>(true, null, null),
-            _ => new OnlineReply<byte[]>(false, null, $"HTTP {response.StatusCode}"),
+            _ => new OnlineReply<byte[]>(
+                false, null, $"HTTP {response.StatusCode}",
+                new LookupFailure(LookupFailureCause.SiteError, response.StatusCode)),
         };
     }
 }

@@ -281,7 +281,7 @@ public partial class ViewRenderTests
 
     public static TheoryData<string, string> States => new()
     {
-        { "ripping", "Reading track 5 for the first time" },
+        { "ripping", "Reading for the first time" },
         { "rereading", "Re-read the bad spots" },
         { "repairing", "Salt & Timber" },
         { "naming", "Which album is this?" },
@@ -521,9 +521,9 @@ public partial class ViewRenderTests
         });
     }
 
-    // @spec UI-412, UI-089
+    // @spec UI-412, UI-578, UI-582, UI-583
     [Fact]
-    public void The_right_now_card_gives_the_step_once_or_else_the_status()
+    public void The_right_now_card_gives_the_step_in_pieces_or_else_the_status()
     {
         OnSta(() =>
         {
@@ -531,10 +531,77 @@ public partial class ViewRenderTests
 
             var reading = Card("ripping");
             Assert.Contains("RIGHT NOW", reading);
-            Assert.Contains("Reading track 5 for the first time", reading);
-            Assert.Single(reading, w => w.StartsWith("Reading at", StringComparison.Ordinal));
-            Assert.DoesNotContain(reading, w => w.StartsWith("Right now", StringComparison.Ordinal));
+            Assert.Single(reading, "Reading for the first time");
+            Assert.Contains("Where", reading);
+            Assert.Contains("Track 5", reading);
+            Assert.Contains("The drive is choosing this speed", reading);
+            Assert.DoesNotContain("Next", reading);
+            Assert.DoesNotContain(reading, w => w.StartsWith("Reading at", StringComparison.Ordinal));
             Assert.Contains("Waiting for a disc in drive E:", Card("ejected"));
+
+            var area = Part<DiscArea>(Panel("ripping", 1280, 860), "Disc");
+            Assert.Single(Tree(area).OfType<Button>(), b => Equals(b.Content, "Open log") && Shows(b));
+        });
+    }
+
+    // @spec UI-584
+    [Fact]
+    public void The_right_now_card_stands_on_top_while_there_is_a_step_and_at_the_foot_otherwise()
+    {
+        OnSta(() =>
+        {
+            (double Card, double Tracks, double Headline) Places(string state, string headline)
+            {
+                var area = Part<DiscArea>(Panel(state, 1280, 860), "Disc");
+                double Top(string name) => ((FrameworkElement)area.FindName(name)).TranslatePoint(default, area).Y;
+                var line = (TextBlock)area.FindName(headline);
+                return (Top("RightNow"), Top("Scroller"), line.FontSize);
+            }
+
+            var working = Places("ripping", "Headline");
+            Assert.True(working.Card < working.Tracks);
+            Assert.True(working.Headline >= 22);
+            var idle = Places("ejected", "Headline");
+            Assert.True(idle.Card > idle.Tracks);
+            Assert.True(idle.Headline < 18);
+        });
+    }
+
+    // @spec UI-585, UI-586
+    [Theory]
+    [InlineData(2560, false, false)]
+    [InlineData(1280, false, false)]
+    [InlineData(1280, true, true)]
+    [InlineData(760, false, true)]
+    public void The_right_now_card_states_the_speed_only_where_no_speedometer_does(int width, bool list, bool stated)
+    {
+        OnSta(() =>
+        {
+            var panel = Panel("ripping", width, 1100, list ? MainList.Finished : null);
+            var card = (FrameworkElement)Part<DiscArea>(panel, "Disc").FindName("RightNowCard");
+
+            Assert.Equal(stated, Words(card).Contains("3.0 MB/s · 18x"));
+            Assert.Equal(stated, Words(card).Contains("Read from this disc"));
+            Assert.Equal(stated, Words(card).Contains("412 of 702 MB"));
+        });
+    }
+
+    // @spec UI-586
+    [Fact]
+    public void The_right_now_card_words_audio_read_again_as_the_dashboard_does()
+    {
+        OnSta(() =>
+        {
+            var view = Ripping();
+            var figures = view.Now!.Figures! with { AudioBytesReadAgain = 125_900_000 };
+            var root = Root(view with { Now = view.Now with { Figures = figures } });
+            var panel = new MainPanel { DataContext = root.Main, Root = root };
+            Paint("shell-ripping-read-again", panel, 760, 1100);
+            var card = Words((FrameworkElement)Part<DiscArea>(panel, "Disc").FindName("RightNowCard"));
+
+            Assert.Contains("Read again to check", card);
+            Assert.Contains("120 MB", card);
+            Assert.DoesNotContain("Read from this disc", card);
         });
     }
 

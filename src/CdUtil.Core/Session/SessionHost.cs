@@ -124,6 +124,9 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) =>
         Ask(() => _session.SetRepairAsync(repair, cancellationToken));
 
+    public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken) =>
+        Ask(() => _session.SetRepairOnCardAsync(onCard, cancellationToken));
+
     public Task StopHereAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.StopHereAsync(cancellationToken));
 
@@ -151,6 +154,9 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task SoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.SoundsFineAsync(disc, trackNumber, cancellationToken));
 
+    public Task UseAttemptAsync(DiscIdentity disc, int trackNumber, int? attempt, CancellationToken cancellationToken) =>
+        Ask(() => _session.UseAttemptAsync(disc, trackNumber, attempt, cancellationToken));
+
     public Task StartOverAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.StartOverAsync(cancellationToken));
 
@@ -159,6 +165,9 @@ public sealed partial class SessionHost : ISession, IDisposable
 
     public Task SaveTrackAgainAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.SaveTrackAgainAsync(disc, trackNumber, cancellationToken));
+
+    public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
+        Ask(() => _session.RepairAgainAsync(disc, cancellationToken));
 
     public Task UndoSoundsFineAsync(DiscIdentity disc, int trackNumber, CancellationToken cancellationToken) =>
         Ask(() => _session.UndoSoundsFineAsync(disc, trackNumber, cancellationToken));

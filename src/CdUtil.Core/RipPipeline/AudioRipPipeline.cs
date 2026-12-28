@@ -73,9 +73,14 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     /// </summary>
     public Func<CancellationToken, Task<int?>>? DriveRetryLimit { get; init; }
 
+    /// <summary>Whether the settings allow repairs the graphics card, asked as each try starts; null for not.</summary>
+    public Func<CancellationToken, Task<bool>>? RepairOnCard { get; init; }
+
     public async Task<PartReadResult> ReadPartAsync(IDiscHandlerContext context, CancellationToken cancellationToken)
     {
         var disc = context.DiscIdentity;
+        // @spec RIP-264
+        await StopRetryAsync(disc);
         var entry = _record.Get(disc) ?? throw new InvalidOperationException("The disc has no record entry.");
         var rereading = context.Mode is ReadMode.RipAgain or ReadMode.TryThoseAgain;
         var startingOver = context.Mode == ReadMode.StartOver;
@@ -212,6 +217,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Splits = null,
                 StillChecking = false,
                 Rebuilt = null,
+                Attempts = null,
+                ChosenAttempt = null,
             }, cancellationToken);
         }
         await _record.UpdateAsync(
@@ -220,7 +227,12 @@ public sealed partial class AudioRipPipeline : IRipPipeline
 
     private void DeleteClips(DiscIdentity disc)
     {
-        var folder = AsReadClips.Folder(_system, disc);
+        DeleteFolder(disc, AsReadClips.Folder(_system, disc));
+        DeleteFolder(disc, AttemptFiles.Folder(_system, disc));
+    }
+
+    private void DeleteFolder(DiscIdentity disc, string folder)
+    {
         try
         {
             if (_fs.DirectoryExists(folder)) _fs.DeleteFolder(folder, recursive: true);
@@ -402,6 +414,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 Queue(new Job(disc, item.TrackNumber!.Value, PcmPath(disc, item.TrackNumber!.Value)), replace: false);
         }
 
+        QueueOutdated(held);
         CompareUnfinished(held);
     }
 
@@ -628,7 +641,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                         || name.EndsWith(".tail.pcm", StringComparison.OrdinalIgnoreCase)
                         || name.EndsWith(".flac.pcm", StringComparison.OrdinalIgnoreCase)
                         || name.EndsWith(".mp3.pcm", StringComparison.OrdinalIgnoreCase)
-                        || name.Contains(".replacement-", StringComparison.OrdinalIgnoreCase)))
+                        || name.Contains(".replacement-", StringComparison.OrdinalIgnoreCase)
+                        || name.EndsWith(RetryPcm, StringComparison.OrdinalIgnoreCase)))
                 {
                     DeleteIfExists(file);
                     DeleteFolderIfEmpty(folder);
@@ -636,7 +650,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
             }
             // The audio of a disc whose reading has not ended is all still wanted.
             if (_record.Get(disc) is { Stage: not null }) continue;
-            foreach (var item in AudioItems(disc).Where(i => i.State == ItemState.Placed).ToList())
+            foreach (var item in AudioItems(disc).Where(i => i.State == ItemState.Placed && !i.LibraryFilesOutdated).ToList())
             {
                 var pcm = PcmPath(disc, item.TrackNumber!.Value);
                 if (_fs.FileExists(pcm) && !AudioNeeded(disc, item.TrackNumber!.Value)) DeleteTrackFiles(disc, pcm);

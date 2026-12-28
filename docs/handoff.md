@@ -60,7 +60,9 @@ Run the app: `dotnet run --project src\CdUtil.App`. Its log is
   `src/CdUtil.App/Composition/Forwarding.cs` and in every fake.
 - Docs are written as current intent, with no narration of how they changed.
   Deleted spec IDs are not reused (so far: COPY-042, REC-018, SES-054, UI-105,
-  UI-144, UI-145, UI-267, UI-273, UI-297, UI-298, UI-299, UI-498, UI-499).
+  UI-089 to UI-091, UI-093, UI-099 to UI-104, UI-106, UI-107, UI-109, UI-110, UI-137,
+  UI-138, UI-139, UI-144, UI-145, UI-151, UI-188, UI-218, UI-219, UI-267,
+  UI-273, UI-297, UI-298, UI-299, UI-498, UI-499).
 - Explain things to the person in plain words; they follow the app, not the
   code.
 

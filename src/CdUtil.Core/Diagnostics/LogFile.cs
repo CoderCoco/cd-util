@@ -12,6 +12,9 @@ namespace CdUtil.Core.Diagnostics;
 /// </summary>
 internal sealed class LogFile
 {
+    /// <summary>The log being written, in the log folder.</summary>
+    public const string CurrentFileName = "cdutil.log";
+
     private const long MaxFileBytes = 10_000_000;
     private const int FilesKept = 5;
     private const string NoDisc = "-";
@@ -37,7 +40,7 @@ internal sealed class LogFile
     public string Folder { get; }
 
     private string PathOf(int age) =>
-        Path.Join(Folder, age == 0 ? "cdutil.log" : string.Create(CultureInfo.InvariantCulture, $"cdutil.{age}.log"));
+        Path.Join(Folder, age == 0 ? CurrentFileName : string.Create(CultureInfo.InvariantCulture, $"cdutil.{age}.log"));
 
     /// <summary>A message of several lines becomes several log lines, each with the full prefix.</summary>
     // @spec DIAG-001, DIAG-011
