@@ -18,12 +18,21 @@ public sealed partial class NamingService
 
     public GenreProgress? Genres { get; private set; }
 
+    // The songs of every part to be done, counted when the looking up began.
+    private int genreSongs;
+
+    // The part being asked about or tagged now, and how many of its songs are tagged.
+    private (DiscIdentity Disc, PartKind Kind, string Album, int Songs)? genreNow;
+    private int genreSongsTagged;
+
     public event EventHandler? GenresChanged;
 
     // @spec NAME-172, NAME-176
     private async Task LookUpMissingGenresAsync(CancellationToken cancellationToken)
     {
-        var total = MissingGenres().Select(p => p.Disc).Distinct().Count();
+        var missing = MissingGenres();
+        var total = missing.Select(p => p.Disc).Distinct().Count();
+        genreSongs = missing.Sum(p => SongsOf(p.Disc, p.Kind));
         if (total > 0 && !await GenrePassAsync(total, cancellationToken))
         {
             // Not awaited: the caller has had its pass.
@@ -73,6 +82,9 @@ public sealed partial class NamingService
         foreach (var (disc, kind, releaseId) in MissingGenres())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var applied = PartOf(records.Get(disc), kind)?.Naming.AppliedResult;
+            genreNow = (disc, kind, applied?.AlbumTitle ?? "", SongsOf(disc, kind));
+            genreSongsTagged = 0;
             ReportGenres(total, null);
             // @spec NAME-179
             if (!first)
@@ -92,14 +104,17 @@ public sealed partial class NamingService
                 Decide(disc, "no answer to the genre lookup, to be asked again: " + reply.Error);
                 if (++unanswered == UnansweredLimit)
                 {
+                    genreNow = null;
                     break;
                 }
 
+                genreNow = null;
                 continue;
             }
 
             unanswered = 0;
             await RecordGenresAsync(disc, kind, releaseId, reply.Value);
+            genreNow = null;
         }
 
         if (MissingGenres().Count > 0)
@@ -114,8 +129,34 @@ public sealed partial class NamingService
     // @spec NAME-178
     private void ReportGenres(int total, DateTimeOffset? nextTry)
     {
-        var left = MissingGenres().Select(p => p.Disc).Distinct().Count();
-        SetGenres(new GenreProgress(Math.Max(0, total - left), total, nextTry));
+        // The part being tagged is recorded as looked up already, and is not done.
+        var missing = MissingGenres().Select(p => (p.Disc, p.Kind)).ToList();
+        if (genreNow is { } now && !missing.Contains((now.Disc, now.Kind)))
+        {
+            missing.Add((now.Disc, now.Kind));
+        }
+
+        var left = missing.Select(p => p.Disc).Distinct().Count();
+        var songsDone = genreSongs - missing.Sum(p => SongsOf(p.Disc, p.Kind)) + (genreNow is null ? 0 : genreSongsTagged);
+        SetGenres(new GenreProgress(
+            Math.Max(0, total - left), total, nextTry,
+            genreNow?.Album, genreNow is null ? 0 : genreSongsTagged, genreNow?.Songs ?? 0,
+            Math.Clamp(songsDone, 0, genreSongs), genreSongs)
+        {
+            Slowed = genreSpacing > GenreSpacing,
+        });
+    }
+
+    private int SongsOf(DiscIdentity disc, PartKind kind) => PartOf(records.Get(disc), kind)?.Items.Count ?? 0;
+
+    // @spec NAME-178
+    private void SongTagged(DiscIdentity disc, PartKind kind, int songs)
+    {
+        if (genreNow is { } now && now.Disc == disc && now.Kind == kind && Genres is { } progress)
+        {
+            genreSongsTagged = songs;
+            ReportGenres(progress.Total, null);
+        }
     }
 
     private void SetGenres(GenreProgress? progress)

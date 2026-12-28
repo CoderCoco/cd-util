@@ -243,7 +243,9 @@ through the shared gate. Two unanswered requests in a row end a pass. While a di
 is still to be asked about, another pass starts 5 minutes later, so a busy server
 is waited out without the app being started again. Naming reports how many of
 these discs are done and, between passes, when the next one starts, for the window
-to show: the pass takes minutes and writes into the person's files.
+to show: the pass takes minutes and writes into the person's files. A release is
+asked for once for all its songs, so what moves song by song is the tagging, and
+the count of songs is of files written.
 Nothing waits for these genres, so the requests are spaced well beyond the gate's
 one a second, further still while the server is busy. The wait is made before a
 request reaches the gate, so the lookup for a disc in the drive is not behind it.

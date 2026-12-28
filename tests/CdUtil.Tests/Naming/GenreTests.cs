@@ -149,7 +149,8 @@ public class GenreTests
 
         await h.Retry(RetryTrigger.AppStart);
 
-        Assert.Equal(new GenreProgress(0, 1, h.Clock.Now + TimeSpan.FromMinutes(5)), h.Naming.Genres);
+        Assert.Equal(h.Clock.Now + TimeSpan.FromMinutes(5), h.Naming.Genres!.NextTry);
+        Assert.Equal((0, 1, (string?)null), (h.Naming.Genres.Done, h.Naming.Genres.Total, h.Naming.Genres.Album));
 
         h.MusicBrainz.Releases["r1"] = WithGenres("r1", "Country");
         h.Clock.Advance(TimeSpan.FromMinutes(5));
@@ -170,7 +171,11 @@ public class GenreTests
 
         await h.Retry(RetryTrigger.AppStart);
 
-        Assert.Equal(new GenreProgress?[] { new(0, 1, null), null }, seen);
+        var songs = h.Records.Part(Harness.Disc, PartKind.AudioTracks).Items.Count;
+        var expected = Enumerable.Range(0, songs + 1)
+            .Select(n => (GenreProgress?)new GenreProgress(0, 1, null, "Disc Album", n, songs, n, songs))
+            .Append(null);
+        Assert.Equal(expected, seen);
     }
 
     // @spec NAME-178
@@ -210,6 +215,7 @@ public class GenreTests
         await h.Settle(() => h.MusicBrainz.ReleaseRequests.Count == 2);
 
         // The second found the server busy, so the third waits twice as long.
+        Assert.True(h.Naming.Genres!.Slowed);
         h.Clock.Advance(TimeSpan.FromSeconds(5));
         Assert.Equal(2, h.MusicBrainz.ReleaseRequests.Count);
         h.Clock.Advance(TimeSpan.FromSeconds(5));
