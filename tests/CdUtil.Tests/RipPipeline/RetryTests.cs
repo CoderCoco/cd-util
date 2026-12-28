@@ -46,7 +46,39 @@ public class RetryTests
 
     private static RepairResult Repaired => new(RepairOutcome.Repaired, new[] { Fix }, 7);
 
-    private static Task<RetryResult> Try(RipRig rig) => rig.Finish(rig.Pipeline.RepairAgainAsync(RipRig.Disc, null, CancellationToken.None));
+    private static Task<RetryResult> Try(RipRig rig, IProgress<RetryProgress>? progress = null) =>
+        rig.Finish(rig.Pipeline.RepairAgainAsync(RipRig.Disc, progress, CancellationToken.None));
+
+    private sealed class Collect(List<RetryProgress> into) : IProgress<RetryProgress>
+    {
+        public void Report(RetryProgress value) { lock (into) into.Add(value); }
+    }
+
+    // @spec RIP-272, RIP-273
+    [Fact]
+    public async Task A_try_says_its_step_as_it_goes_and_how_close_it_came()
+    {
+        var rig = Finished();
+        rig.Repair.Reports.Add(new RepairProgress(1, 1, 0.25) { Rips = 222 });
+        rig.Repair.Reports.Add(new RepairProgress(1, 1, 0.75) { Rips = 222, Searching = true });
+        Answer(rig, new RepairResult(RepairOutcome.TooDamaged, Array.Empty<Correction>()) { Mended = 11747, Columns = 11760, OnCard = true });
+        var reports = new List<RetryProgress>();
+
+        var result = await Try(rig, new Collect(reports));
+
+        Assert.Equal((11747, 11760, true), (result.Mended, result.Columns, result.OnCard));
+        var reading = reports.TakeWhile(r => r.Step == RetryStep.ReadingBack).ToList();
+        Assert.Equal(new[] { 0.0, 1 / 3.0, 2 / 3.0 }, reading.Select(r => r.Share), new Near());
+        Assert.Equal(
+            new[] { (RetryStep.Checking, 0.25, 222), (RetryStep.Searching, 0.75, 222) },
+            reports.Skip(reading.Count).Select(r => (r.Step, r.Share, r.Rips)));
+    }
+
+    private sealed class Near : IEqualityComparer<double>
+    {
+        public bool Equals(double a, double b) => Math.Abs(a - b) < 1e-9;
+        public int GetHashCode(double value) => 0;
+    }
 
     private static byte[] Changed()
     {

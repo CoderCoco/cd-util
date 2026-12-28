@@ -8,7 +8,7 @@ internal sealed class FakeRipPipeline : IRipPipeline
     public string AttemptClip(DiscIdentity disc, int track, int attempt, RecoveredRegion place) => "";
     public Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken)
+    public Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<RetryProgress>? progress, CancellationToken cancellationToken)
         => Task.FromResult(new RetryResult(RetryOutcome.Failed));
 
     public Task EndReadingEarlyAsync(DiscIdentity disc) => Task.CompletedTask;

@@ -140,6 +140,17 @@ changes is one whose checksum differs from the entry's. Each attempt lists its
 corrections with each word's value as read, so that it can be taken back
 exactly.
 
+## What a try tells
+
+A try reports, as it goes, the rips of the entry whose data it is checking and
+whether it has moved on to the suspect words, so that a person sees what it is
+doing and not only a share. A try that ends too damaged gives how close it came:
+the most of the 11,760 columns it solved for any one entry and level. None
+solved means the damage reaches every column, which more time or a deeper search
+cannot change, since the search starts from solved columns. It also says
+whether the graphics card did the arithmetic to the end, because the card can
+give way to the processor during a try.
+
 ## The graphics card
 
 Where the person allows it, the arithmetic that runs over the whole disc or

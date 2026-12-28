@@ -24,6 +24,9 @@ public class CardTests
         Assert.True(card.Syndromes > 0);
         Assert.True(card.Searches > 0);
         Assert.True(card.Disposed);
+        // @spec REPAIR-056
+        Assert.True(a.OnCard);
+        Assert.False(b.OnCard);
     }
 
     // @spec REPAIR-052
@@ -41,6 +44,8 @@ public class CardTests
         Assert.Equal(rig.Truth, rig.Corrected(result));
         Assert.Single(rig.Diagnostics.Lines, e => e.Message.Contains("graphics card") && e.Message.Contains("processor"));
         Assert.True(card.Disposed);
+        // @spec REPAIR-056
+        Assert.False(result.OnCard);
     }
 
     // @spec REPAIR-052

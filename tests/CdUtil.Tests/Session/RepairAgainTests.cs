@@ -69,10 +69,13 @@ public class RepairAgainTests
         var h = With(TrackVerdictKind.Differs);
 
         h.Act(() => { _ = h.Session.RepairAgainAsync(Disc.Id, None); return Task.CompletedTask; });
-        h.Act(() => { h.Rip.RepairProgress!.Report(0.4); return Task.CompletedTask; });
+        h.Act(() => { h.Rip.RepairProgress!.Report(new RetryProgress(RetryStep.ReadingBack, 0.9)); return Task.CompletedTask; });
+        h.Act(() => { h.Rip.RepairProgress!.Report(new RetryProgress(RetryStep.Checking, 0.4, 222)); return Task.CompletedTask; });
 
         var running = h.View.Finished.Single().RepairAgain!;
         Assert.Equal((0.4, false), (running.Share, running.CanStart));
+        // @spec SES-342
+        Assert.Equal((RetryStep.Checking, 222, true), (running.Step, running.Rips, running.OnCard));
         h.ActExpectingRefusal(() => h.Session.RepairAgainAsync(Disc.Id, None));
 
         h.Act(() => { h.Rip.RepairAnswer.SetResult(new RetryResult(RetryOutcome.TooDamaged)); return Task.CompletedTask; });
@@ -81,5 +84,21 @@ public class RepairAgainTests
         Assert.Null(ended.Share);
         Assert.Equal(RetryOutcome.TooDamaged, ended.Result!.Outcome);
         Assert.Equal(new[] { Disc.Id }, h.Rip.RepairsTried);
+    }
+
+    // @spec SES-342
+    [Fact]
+    public void What_came_of_a_try_stays_until_the_disc_is_tried_again()
+    {
+        var h = With(TrackVerdictKind.Differs);
+        h.Act(() => { _ = h.Session.RepairAgainAsync(Disc.Id, None); return Task.CompletedTask; });
+        h.Act(() => { h.Rip.RepairAnswer.SetResult(new RetryResult(RetryOutcome.TooDamaged) { Mended = 5, Columns = 11760 }); return Task.CompletedTask; });
+        h.Act(() => Task.CompletedTask);
+
+        Assert.Equal(5, h.View.Finished.Single().RepairAgain!.Result!.Mended);
+
+        h.Rip.RepairAnswer = new();
+        h.Act(() => { _ = h.Session.RepairAgainAsync(Disc.Id, None); return Task.CompletedTask; });
+        Assert.Null(h.View.Finished.Single().RepairAgain!.Result);
     }
 }

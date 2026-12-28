@@ -445,7 +445,16 @@ public sealed record FinishedEntry(
 /// Trying a repair again on a finished disc: whether it is offered, whether one can be started now,
 /// how far the one under way for this disc has got and what the last one came to.
 /// </summary>
-public sealed record RepairAgainView(bool Offered, bool CanStart, double? Share = null, RetryResult? Result = null);
+public sealed record RepairAgainView(bool Offered, bool CanStart, double? Share = null, RetryResult? Result = null)
+{
+    /// <summary>The step of the try under way and the rips whose data it checks. Serves SES-342.</summary>
+    public RetryStep Step { get; init; }
+
+    public int Rips { get; init; }
+
+    /// <summary>Whether the settings let repairs use the graphics card. Serves SES-342.</summary>
+    public bool OnCard { get; init; }
+}
 
 /// <summary>
 /// The disc that left the drive last, shown until another goes in: it as a finished disc is

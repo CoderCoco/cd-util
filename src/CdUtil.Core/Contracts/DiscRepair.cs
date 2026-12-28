@@ -17,6 +17,14 @@ public sealed record RepairResult(RepairOutcome Outcome, IReadOnlyList<Correctio
 {
     /// <summary>What a try too damaged to prove worked out, for the person to hear. Serves REPAIR-040.</summary>
     public IReadOnlyList<RepairAttempt> Attempts { get; init; } = Array.Empty<RepairAttempt>();
+
+    /// <summary>The most columns solved for one entry and level, of <see cref="Columns"/>; both 0 where none were counted. Serves REPAIR-055.</summary>
+    public int Mended { get; init; }
+
+    public int Columns { get; init; }
+
+    /// <summary>Whether the graphics card did the arithmetic to the end of the try. Serves REPAIR-056.</summary>
+    public bool OnCard { get; init; }
 }
 
 /// <summary>One word an attempt changes: the disc sector, the byte offset within it, its value as read and the attempt's.</summary>
@@ -32,7 +40,13 @@ public sealed record RepairAttempt(int Number, IReadOnlyList<AttemptWord> Words)
 /// How far a try at repairing has got: the copy it is on, from 1, out of how many, and the share of
 /// all of them done, which never falls. Serves REPAIR-018.
 /// </summary>
-public sealed record RepairProgress(int Copy, int Copies, double Share);
+public sealed record RepairProgress(int Copy, int Copies, double Share)
+{
+    /// <summary>The rips of the entry being worked with, and whether suspect words are being looked for. Serves REPAIR-054.</summary>
+    public int Rips { get; init; }
+
+    public bool Searching { get; init; }
+}
 
 /// <summary>Repair of a disc's audio from the CUETools Database.</summary>
 public interface IDiscRepair

@@ -446,7 +446,10 @@ disc repair may have become able to do more. Everything it needs is at hand.
 The lookup is made afresh from the disc's table of contents, and the audio is
 the saved FLAC files, which hold the working audio exactly. Each is decoded into
 a copy in the disc's working folder, a chosen attempt's words are written back
-as read in that copy, and disc repair is given the whole disc as in a read.
+as read in that copy, and disc repair is given the whole disc as in a read. The
+try reports its step as it goes, reading back the files and then repairing, and
+its answer carries how close disc repair came and whether the card did the
+arithmetic.
 
 The try needs every audio track. It is not made, and the reason is given, where
 the disc was saved as MP3 only, a FLAC cannot be found, a track has no audio,

@@ -138,6 +138,41 @@ public partial class ViewRenderTests
         Assert.Single(Tree(RowOf(panel, 6)).OfType<Button>().Where(b => Equals(b.Content, "Use this") && Shows(b)));
     });
 
+    // @spec UI-593, UI-594
+    [Theory]
+    [InlineData("working")]
+    [InlineData("spread")]
+    [InlineData("close")]
+    [InlineData("repaired")]
+    public void A_repair_try_shows_what_it_is_doing_and_what_came_of_it(string state) => OnSta(() =>
+    {
+        AppTheme.Dark = false;
+        var view = Judged();
+        var again = state switch
+        {
+            "working" => new RepairAgainView(true, false, 0.4) { OnCard = true, Step = RetryStep.Checking, Rips = 222 },
+            "spread" => new RepairAgainView(true, true, null, new RetryResult(RetryOutcome.TooDamaged) { Columns = 11760, OnCard = true }),
+            "close" => new RepairAgainView(true, true, null,
+                new RetryResult(RetryOutcome.TooDamaged) { Mended = 11747, Columns = 11760, OnCard = true, AttemptTracks = new[] { 2, 3 } }),
+            _ => new RepairAgainView(false, false, null, new RetryResult(RetryOutcome.Repaired, 222) { OnCard = true }),
+        };
+        var entry = view.Finished[0] with { RepairAgain = again };
+        view = view with { LastDisc = view.LastDisc! with { Entry = entry }, Finished = view.Finished.Skip(1).Prepend(entry).ToArray() };
+
+        var panel = Listing(view, MainList.Finished, $"lists-repair-{state}", 1280, 2400);
+
+        var line = RepairAgainWords(state);
+        Assert.Contains(Tree(panel).OfType<TextBlock>(), b => b.Text == line && Shows(b));
+    });
+
+    private static string RepairAgainWords(string state) => state switch
+    {
+        "working" => "Repairing on the graphics card: checking against 222 rips' repair data… 40%",
+        "spread" => "Not proven: the damage is spread over the whole disc. 0 of 11,760 parts could be mended. Reading it again may help.",
+        "close" => "Not proven: 11,747 of 11,760 parts mended, 13 left. Attempts to listen to on tracks 2, 3.",
+        _ => "Repaired on the graphics card. The disc now matches 222 rips.",
+    };
+
     // @spec UI-510
     [Fact]
     public void Pressing_a_row_opens_and_folds_it() => OnSta(() =>

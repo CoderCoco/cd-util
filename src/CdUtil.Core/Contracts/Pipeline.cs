@@ -252,7 +252,26 @@ public enum RetryOutcome
 public sealed record RetryResult(RetryOutcome Outcome, int Rips = 0, int? Track = null)
 {
     public IReadOnlyList<int> AttemptTracks { get; init; } = Array.Empty<int>();
+
+    /// <summary>How close disc repair came, as columns solved of all of them; both 0 where none were counted. Serves RIP-273.</summary>
+    public int Mended { get; init; }
+
+    public int Columns { get; init; }
+
+    /// <summary>Whether the graphics card did the arithmetic. Serves RIP-273.</summary>
+    public bool OnCard { get; init; }
 }
+
+/// <summary>The step a try again is at. Serves RIP-272.</summary>
+public enum RetryStep
+{
+    ReadingBack,
+    Checking,
+    Searching,
+}
+
+/// <summary>How far a try again has got within its step, with the rips whose data is checked. Serves RIP-272.</summary>
+public sealed record RetryProgress(RetryStep Step, double Share, int Rips = 0);
 
 /// <summary>
 /// The rip pipeline as the Audio CD handler and Session use it.
@@ -298,7 +317,7 @@ public interface IRipPipeline
     /// Tries repair on a finished disc from its saved files, the disc not being needed. The progress
     /// is the share of the try done. Serves RIP-259..264.
     /// </summary>
-    Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken);
+    Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<RetryProgress>? progress, CancellationToken cancellationToken);
 
     /// <summary>Puts an attempt into a finished track, or with none takes the chosen one out. Serves RIP-256, RIP-257.</summary>
     Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt, CancellationToken cancellationToken);

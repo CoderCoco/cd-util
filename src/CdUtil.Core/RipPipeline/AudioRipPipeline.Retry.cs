@@ -11,8 +11,8 @@ public sealed partial class AudioRipPipeline
     /// <summary>The tries under way, by disc: how to stop each, and when it has ended.</summary>
     private readonly Dictionary<DiscIdentity, (CancellationTokenSource Cancel, Task Ended)> _retries = new();
 
-    // @spec RIP-259, RIP-260, RIP-264
-    public async Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken)
+    // @spec RIP-259, RIP-260, RIP-264, RIP-272, RIP-273
+    public async Task<RetryResult> RepairAgainAsync(DiscIdentity disc, IProgress<RetryProgress>? progress, CancellationToken cancellationToken)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -53,7 +53,7 @@ public sealed partial class AudioRipPipeline
         await ended;
     }
 
-    private async Task<RetryResult> RetryAsync(DiscIdentity disc, IProgress<double>? progress, CancellationToken cancellationToken)
+    private async Task<RetryResult> RetryAsync(DiscIdentity disc, IProgress<RetryProgress>? progress, CancellationToken cancellationToken)
     {
         if (_record.Get(disc) is not { State: DiscState.Finished } entry
             || entry.Description.TableOfContents.Value is not { } toc)
@@ -73,8 +73,10 @@ public sealed partial class AudioRipPipeline
         var copies = tracks.Select(t => (Track: t, Pcm: TrackPath(disc, t.Number, RetryPcm))).ToList();
         try
         {
-            foreach (var (track, pcm) in copies)
+            for (var i = 0; i < copies.Count; i++)
             {
+                var (track, pcm) = copies[i];
+                progress?.Report(new RetryProgress(RetryStep.ReadingBack, (double)i / copies.Count));
                 var item = items[track.Number];
                 DeleteIfExists(pcm);
                 if (!await RestoreAudioAsync(disc, track, item, pcm, cancellationToken))
@@ -104,6 +106,7 @@ public sealed partial class AudioRipPipeline
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            var told = Told(result);
             switch (result.Outcome)
             {
                 case RepairOutcome.AlreadyMatches:
@@ -112,7 +115,7 @@ public sealed partial class AudioRipPipeline
                         if (!Proves(items[number]))
                             await UpdateItemAsync(disc, number, i => i with { Verdict = verdict }, cancellationToken);
                     _events.RipCheckChanged(disc);
-                    return new RetryResult(RetryOutcome.AlreadyMatches);
+                    return told(RetryOutcome.AlreadyMatches);
 
                 case RepairOutcome.TooDamaged:
                     // @spec RIP-262
@@ -121,15 +124,17 @@ public sealed partial class AudioRipPipeline
                         var unproven = copies.Where(c => !Proves(items[c.Track.Number]) && !matched.ContainsKey(c.Track.Number)).ToList();
                         await KeepAttemptsAsync(disc, unproven, result, cancellationToken);
                     }
-                    return new RetryResult(RetryOutcome.TooDamaged)
+                    return told(RetryOutcome.TooDamaged) with
                     {
+                        Mended = result.Mended,
+                        Columns = result.Columns,
                         AttemptTracks = AudioItems(disc).Where(i => i.Attempts is { Count: > 0 })
                             .Select(i => i.TrackNumber!.Value).Order().ToList(),
                     };
 
                 case RepairOutcome.Repaired:
                     await TakeRepairAsync(disc, copies, items, result);
-                    return new RetryResult(RetryOutcome.Repaired, result.Rips);
+                    return told(RetryOutcome.Repaired) with { Rips = result.Rips };
 
                 default:
                     return new RetryResult(RetryOutcome.NoRepairData);
@@ -236,9 +241,13 @@ public sealed partial class AudioRipPipeline
         }
     }
 
-    private sealed class Share(IProgress<double> to) : IProgress<RepairProgress>
+    private static Func<RetryOutcome, RetryResult> Told(RepairResult result) =>
+        outcome => new RetryResult(outcome) { OnCard = result.OnCard };
+
+    private sealed class Share(IProgress<RetryProgress> to) : IProgress<RepairProgress>
     {
-        void IProgress<RepairProgress>.Report(RepairProgress value) => to.Report(value.Share);
+        void IProgress<RepairProgress>.Report(RepairProgress value) =>
+            to.Report(new RetryProgress(value.Searching ? RetryStep.Searching : RetryStep.Checking, value.Share, value.Rips));
     }
 
     /// <summary>The audio of a disc held whole in one file for each track.</summary>
