@@ -66,7 +66,7 @@ public partial class LastDiscCard : UserControl
         }
     }
 
-    // @spec UI-581
+    // @spec UI-592
     private async void OnRepairAgain(object sender, RoutedEventArgs e)
     {
         if (Main is { } model && Disc is { } disc)

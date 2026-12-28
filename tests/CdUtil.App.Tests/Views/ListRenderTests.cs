@@ -102,7 +102,7 @@ public partial class ViewRenderTests
         Listing(Judged(), null, $"lists-last-{look}", width, height);
     });
 
-    // @spec UI-578, UI-579, UI-580
+    // @spec UI-589, UI-590, UI-591
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

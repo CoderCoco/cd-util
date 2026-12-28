@@ -236,7 +236,7 @@ public class RepairViewTests
         Assert.Equal(new[] { true }, h.Session.RepairRequests);
     }
 
-    // @spec UI-581
+    // @spec UI-592
     [Fact]
     public async Task The_card_setting_shows_and_sets_and_is_usable_only_while_repair_is_on()
     {

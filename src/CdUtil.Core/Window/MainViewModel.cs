@@ -776,7 +776,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Make report, on an entry of the Finished list; shows the folder the report is in.</summary>
     // @spec UI-078
-    // @spec UI-581
+    // @spec UI-592
     public Task RepairAgainAsync(FinishedDiscViewModel disc) =>
         disc.CanRepairAgain ? _session.RepairAgainAsync(disc.Disc, CancellationToken.None) : Task.CompletedTask;
 
@@ -847,7 +847,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public Task SetRepairAsync(bool repair) => _session.SetRepairAsync(repair, CancellationToken.None);
 
-    // @spec UI-581
+    // @spec UI-592
     public bool RepairOnCard => _repairOnCard;
 
     public bool CanSetRepairOnCard => _repair;

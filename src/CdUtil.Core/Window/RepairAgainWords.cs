@@ -6,7 +6,7 @@ namespace CdUtil.Core.Window;
 /// <summary>The words under the `Try repair again` button.</summary>
 internal static class RepairAgainWords
 {
-    // @spec UI-582, UI-583
+    // @spec UI-593, UI-594
     public static string? Of(RepairAgainView? view) => view switch
     {
         { Share: { } share } => string.Create(CultureInfo.InvariantCulture, $"Trying a repair… {Math.Floor(share * 100):0}%"),

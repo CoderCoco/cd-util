@@ -337,7 +337,7 @@ internal sealed class ClipPlayback
     /// The kept clips of the attempts that change a place in a stretch of a track: the first such
     /// place as read, and each attempt's own first place there. None where its audio is not told.
     /// </summary>
-    // @spec UI-578
+    // @spec UI-589
     public (ClipViewModel? AsRead, IReadOnlyList<(AttemptView Attempt, ClipViewModel Clip)> Attempts) AttemptClips(
         DiscIdentity disc, ItemView item, TrackStretch stretch)
     {

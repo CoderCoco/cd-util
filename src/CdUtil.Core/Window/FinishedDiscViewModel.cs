@@ -276,13 +276,13 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
     public string? RipLine => _ripLine;
 
     /// <summary>Whether the card shows the `Try repair again` button.</summary>
-    // @spec UI-581
+    // @spec UI-592
     public bool ShowsRepairAgain => _entry.RepairAgain is { Offered: true };
 
     public bool CanRepairAgain => _entry.RepairAgain is { CanStart: true };
 
     /// <summary>How far a try has got, or what the last one came to; null when there is neither.</summary>
-    // @spec UI-582, UI-583
+    // @spec UI-593, UI-594
     public string? RepairAgainText => RepairAgainWords.Of(_entry.RepairAgain);
 
     public IReadOnlyList<FinishedTrackViewModel> Tracks => _tracks;

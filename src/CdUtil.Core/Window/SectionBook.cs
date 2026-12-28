@@ -122,7 +122,7 @@ internal sealed class SectionBook
         DiscIdentity disc, ItemView item, TrackStretch stretch) => _playback.AttemptClips(disc, item, stretch);
 
     /// <summary>Has an attempt put into a track, or with none the track put back as read.</summary>
-    // @spec UI-579, UI-580
+    // @spec UI-590, UI-591
     public Task UseAttemptAsync(DiscIdentity disc, int track, int? attempt) =>
         Session?.UseAttemptAsync(disc, track, attempt, CancellationToken.None) ?? Task.CompletedTask;
 

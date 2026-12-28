@@ -656,7 +656,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </Expander>
-                                <!-- @spec UI-581, UI-582, UI-583 -->
+                                <!-- @spec UI-592, UI-593, UI-594 -->
                                 <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowsRepairAgain, Converter={StaticResource BoolToVisibility}}">
                                     <Button Content="Try repair again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0"
                                             HorizontalAlignment="Right" IsEnabled="{Binding CanRepairAgain, Mode=OneWay}" Click="OnRepairAgain" />

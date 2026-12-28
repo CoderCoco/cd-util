@@ -8,7 +8,7 @@ public class RepairAgainWordsTests
 {
     private static string? Of(RetryResult result) => RepairAgainWords.Of(new RepairAgainView(true, true, null, result));
 
-    // @spec UI-582
+    // @spec UI-593
     [Fact]
     public void A_try_under_way_says_how_far_it_is()
     {
@@ -16,7 +16,7 @@ public class RepairAgainWordsTests
         Assert.Null(RepairAgainWords.Of(new RepairAgainView(true, true)));
     }
 
-    // @spec UI-583
+    // @spec UI-594
     [Fact]
     public void A_try_that_ended_says_what_came_of_it()
     {

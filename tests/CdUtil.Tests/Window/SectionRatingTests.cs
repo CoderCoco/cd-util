@@ -104,7 +104,7 @@ public class SectionRatingTests
         ChosenAttempt = chosen,
     };
 
-    // @spec UI-578, UI-579
+    // @spec UI-589, UI-590
     [Fact]
     public async Task A_section_offers_the_attempts_that_change_it_to_be_heard_and_used()
     {
@@ -126,7 +126,7 @@ public class SectionRatingTests
         Assert.Equal((Views.Disc, 6, (int?)2), Assert.Single(h.Session.AttemptRequests));
     }
 
-    // @spec UI-580
+    // @spec UI-591
     [Fact]
     public async Task A_chosen_attempt_is_shown_and_can_be_taken_back()
     {
@@ -143,7 +143,7 @@ public class SectionRatingTests
         Assert.Equal((Views.Disc, 6, (int?)null), Assert.Single(h.Session.AttemptRequests));
     }
 
-    // @spec UI-579, UI-580
+    // @spec UI-590, UI-591
     [Fact]
     public void No_attempt_is_offered_for_use_while_the_disc_is_read()
     {
@@ -155,7 +155,7 @@ public class SectionRatingTests
         Assert.False(section.CanGoBack);
     }
 
-    // @spec UI-578
+    // @spec UI-589
     [Fact]
     public void A_section_no_attempt_changes_offers_none()
     {
