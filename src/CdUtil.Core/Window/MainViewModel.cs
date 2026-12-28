@@ -847,7 +847,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public Task SetRepairAsync(bool repair) => _session.SetRepairAsync(repair, CancellationToken.None);
 
-    // @spec UI-592
+    // @spec UI-595
     public bool RepairOnCard => _repairOnCard;
 
     public bool CanSetRepairOnCard => _repair;
