@@ -437,6 +437,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private string? _saveDriveBanner;
     private string? _genreText;
     private double _genreShare;
+    private bool _genrePaused;
     private char? _selectedDriveLetter;
     private string? _saveFolderPath;
     private long? _freeBytes;
@@ -504,6 +505,8 @@ public sealed partial class MainViewModel : ViewModelBase
     public string? GenreText => _genreText;
 
     public double GenreShare => _genreShare;
+
+    public bool GenrePaused => _genrePaused;
 
     public string? SaveDriveBanner => _saveDriveBanner;
 
@@ -1015,6 +1018,7 @@ public sealed partial class MainViewModel : ViewModelBase
         // @spec UI-598
         Set(ref _genreText, GenreLine.Of(view.Genres, view.SaveFolderSpace is not { Reachable: false }), nameof(GenreText));
         Set(ref _genreShare, GenreLine.Share(view.Genres), nameof(GenreShare));
+        Set(ref _genrePaused, GenreLine.Paused(view.Genres, view.SaveFolderSpace is not { Reachable: false }), nameof(GenrePaused));
 
         var space = view.SaveFolderSpace is { Reachable: true } reachable ? reachable : null;
         Set(ref _selectedDriveLetter, view.SelectedDrive?.Details.Letter, nameof(SelectedDriveLetter));

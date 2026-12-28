@@ -93,7 +93,14 @@ public sealed record TextSearchResult(
 
 /// <summary>Raised when a part's naming status or applied result changes. Serves NAME-002, NAME-028, NAME-044, NAME-045, SES-072.</summary>
 /// <summary>Discs having genres looked up: how many are done, and when the next pass starts while one is waited for.</summary>
-public sealed record GenreProgress(int Done, int Total, DateTimeOffset? NextTry);
+public sealed record GenreProgress(
+    int Done, int Total, DateTimeOffset? NextTry,
+    string? Album = null, int AlbumSongsDone = 0, int AlbumSongs = 0,
+    int SongsDone = 0, int Songs = 0)
+{
+    /// <summary>Requests are spaced further apart than usual, the server having been busy.</summary>
+    public bool Slowed { get; init; }
+}
 
 public sealed record NamingChangedEvent(DiscIdentity Disc, PartKind Part, NamingStatus Status);
 

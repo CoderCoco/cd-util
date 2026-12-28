@@ -294,6 +294,8 @@ public sealed partial class NamingService
                     },
                 });
             }
+
+            SongTagged(disc, kind, i + 1);
         }
 
         await UpdatePartAsync(disc, kind, p => p.PendingOperation is not null, p => p with { PendingOperation = null });
