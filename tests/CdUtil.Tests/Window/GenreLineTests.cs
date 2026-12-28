@@ -8,7 +8,7 @@ public class GenreLineTests
 {
     private static readonly DateTimeOffset Next = new(2026, 12, 27, 23, 45, 0, TimeSpan.FromHours(-5));
 
-    // @spec UI-596
+    // @spec UI-598
     [Fact]
     public void The_line_says_how_many_discs_are_done()
     {
@@ -16,7 +16,7 @@ public class GenreLineTests
         Assert.Equal("Adding genres · 12 of 43 CDs", GenreLine.Of(new GenreProgress(12, 43, null), driveReachable: true));
     }
 
-    // @spec UI-597
+    // @spec UI-599
     [Fact]
     public void The_line_says_what_it_waits_for()
     {

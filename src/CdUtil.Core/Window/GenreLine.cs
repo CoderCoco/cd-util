@@ -6,7 +6,7 @@ namespace CdUtil.Core.Window;
 /// <summary>The line about genres being added to discs ripped earlier.</summary>
 public static class GenreLine
 {
-    // @spec UI-596, UI-597
+    // @spec UI-598, UI-599
     public static string? Of(GenreProgress? progress, bool driveReachable)
     {
         if (progress is null)

@@ -214,7 +214,7 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
         _handlers.DiscComplete += (_, disc) => Run(() => OnPossiblyComplete(disc));
         _handlers.NewDiscArrived += (_, disc) => Run(() => OnNewDiscArrived(disc));
         _naming.NamingChanged += (_, e) => Run(() => OnNamingChanged(e));
-        // @spec UI-596
+        // @spec UI-598
         _naming.GenresChanged += (_, _) => Run(Changed);
         SubscribeCovers();
         _opticalDrives.MediaArrived += (_, e) => Run(() => OnMediaArrived(e.DriveKey));

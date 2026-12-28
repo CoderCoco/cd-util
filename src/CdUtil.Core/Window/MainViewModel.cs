@@ -1009,7 +1009,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Set(ref _statusText, view.Status.Text, nameof(StatusText));
         Set(ref _statusTone, view.Status.Tone, nameof(StatusTone));
         Set(ref _saveDriveBanner, view.SaveDriveMessage?.Text, nameof(SaveDriveBanner));
-        // @spec UI-596
+        // @spec UI-598
         Set(ref _genreText, GenreLine.Of(view.Genres, view.SaveFolderSpace is not { Reachable: false }), nameof(GenreText));
 
         var space = view.SaveFolderSpace is { Reachable: true } reachable ? reachable : null;

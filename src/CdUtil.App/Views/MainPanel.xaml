@@ -118,7 +118,7 @@
                 </StackPanel>
             </WrapPanel>
             </ContentControl>
-            <!-- @spec UI-596, UI-597 -->
+            <!-- @spec UI-598, UI-599 -->
             <TextBlock x:Name="GenreLine" Text="{Binding GenreText}" Margin="24,8,24,6" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource MutedBrush}"
                        Visibility="{Binding GenreText, Converter={StaticResource PresentToVisibility}}" />

@@ -522,7 +522,7 @@ public sealed record SessionView(
     RunTotals? Run = null,
     bool CompareWithOtherRips = true)
 {
-    /// <summary>Genres being looked up for discs ripped earlier. Serves UI-596.</summary>
+    /// <summary>Genres being looked up for discs ripped earlier. Serves UI-598.</summary>
     public GenreProgress? Genres { get; init; }
 
     public bool RepairOnCard { get; init; } = true;
