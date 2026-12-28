@@ -13,6 +13,7 @@ namespace CdUtil.App;
 public partial class App : Application
 {
     private CompositionRoot? _root;
+    private WindowPlacementKeeper? _placement;
     private WindowShell? _shell;
     private bool _closing;
     private bool _exiting;
@@ -48,6 +49,9 @@ public partial class App : Application
             Notifier = notifier,
             AssistantPipeName = AssistantNames.Pipe(account.User!.Value, options.DataFolder),
         };
+        // @spec UI-602, UI-603
+        _placement = new WindowPlacementKeeper(options.DataFolder ?? new WindowsSystemInfo().LocalDataFolder);
+        _placement.Attach(window);
         _root = new CompositionRoot(options, _shell, Dispatcher, errors.OnBackgroundError);
         _shell.KnownNotificationTexts = () => _root.ProblemReasons;
         window.Attach(_root.ViewModel);
@@ -85,6 +89,11 @@ public partial class App : Application
         // Windows is ending: there is no time for a full close, but the stop is still recorded.
         if (!e.Cancel)
         {
+            if (MainWindow is { } window)
+            {
+                _placement?.Save(window);
+            }
+
             _root?.CloseForSessionEnd();
         }
     }
