@@ -984,8 +984,10 @@ public partial class ViewRenderTests
         }
 
         disc.Tracks[1].ToggleSpots();
+        disc.ShowsRipDetails = true;
         // Only the newest disc starts open.
         root.Main.FinishedDiscs[1].ToggleOpen();
+        root.Main.FinishedDiscs[1].ShowsRipDetails = true;
         var panel = new MainPanel { DataContext = root.Main };
         return panel;
     }
@@ -1020,11 +1022,13 @@ public partial class ViewRenderTests
                  {
                      "1:02:03", "25 min re-reading", "7.4x", "412", "MP3 58 MB · FLAC 214 MB", "not recorded",
                      "both reads agreed", "matched on re-read", "three reads matched", "pieced together by vote", "not checked",
-                     "silence", "2:31.0 · matched on re-read",
+                     "silence",
                  })
         {
             Assert.Contains(text, shown);
         }
+        // Spots of one kind stand together on a line.
+        Assert.Contains(shown, t => t.StartsWith("6 matched on re-read · 2:31.0, ", StringComparison.Ordinal));
     }
 
     private static bool Shows(DependencyObject? element)
@@ -1386,6 +1390,11 @@ public partial class ViewRenderTests
                         track.ToggleOpen();
                     }
 
+                    foreach (var track in finished.Main.FinishedDiscs[0].Tracks)
+                    {
+                        track.ToggleSpots();
+                    }
+
                     Show($"rips-finished-{look}", panel, 760, 2000);
 
                     var settings = new MainPanel { DataContext = Model(Compared(found)).Main };
@@ -1596,9 +1605,10 @@ public partial class ViewRenderTests
         Assert.Contains("Low Tide Radio", shown[MainList.Finished]);
         Assert.Contains("Glasshouse", shown[MainList.Finished]);
         Assert.Contains("Verified", shown[MainList.Finished]);
-        Assert.Equal(1, shown[MainList.Finished].Count(t => t == "Time on disc"));
+        // The figures wait under Rip details.
+        Assert.DoesNotContain("Time on disc", shown[MainList.Finished]);
         Assert.Equal(3, covers[MainList.Finished]);
-        Assert.Equal(2, opened.Count(t => t == "Time on disc"));
+        Assert.DoesNotContain("Time on disc", opened);
     }
 
     /// <summary>Where the titles of the finished cards sit, by disc.</summary>

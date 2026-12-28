@@ -191,18 +191,30 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
 
     // @spec UI-157, UI-534
     private static IReadOnlyList<SpotLine> Lines(ItemView item) => item.Spots
-        .Select(s =>
-        {
-            var kind = s.Rating switch
-            {
-                null => RingGeometry.ArcKind(s.Kind),
-                1 => RingArcKind.Fill,
-                var rating => RingArcKind.Rated2 + (rating.Value - 2),
-            };
-            var words = s.Rating == 1 ? "sounds fine to you" : RingGeometry.Name(kind);
-            return new SpotLine(kind, $"{TimeText.Position(s.StartSector)} · {words}");
-        })
+        .Select(Words)
+        .Select(s => new SpotLine(s.Kind, $"{s.Position} · {s.Words}"))
         .ToArray();
+
+    /// <summary>One line to a kind, in the order the kinds first appear: how many, then where.</summary>
+    // @spec UI-157
+    private static IReadOnlyList<SpotLine> Grouped(ItemView item) => item.Spots
+        .Select(Words)
+        .GroupBy(s => (s.Kind, s.Words))
+        .Select(g => new SpotLine(
+            g.Key.Kind,
+            string.Create(CultureInfo.InvariantCulture, $"{g.Count()} {g.Key.Words} · {string.Join(", ", g.Select(s => s.Position))}")))
+        .ToArray();
+
+    private static (RingArcKind Kind, string Words, string Position) Words(TrackSpot spot)
+    {
+        var kind = spot.Rating switch
+        {
+            null => RingGeometry.ArcKind(spot.Kind),
+            1 => RingArcKind.Fill,
+            var rating => RingArcKind.Rated2 + (rating.Value - 2),
+        };
+        return (kind, spot.Rating == 1 ? "sounds fine to you" : RingGeometry.Name(kind), TimeText.Position(spot.StartSector));
+    }
 }
 
 /// <summary>A finished disc as the finished list shows it: its summary and its tracks.</summary>
@@ -258,6 +270,16 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
         _open[Disc] = !IsOpen;
         Raise(nameof(IsOpen));
     }
+    private bool _showsRipDetails;
+
+    /// <summary>Whether the rip's counts, figures and colour key are unfolded.</summary>
+    // @spec UI-620
+    public bool ShowsRipDetails
+    {
+        get => _showsRipDetails;
+        set => Set(ref _showsRipDetails, value);
+    }
+
     public IReadOnlyList<RingArc> RingArcs => _ringArcs;
     public IReadOnlyList<LegendEntry> Legend => _legend;
 

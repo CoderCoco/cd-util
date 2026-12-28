@@ -52,17 +52,25 @@ public sealed partial class FinishedTrackViewModel
 
     /// <summary>How the track compares with other rips, where the summary does not say it; null while folded.</summary>
     // @spec UI-514
-    public string? CompareText => _open && !(ShowsSummary && _item.Rebuilt is not null) ? RipText : null;
+    public string? CompareText => ShowsDetails && !(ShowsSummary && _item.Rebuilt is not null) ? RipText : null;
+
+    /// <summary>The note of the track's damage, under Details.</summary>
+    // @spec UI-514, UI-545
+    public string? DamageText => ShowsDetails ? _block?.DamageText : null;
+
+    /// <summary>Whether an open row has its words, spots and reading again unfolded.</summary>
+    // @spec UI-514, UI-515
+    public bool ShowsDetails => _open && _showsSpots;
 
     // @spec UI-156, UI-514
-    public string? OpenCountsText => _open ? CountsText : null;
+    public string? OpenCountsText => ShowsDetails ? CountsText : null;
 
     // @spec UI-231, UI-514
-    public string? OpenRebuiltText => _open ? RipWords.RebuiltText(_item) : null;
+    public string? OpenRebuiltText => ShowsDetails ? RipWords.RebuiltText(_item) : null;
 
-    /// <summary>The link that lists the track's spots; null where there is none to list.</summary>
+    /// <summary>The link that unfolds an open row's details; null while the row is folded.</summary>
     // @spec UI-514
-    public string? SpotsLinkText => !_open || _spots.Count == 0 ? null : _showsSpots ? "Hide spots" : "Show spots";
+    public string? SpotsLinkText => !_open || !CanOpen ? null : _showsSpots ? "Hide details" : "Details";
 
     public void ToggleSpots()
     {
@@ -70,9 +78,9 @@ public sealed partial class FinishedTrackViewModel
         TakeRow();
     }
 
-    /// <summary>The spots listed under an open row, once asked for.</summary>
+    /// <summary>The spots listed under an open row once asked for, those of one kind together.</summary>
     // @spec UI-157, UI-514
-    public IReadOnlyList<SpotLine> SpotsListed => _open && _showsSpots ? _spots : Array.Empty<SpotLine>();
+    public IReadOnlyList<SpotLine> SpotsListed => ShowsDetails ? Grouped(_item) : Array.Empty<SpotLine>();
 
     /// <summary>The play buttons over the spots listed, of those that no section of the row holds.</summary>
     // @spec UI-514
@@ -158,8 +166,14 @@ public sealed partial class FinishedTrackViewModel
             Raise(nameof(Players));
         }
 
-        var others = _open && _showsSpots
-            ? _clips.Where(c => !sections.Any(s => s.Clip == c || s.AsRead == c)).ToArray()
+        // A section already plays what lies inside it, so buttons are cut from the other spots alone.
+        var others = ShowsDetails && _playback is { } playback
+            ? playback.ClipsFor(_disc, _item, _item.Spots
+                    .Where(spot => !sections.Any(s => s.Clip.Heard.StartSector <= spot.StartSector
+                        && spot.StartSector + spot.LengthSectors <= s.Clip.Heard.StartSector + s.Clip.Heard.LengthSectors))
+                    .Select(spot => new ClipSpot(spot.StartSector, spot.LengthSectors)))
+                .Where(c => !sections.Any(s => s.Clip == c || s.AsRead == c))
+                .ToArray()
             : Array.Empty<ClipViewModel>();
         if (!_otherClips.SequenceEqual(others))
         {
@@ -168,7 +182,7 @@ public sealed partial class FinishedTrackViewModel
         }
 
         Set(ref _status, StatusOf(), nameof(Status));
-        var row = (ShowsSummary, CompareText, OpenCountsText, OpenRebuiltText, SpotsLinkText, SpotsListed, OffersSoundsFine, OffersUndoSoundsFine, OffersDeepRead);
+        var row = (ShowsSummary, CompareText, OpenCountsText, OpenRebuiltText, SpotsLinkText, DamageText, Spots: _open && _showsSpots ? _spots : null, OffersSoundsFine, OffersUndoSoundsFine, OffersDeepRead);
         if (!row.Equals(_row))
         {
             _row = row;
@@ -179,12 +193,12 @@ public sealed partial class FinishedTrackViewModel
         }
     }
 
-    private (bool, string?, string?, string?, string?, IReadOnlyList<SpotLine>, bool, bool, bool) _row = (false, null, null, null, null, Array.Empty<SpotLine>(), false, false, false);
+    private (bool, string?, string?, string?, string?, string?, IReadOnlyList<SpotLine>?, bool, bool, bool) _row;
 
     private static readonly string[] RowNames =
     {
         nameof(ShowsSummary), nameof(CompareText), nameof(OpenCountsText), nameof(OpenRebuiltText),
-        nameof(SpotsLinkText), nameof(SpotsListed), nameof(OffersSoundsFine), nameof(OffersUndoSoundsFine), nameof(OffersDeepRead),
+        nameof(SpotsLinkText), nameof(DamageText), nameof(ShowsDetails), nameof(SpotsListed), nameof(OffersSoundsFine), nameof(OffersUndoSoundsFine), nameof(OffersDeepRead),
     };
 
     // @spec UI-512, UI-542

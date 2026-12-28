@@ -15,9 +15,19 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Style="{StaticResource SectionNote}" Margin="0,8,0,0" Text="{Binding Block.DamageText}"
-                           Visibility="{Binding Block.DamageText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed}" />
-
+                <WrapPanel Margin="0,8,0,0">
+                    <!-- @spec UI-220, UI-275 -->
+                    <Button Content="Sounds fine" Style="{StaticResource GoodButton}" Margin="0,2,8,2" FontSize="13" Click="OnSoundsFine"
+                            Visibility="{Binding OffersSoundsFine, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Margin="0,2,8,2" FontSize="13" Click="OnUndoSoundsFine"
+                            Visibility="{Binding OffersUndoSoundsFine, Converter={StaticResource BoolToVisibility}}" />
+                </WrapPanel>
+                <Button Style="{StaticResource SectionLink}" HorizontalAlignment="Left" Margin="-6,4,0,0" Content="{Binding SpotsLinkText}" Click="OnToggleSpots"
+                        Visibility="{Binding SpotsLinkText, Converter={StaticResource PresentToVisibility}}" />
+                <!-- Everything more there is to say of the track. @spec UI-514 -->
+                <StackPanel Visibility="{Binding ShowsDetails, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource SectionNote}" Margin="0,6,0,0" Text="{Binding DamageText}"
+                               Visibility="{Binding DamageText, Converter={StaticResource PresentToVisibility}}" />
                 <!-- @spec UI-514 -->
                 <TextBlock Style="{StaticResource RipBadge}" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding CompareText}"
                            Visibility="{Binding CompareText, Converter={StaticResource PresentToVisibility}}" />
@@ -25,8 +35,6 @@
                            Visibility="{Binding OpenCountsText, Converter={StaticResource PresentToVisibility}}" />
                 <TextBlock Style="{StaticResource SectionNote}" Margin="0,6,0,0" Text="{Binding OpenRebuiltText}"
                            Visibility="{Binding OpenRebuiltText, Converter={StaticResource PresentToVisibility}}" />
-                <Button Style="{StaticResource SectionLink}" HorizontalAlignment="Left" Margin="-6,2,0,0" Content="{Binding SpotsLinkText}" Click="OnToggleSpots"
-                        Visibility="{Binding SpotsLinkText, Converter={StaticResource PresentToVisibility}}" />
                 <!-- Above the list of spots, which can run to hundreds of lines. @spec UI-253 -->
                 <ItemsControl ItemsSource="{Binding OtherClips}" Focusable="False">
                     <ItemsControl.ItemsPanel>
@@ -44,7 +52,7 @@
                 <ItemsControl ItemsSource="{Binding SpotsListed}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Text}" FontSize="13">
+                            <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                         <Style.Triggers>
@@ -88,13 +96,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-
-                <WrapPanel Margin="0,8,0,0">
-                    <!-- @spec UI-220, UI-275 -->
-                    <Button Content="Sounds fine" Style="{StaticResource GoodButton}" Margin="0,2,8,2" FontSize="13" Click="OnSoundsFine"
-                            Visibility="{Binding OffersSoundsFine, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Undo sounds fine" Style="{StaticResource ActionButton}" Margin="0,2,8,2" FontSize="13" Click="OnUndoSoundsFine"
-                            Visibility="{Binding OffersUndoSoundsFine, Converter={StaticResource BoolToVisibility}}" />
+                    <WrapPanel Margin="0,8,0,0">
                     <!-- @spec UI-515 -->
                     <Button Content="Read this track again" Style="{StaticResource ActionButton}" Margin="0,2,8,2" FontSize="13" Click="OnReadAgain"
                             IsEnabled="{Binding CanReadAgain, Mode=OneWay}" AutomationProperties.HelpText="{Binding ReadAgainHint}"
@@ -105,7 +107,8 @@
                             IsEnabled="{Binding CanReadAgain, Mode=OneWay}" ToolTip="{Binding ReadAgainHint}" ToolTipService.ShowOnDisabled="True" />
                     <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Text="{Binding ReadAgainHint}"
                                Visibility="{Binding ReadAgainHint, Converter={StaticResource PresentToVisibility}}" />
-                </WrapPanel>
+                    </WrapPanel>
+                </StackPanel>
             </StackPanel>
         </DataTemplate>
 

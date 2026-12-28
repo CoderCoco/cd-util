@@ -25,8 +25,8 @@ Each of these files holds a whole number, `schemaVersion`. All of them share one
 number line. A settings file or checkpoint without the number is version 1. A
 record or problem file without it cannot be parsed.
 
-Raw audio, clips, downloaded repair data, logs, reports and the files in the
-save folder carry no version.
+Raw audio, clips, downloaded repair data, logs, reports, the window's placement
+and the files in the save folder carry no version.
 
 ## When the number goes up
 

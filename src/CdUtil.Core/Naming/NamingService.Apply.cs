@@ -279,7 +279,7 @@ public sealed partial class NamingService
             var mode = kind == PartKind.AudioTracks ? TagWriteMode.EncodedByApp : TagWriteMode.FillEmptyFieldsOnly;
             foreach (var file in item.LibraryFiles.Where(f => remaining.Contains(f.RelativePath)))
             {
-                if (!await RewriteAsync(disc, item, file.RelativePath, fields, result.FrontCover, mode, cancellationToken))
+                if (!await RewriteAsync(disc, item, file.RelativePath, fields, result.FrontCover, mode, cancellationToken, missingIsDone: true))
                 {
                     return;
                 }
@@ -324,8 +324,8 @@ public sealed partial class NamingService
                 relativePath,
                 async (copy, token) => written = await tagWriter.WriteAsync(copy, new TagWriteRequest(fields, scaled, mode, titleSuffix), token),
                 cancellationToken);
-            // A file the person removed has nothing left to mark.
-            // @spec DATA-044
+            // A file the person removed has nothing left to write.
+            // @spec NAME-180, DATA-044
             if (error is { Kind: LibraryErrorKind.Missing } && missingIsDone)
             {
                 return true;

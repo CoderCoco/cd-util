@@ -143,6 +143,22 @@ public class ApplyAndTagTests
         });
     }
 
+    // @spec NAME-180
+    [Fact]
+    public async Task A_file_the_person_removed_does_not_stop_the_others_being_tagged()
+    {
+        var result = Result(artist: "Band", album: "Album");
+        var part = h.PlacedAudioPart(Status(NamingStatus.ByPerson, applied: result));
+        var files = part.Items.SelectMany(i => i.LibraryFiles).Select(f => f.RelativePath).ToList();
+        h.PutDisc(state: DiscState.Finished, parts: part with { PendingOperation = new PendingOperation(PendingOperationKind.Retag, result, files) });
+        h.Library.Removed.Add(files[0]);
+
+        await h.CompletePending();
+
+        Assert.Equal(5, h.TagWriter.Calls.Count);
+        Assert.Null(h.Records.Part(Disc, PartKind.AudioTracks).PendingOperation);
+    }
+
     // @spec NAME-070
     [Fact]
     public async Task An_encoded_MP3_is_written_in_the_app_encoded_tag_format()

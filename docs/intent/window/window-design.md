@@ -27,6 +27,14 @@ Dragging the window's edge asks for a new layout at every step, and a step is me
 
 The step from two areas to three is the dearest, since every area changes at once.
 
+## Where the window opens
+
+The window opens where it was left: position, size, screen and whether maximized,
+saved as it closes or as Windows ends. The placement is the window's own affair
+and is kept in `window.json` in the data folder, apart from the settings Session
+owns. Losing it costs nothing, so it carries no version and an unreadable file is
+ignored. A screen that has since gone must not take the window with it.
+
 ## Views
 
 ### Setup
@@ -177,15 +185,14 @@ The card carries `Open log`, which opens the log file being written: the running
 
 ### Finished discs
 
-A finished disc is where a person judges how damaged it was, so it keeps the picture the rip had: the ring, the figures, and the count of spots by how each was settled. Spots are coloured by hue, in order from certain to lost — green, teal, blue for audio confirmed by matching reads; yellow and orange for audio worth listening to; red for a gap — because shades of one colour cannot be told apart on a thin ring.
+A finished disc is where a person judges how damaged it was, so it keeps the picture the rip had: the ring, the figures, and the count of spots by how each was settled. An open card shows the ring and one line on how the disc compares with other rips; the counts, the figures and the colour key are under `Rip details`, folded until asked for, so the tracks are what the card leads with. Spots are coloured by hue, in order from certain to lost — green, teal, blue for audio confirmed by matching reads; yellow and orange for audio worth listening to; red for a gap — because shades of one colour cannot be told apart on a thin ring.
 
-Its tracks are rows that open. A track with something to hear is open from the start and is the same block as under Problems, so that rating works in one way wherever a track is met; a track that needs nothing is one line with `Verified`, and opens to a player of the whole song. The whole row is the button. A row opens by itself when its track comes to need listening to, and never folds by itself: rating the last section of a track must not take the player away from under the pointer. An open row also carries the counts, what repair changed and, one press further, every spot by position, so a badly damaged track does not flood the list.
+Its tracks are rows that open. A track with something to hear is open from the start and is the same block as under Problems, so that rating works in one way wherever a track is met; a track that needs nothing is one line with `Verified`, and opens to a player of the whole song. The whole row is the button. A row opens by itself when its track comes to need listening to, and never folds by itself: rating the last section of a track must not take the player away from under the pointer. An open row shows its players and no more words than their ratings. Under its one `Details` link are the track's damage note, how it compares with other rips, its counts, what repair changed, every spot by position with those of one kind run together on a line, the players of spots lying outside every section, and reading the track again, so a badly damaged track does not flood the list.
 
 ```
 │ ▾ 03  Low Tide Letters        repaired: 6 places · matches 109 … │
 │   (section players)                                              │
-│   Show spots                                                     │
-│   [Read this track again] Put the disc back in to read it again  │
+│   Details                                                        │
 │ ▸ 04  The Ferry Home                                 ● Verified  │
 │ …                                                                │
 │ Put it back in to rip it again [Rip again] Wrong album? [Make report] │
