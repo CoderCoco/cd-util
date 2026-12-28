@@ -3,27 +3,83 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:CdUtil.App.Views"
              Focusable="False">
+    <UserControl.Resources>
+        <!-- What is under the line while the block is open. -->
+        <DataTemplate x:Key="Open">
+            <StackPanel>
+                <!-- @spec UI-633 -->
+                <ItemsControl ItemsSource="{Binding Fold.Players}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <views:SectionPlayer Margin="0,8,0,0" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Style="{DynamicResource SectionLink}" HorizontalAlignment="Left" Margin="-6,6,0,0" Content="{Binding Fold.MoreText}" Click="OnShowMore"
+                        Visibility="{Binding Fold.MoreText, Converter={StaticResource PresentToVisibility}}" />
+                <!-- @spec UI-610 -->
+                <views:MarkPartView DataContext="{Binding Marker, Mode=OneTime}"
+                                    Visibility="{Binding Converter={StaticResource PresentToVisibility}}" />
+                <TextBlock Style="{DynamicResource SectionNote}" Margin="0,8,0,0" Text="{Binding DamageText, Mode=OneTime}"
+                           Visibility="{Binding DamageText, Mode=OneTime, Converter={StaticResource PresentToVisibility}}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <StackPanel>
-        <views:RowPanel>
+        <!-- The line itself is the button. @spec UI-632 -->
+        <Button x:Name="Head" Cursor="Hand" Margin="-8,0" MinHeight="34" HorizontalContentAlignment="Stretch"
+                Foreground="{DynamicResource TextBrush}" FocusVisualStyle="{DynamicResource SectionFocusRing}"
+                AutomationProperties.Name="{Binding Title, Mode=OneTime}" Click="OnToggle">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Hover" CornerRadius="6" Background="{DynamicResource HoverBrush}" Visibility="Hidden" />
+                        <ContentPresenter Margin="8,6" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
             <DockPanel>
-                <TextBlock Width="26" FontSize="14" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource MutedBrush}"
-                           Text="{Binding NumberText, Mode=OneTime}" />
-                <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
-                           Text="{Binding Title, Mode=OneTime}" />
+                <TextBlock Width="20" VerticalAlignment="Center" FontSize="10" FontFamily="{DynamicResource IconFont}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="&#xE76C;" />
+                            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Fold.IsOpen}" Value="True">
+                                    <Setter Property="Text" Value="&#xE70D;" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <views:RowPanel>
+                    <DockPanel>
+                        <TextBlock Width="26" FontSize="14" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource MutedBrush}"
+                                   Text="{Binding NumberText, Mode=OneTime}" />
+                        <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding Title, Mode=OneTime}" />
+                    </DockPanel>
+                    <views:TrackSummary />
+                </views:RowPanel>
             </DockPanel>
-            <views:TrackSummary />
-        </views:RowPanel>
-        <ItemsControl ItemsSource="{Binding RatedSections, Mode=OneTime}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <views:SectionPlayer Margin="0,8,0,0" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <!-- @spec UI-610 -->
-        <views:MarkPartView DataContext="{Binding Marker, Mode=OneTime}"
-                            Visibility="{Binding Converter={StaticResource PresentToVisibility}}" />
-        <TextBlock Style="{StaticResource SectionNote}" Margin="0,8,0,0" Text="{Binding DamageText, Mode=OneTime}"
-                   Visibility="{Binding DamageText, Mode=OneTime, Converter={StaticResource PresentToVisibility}}" />
+        </Button>
+        <!-- Built only once the block is open: a track may have well over a hundred sections. -->
+        <ContentControl Focusable="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Fold.IsOpen}" Value="True">
+                            <Setter Property="Content" Value="{Binding}" />
+                            <Setter Property="ContentTemplate" Value="{StaticResource Open}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
     </StackPanel>
 </UserControl>

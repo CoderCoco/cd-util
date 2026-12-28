@@ -16,6 +16,10 @@ public sealed record ListenTrack(
     // @spec UI-314
     public IReadOnlyList<SectionViewModel> RatedSections { get; init; } = Array.Empty<SectionViewModel>();
 
+    /// <summary>Whether the block is open, and how far its sections are shown.</summary>
+    // @spec UI-632
+    public TrackFold Fold { get; init; } = new();
+
     /// <summary>Where a part of the track is marked to be heard; null where none may be. Serves UI-610.</summary>
     public MarkEditorViewModel? Marker { get; init; }
 

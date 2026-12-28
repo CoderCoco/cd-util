@@ -164,6 +164,7 @@ public partial class ViewRenderTests
         AppTheme.Dark = true;
         var root = Model(EveryRating());
         root.Main.OpenList(MainList.Problems);
+        foreach (var track in root.Main.DamagedDiscs.SelectMany(d => d.Tracks)) track.Fold.Toggle();
         var panel = new MainPanel { DataContext = root.Main };
         Settle(panel, width, height);
         var guide = Tree(panel).OfType<RatingGuideCard>().Single(Shows);

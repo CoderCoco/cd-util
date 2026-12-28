@@ -42,7 +42,10 @@ public partial class ViewRenderTests
     {
         OnSta(() =>
         {
-            var area = Part<DiscArea>(Panel("ejected", 1280, 1300), "Disc");
+            var panel = Panel("ejected", 1280, 1300);
+            foreach (var track in ((MainViewModel)panel.DataContext).LastDisc!.HardSpots) track.Fold.Toggle();
+            Paint("split-open", panel, 1280, 1300);
+            var area = Part<DiscArea>(panel, "Disc");
             var split = Tree(area).OfType<Button>().First(b => Shows(b) && Equals(b.Content, "Split…"));
             var rate = Tree(area).OfType<CdUtil.App.Views.RateButton>().First(Shows);
             double Middle(FrameworkElement e) => e.TranslatePoint(new Point(0, e.ActualHeight / 2), area).Y;

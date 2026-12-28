@@ -43,6 +43,8 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
     private ItemView _item;
     private IReadOnlyList<SpotLine> _spots;
     private bool _selected;
+    private int _shownClips = ClipPage;
+    private const int ClipPage = 20;
     private IReadOnlyList<ClipViewModel> _clips = Array.Empty<ClipViewModel>();
     private IReadOnlyList<ClipViewModel> _unsettled = Array.Empty<ClipViewModel>();
 
@@ -101,7 +103,22 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
     /// it is selected.
     /// </summary>
     // @spec UI-177, UI-178
-    public IReadOnlyList<ClipViewModel> ClipsUnder => _selected ? _clips : _unsettled;
+    public IReadOnlyList<ClipViewModel> ClipsUnder =>
+        AllClips.Count <= _shownClips ? AllClips : AllClips.Take(_shownClips).ToArray();
+
+    private IReadOnlyList<ClipViewModel> AllClips => _selected ? _clips : _unsettled;
+
+    /// <summary>The words of the button that shows more play buttons; null where there is no more.</summary>
+    // @spec UI-635
+    public string? MoreClipsText => _selected ? TrackFold.More(_clips.Count - _shownClips) : null;
+
+    // @spec UI-635
+    public void ShowMoreClips()
+    {
+        _shownClips += ClipPage;
+        Raise(nameof(ClipsUnder));
+        Raise(nameof(MoreClipsText));
+    }
 
     internal void Hear(FinishedEntry entry, ClipPlayback playback)
     {
@@ -113,6 +130,7 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
             _clips = clips;
             _unsettled = unsettled;
             Raise(nameof(ClipsUnder));
+            Raise(nameof(MoreClipsText));
         }
 
         TakeBlock(entry, playback);
@@ -128,6 +146,7 @@ public sealed partial class FinishedTrackViewModel : ViewModelBase
             Raise(nameof(ShowSoundsFine));
             Raise(nameof(ShowUndoSoundsFine));
             Raise(nameof(ClipsUnder));
+            Raise(nameof(MoreClipsText));
         }
     }
 

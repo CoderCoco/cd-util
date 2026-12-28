@@ -42,16 +42,15 @@ public class FinishedRowTests
 
     // @spec UI-510, UI-511
     [Fact]
-    public void A_track_to_be_heard_is_open_and_a_verified_one_is_folded()
+    public void Every_row_is_folded_at_first_and_opens_when_pressed()
     {
         var (_, disc) = Shown(View(Verified(1), Spotted(2), Spotted(3) with { SoundsFine = true }));
 
-        Assert.Equal(new[] { false, true, false }, disc.Tracks.Select(t => t.IsOpen));
+        Assert.Equal(new[] { false, false, false }, disc.Tracks.Select(t => t.IsOpen));
 
-        disc.Tracks[0].ToggleOpen();
         disc.Tracks[1].ToggleOpen();
 
-        Assert.Equal(new[] { true, false, false }, disc.Tracks.Select(t => t.IsOpen));
+        Assert.Equal(new[] { false, true, false }, disc.Tracks.Select(t => t.IsOpen));
     }
 
     // @spec UI-511
@@ -60,6 +59,7 @@ public class FinishedRowTests
     {
         var (h, disc) = Shown(View(Spotted(1)));
 
+        disc.Tracks[0].ToggleOpen();
         h.Show(View(Spotted(1) with { SoundsFine = true }));
         Assert.True(disc.Tracks[0].IsOpen);
 
@@ -67,12 +67,8 @@ public class FinishedRowTests
         h.Show(View(Spotted(1) with { SoundsFine = true, Title = "Renamed" }));
         Assert.False(disc.Tracks[0].IsOpen);
 
-        // Taking "sounds fine" back gives it something to hear again.
+        // Something to hear again does not open it by itself.
         h.Show(View(Spotted(1)));
-        Assert.True(disc.Tracks[0].IsOpen);
-
-        disc.Tracks[0].ToggleOpen();
-        h.Show(View(Spotted(1) with { Title = "Renamed" }));
         Assert.False(disc.Tracks[0].IsOpen);
     }
 
@@ -121,7 +117,7 @@ public class FinishedRowTests
         var (_, disc) = Shown(View(unproven, Spotted(2) with { ToConfirm = new[] { new TrackStretch(7500, 26) } }));
 
         var row = disc.Tracks[0];
-        Assert.True(row.IsOpen);
+        row.ToggleOpen();
         var section = Assert.Single(row.Players);
         Assert.Equal(SectionKind.ToConfirm, section.Kind);
         Assert.EndsWith("· 2 spots to confirm", section.Text);
@@ -130,6 +126,7 @@ public class FinishedRowTests
 
         // A flagged track says what its flagged spots make it, with a section for each kind.
         Assert.Equal("Scratched", disc.Tracks[1].Status!.Text);
+        disc.Tracks[1].ToggleOpen();
         Assert.Equal(
             new[] { SectionKind.Spots, SectionKind.ToConfirm },
             disc.Tracks[1].Players.Select(p => p.Kind));
@@ -142,6 +139,7 @@ public class FinishedRowTests
     {
         var (h, disc) = Shown(View(Spotted(1)));
         var row = disc.Tracks[0];
+        row.ToggleOpen();
 
         Assert.Single(row.Players);
         Assert.Equal(h.Window.Main.DamagedDiscs[0].Tracks[0].RatedSections, row.Players);
@@ -195,6 +193,7 @@ public class FinishedRowTests
     {
         var (_, disc) = Shown(View(Spotted(1)));
         var row = disc.Tracks[0];
+        row.ToggleOpen();
 
         Assert.False(row.ShowsDetails);
         Assert.Null(row.OpenCountsText);
@@ -225,6 +224,7 @@ public class FinishedRowTests
     {
         var (h, disc) = Shown(View(Spotted(1)));
         var row = disc.Tracks[0];
+        row.ToggleOpen();
         Assert.False(row.OffersSoundsFine);
 
         h.Show(View(Spotted(1) with { SoundsFine = true }));
