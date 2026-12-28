@@ -342,6 +342,19 @@ public sealed partial class DiscSession
         }
     }
 
+    // @spec SES-359, HEAVY-021
+    /// <summary>Asks the tray to open once, logging the ask and what came of it.</summary>
+    private async Task<bool> OpenTrayAsync(IOpticalDrive drive, DiscIdentity? disc)
+    {
+        Log(disc, "Asked the tray to open");
+        Heavy?.TrayAsked();
+        var asked = _clock.Now;
+        var opened = await drive.EjectAsync(_closing.Token) is null;
+        var seconds = (_clock.Now - asked).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        Log(disc, $"{(opened ? "The tray opened" : "The tray did not open")} after {seconds} s");
+        return opened;
+    }
+
     // @spec SES-074
     private async Task EjectAsync(InDrive disc)
     {
@@ -351,13 +364,13 @@ public sealed partial class DiscSession
         }
 
         var drive = _opticalDrives.Open(key, _settings.DriveLetter);
-        if (await drive.EjectAsync(_closing.Token) is null)
+        if (await OpenTrayAsync(drive, disc.Identity))
         {
             return;
         }
 
         await _clock.DelayAsync(TrayRetry, _closing.Token);
-        if (!ReferenceEquals(_current, disc) || !_mediaPresent || await drive.EjectAsync(_closing.Token) is null)
+        if (!ReferenceEquals(_current, disc) || !_mediaPresent || await OpenTrayAsync(drive, disc.Identity))
         {
             return;
         }

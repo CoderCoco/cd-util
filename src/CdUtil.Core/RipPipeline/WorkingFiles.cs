@@ -115,7 +115,7 @@ public sealed class WorkingFiles : IWorkingFiles
     // @spec RIP-081
     public void QueueBackgroundWork(DiscIdentity disc, Func<CancellationToken, Task> job)
     {
-        var limit = Math.Max(1, _system.LogicalProcessorCount - 1);
+        var limit = Math.Max(1, _system.LogicalProcessorCount / 2);
         lock (_gate)
         {
             if (!_cancellations.TryGetValue(disc, out var cancellation))

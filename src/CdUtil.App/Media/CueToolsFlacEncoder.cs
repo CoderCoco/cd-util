@@ -17,10 +17,12 @@ public sealed class CueToolsFlacEncoder : IFlacEncoder
     private const string StreamName = "track.flac";
 
     public Task EncodeAsync(Stream pcm, Stream flacOutput, CancellationToken cancellationToken) =>
-        Task.Run(() => Encode(pcm, flacOutput, cancellationToken), cancellationToken);
+        Task.Factory.StartNew(() => Encode(pcm, flacOutput, cancellationToken),
+            cancellationToken, TaskCreationOptions.DenyChildAttach, TaskScheduler.Current);
 
     public Task DecodeAsync(Stream flac, Stream pcmOutput, CancellationToken cancellationToken) =>
-        Task.Run(() => Decode(flac, pcmOutput, cancellationToken), cancellationToken);
+        Task.Factory.StartNew(() => Decode(flac, pcmOutput, cancellationToken),
+            cancellationToken, TaskCreationOptions.DenyChildAttach, TaskScheduler.Current);
 
     private static void Encode(Stream pcm, Stream output, CancellationToken cancellationToken)
     {

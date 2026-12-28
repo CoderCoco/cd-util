@@ -87,6 +87,39 @@ public class CardTests
         Assert.Equal(0, opened);
     }
 
+    // @spec REPAIR-057
+    [Fact]
+    public async Task After_each_piece_of_card_work_the_card_is_left_alone_for_as_long_as_the_piece_took()
+    {
+        var card = new PlainCard { Delay = 30 };
+        var rests = new List<TimeSpan>();
+        var rig = new RepairRig(offset: 13, cards: new Cards(() => card), rest: rests.Add).Spoil(40, 20);
+
+        var result = await rig.Try(offsetKnown: false, useCard: true);
+
+        Assert.Equal(RepairOutcome.Repaired, result.Outcome);
+        Assert.Equal(card.Syndromes + card.Searches + card.Guesses, rests.Count);
+        Assert.All(rests, r => Assert.True(r >= TimeSpan.FromMilliseconds(20), r.ToString()));
+    }
+
+    // @spec REPAIR-057, REPAIR-052
+    [Fact]
+    public async Task The_pause_is_not_counted_toward_the_2_seconds_a_piece_may_take()
+    {
+        var card = new PlainCard();
+        var rested = false;
+        var rig = new RepairRig(offset: 13, cards: new Cards(() => card), rest: _ =>
+        {
+            if (!rested) Thread.Sleep(2100);
+            rested = true;
+        }).Spoil(40, 20);
+
+        var result = await rig.Try(offsetKnown: false, useCard: true);
+
+        Assert.True(rested);
+        Assert.True(result.OnCard);
+    }
+
     private sealed class Cards(Func<IRepairCard?> open) : IRepairCards
     {
         public IRepairCard? Open() => open();
@@ -102,6 +135,7 @@ public class CardTests
 
         public int FailOn { get; init; }
         public int SlowOn { get; init; }
+        public int Delay { get; init; }
         public int Syndromes { get; private set; }
         public int Searches { get; private set; }
         public bool Disposed { get; private set; }
@@ -111,6 +145,7 @@ public class CardTests
         private void Call()
         {
             _calls++;
+            if (Delay > 0) Thread.Sleep(Delay);
             if (_calls == FailOn) throw new InvalidOperationException("device removed");
             if (_calls == SlowOn) Thread.Sleep(2100);
         }

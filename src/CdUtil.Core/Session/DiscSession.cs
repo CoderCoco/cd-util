@@ -45,6 +45,9 @@ public sealed partial class DiscSession : ISession, IPipelineEvents
     private bool _mediaPresent;
     private SaveFolderSpace? _space;
 
+    /// <summary>Told each time a tray is asked to open, so that what follows is logged.</summary>
+    public IHeavyWork? Heavy { get; init; }
+
     public DiscSession(
         IOpticalDrives opticalDrives,
         IDiscHandlers discHandlers,

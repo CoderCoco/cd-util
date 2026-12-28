@@ -313,8 +313,10 @@ internal sealed class SessionHarness
     /// <summary>Raises an event of one of the fakes and runs everything that follows from it.</summary>
     public void Raise(Action raise) => In(raise);
 
+    public CdUtil.Tests.HeavyWork.Fakes.FakeHeavyWork Heavy { get; } = new();
+
     private DiscSession NewSession() =>
-        new(Drives, Handlers, Records, Library, Naming, Rip, Copy, Working, Diagnostics, Settings, Clock, Files, Sleep, SingleInstance, Upgrade);
+        new(Drives, Handlers, Records, Library, Naming, Rip, Copy, Working, Diagnostics, Settings, Clock, Files, Sleep, SingleInstance, Upgrade) { Heavy = Heavy };
 
     private void In(Action action)
     {

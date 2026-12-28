@@ -6,7 +6,7 @@ Design: `diagnostics-design.md`
 
 - [x] **DIAG-001**: Diagnostics shall write a plain-text log in the app's local data folder in which every line has a timestamp, a level, the component, the disc identity when there is one, and a message.
 - [x] **DIAG-002**: Diagnostics shall log app start and stop with the app version, and the settings in effect.
-- [ ] **DIAG-003**: Diagnostics shall log every drive and media presence event.
+- [x] **DIAG-003**: Diagnostics shall log every drive and media presence event.
 - [x] **DIAG-004**: Diagnostics shall log, for each disc, a summary of its description, its identity, and each handler's claim or refusal with its reason.
 - [x] **DIAG-005**: Diagnostics shall log every failed drive operation with its Windows error code, probe result and classification.
 - [x] **DIAG-006**: Diagnostics shall log every read retry, disagreement region, unchecked region, unreadable region, drop, return from a drop, and read-speed change.

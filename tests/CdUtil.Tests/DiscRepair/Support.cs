@@ -79,7 +79,7 @@ internal sealed class RepairRig : IDiscAudio
 
     /// <param name="tuneful">Audio like music, a few tones and a little hiss, in place of noise.</param>
     public RepairRig(
-        int offset = 0, int confidence = 5, int npar = 16, string? address = Database.Address, IRepairCards? cards = null, bool tuneful = false)
+        int offset = 0, int confidence = 5, int npar = 16, string? address = Database.Address, IRepairCards? cards = null, bool tuneful = false, Action<TimeSpan>? rest = null)
     {
         Offset = offset;
         Truth = new byte[Sectors * 2352];
@@ -115,7 +115,7 @@ internal sealed class RepairRig : IDiscAudio
         Http.Bytes(_ => true, Data, 206);
         Files = new InMemoryFileSystem(new Timeline(), new CdUtil.Tests.RipPipeline.Fakes.FakeClock());
         Files.CreateFolder(Folder);
-        Repair = new CueToolsDiscRepair(Http, Files, Clock, new Info(), Diagnostics, cards);
+        Repair = new CueToolsDiscRepair(Http, Files, Clock, new Info(), Diagnostics, cards, rest);
     }
 
     public int Offset { get; }

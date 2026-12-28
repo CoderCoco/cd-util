@@ -18,14 +18,15 @@ window are not heavy work.
 
 ## Processor share
 
-All heavy work shares one set of slots, numbering half the logical processors,
-rounded down, and at least one. A thread computes for heavy work only while it
-holds a slot. A slot is taken for one piece of computing and handed back, so
-that a repair and the encoding of the next disc make progress side by side and
-neither waits on the other to finish. A thread waiting on the graphics card or
-on a file holds no slot.
+All heavy work shares one set of threads, numbering half the logical processors,
+rounded down, and at least one. Everything a job computes is computed on them, its
+parallel loops included. A thread keeps its place through a short wait on the
+graphics card or on a file, and a job waiting on the network holds no thread.
+A long parallel loop hands its threads back every so often, so that a repair and
+the encoding of the next disc make progress side by side. Where there is one
+thread, jobs take turns.
 
-Threads holding a slot run below normal priority. The process as a whole keeps
+These threads run below normal priority. The process as a whole keeps
 normal priority.
 
 ## Memory

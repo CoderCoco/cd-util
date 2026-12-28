@@ -77,6 +77,12 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     /// <summary>Whether the settings allow repairs the graphics card, asked as each try starts; null for not.</summary>
     public Func<CancellationToken, Task<bool>>? RepairOnCard { get; init; }
 
+    /// <summary>What holds encoding, repair and sound learning to a share of the PC; null runs them as they come.</summary>
+    public IHeavyWork? Heavy { get; init; }
+
+    private Task<T> RunHeavyAsync<T>(string what, DiscIdentity disc, Func<Task<T>> work, CancellationToken cancellationToken) =>
+        Heavy is { } heavy ? heavy.RunAsync(what, disc, work, cancellationToken) : work();
+
     /// <summary>What works out a best guess in place: audio, the part's first and end frame, how far a sample must stand out.</summary>
     internal Action<short[], int, int, double> Guesser { get; init; } = BestGuess.Fill;
 

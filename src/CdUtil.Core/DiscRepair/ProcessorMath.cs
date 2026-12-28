@@ -11,6 +11,9 @@ namespace CdUtil.Core.DiscRepair;
 /// </summary>
 internal static class ProcessorMath
 {
+    /// <summary>Keeps a loop on the scheduler its caller is on, which limits the threads at it.</summary>
+    private static ParallelOptions Here() => new() { TaskScheduler = TaskScheduler.Current };
+
     private const int Stride = 11760;
 
     /// <summary>The syndromes of whole rows, from none, as <see cref="Contracts.IRepairCard.Syndromes"/> defines them.</summary>
@@ -61,7 +64,7 @@ internal static class ProcessorMath
         var all = sets.ToArray();
         var count = all.Length / GuessSets.SetSize;
         var into = new uint[count * GuessSets.ResultSize];
-        Parallel.For(0, count * GuessSets.Span, job =>
+        Parallel.For(0, count * GuessSets.Span, Here(), job =>
         {
             var set = job / GuessSets.Span;
             var second = job % GuessSets.Span;
@@ -121,7 +124,7 @@ internal static class ProcessorMath
     public static int[]?[] Roots(IReadOnlyList<ushort[]> locators, int rows)
     {
         var found = new int[]?[locators.Count];
-        Parallel.For(0, locators.Count, i => found[i] = Galois.Roots(locators[i], rows));
+        Parallel.For(0, locators.Count, Here(), i => found[i] = Galois.Roots(locators[i], rows));
         return found;
     }
 }

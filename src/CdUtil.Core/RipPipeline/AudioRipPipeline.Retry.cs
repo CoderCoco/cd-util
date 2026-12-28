@@ -107,9 +107,9 @@ public sealed partial class AudioRipPipeline
 
                 // @spec RIP-258
                 var onCard = RepairOnCard is { } allowed && await allowed(cancellationToken);
-                result = await _discRepair.TryAsync(
+                result = await RunHeavyAsync("repairing the disc", disc, () => _discRepair.TryAsync(
                     lookup, audio, _working.GetDiscFolder(disc), entry.RepairOn, onCard,
-                    progress is null ? null : new Share(progress), cancellationToken);
+                    progress is null ? null : new Share(progress), cancellationToken), cancellationToken);
             }
 
             cancellationToken.ThrowIfCancellationRequested();

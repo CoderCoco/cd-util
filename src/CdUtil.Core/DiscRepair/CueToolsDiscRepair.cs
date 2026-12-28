@@ -32,8 +32,9 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>The most one try with suspect words may take.</summary>
-    private static readonly TimeSpan SuspectLimit = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan SuspectLimit = TimeSpan.FromMinutes(4);
 
+    private readonly Action<TimeSpan>? _rest;
     private readonly IHttpTransport _transport;
     private readonly IFileSystem _files;
     private readonly IClock _clock;
@@ -42,11 +43,13 @@ public sealed class CueToolsDiscRepair : IDiscRepair
     private readonly IRepairCards? _cards;
 
     /// <param name="cards">The graphics card, where there may be one.</param>
+    /// <param name="rest">How the card is left alone between pieces; a plain wait where not given.</param>
     public CueToolsDiscRepair(
         IHttpTransport transport, IFileSystem fileSystem, IClock clock, ISystemInfo systemInfo, IDiagnostics diagnostics,
-        IRepairCards? cards = null)
+        IRepairCards? cards = null, Action<TimeSpan>? rest = null)
     {
         _cards = cards;
+        _rest = rest;
         _transport = transport;
         _files = fileSystem;
         _clock = clock;
@@ -73,15 +76,15 @@ public sealed class CueToolsDiscRepair : IDiscRepair
             return Task.FromResult(Nothing(RepairOutcome.NotAvailable));
 
         // The arithmetic takes seconds on a whole disc, so it is kept off the caller's thread.
-        return Task.Run(
+        return Task.Factory.StartNew(
             async () =>
             {
-                using var math = RepairMath.For(_cards, useCard, _diagnostics);
+                using var math = RepairMath.For(_cards, useCard, _diagnostics, _rest);
                 var result = await Try(lookup, candidates, tracks, audio, folder, math, new Meter(progress), cancellationToken);
                 // @spec REPAIR-056
                 return result with { OnCard = math.OnCard };
             },
-            cancellationToken);
+            cancellationToken, TaskCreationOptions.DenyChildAttach, TaskScheduler.Current).Unwrap();
     }
 
     /// <summary>
@@ -350,78 +353,81 @@ public sealed class CueToolsDiscRepair : IDiscRepair
         var registers = new uint[windows.Length];
         var gate = new object();
         var audioGate = new object();
-        var next = -1;
         var finished = 0;
-        Exception? failure = null;
 
-        void Work()
+        void Piece(int i, (byte[] Bytes, ushort[] Piece, ushort[] Mine, uint[] Registers) own)
         {
-            var bytes = GC.AllocateUninitializedArray<byte>((int)(UnitWords / WordsPerSector + 2) * SectorBytes);
-            var piece = new ushort[levels * Stride];
-            var mine = new ushort[levels * Stride];
-            var myRegisters = new uint[windows.Length];
-            int i;
-            try
+            var (bytes, piece, mine, myRegisters) = own;
+            var unit = firstUnit + i;
+            var a = Math.Max(first, from + unit * UnitWords);
+            var b = Math.Min(last, from + (unit + 1) * UnitWords);
+            var sector = (int)(a / WordsPerSector);
+            var sectors = (int)((b - 1) / WordsPerSector) - sector + 1;
+            var held = bytes.AsSpan(0, sectors * SectorBytes);
+            lock (audioGate) Fill(disc, audio, sector, held);
+            var start = (long)sector * WordsPerSector;
+
+            for (var w = 0; w < windows.Length; w++)
             {
-                while ((i = Interlocked.Increment(ref next)) < units && Volatile.Read(ref failure) is null)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var unit = firstUnit + i;
-                    var a = Math.Max(first, from + unit * UnitWords);
-                    var b = Math.Min(last, from + (unit + 1) * UnitWords);
-                    var sector = (int)(a / WordsPerSector);
-                    var sectors = (int)((b - 1) / WordsPerSector) - sector + 1;
-                    var held = bytes.AsSpan(0, sectors * SectorBytes);
-                    lock (audioGate) Fill(disc, audio, sector, held);
-                    var start = (long)sector * WordsPerSector;
-
-                    for (var w = 0; w < windows.Length; w++)
-                    {
-                        var lower = Math.Max(a, windows[w].From);
-                        var upper = Math.Min(b, windows[w].To);
-                        if (upper <= lower) continue;
-                        var part = Crc32.Append(0, held.Slice((int)(lower - start) * 2, (int)(upper - lower) * 2));
-                        myRegisters[w] ^= Crc32.Multiply(Crc32.PowerForBytes((windows[w].To - upper) * 2), part);
-                    }
-
-                    var row = unit * UnitRows;
-                    if (row < 0 || row >= disc.Rows) continue;
-                    var rows = (int)Math.Min(UnitRows, disc.Rows - row);
-                    var words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ushort>(
-                        held.Slice((int)(from + row * Stride - start) * 2, rows * Stride * 2));
-                    math.Syndromes(words, levels, piece);
-                    var after = disc.Rows - row - rows;
-                    for (var x = 0; x < levels; x++)
-                    {
-                        var by = Galois.Power((long)x * after);
-                        var into = mine.AsSpan(x * Stride, Stride);
-                        var add = piece.AsSpan(x * Stride, Stride);
-                        for (var c = 0; c < Stride; c++) into[c] ^= Galois.Times(add[c], by);
-                    }
-
-                    lock (gate) done(++finished / (double)units);
-                }
-
-                lock (gate)
-                {
-                    for (var k = 0; k < syndromes.Length; k++) syndromes[k] ^= mine[k];
-                    for (var w = 0; w < windows.Length; w++) registers[w] ^= myRegisters[w];
-                }
+                var lower = Math.Max(a, windows[w].From);
+                var upper = Math.Min(b, windows[w].To);
+                if (upper <= lower) continue;
+                var part = Crc32.Append(0, held.Slice((int)(lower - start) * 2, (int)(upper - lower) * 2));
+                myRegisters[w] ^= Crc32.Multiply(Crc32.PowerForBytes((windows[w].To - upper) * 2), part);
             }
-            catch (Exception error)
+
+            var row = unit * UnitRows;
+            if (row < 0 || row >= disc.Rows) return;
+            var rows = (int)Math.Min(UnitRows, disc.Rows - row);
+            var words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ushort>(
+                held.Slice((int)(from + row * Stride - start) * 2, rows * Stride * 2));
+            math.Syndromes(words, levels, piece);
+            var after = disc.Rows - row - rows;
+            for (var x = 0; x < levels; x++)
             {
-                Interlocked.CompareExchange(ref failure, error, null);
+                var by = Galois.Power((long)x * after);
+                var into = mine.AsSpan(x * Stride, Stride);
+                var add = piece.AsSpan(x * Stride, Stride);
+                for (var c = 0; c < Stride; c++) into[c] ^= Galois.Times(add[c], by);
             }
+
+            lock (gate) done(++finished / (double)units);
         }
 
-        // The card takes one piece at a time; the cores read and take the checksums meanwhile.
-        var count = Math.Max(1, Math.Min(units, Environment.ProcessorCount));
-        var threads = Enumerable.Range(0, count)
-            .Select(_ => new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal })
-            .ToList();
-        foreach (var thread in threads) thread.Start();
-        foreach (var thread in threads) thread.Join();
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        // The card takes one piece at a time; the cores read and take the checksums meanwhile. The loop
+        // is on the caller's scheduler, which limits how many threads are at it.
+        var options = new ParallelOptions
+        {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount),
+            TaskScheduler = TaskScheduler.Current,
+        };
+        try
+        {
+            Parallel.For(
+                0, units, options,
+                () => (
+                    GC.AllocateUninitializedArray<byte>((int)(UnitWords / WordsPerSector + 2) * SectorBytes),
+                    new ushort[levels * Stride], new ushort[levels * Stride], new uint[windows.Length]),
+                (i, _, own) =>
+                {
+                    Piece(i, own);
+                    return own;
+                },
+                own =>
+                {
+                    var (_, _, mine, myRegisters) = own;
+                    lock (gate)
+                    {
+                        for (var k = 0; k < syndromes.Length; k++) syndromes[k] ^= mine[k];
+                        for (var w = 0; w < windows.Length; w++) registers[w] ^= myRegisters[w];
+                    }
+                });
+        }
+        catch (AggregateException error)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error.InnerExceptions[0]).Throw();
+        }
 
         // A register started at all ones and moved past its whole window, plus every piece's.
         uint Finish(int w) =>

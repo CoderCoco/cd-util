@@ -57,7 +57,11 @@ public sealed partial class AudioRipPipeline
         SoundModel sound;
         try
         {
-            sound = await Task.Run(() => SoundModel.Learn(channels, LearnSteps, progress, cancellationToken), cancellationToken);
+            sound = await RunHeavyAsync("learning the disc's sound", disc,
+                () => Task.Factory.StartNew(
+                    () => SoundModel.Learn(channels, LearnSteps, progress, cancellationToken),
+                    cancellationToken, TaskCreationOptions.DenyChildAttach, TaskScheduler.Current),
+                cancellationToken);
         }
         catch (OperationCanceledException)
         {
