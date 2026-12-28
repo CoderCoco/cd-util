@@ -14,7 +14,7 @@ internal static class RepairAgainWords
         _ => null,
     };
 
-    // @spec UI-604
+    // @spec UI-622
     public static string? Detail(RepairAgainView? view) => view switch
     {
         { Share: not null } => $"Repairing on {Where(view.OnCard)}: {StepInFull(view)}",

@@ -138,7 +138,7 @@ public partial class ViewRenderTests
         Assert.Single(Tree(RowOf(panel, 6)).OfType<Button>().Where(b => Equals(b.Content, "Use this") && Shows(b)));
     });
 
-    // @spec UI-593, UI-594, UI-604
+    // @spec UI-593, UI-594, UI-622
     [Theory]
     [InlineData("working")]
     [InlineData("spread")]
@@ -162,7 +162,7 @@ public partial class ViewRenderTests
         var panel = Listing(view, MainList.Finished, $"lists-repair-{state}", 1280, 2400);
 
         var line = RepairAgainWords(state);
-        // @spec UI-604
+        // @spec UI-622
         Assert.Contains(Tree(panel).OfType<TextBlock>(), b => b.Text == line && Shows(b) && b.ToolTip is string { Length: > 0 });
     });
 

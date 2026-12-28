@@ -40,7 +40,7 @@ public class RepairAgainWordsTests
         Assert.Equal("Couldn't try. See the log.", Of(new RetryResult(RetryOutcome.Failed)));
     }
 
-    // @spec UI-604
+    // @spec UI-622
     [Fact]
     public void The_full_detail_is_given_on_hover()
     {

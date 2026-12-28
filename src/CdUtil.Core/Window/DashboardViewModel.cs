@@ -44,7 +44,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     /// How far behind the present the right edge stands. An entry that is known before the edge
     /// reaches its moment lets the line grow towards it instead of jumping to it when it arrives.
     /// </summary>
-    // @spec UI-580
+    // @spec UI-621
     public TimeSpan Lag { get; init; }
 
     public static SpeedChart Empty { get; } = new(Array.Empty<SpeedEntry>(), default, ScaleStep, null);
@@ -134,7 +134,7 @@ public sealed record SpeedChart(IReadOnlyList<SpeedEntry> Entries, DateTimeOffse
     }
 
     /// <summary>The part of a line, its points left to right, that lies on the chart.</summary>
-    // @spec UI-580
+    // @spec UI-621
     private static IReadOnlyList<ChartPoint> Cut(IReadOnlyList<ChartPoint> line)
     {
         var kept = new List<ChartPoint>();

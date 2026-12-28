@@ -34,7 +34,7 @@ public class DashboardTests
     private static SpeedSample Sample(double secondsAgo, double speed, bool rereading = false) =>
         new(Now.AddSeconds(-secondsAgo), speed, rereading);
 
-    // Without the lag of UI-580, so that a place is that of an entry's own age.
+    // Without the lag of UI-621, so that a place is that of an entry's own age.
     private static SpeedChart Chart(double? maximum, params SpeedSample[] samples) =>
         Show(Figures(), new SpeedHistory(samples, maximum, Now)).Chart with { Lag = default };
 
@@ -228,7 +228,7 @@ public class DashboardTests
         Assert.Empty(drawn.Shaded);
     }
 
-    // @spec UI-580
+    // @spec UI-621
     [Fact]
     public void A_lagging_chart_grows_its_line_and_shading_up_to_the_right_edge_between_entries()
     {
@@ -246,7 +246,7 @@ public class DashboardTests
         Assert.False(chart.MovesAt(chart.AsOf.AddSeconds(304)));
     }
 
-    // @spec UI-580
+    // @spec UI-621
     [Fact]
     public void The_left_end_of_the_line_slides_out_rather_than_dropping_a_point_at_a_time()
     {
@@ -258,7 +258,7 @@ public class DashboardTests
         Assert.Equal(20.0 / 52, drawn.Points[0].Y, 9);
     }
 
-    // @spec UI-580
+    // @spec UI-621
     [Fact]
     public void The_dashboard_of_a_disc_being_read_draws_its_graphs_behind_the_present()
     {
