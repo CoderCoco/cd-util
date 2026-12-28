@@ -666,7 +666,9 @@
                                     <Button Content="Try repair again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0"
                                             HorizontalAlignment="Right" IsEnabled="{Binding CanRepairAgain, Mode=OneWay}" Click="OnRepairAgain" />
                                 </StackPanel>
+                                <!-- @spec UI-604 -->
                                 <TextBlock Text="{Binding RepairAgainText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"
+                                           ToolTip="{Binding RepairAgainDetail}" AutomationProperties.HelpText="{Binding RepairAgainDetail}"
                                            TextAlignment="Right" TextWrapping="Wrap"
                                            Visibility="{Binding RepairAgainText, Converter={StaticResource PresentToVisibility}}" />
                                 <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">

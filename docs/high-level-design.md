@@ -141,6 +141,8 @@ hand a problem back to a developer as a file.
 - Burning discs; video discs; defeating copy protection.
 - Recovering audio a drive cannot physically read, beyond retries, slower
   reading and the CUETools Database's repair data.
+- Putting a track's audio in from outside the disc, such as a bought download,
+  even one that matches the disc's checksums.
 - Platforms other than Windows.
 - Requiring any separately installed tool or runtime component.
 
