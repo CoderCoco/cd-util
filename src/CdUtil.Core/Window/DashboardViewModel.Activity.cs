@@ -12,6 +12,9 @@ public sealed partial class DashboardViewModel
 {
     private const double Kilobytes = 1024;
 
+    // Longer than the second between two samples.
+    private static readonly TimeSpan ActivityLag = TimeSpan.FromSeconds(1.5);
+
     private ActivityPanel? _network;
     private ActivityPanel? _writes;
     private ActivityPanel? _processor;
@@ -79,8 +82,7 @@ public sealed partial class DashboardViewModel
             .Select(s => new SpeedEntry((history.AsOf - s.Time).TotalSeconds, value(s), false))
             .ToArray();
         var top = Math.Min(mostTop, RoundTop(Math.Max(leastTop, entries.Select(e => e.Speed).DefaultIfEmpty(0).Max())));
-        // Still: it moves on as each sample arrives, which costs less than gliding would.
-        var chart = new SpeedChart(entries, history.AsOf, top, null) { Still = true };
+        var chart = new SpeedChart(entries, history.AsOf, top, null) { Lag = ActivityLag };
         return new ActivityPanel(name, counts, entries.Length > 0 ? text(entries[^1].Speed) : "—", text(top), text(top / 2), chart);
     }
 
