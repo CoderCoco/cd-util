@@ -118,23 +118,6 @@
                 </StackPanel>
             </WrapPanel>
             </ContentControl>
-            <!-- @spec UI-598, UI-599 -->
-            <StackPanel x:Name="GenreLine" Margin="24,8,24,6" Visibility="{Binding GenreText, Converter={StaticResource PresentToVisibility}}">
-                <TextBlock Text="{Binding GenreText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
-                <ProgressBar Height="4" Width="260" Margin="0,5,0,0" HorizontalAlignment="Left" Maximum="1" Value="{Binding GenreShare, Mode=OneWay}"
-                             AutomationProperties.Name="{Binding GenreText}">
-                    <ProgressBar.Style>
-                        <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
-                            <!-- @spec UI-600 -->
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding GenrePaused}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ProgressBar.Style>
-                </ProgressBar>
-            </StackPanel>
             <Border Margin="24,12,24,12" Style="{StaticResource AttentionCard}" Padding="14,10"
                     Visibility="{Binding SaveDriveBanner, Converter={StaticResource PresentToVisibility}}">
                 <TextBlock Text="{Binding SaveDriveBanner}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
