@@ -486,7 +486,7 @@ corrections are being applied they are finished.
 
 ### Deferred
 1. Whether the backlog limits (4 GB, 2 GB) should be settings.
-2. Giving up sooner on spots that stall the drive:
+2. Giving up sooner on spots that stall the drive, being designed in
    `decisions/stalling-spots.md`.
 
 ## References

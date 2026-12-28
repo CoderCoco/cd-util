@@ -1,8 +1,7 @@
 # Giving up sooner on spots that stall the drive
 
-**Status: deferred.** A to-do to be built later. Nothing here is a requirement
-yet: there are no specs, tests or code for it, and the questions at the end are
-open.
+**Status: being designed.** Nothing here is a requirement yet: there are no
+specs, tests or code for it, and the questions at the end are open.
 
 ## Intent
 
@@ -62,7 +61,8 @@ Two limits on top of today's rules, in the rounds:
 
 A spot given up keeps the best audio already read of it: the vote of its reads
 where it has several, the stored copy otherwise, and silence where it was never
-read. Its neighbours that have not stalled are read as usual.
+read. A spot that has not stalled and lies outside any given-up stretch is read
+as usual.
 
 Possible starting figures, from the table above:
 
@@ -95,17 +95,30 @@ As for any spot given up today:
 ## Trying again by hand
 
 - **Try again** on the track reads the whole track afresh and keeps the new audio
-  only where less of it is flagged. It meets the same places, and today's limits
-  or these would apply again.
+  only where less of it is flagged. It meets the same places.
 - There is no way to read one spot again.
-- Where other copies of the disc are known, a repair can still put a given-up
-  spot right without the drive.
+
+## What a repair can still do
+
+A given-up spot is flagged, so the disc is one a repair can be tried on, both as
+the reading goes and afterwards with **Try repair again**, which needs no disc:
+only the saved FLAC files. It works where other copies of the disc are in the
+database with repair data, and counts only when the result matches them.
+
+- A repair mends wrong audio, not flagged audio. A given-up spot that kept an
+  earlier read is usually wrong only here and there, which is what repair mends
+  best.
+- A given-up spot stored as silence is wrong everywhere. Repair mends at most
+  about one second of continuous silence, so a longer given-up stretch that was
+  never read cannot be repaired.
+- A repair that falls short may still offer attempts to listen to and choose.
 
 ## Questions to answer before building
 
-1. How many stalls should a spot have: one or two?
-2. Should a whole damaged stretch be given up, and after how many stalls or how
-   long? How far apart can two stalls be and still count as one stretch?
-3. Should the 30-second wait be shorter for a spot that has already stalled?
-4. Should **Try again** by hand obey the limits, or try everything?
-5. Should audio given up this way count toward the damage label?
+| Question | Recommendation | Why |
+|---|---|---|
+| How many stalls does one spot get? | Two | One stall may be chance. Giving up at the first saves about 7 minutes more on the reading above only where no stretch limit applies. |
+| Is a whole damaged stretch given up, and when? | Yes: after three stalls within 10 seconds of audio of each other, every unsettled spot within that reach is left | This is what saves the time. 10 seconds is the stretch already used for drops. |
+| Is the 30-second wait shortened after a first stall? | No | Nothing measured says what abandoning a read sooner does to the drive. |
+| Does **Try again** obey the limits? | Yes | The limits act only on stalls, so a cleaned disc that no longer stalls is read in full. |
+| Does audio given up after a stall count toward the damage label? | Yes | The drive could not read it properly, and without this a track can carry no label. |
