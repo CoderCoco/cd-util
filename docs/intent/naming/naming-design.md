@@ -204,8 +204,8 @@ brings that album's cover.
 ## Genre
 
 Players and car stereos group songs by genre, so each file carries one when
-MusicBrainz knows it. No other source supplies a genre, and the person is never
-asked for one.
+MusicBrainz knows it. No other online source supplies a genre, and the person is
+never asked for one, though they can type one (*Editing songs*).
 
 A genre belongs to a track of the naming result and is chosen from the release
 used, in this order:
@@ -251,6 +251,34 @@ one a second, further still while the server is busy. The wait is made before a
 request reaches the gate, so the lookup for a disc in the drive is not behind it.
 A result records that its genres were looked up, so a release that has none is
 not asked for again.
+
+## Editing songs
+
+An album MusicBrainz does not list is named with `Track NN` titles and no
+genres. The person can give each song of a named audio CD its own title, artist
+and genre, with or without the disc. A named disc whose names came from online
+or on-disc text is edited the same way, to put a wrong title right. A disc with
+no name is named first; audio-file discs keep their files' own information.
+
+The edits go into the applied naming result, which becomes one supplied by the
+person, so no online answer and no later genre lookup alters it. The album
+name, year, disc number and cover stay as they are. Saving is applying a naming
+result (below): files are renamed and retagged, and a save folder that is away
+leaves the change pending.
+
+| Field left empty | Outcome |
+|---|---|
+| Title | `Track NN` |
+| Artist | The album artist, as for a song with none of its own |
+| Genre | No genre in the file |
+
+A title is the song's real title. The damage label of *Marking damaged tracks*
+is not part of it: it is neither shown for editing nor lost by saving, and
+follows the new title in the tag and the file name.
+
+**Wrong album? afterwards.** Picking a listed album replaces every song with
+that release's. **Use this name anyway** renames the album only: it keeps the
+songs' titles, artists and genres, where the person has edited them.
 
 ## Audio-file discs
 

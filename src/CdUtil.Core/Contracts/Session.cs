@@ -461,6 +461,9 @@ public sealed record FinishedEntry(
 
     /// <summary>Null where a repair is neither offered nor has been tried. Serves SES-338, SES-339.</summary>
     public RepairAgainView? RepairAgain { get; init; }
+
+    /// <summary>The disc's songs can be given their own titles, artists and genres. Serves SES-381.</summary>
+    public bool CanEditSongs { get; init; }
 }
 
 /// <summary>
@@ -779,6 +782,9 @@ public interface ISession
 
     /// <summary>Later, on the open question. Serves SES-070, UI-053.</summary>
     void Later();
+
+    /// <summary>The person's own titles, artists and genres for a disc's songs; needs no disc. Serves SES-380.</summary>
+    Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken);
 
     /// <summary>Make report for a disc that has a record; returns the report path. Serves SES-105, DIAG-029.</summary>
     Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken);

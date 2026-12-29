@@ -205,6 +205,14 @@ internal sealed partial class FakeSession : ISession
         return Task.CompletedTask;
     }
 
+    public List<(DiscIdentity Disc, IReadOnlyList<SongEdit> Songs)> SongEdits { get; } = new();
+
+    public Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken)
+    {
+        SongEdits.Add((disc, songs));
+        return Task.CompletedTask;
+    }
+
     public List<DiscIdentity> RepairAgainRequests { get; } = new();
 
     public Task RepairAgainAsync(DiscIdentity disc, CancellationToken cancellationToken)

@@ -251,6 +251,18 @@ public sealed partial class NamingService : INaming
             : FileOrder(discPart).Select((item, i) => new NamedTrack(i + 1, NameRules.FileTitle(item.DiscPath!), null)).ToList();
         var result = new NamingResult(
             Blank(artist) ?? NameRules.UnknownArtist, album.Trim(), null, discNumber, null, tracks, null, NamingSource.ByPerson, null);
+        // Renaming the album keeps what the person gave the songs.
+        // @spec NAME-185
+        if (part == PartKind.AudioTracks && discPart.Naming.AppliedResult is { SongsEdited: true } edited)
+        {
+            result = result with
+            {
+                Tracks = tracks.Select(t => edited.Tracks.FirstOrDefault(e => e.Number == t.Number) ?? t).ToList(),
+                SongsEdited = true,
+                GenresLookedUp = true,
+            };
+        }
+
         Decide(disc, $"{part}: named from what the person typed");
         // Given way only to a later answer already written: a later pick may yet fail.
         var answer = NextAnswer(disc, part);

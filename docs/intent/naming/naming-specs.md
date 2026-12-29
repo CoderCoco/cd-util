@@ -189,3 +189,11 @@ Design: `naming-design.md`
 - [x] **NAME-177**: If a request of NAME-176 is not answered, then Naming shall leave the result unmarked, shall make no further such request in that pass after two in a row go unanswered, and, 5 minutes after a pass that leaves any disc unmarked, shall go through the unmarked discs again.
 - [x] **NAME-178**: While discs are being looked up under NAME-176, the wait between passes included, Naming shall report how many of those discs are done and how many there are, how many of their songs are done and how many there are, the album being done with how many of its songs have had their files tagged, whether the wait between requests is longer than 5 seconds and, between passes, when the next pass starts, and shall report nothing once none is left.
 - [x] **NAME-179**: Between two requests of NAME-176, Naming shall wait 5 seconds, a wait it shall double, up to 60 seconds, after a request that is not answered or is answered only after a repeat of NAME-089, and halve, to no less than 5 seconds, after one answered at once; during the wait other online requests shall go out as usual.
+
+## Editing songs
+
+- [x] **NAME-181**: When asked to change the songs of a part of audio tracks that has an applied result, Naming shall record each given song's title, track artist and genre in the result, mark the result as supplied by the person with its songs edited, and apply it (NAME-060), leaving the album's names, year, disc number and cover as they were.
+- [x] **NAME-182**: When a changed song is given a blank title, Naming shall title it `Track NN`; a blank artist, or one equal to the album artist, shall be recorded as none of its own; and a blank genre as no genre.
+- [x] **NAME-183**: When asked to change songs and nothing given differs from the applied result, Naming shall change nothing.
+- [x] **NAME-184**: When songs have been changed, Naming shall ask for no genres for that result.
+- [x] **NAME-185**: When Use this name anyway is applied to a part of audio tracks whose applied result has edited songs, Naming shall keep each song's title, track artist and genre.

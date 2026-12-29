@@ -722,6 +722,8 @@ public sealed partial class DiscSession
         {
             Cover = ListCoverOf(entry, volumes),
             RepairAgain = RepairAgainOf(entry),
+            // @spec SES-381
+            CanEditSongs = entry.Parts.Any(p => p.Kind == PartKind.AudioTracks && p.Naming.AppliedResult is not null),
         };
     }
 

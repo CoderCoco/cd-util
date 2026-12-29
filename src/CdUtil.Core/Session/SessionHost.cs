@@ -262,6 +262,9 @@ public sealed partial class SessionHost : ISession, IDisposable
         });
     }
 
+    public Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken) =>
+        Ask(() => _session.EditSongsAsync(disc, songs, cancellationToken));
+
     public Task<string> MakeReportAsync(DiscIdentity disc, CancellationToken cancellationToken) =>
         Ask(() => _session.MakeReportAsync(disc, cancellationToken));
 

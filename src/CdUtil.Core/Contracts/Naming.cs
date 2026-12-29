@@ -34,7 +34,13 @@ public sealed record NamingResult(
 {
     /// <summary>The release's genres have been asked for, whether or not it has any. Serves NAME-176.</summary>
     public bool GenresLookedUp { get; init; }
+
+    /// <summary>The person has given songs their own titles, artists or genres. Serves NAME-185.</summary>
+    public bool SongsEdited { get; init; }
 }
+
+/// <summary>What the person gave one song. Serves NAME-181, NAME-182.</summary>
+public sealed record SongEdit(int Number, string Title, string? Artist, string? Genre);
 
 /// <summary>Which disc of a set a naming result is for. Serves LIB-004, SES-079.</summary>
 public static class DiscOfSet
@@ -159,6 +165,12 @@ public interface INaming
 
     /// <summary>"Use this name anyway". Serves NAME-033, NAME-034, NAME-035, NAME-058.</summary>
     Task UseThisNameAnywayAsync(DiscIdentity disc, PartKind part, string album, string? artist, CancellationToken cancellationToken, int? discNumber = null);
+
+    /// <summary>
+    /// Gives the songs of the disc's audio tracks the titles, artists and genres the person typed,
+    /// and applies them; does nothing when the part has no applied result. Serves NAME-181..184.
+    /// </summary>
+    Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
     /// Writes tags and cover into a file the app has just encoded, on local disk, before it is

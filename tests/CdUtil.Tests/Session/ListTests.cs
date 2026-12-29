@@ -230,4 +230,34 @@ public class ListTests
         Assert.Equal(NamingQuestionOrigin.Other, h.Events.QuestionOnScreen!.Origin);
         Assert.Empty(h.Handlers.MediaArrivedCalls);
     }
+
+    // @spec SES-381
+    [Fact]
+    public void A_named_finished_disc_can_have_its_songs_edited()
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = new SessionHarness();
+        h.Records.Put(Finished(disc));
+        h.Start();
+
+        Assert.True(h.View.Finished.Single().CanEditSongs);
+    }
+
+    // @spec SES-380
+    [Fact]
+    public void Editing_songs_goes_to_naming_without_the_disc()
+    {
+        var disc = TestDisc.AudioCd("disc-A");
+        var h = new SessionHarness();
+        h.Records.Put(Finished(disc));
+        h.Start();
+        var songs = new[] { new SongEdit(1, "Mine", null, null) };
+
+        h.Act(() => h.Session.EditSongsAsync(disc.Id, songs, CancellationToken.None));
+
+        var call = Assert.Single(h.Naming.SongEdits);
+        Assert.Equal(disc.Id, call.Disc);
+        Assert.Equal(songs, call.Songs);
+        Assert.Empty(h.Handlers.MediaArrivedCalls);
+    }
 }

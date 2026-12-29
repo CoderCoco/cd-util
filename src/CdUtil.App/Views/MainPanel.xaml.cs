@@ -275,6 +275,15 @@ public partial class MainPanel : UserControl
         }
     }
 
+    // @spec UI-660
+    private async void OnEditSongs(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model && Entry<FinishedDiscViewModel>(sender) is { } disc)
+        {
+            await FinishedDiscActions.EditSongs(model, disc, this);
+        }
+    }
+
     // @spec UI-516
     private async void OnFinishedRipAgain(object sender, RoutedEventArgs e)
     {

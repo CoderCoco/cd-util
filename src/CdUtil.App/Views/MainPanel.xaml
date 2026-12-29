@@ -679,6 +679,9 @@
                                             IsEnabled="{Binding CanRipAgain, Mode=OneWay}" AutomationProperties.HelpText="{Binding RipAgainHint}"
                                             ToolTip="{Binding RipAgainHint}" ToolTipService.ShowOnDisabled="True" />
                                     <Button Content="Wrong album?" Style="{StaticResource LinkButton}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" Click="OnWrongAlbum" />
+                                    <!-- @spec UI-660 -->
+                                    <Button Content="Edit songs" Style="{StaticResource LinkButton}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" Click="OnEditSongs"
+                                            Visibility="{Binding CanEditSongs, Converter={StaticResource BoolToVisibility}}" />
                                     <Button Content="Make report" Style="{StaticResource ActionButton}" FontSize="13" Margin="0" Click="OnMakeReport" />
                                 </WrapPanel>
                                 </views:SteadyStack>

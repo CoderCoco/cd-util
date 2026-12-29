@@ -187,6 +187,10 @@ public sealed partial class DiscSession
         Changed();
     }
 
+    // @spec SES-380
+    public Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken) =>
+        _naming.EditSongsAsync(disc, songs, cancellationToken);
+
     // @spec SES-070, SES-078
     public void Later()
     {

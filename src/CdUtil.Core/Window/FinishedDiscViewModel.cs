@@ -306,6 +306,9 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
     // @spec UI-165
     public bool HasDiscMap => _entry.Map is not null;
 
+    // @spec UI-660
+    public bool CanEditSongs => _entry.CanEditSongs;
+
     /// <summary>The figures of the summary, each labelled.</summary>
     public IReadOnlyList<DashboardTile> Facts => _facts;
 
@@ -354,6 +357,11 @@ public sealed partial class FinishedDiscViewModel : ViewModelBase
             Raise(nameof(Name));
             Raise(nameof(Title));
             Raise(nameof(Artist));
+        }
+
+        if (old.CanEditSongs != entry.CanEditSongs)
+        {
+            Raise(nameof(CanEditSongs));
         }
 
         Set(ref _artFile, CoverStore.FileOf(entry.Items), nameof(ArtFile));

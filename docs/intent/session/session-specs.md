@@ -333,3 +333,8 @@ Design: `session-design.md`
 - [x] **SES-357**: With each audio track of a finished disc, Session shall provide how many tracks of its disc can be learnt from, and with each guess which kind it is.
 - [x] **SES-358**: When asked for a guess of one kind for a part whose guess is of the other kind, Session shall have the guess in taken out (SES-350) before the one asked for is put in.
 - [x] **SES-340**: When a track whose damage mark is pending is saved, Session shall have the disc's tracks marked.
+
+## Editing songs
+
+- [x] **SES-380**: When asked to change a disc's songs, Session shall have Naming change them (NAME-181), without requiring the disc.
+- [x] **SES-381**: Session shall mark a finished disc's entry as one whose songs can be edited while its audio tracks have an applied naming result.
