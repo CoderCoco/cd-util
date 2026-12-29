@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Focusable="False">
     <Grid>
-        <ContentPresenter Content="{Binding SummaryTag, Mode=OneTime}" />
-        <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding SummaryText, Mode=OneTime}">
+        <ContentPresenter Content="{Binding SummaryTag, Mode=OneWay}" />
+        <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding SummaryText, Mode=OneWay}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed" />

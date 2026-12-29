@@ -85,8 +85,9 @@ public sealed class LastDiscViewModel : ViewModelBase
 
         Sync(_tiles, TilesOf(Disc.Facts, last.Figures));
 
-        var hard = ListenCard.TracksOf(entry, entry.Items, _playback);
-        if (!ListenCard.Same(new ListenCard(entry.Name, _hardSpots.ToArray()), new ListenCard(entry.Name, hard)))
+        // @spec UI-683
+        var hard = ListenTrack.Keeping(_hardSpots, ListenCard.TracksOf(entry, entry.Items, _playback));
+        if (!hard.SequenceEqual(_hardSpots, ReferenceEqualityComparer.Instance))
         {
             Sync(_hardSpots, hard);
             Raise(nameof(HardSpotsTitle));

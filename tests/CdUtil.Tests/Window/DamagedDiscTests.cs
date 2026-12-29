@@ -57,6 +57,86 @@ public class DamagedDiscTests
         Assert.Equal(0, h.Window.Main.ProblemsCount);
     }
 
+    // @spec UI-683
+    [Fact]
+    public void A_change_to_one_disc_leaves_the_other_discs_entries_as_they_were()
+    {
+        var other = new DiscIdentity("other");
+        var items = new[] { Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750) };
+        SessionView With(ItemView[] mine) => Views.MainView() with
+        {
+            Finished = new[]
+            {
+                new FinishedEntry(Views.Disc, "Mine", DateTimeOffset.UnixEpoch, mine),
+                new FinishedEntry(other, "Theirs", DateTimeOffset.UnixEpoch, items),
+            },
+        };
+        var h = new WindowHarness();
+        h.Show(With(items));
+        var kept = h.Window.Main.DamagedDiscs.Single(d => d.Disc == other);
+
+        h.Show(With(new[] { items[0] with { Heard = new[] { HeardSection.Rated(750, 26, 4) } } }));
+
+        Assert.Same(kept, h.Window.Main.DamagedDiscs.Single(d => d.Disc == other));
+        Assert.Contains(h.Window.Main.ProblemCards, c => ReferenceEquals(c, kept));
+    }
+
+    // @spec UI-683
+    [Fact]
+    public void An_entry_leaving_the_list_does_not_put_the_entries_below_it_in_again()
+    {
+        var other = new DiscIdentity("other");
+        var items = new[] { Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750) };
+        SessionView With(ItemView[] mine) => Views.MainView() with
+        {
+            Finished = new[]
+            {
+                new FinishedEntry(Views.Disc, "Mine", DateTimeOffset.UnixEpoch, mine),
+                new FinishedEntry(other, "Theirs", DateTimeOffset.UnixEpoch, items),
+            },
+        };
+        var h = new WindowHarness();
+        h.Show(With(items));
+        var kept = h.Window.Main.DamagedDiscs.Single(d => d.Disc == other);
+        var putIn = new List<object>();
+        ((System.Collections.Specialized.INotifyCollectionChanged)h.Window.Main.ProblemCards).CollectionChanged +=
+            (_, e) => putIn.AddRange(e.NewItems?.Cast<object>() ?? Array.Empty<object>());
+
+        h.Show(With(new[] { items[0] with { SoundsFine = true } }));
+
+        Assert.Same(kept, Assert.Single(h.Window.Main.ProblemCards));
+        Assert.Empty(putIn);
+    }
+
+    // @spec UI-683
+    [Fact]
+    public void A_rating_changes_what_a_listed_track_says_of_itself_and_leaves_it_in_place()
+    {
+        var item = Track(1, ItemDisplayState.Flagged, TrackVerdictKind.Differs, 750, 7500);
+        var h = Shown(item);
+        var disc = Assert.Single(h.Window.Main.DamagedDiscs);
+        var track = Assert.Single(disc.Tracks);
+        var offered = Assert.Single(h.Window.Main.Listen!.Tracks);
+        var said = track.SummaryText;
+        var changed = new List<string?>();
+        track.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        h.Show(Views.MainView() with
+        {
+            Finished = new[]
+            {
+                new FinishedEntry(Views.Disc, "Mine", DateTimeOffset.UnixEpoch,
+                    new[] { item with { Heard = new[] { HeardSection.Rated(750, 26, 4) } } }),
+            },
+        });
+
+        Assert.Same(disc, Assert.Single(h.Window.Main.DamagedDiscs));
+        Assert.Same(track, Assert.Single(disc.Tracks));
+        Assert.Same(offered, Assert.Single(h.Window.Main.Listen!.Tracks));
+        Assert.NotEqual(said, track.SummaryText);
+        Assert.Contains(nameof(ListenTrack.SummaryText), changed);
+    }
+
     // @spec UI-252
     [Fact]
     public void An_open_list_leaves_the_offered_spots_where_they_are()
