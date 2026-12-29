@@ -351,7 +351,7 @@ Design: `window-design.md`
 - [x] **UI-511**: A Finished card's audio track row shall be folded at first, and shall open and fold only when pressed (UI-510).
 - [x] **UI-512**: A folded track row shall show the track's number, its title and one status in the colour of its tone or rating: its standing's word (UI-541) where that is a rating or `Scratched`; else `To confirm` in the attention tone where it has a section to confirm (UI-605) not yet rated; else `Repaired` where it is repaired; else `Verified` where it is verified or matches other rips.
 - [x] **UI-605**: A track's block (UI-468) and open row (UI-513) shall hold a section player for each section of the stretches to confirm that Session provides (SES-343), with the rating and splitting of any section, whose words give `N spots to confirm` (`1 spot to confirm`) where a section of flagged spots gives `N spots`.
-- [x] **UI-638**: No two sections of a track shall share a sector: a stretch to confirm that lies among the spots of another section shall be part of that section, and the other stretches to confirm shall be grouped (UI-177) only as far as the next other section.
+- [x] **UI-664**: No two sections of a track shall share a sector: a stretch to confirm that lies among the spots of another section shall be part of that section, and the other stretches to confirm shall be grouped (UI-177) only as far as the next other section.
 - [x] **UI-606**: The section player of a section of flagged spots, a stretch to confirm or a marked part, of a track with no chosen attempt, shall offer while the section can be rated a `Use` row of `As read` and `Best guess`, showing `in use` beside the one in the track (SES-351); pressing `Best guess` shall have Session put it in (SES-349), and pressing `As read` while a guess is in shall have Session take it out (SES-350).
 - [x] **UI-607**: While a guess is in for a section, the section player shall show under its `Use` row `Hear it` with a play button for the part's clip as read (SES-351).
 - [x] **UI-608**: The `Use` row shall say `Putting in the guess…` while Session puts a guess in or takes one out for the section, and `Nothing here stands out to change` once Session says a guess changed nothing (SES-353), until the section's guess is next asked for.
@@ -527,3 +527,9 @@ Design: `window-design.md`
 - [x] **UI-661**: When `Edit songs` is chosen, the Window shall list the disc's songs in track order, each with its number and a box for title, artist and genre holding what the song has, the artist being the album artist where the song has none of its own, without any damage label in the title.
 - [x] **UI-662**: The genre box shall offer the genres in the list's other boxes and shall take any other text.
 - [x] **UI-663**: When `Save` is chosen, the Window shall give Session every song at once and close the list; `Cancel` shall close it and change nothing.
+
+## Jump and skip
+
+- [x] **UI-638**: While Session offers jumping and skipping, the Right now card shall show `Jump 5 seconds` and `Skip this song`.
+- [x] **UI-639**: While Session provides a jump or a skip as waiting, the Right now card shall show `Will jump when the drive answers` or `Will skip when the drive answers`; `Jump 5 seconds` shall stay usable while a jump waits, and both buttons shall be disabled while a skip waits.
+- [x] **UI-640**: While Session provides a track as skipped, the window shall show `skipped` in its row, beside whatever else its status says.

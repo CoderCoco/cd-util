@@ -110,6 +110,22 @@ internal sealed partial class FakeSession : ISession
     public Task CarryOnWithoutCleaningAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     public Task<bool> ChooseNameAsync(DiscIdentity disc, NamingCandidate choice, CancellationToken cancellationToken) => Task.FromResult(true);
 
+    public int JumpCalls { get; private set; }
+
+    public int SkipCalls { get; private set; }
+
+    public Task JumpAheadAsync(CancellationToken cancellationToken)
+    {
+        JumpCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task SkipTrackAsync(CancellationToken cancellationToken)
+    {
+        SkipCalls++;
+        return Task.CompletedTask;
+    }
+
     public Task StopHereAsync(CancellationToken cancellationToken)
     {
         StopHereCalls++;

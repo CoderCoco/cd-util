@@ -324,6 +324,56 @@ Where the database has repair data for the disc and a re-read track is still
 unproven, the other tracks are read once into working audio and repair is tried.
 A repaired candidate replaces the existing files like any better read.
 
+## Jumping ahead and skipping a song
+
+Some damage costs hours and yields nothing the person wants to wait for. While a
+track is being read, in either pass, a round or a re-read, the person can have
+the reading **jump** 5 seconds ahead in that track, or **skip** the rest of it.
+Only the track being read can be named.
+
+**When it acts.** A read already handed to the drive is let finish: a request
+cannot be withdrawn safely. The request is acted on before the next one is made,
+including a retry or a read elsewhere. While the drive is being waited for, it is
+held and acted on when the drive answers. Jumps asked for while one is waiting
+add up. A request not yet acted on is forgotten when the app closes.
+
+**What a jump leaves.**
+
+| Where the reading is | The 5 seconds | The rest of the track |
+|---|---|---|
+| First read | Silence, recorded unreadable | Read as usual |
+| Second read | First read's audio kept, recorded unchecked | Read as usual |
+| A round, at a spot | Unsettled spots starting in them are given up: voted where 3 or more reads were made, else kept and recorded unchecked | Settled as usual |
+
+The 5 seconds are counted from the chunk in hand, or the spot being re-read, and
+never run past the track. Regions so recorded are marked as stalled, so that a
+deep read can ask for them again. No later pass of this reading asks for them,
+whether second read, retry of silence or read after cleaning.
+
+**What a skip leaves.** A skip in the first read is a jump over everything not yet
+read: the track is saved with what was read and silence after it, and it gets no
+second read. A track of which nothing at all was read is unreadable and has no
+file, as ever. A skip in the second read or a round keeps the audio there is,
+passes over the 5 seconds it was at as a jump does, gives up the track's
+unsettled spots, and reads no more of it. The audio that simply had no second
+read is left not checked, not flagged: nothing suggests it is wrong.
+
+Either way the other tracks are read in full, and the disc completes and ejects
+as usual. Repair may still fill what was passed over, since it asks nothing of
+the drive for this track.
+
+**With an earlier copy.**
+
+- A track being read afresh after cleaning, skipped: the earlier read is taken up
+  wherever it lost less audio, and the track is read no more.
+- A track of a finished disc being read again, skipped: the reading of it ends
+  and its files and record stay as they were.
+- A track being read again in which a jump was made replaces the files only if it
+  ends with no more flagged audio than the track had.
+
+A track the person has skipped or jumped within is not counted toward asking for
+the disc to be cleaned, and is not read again after it.
+
 ## Encoding
 
 When a track's reading is complete it becomes an encode job. Jobs run on a pool
@@ -537,6 +587,8 @@ for the other kind takes the one in out first.
 | Catching concealed errors | Two full passes compared | Read each chunk twice in succession; C2 error pointers; online checksum databases | Successive reads hit the drive cache. C2 is inconsistently supported. Checksum databases need per-drive offset calibration and say nothing about discs they do not list. |
 | Settling a disagreement | Accept any two identical reads out of up to 8 | Majority vote over a fixed number of reads on every damaged chunk; give up at once | Two identical reads of damaged data are unlikely to both be wrong; voting first would cost more reads on every damaged chunk. |
 | A chunk whose reads never agree | Vote sample by sample over the reads already made | Keep the most recent read; fewer re-reads in a badly damaged stretch | The reads are already paid for, and a per-sample vote recovers audio no whole read got right. Cutting re-reads would trade certainty for speed, against *Intact audio over speed*. |
+| Acting on a jump or skip while the drive is busy | Let the read in hand finish | Cancel the request in the drive | A cancelled request can leave the drive or its driver hung, which costs far more than the under a minute saved. |
+| Audio a skip leaves without a second read | Not checked, not flagged | Flag the whole remainder | The first read delivered it without complaint; flagging it would label a good song as damaged. |
 | Unreadable audio | Replace with silence, keep length, flag | Drop the samples; fail the track | Keeping length keeps the rest of the track in time; failing would lose a mostly good track. |
 | A spot the drive takes long to give up on | After a failure that took 10 s or longer: one more attempt, then give the chunk up; skip ahead in doubling steps while it continues | Keep the full eight retries and sector-by-sector attempts; a time limit per track | Full retries cost about half an hour per third of a second of audio, which stalls the stack for no realistic gain. A per-track limit would abandon the good audio after the damage. Given-up audio stays flagged and can be tried again later. |
 | Where audio goes first | Raw file on local disk | Straight to the encoder; to the save drive | A raw file has a resume point at every sample, and is unaffected by either removable drive dropping. |

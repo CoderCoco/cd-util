@@ -49,6 +49,9 @@ public sealed partial class DiscSession
 
         public ReadPass Pass { get; set; }
 
+        /// <summary>The jump or skip asked of the pipeline and not yet acted on.</summary>
+        public (PassRequest What, Task Done)? Passing { get; set; }
+
         /// <summary>The retry or re-read in hand, until a report ends it.</summary>
         public Activity? Spot { get; set; }
 
@@ -748,6 +751,7 @@ public sealed partial class DiscSession
         ChosenAttempt = null,
         StillChecking = false,
         SoundsFine = false,
+        Skipped = false,
         Heard = null,
         Splits = null,
         // @spec SES-352

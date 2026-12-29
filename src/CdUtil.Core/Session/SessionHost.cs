@@ -130,6 +130,12 @@ public sealed partial class SessionHost : ISession, IDisposable
     public Task StopHereAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.StopHereAsync(cancellationToken));
 
+    public Task JumpAheadAsync(CancellationToken cancellationToken) =>
+        Ask(() => _session.JumpAheadAsync(cancellationToken));
+
+    public Task SkipTrackAsync(CancellationToken cancellationToken) =>
+        Ask(() => _session.SkipTrackAsync(cancellationToken));
+
     public Task EjectToCleanAsync(CancellationToken cancellationToken) =>
         Ask(() => _session.EjectToCleanAsync(cancellationToken));
 

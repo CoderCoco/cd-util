@@ -213,6 +213,8 @@ public sealed partial class DiscSession
             Cover = CoverOf(identity),
             NameChoices = choices,
             CanStopHere = _reading is { } run && CanStopHere(run),
+            CanPass = _reading is { } passing && CanPass(passing),
+            PassWaiting = _reading?.Passing?.What,
             CleaningOffered = _reading is { } offering && offering.Identity == identity && CleaningOnOffer(offering),
         };
     }
@@ -376,6 +378,8 @@ public sealed partial class DiscSession
         {
             // @spec SES-221
             StillChecking = item.StillChecking,
+            // @spec SES-363
+            Skipped = item.Skipped,
             Rebuilt = item.Rebuilt,
             // @spec SES-298
             Splits = item.Splits,

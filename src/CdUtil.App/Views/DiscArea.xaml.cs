@@ -225,6 +225,22 @@ public partial class DiscArea : UserControl
         }
     }
 
+    private async void OnJumpAhead(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await model.JumpAheadAsync();
+        }
+    }
+
+    private async void OnSkipTrack(object sender, RoutedEventArgs e)
+    {
+        if (_model is { } model)
+        {
+            await model.SkipTrackAsync();
+        }
+    }
+
     private void OnStopHere(object sender, RoutedEventArgs e) => _model?.AskStopHere();
 
     private void OnCancelStopHere(object sender, RoutedEventArgs e) => _model?.CancelStopHere();

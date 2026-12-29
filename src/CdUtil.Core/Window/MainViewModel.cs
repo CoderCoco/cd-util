@@ -94,7 +94,10 @@ public sealed class ItemViewModel : ViewModelBase
 
     /// <summary>The state in words.</summary>
     // @spec UI-230, UI-231
-    public string StateText =>
+    // @spec UI-640
+    public string StateText => _item.Skipped ? Status + ", skipped" : Status;
+
+    private string Status =>
         RowStatus.Words(_item, Standing) is { } words ? words
         : _item.Rebuilt is { } rebuilt && RipWords.IsPlaced(State)
             ? string.Create(CultureInfo.InvariantCulture, $"repaired: {rebuilt.Places.Count} {(rebuilt.Places.Count == 1 ? "spot" : "spots")}")
@@ -407,6 +410,8 @@ public sealed partial class MainViewModel : ViewModelBase
     private string? _repairLine;
     private string? _timeLeftLine;
     private bool _canStopHere;
+    private bool _canPass;
+    private PassRequest? _passWaiting;
     private bool _stoppedHere;
     private string? _stopHereQuestion;
     private bool _repair = true;
@@ -816,6 +821,26 @@ public sealed partial class MainViewModel : ViewModelBase
     // @spec UI-236
     public string? TimeLeftLine => _timeLeftLine;
 
+    /// <summary>A track is being read that can be jumped ahead in or skipped.</summary>
+    // @spec UI-638
+    public bool CanPass => _canPass;
+
+    // @spec UI-639
+    public string? PassText => _passWaiting switch
+    {
+        PassRequest.Jump => "Will jump when the drive answers",
+        PassRequest.Skip => "Will skip when the drive answers",
+        _ => null,
+    };
+
+    public bool CanJump => _passWaiting != PassRequest.Skip;
+
+    public bool CanSkip => _passWaiting != PassRequest.Skip;
+
+    public Task JumpAheadAsync() => _session.JumpAheadAsync(CancellationToken.None);
+
+    public Task SkipTrackAsync() => _session.SkipTrackAsync(CancellationToken.None);
+
     // @spec UI-229
     public bool CanStopHere => _canStopHere;
 
@@ -870,6 +895,14 @@ public sealed partial class MainViewModel : ViewModelBase
                 : null,
             nameof(TimeLeftLine));
         Set(ref _canStopHere, now?.CanStopHere ?? false, nameof(CanStopHere));
+        Set(ref _canPass, now?.CanPass ?? false, nameof(CanPass));
+        if (_passWaiting != now?.PassWaiting)
+        {
+            _passWaiting = now?.PassWaiting;
+            Raise(nameof(PassText));
+            Raise(nameof(CanJump));
+            Raise(nameof(CanSkip));
+        }
         if (!_canStopHere)
         {
             CancelStopHere();

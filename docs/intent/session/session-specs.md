@@ -338,3 +338,10 @@ Design: `session-design.md`
 
 - [x] **SES-380**: When asked to change a disc's songs, Session shall have Naming change them (NAME-181), without requiring the disc.
 - [x] **SES-381**: Session shall mark a finished disc's entry as one whose songs can be edited while its audio tracks have an applied naming result.
+
+## Jump and skip
+
+- [x] **SES-360**: While a track of the disc being read is being read, and the disc's reading is not being started over, Session shall offer to jump ahead in the track and to skip it.
+- [x] **SES-361**: When a jump or a skip is chosen, Session shall have the rip pipeline do it for the track being read, without asking for confirmation.
+- [x] **SES-362**: From a choice of jump or skip until the rip pipeline has acted on it, Session shall provide which is waiting.
+- [x] **SES-363**: With each audio track, Session shall provide whether it was skipped.

@@ -739,6 +739,8 @@ public class SessionHostTests
         public Task SetRepairAsync(bool repair, CancellationToken cancellationToken) => Done("SetRepair");
         public Task SetRepairOnCardAsync(bool onCard, CancellationToken cancellationToken) => Done("SetRepairOnCard");
         public Task StopHereAsync(CancellationToken cancellationToken) => Done("StopHere");
+        public Task JumpAheadAsync(CancellationToken cancellationToken) => Done("JumpAhead");
+        public Task SkipTrackAsync(CancellationToken cancellationToken) => Done("SkipTrack");
 
         public Task EjectToCleanAsync(CancellationToken cancellationToken) => Done("EjectToClean");
 

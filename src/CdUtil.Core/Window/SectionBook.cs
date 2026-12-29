@@ -100,7 +100,7 @@ internal sealed class SectionBook
 
         // A stretch to confirm that lies among a section's spots belongs to that section. The others make
         // sections of their own, grouped only as far as the next section, so that none runs over another.
-        // @spec UI-605, UI-638
+        // @spec UI-605, UI-664
         found = found.OrderBy(f => f.Core.StartSector).ToList();
         var between = new List<TrackStretch>();
         foreach (var stretch in item.ToConfirm)

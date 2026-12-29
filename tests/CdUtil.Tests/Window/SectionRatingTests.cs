@@ -43,7 +43,7 @@ public class SectionRatingTests
     /// <summary>The first section spans sectors 600 to 2400: 8 s to 32 s.</summary>
     private static ItemView Split(params int[] dividers) => Track() with { Splits = new[] { new SectionSplit(600, 1800, dividers) } };
 
-    // @spec UI-605, UI-638
+    // @spec UI-605, UI-664
     [Fact]
     public void Stretches_to_confirm_among_flagged_spots_never_make_sections_that_overlap()
     {

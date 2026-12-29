@@ -16,6 +16,9 @@ internal sealed class ReadJob
     /// <summary>Carry on from the checkpoint on disk, where there is one.</summary>
     public bool Resume { get; init; }
 
+    /// <summary>The track is read again, and has files a skip is to keep.</summary>
+    public bool Again { get; init; }
+
     public TrackCheckpoint? Checkpoint;
 
     public bool FirstDone => Checkpoint is { } c && (c.Pass == ReadPass.Second || c.NextSector >= Track.LengthSectors);
@@ -239,9 +242,11 @@ internal sealed partial class DiscReader
         _pcm = job.Pcm;
         _state = job.State;
         _verify = job.Verify;
+        _again = job.Again;
         _checkpoint = next;
         _work = null;
         _holding = false;
+        ForgetAsksForOtherTracks();
     }
 
     // @spec RIP-064, RIP-065, RIP-066, RIP-067, RIP-072, RIP-152
@@ -252,6 +257,8 @@ internal sealed partial class DiscReader
         _pcm = job.Pcm;
         _state = job.State;
         _verify = job.Verify;
+        _again = job.Again;
+        ForgetAsksForOtherTracks();
         await StartTrackAsync(job.Resume || resumeAfterPause);
         job.Checkpoint = _checkpoint;
 
@@ -279,15 +286,25 @@ internal sealed partial class DiscReader
         var hard = _checkpoint.HardRegions.Count;
         try
         {
+            _passable = true;
             await read();
+        }
+        catch (PassAskedException)
+        {
+            _passable = false;
+            await PassAsync(_checkpoint.NextSector);
+            Tell(jobs, hooks);
+            return;
         }
         catch (DriveDropException drop)
         {
+            _passable = false;
             await HandleDropAsync(drop.Kind);
             if (_stage == ReadStage.FirstRead) await hooks.ChunkReadAsync(jobs);
             return;
         }
 
+        _passable = false;
         _readsDone++;
         ReportProgress();
         Tell(jobs, hooks);
@@ -343,8 +360,17 @@ internal sealed partial class DiscReader
             while (cp.NextSector < range[1])
             {
                 if (hooks.EndRequested) return;
-                await ChunkAsync(() => SecondPassChunkAsync(range[1]), jobs, hooks);
+                // What was jumped over is not asked for.
+                // @spec RIP-290
+                if (cp.Passed.FirstOrDefault(p => cp.NextSector >= p[0] && cp.NextSector < p[1]) is { } passed)
+                {
+                    cp.NextSector = passed[1];
+                    continue;
+                }
+                var end = cp.Passed.Where(p => p[0] > cp.NextSector).Select(p => p[0]).Append(range[1]).Min();
+                await ChunkAsync(() => SecondPassChunkAsync(end), jobs, hooks);
             }
+            if (cp.Skipped) break;
         }
         cp.SecondDone = true;
         await SaveCheckpointAsync();
@@ -372,11 +398,21 @@ internal sealed partial class DiscReader
                 await GateAsync();
                 try
                 {
+                    _passable = true;
                     await RetrySilentChunkAsync(sector, count);
+                    _passable = false;
+                    break;
+                }
+                catch (PassAskedException)
+                {
+                    _passable = false;
+                    var from = await PassAsync(sector);
+                    while (next < sectors.Count && sectors[next] < from) next++;
                     break;
                 }
                 catch (DriveDropException drop)
                 {
+                    _passable = false;
                     await HandleDropAsync(drop.Kind);
                 }
             }
@@ -524,11 +560,19 @@ internal sealed partial class DiscReader
                 await GateAsync();
                 try
                 {
+                    _passable = true;
                     await ReReadAsync(spot);
+                    _passable = false;
                     break;
+                }
+                catch (PassAskedException)
+                {
+                    _passable = false;
+                    await PassAsync(spot.Start);
                 }
                 catch (DriveDropException drop)
                 {
+                    _passable = false;
                     await HandleDropAsync(drop.Kind);
                     // Its own read did this, so the next spot is read instead.
                     if (spot.SetAside) break;
@@ -750,13 +794,18 @@ internal sealed partial class DiscReader
             _diagnostics.Log(LogLevel.Warning, "RipPipeline", Disc,
                 $"Track {_track.Number}: gave up the spot at sector {spot.Start}, "
                 + (inPatch ? "in a patch that stalls the drive" : $"which stalled the drive {spot.Stalls} times"));
-            // Fewer reads than three are no vote: what is stored is kept.
-            if (Reads(spot).Count >= 3) Vote(spot, stalled: true);
-            else
-            {
-                Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: false, stalled: true);
-                DropSpot(spot);
-            }
+            GiveUpSpot(spot);
+        }
+    }
+
+    /// <summary>Re-reads a spot no more. Fewer reads than three are no vote: what is stored is kept.</summary>
+    private void GiveUpSpot(Spot spot)
+    {
+        if (Reads(spot).Count >= 3) Vote(spot, stalled: true);
+        else
+        {
+            Flag(FlaggedRegionKind.Unchecked, spot.Start, spot.Length, skipped: false, stalled: true);
+            DropSpot(spot);
         }
     }
 

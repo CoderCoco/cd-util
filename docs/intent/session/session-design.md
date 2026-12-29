@@ -242,6 +242,14 @@ need the disc either.
 
 Resuming is the default for an unfinished disc, and almost always right. Start over is the person's way to say otherwise: for an unfinished disc in the drive it throws away what was read but not yet placed and reads the whole disc again, with the Verify setting and output formats in effect at that moment. It behaves like Rip again in what it keeps: files already in the library stay until their freshly read versions replace them, and the disc's naming is untouched. A finished disc has Rip again instead.
 
+## Jump and skip
+
+While a track is being read, Session offers to jump 5 seconds ahead in it or to
+skip the song, and passes the choice to the rip pipeline, which says what each
+leaves. Until the reading has acted on it, Session says that it is waiting for
+the drive, so a press during a stall is seen to have been taken. Neither asks for
+confirmation: what was passed over can be read again.
+
 ## Activity list
 
 Session keeps the last three things that happened to the disc being read, newest first, each stamped with the time: the activities the rip pipeline reports, a track being read and handed to encoding, a track being saved, and the drive dropping away and coming back. It is a glance at what the app is doing now, not a history: it is not stored, starts empty each run, and on a rough stretch of disc older entries simply fall off. Entries are structured; the window words them.
