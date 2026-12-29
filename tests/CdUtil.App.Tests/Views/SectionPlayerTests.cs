@@ -524,7 +524,7 @@ public class SectionPlayerTests
                 var words = Words(view);
                 foreach (var expected in new[]
                 {
-                    "Use", "A guess only changes this part. The song keeps its label.", "0:43 – 0:49 · marked by you", "Mark a part", "1:40.0 – 1:44.0",
+                    "Use", "0:43 – 0:49 · marked by you", "Mark a part", "1:40.0 – 1:44.0",
                 })
                 {
                     Assert.Contains(expected, words);

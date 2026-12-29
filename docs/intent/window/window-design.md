@@ -262,7 +262,7 @@ A stretch Session offers to confirm (one the drive agreed on only after re-readi
 
 A long section can be bad in one place and fine elsewhere, so it can be split. The split editor shows the section alone, zoomed to its width, with a divider between pieces. A divider is added at the playhead or where the bar is double-clicked, moved by dragging, and removed by joining a piece with the next. Pieces are at least a second long, since times are shown in seconds. A divider being dragged moves on screen at once and is recorded when it is let go.
 
-A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two rebuilt places overlaps, each section ends half way between them.
+A section is the same object wherever it is listed, like its clip, so an open editor and the playhead survive the lists being brought up to date. Neighbouring sections never share a sector: where the audio heard around two of them overlaps, each section ends half way between them. Stretches to confirm can lie all through a track, among its other spots, so one that falls among a section's spots is part of that section, and the rest are grouped only as far as the next section. A rating is then of one section and no other: it replaces what was said of those sectors alone, and what a wider rating said of the sectors either side stands.
 
 ### The section player
 
@@ -305,15 +305,15 @@ marked `in use`. Pressing `Best guess` or `AI guess` puts it in, and the section
 it; pressing `As read` takes it out. While a guess is in, a `Hear it` line
 under the row plays the kept clip as read, so the two can be compared. The row says
 `Putting in the guess…` while that works, and `Nothing here stands out to
-change` where the guess found nothing. Under it a quiet line says that a guess
-changes only this part and the song keeps its damage label. The row is not
+change` where the guess found nothing. A guess changes only that part, and
+the song keeps its damage label. The row is not
 offered while an attempt of the track is chosen, nor an attempt while a guess
 is in.
 
 The first AI guess on a disc waits while the app learns the disc's sound: the
 row says `Learning this CD's sound… 40%` with `Stop`. Where no track of the disc
-matches other rips, `AI guess` is disabled with `Nothing to learn from: no song
-on this CD matched other rips`.
+matches other rips, `AI guess` is disabled, and hovering it says `Nothing to learn
+from: no song on this CD matched other rips`.
 
 ```
 ┌ (▶) 0:42 – 0:45 · 4 spots                          0:00 / 0:03 ┐
@@ -321,7 +321,6 @@ on this CD matched other rips`.
 │     Rate it [1][2][3][4][5]  Bad                       Split…  │
 │     Use  [As read]  [Best guess · in use]  [AI guess]          │
 │     Hear it  [(▶) As read]                                     │
-│     A guess only changes this part. The song keeps its label.  │
 └────────────────────────────────────────────────────────────────┘
 ```
 

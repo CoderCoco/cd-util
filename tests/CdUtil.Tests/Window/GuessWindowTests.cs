@@ -49,7 +49,6 @@ public class GuessWindowTests
         Assert.True(section.OffersUse);
         Assert.True(section.AsReadInUse);
         Assert.False(section.GuessInUse);
-        Assert.Equal("A guess only changes this part. The song keeps its label.", section.GuessNote);
 
         _ = section.UseGuessAsync();
 

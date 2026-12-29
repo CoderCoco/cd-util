@@ -41,7 +41,7 @@ public sealed partial class DiscSession
             return item with
             {
                 Heard = (item.Heard ?? Array.Empty<HeardSection>())
-                    .Where(h => !h.Overlaps(startSector, lengthSectors))
+                    .SelectMany(h => Outside(h, section, item))
                     .Concat(SectionRatings.Carried(before, split.Pieces()))
                     .ToList(),
                 Splits = (item.Splits ?? Array.Empty<SectionSplit>())
@@ -54,6 +54,29 @@ public sealed partial class DiscSession
     }
 
     private static IReadOnlyList<TrackStretch> SpotsToHear(DiscItem item) => SectionRatings.Spots(item);
+
+    /// <summary>
+    /// What is left of something said once a stretch is judged anew: all of it where they are apart, and
+    /// otherwise each side of the stretch that still holds a section's spot.
+    /// </summary>
+    // @spec SES-290
+    private static IEnumerable<HeardSection> Outside(HeardSection said, TrackStretch stretch, DiscItem item)
+    {
+        if (!said.Overlaps(stretch.StartSector, stretch.LengthSectors))
+        {
+            return new[] { said };
+        }
+
+        var listed = SpotsToHear(item).Concat(SectionRatings.ToConfirm(item)).Concat(SectionRatings.Marked(item)).ToArray();
+        var end = said.StartSector + said.LengthSectors;
+        return new[]
+            {
+                new TrackStretch(said.StartSector, stretch.StartSector - said.StartSector),
+                new TrackStretch(stretch.EndSector, end - stretch.EndSector),
+            }
+            .Where(side => side.LengthSectors > 0 && listed.Any(side.Holds))
+            .Select(side => new HeardSection(side.StartSector, side.LengthSectors, said.Fine, said.Rating));
+    }
 
     // @spec SES-290, SES-296
     private bool CanRate(DiscIdentity disc, int trackNumber, TrackStretch stretch)
@@ -96,8 +119,9 @@ public sealed partial class DiscSession
             var marked = SectionRatings.Marked(item);
             bool Inside(TrackStretch s) => marked.Any(m => m.Holds(s));
             var heard = (item.Heard ?? Array.Empty<HeardSection>())
-                .Where(h => !h.Overlaps(stretch.StartSector, stretch.LengthSectors)
-                    || Inside(new TrackStretch(h.StartSector, h.LengthSectors)) != Inside(stretch))
+                .SelectMany(h => Inside(new TrackStretch(h.StartSector, h.LengthSectors)) != Inside(stretch)
+                    ? new[] { h }
+                    : Outside(h, stretch, item))
                 .ToList();
             if (said is not null)
             {
