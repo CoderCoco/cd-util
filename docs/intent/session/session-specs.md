@@ -333,3 +333,10 @@ Design: `session-design.md`
 - [x] **SES-357**: With each audio track of a finished disc, Session shall provide how many tracks of its disc can be learnt from, and with each guess which kind it is.
 - [x] **SES-358**: When asked for a guess of one kind for a part whose guess is of the other kind, Session shall have the guess in taken out (SES-350) before the one asked for is put in.
 - [x] **SES-340**: When a track whose damage mark is pending is saved, Session shall have the disc's tracks marked.
+
+## Jump and skip
+
+- [ ] **SES-360**: While a track of the disc being read is being read, and the disc's reading is not being started over or ended early, Session shall offer to jump ahead in the track and to skip it.
+- [ ] **SES-361**: When a jump or a skip is chosen, Session shall have the rip pipeline do it for the track being read, without asking for confirmation.
+- [ ] **SES-362**: From a choice of jump or skip until the rip pipeline has acted on it, Session shall provide which is waiting.
+- [ ] **SES-363**: With each audio track, Session shall provide whether it was skipped.

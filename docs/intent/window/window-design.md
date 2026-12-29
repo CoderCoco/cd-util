@@ -539,6 +539,13 @@ An unfinished disc in the drive has a `Start over` button beside it. Because one
 
 Settings carry two checkboxes, `MP3` and `FLAC`. The last one ticked cannot be cleared. While a disc is being read they carry the same note as Verify: a change takes effect from the next disc.
 
+### Jump and skip
+
+The Right now card carries `Jump 5 seconds` and `Skip this song` while Session
+offers them. After a press it shows `Will jump when the drive answers` or `Will
+skip when the drive answers` until it has happened. A skipped song's row says
+`skipped`, together with whatever flags the audio passed over gives it.
+
 ## Settings, setup and the small windows
 
 These share one look: a side-coloured surface with rounded edges, a heading in

@@ -272,3 +272,21 @@ Design: `rip-pipeline-design.md`
 - [x] **RIP-269**: When a track is read again as a deep read, the rip pipeline shall start from its audio not yet saved, or else its FLAC decoded, and shall re-read in the rounds only the parts of its stalled regions, in pieces of at most 26 sectors.
 - [x] **RIP-270**: When a deep read ends with no fewer flagged sectors than the track had, or has no audio to start from, the rip pipeline shall keep the track, its files and its regions as they were.
 - [x] **RIP-271**: While reading a spot of a deep read, the rip pipeline shall not give it up for a patch or skip it for repeated drops, and shall give it up only after 8 stalls of its own.
+
+## Jumping ahead and skipping a song
+
+- [ ] **RIP-284**: While a track is being read, when asked to jump ahead in it or to skip it, the rip pipeline shall let the read in hand finish and act on the request before making any further request of the drive.
+- [ ] **RIP-285**: While the drive is being waited for, the rip pipeline shall hold a request to jump or skip and act on it once the drive answers, and shall add together jumps asked for before one is acted on.
+- [ ] **RIP-286**: If a request to jump or skip names a track that is no longer the one being read, then the rip pipeline shall ignore it.
+- [ ] **RIP-287**: When a jump is made in the first read, the rip pipeline shall store silence for the next 5 seconds of the track, never past its end, record them as an unreadable region marked as stalled, and continue after them.
+- [ ] **RIP-288**: When a jump is made in the second read, the rip pipeline shall keep the stored audio of the next 5 seconds of the track, record as unchecked and stalled what of them is not already unreadable, and continue after them.
+- [ ] **RIP-289**: When a jump is made in a round, the rip pipeline shall give up every unsettled spot of the track that starts within the 5 seconds from the start of the spot being read, voting those with 3 reads or more and otherwise keeping the stored audio and recording it as unchecked, each region marked as stalled.
+- [ ] **RIP-290**: The rip pipeline shall keep in the track checkpoint the audio jumped over, and shall not ask the drive for it again in that reading of the disc, the reading after cleaning included.
+- [ ] **RIP-291**: When a track is skipped in the first read, the rip pipeline shall store silence for all of it not yet read, record that as an unreadable region marked as stalled, save the track, and read it no more.
+- [ ] **RIP-292**: When a track is skipped before any sector of it has been read, the rip pipeline shall mark it unreadable and make no file for it.
+- [ ] **RIP-293**: When a track is skipped in the second read or a round, the rip pipeline shall pass over the position it is at as a jump does, give up every unsettled spot of the track as in RIP-289, read it no more, and flag no audio only for want of a second read.
+- [ ] **RIP-294**: When a track has been skipped, the rip pipeline shall record it as skipped in the disc record until it is read again from its start.
+- [ ] **RIP-295**: When a track read afresh after cleaning is skipped, the rip pipeline shall take up the earlier read of it where that lost less audio than the new one.
+- [ ] **RIP-296**: When a track of a disc being read again is skipped, the rip pipeline shall end the reading of that track with its files and record as they were, and continue with the next.
+- [ ] **RIP-297**: When a reading of a track again, in which a jump was made, ends with more flagged sectors than the track had, the rip pipeline shall keep the track, its files and its regions as they were.
+- [ ] **RIP-298**: The rip pipeline shall not count a skipped or jumped-within track toward offering cleaning or setting a disc aside to be cleaned, nor read it afresh when the disc is back.
