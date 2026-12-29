@@ -336,7 +336,7 @@ Design: `session-design.md`
 
 ## Jump and skip
 
-- [ ] **SES-360**: While a track of the disc being read is being read, and the disc's reading is not being started over or ended early, Session shall offer to jump ahead in the track and to skip it.
-- [ ] **SES-361**: When a jump or a skip is chosen, Session shall have the rip pipeline do it for the track being read, without asking for confirmation.
-- [ ] **SES-362**: From a choice of jump or skip until the rip pipeline has acted on it, Session shall provide which is waiting.
-- [ ] **SES-363**: With each audio track, Session shall provide whether it was skipped.
+- [x] **SES-360**: While a track of the disc being read is being read, and the disc's reading is not being started over, Session shall offer to jump ahead in the track and to skip it.
+- [x] **SES-361**: When a jump or a skip is chosen, Session shall have the rip pipeline do it for the track being read, without asking for confirmation.
+- [x] **SES-362**: From a choice of jump or skip until the rip pipeline has acted on it, Session shall provide which is waiting.
+- [x] **SES-363**: With each audio track, Session shall provide whether it was skipped.

@@ -20,11 +20,16 @@ public sealed partial class AudioRipPipeline
 
     private static int LostSectors(TrackCheckpoint checkpoint) => checkpoint.Regions.Where(Lost).Sum(r => r.LengthSectors);
 
+    private static bool PassedOver(TrackCheckpoint checkpoint) => checkpoint.Skipped || checkpoint.Passed.Count > 0;
+
     /// <summary>The tracks that would not read, and those that differ while others match.</summary>
     // @spec RIP-218
     private (List<int> Unreadable, List<int> Differing) Damage(DiscIdentity disc)
     {
-        var items = AudioItems(disc).ToList();
+        // @spec RIP-298
+        var items = AudioItems(disc)
+            .Where(i => !i.Skipped && !(LoadCheckpoint(disc, StatePath(disc, i.TrackNumber!.Value)) is { } c && PassedOver(c)))
+            .ToList();
         var unreadable = items.Where(i => i.State == ItemState.Unreadable
                 || (LoadCheckpoint(disc, StatePath(disc, i.TrackNumber!.Value))?.Regions ?? i.FlaggedRegions.ToList()).Any(Lost))
             .Select(i => i.TrackNumber!.Value).ToList();

@@ -112,6 +112,9 @@ public sealed record ItemView(
     public bool StillChecking { get; init; }
     public RebuiltInfo? Rebuilt { get; init; }
 
+    /// <summary>The person skipped the rest of this track. Serves SES-363.</summary>
+    public bool Skipped { get; init; }
+
     /// <summary>The sections of the track split into pieces, and what its files are marked with. Serves SES-298.</summary>
     public IReadOnlyList<SectionSplit>? Splits { get; init; }
     public DamageMark? Mark { get; init; }
@@ -200,6 +203,12 @@ public sealed record NowView(
     /// <summary>The disc's cover; null where there is nothing to say of one. Serves SES-310.</summary>
     public DiscCover? Cover { get; init; }
     public bool CanStopHere { get; init; }
+
+    /// <summary>A track is being read that can be jumped ahead in or skipped. Serves SES-360.</summary>
+    public bool CanPass { get; init; }
+
+    /// <summary>The jump or skip waiting to be acted on; null when none is. Serves SES-362.</summary>
+    public PassRequest? PassWaiting { get; init; }
 
     /// <summary>The disc is struggling, and can be ejected to be cleaned. Serves SES-226.</summary>
     public bool CleaningOffered { get; init; }
@@ -647,6 +656,12 @@ public interface ISession
 
     /// <summary>Stop here and keep what I have.</summary>
     Task StopHereAsync(CancellationToken cancellationToken);
+
+    /// <summary>Jumps 5 seconds ahead in the track being read. Serves SES-361.</summary>
+    Task JumpAheadAsync(CancellationToken cancellationToken);
+
+    /// <summary>Skips the rest of the track being read. Serves SES-361.</summary>
+    Task SkipTrackAsync(CancellationToken cancellationToken);
 
     /// <summary>Takes up the offer to clean the disc being read: it stops and ejects. Serves SES-227.</summary>
     Task EjectToCleanAsync(CancellationToken cancellationToken);

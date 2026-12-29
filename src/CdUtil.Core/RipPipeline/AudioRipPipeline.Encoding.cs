@@ -336,6 +336,7 @@ public sealed partial class AudioRipPipeline
                 // @spec RIP-191
                 // @spec SES-299
                 SoundsFine = false,
+                Skipped = false,
                 Heard = null,
                 Splits = null,
                 // @spec SES-352
@@ -404,6 +405,7 @@ public sealed partial class AudioRipPipeline
                     RegionsSoFar = null,
                     Verdict = job.Verdict,
                     SoundsFine = false,
+                    Skipped = false,
                     Heard = null,
                     Splits = null,
                     Guesses = null,

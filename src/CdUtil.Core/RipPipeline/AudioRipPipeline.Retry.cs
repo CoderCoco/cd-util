@@ -223,6 +223,7 @@ public sealed partial class AudioRipPipeline
                 Checked = true,
                 FlaggedRegions = Array.Empty<FlaggedRegion>(),
                 SoundsFine = false,
+                Skipped = false,
                 Heard = null,
                 Splits = null,
                 Attempts = null,

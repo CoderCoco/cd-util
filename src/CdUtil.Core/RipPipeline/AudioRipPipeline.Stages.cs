@@ -95,10 +95,10 @@ public sealed partial class AudioRipPipeline
     private async Task<TrackReading> ReadOneAsync(
         DiscReader reader, Comparing? comparing, TocTrack track, string pcm, string state, bool verify, bool resume, TrackCheck check)
     {
-        var job = new ReadJob { Track = track, Pcm = pcm, State = state, Verify = verify, Resume = resume };
+        var job = new ReadJob { Track = track, Pcm = pcm, State = state, Verify = verify, Resume = resume, Again = true };
         await reader.ReadStagesAsync(new[] { job }, new OneTrack(this, reader, comparing, check));
         var checkpoint = job.Checkpoint!;
-        return new TrackReading(checkpoint.AnyRead, checkpoint.Regions.ToList());
+        return new TrackReading(checkpoint.AnyRead, checkpoint.Regions.ToList(), checkpoint.Passed.Count > 0);
     }
 
     private sealed class OneTrack : IStageHooks
@@ -376,10 +376,18 @@ public sealed partial class AudioRipPipeline
         {
             var track = job.Track.Number;
             if (_pipeline.LoadCheckpoint(_disc, job.State + Before) is not { } before) return;
+            var skipped = job.Checkpoint!.Skipped;
             if (!Proven(job) && LostSectors(job.Checkpoint!) > LostSectors(before))
             {
                 _pipeline.CopyFile(job.Pcm + Before, job.Pcm);
                 before.Changed = true;
+                // A skip reads no more of the track, whichever read is kept.
+                // @spec RIP-295
+                if (skipped)
+                {
+                    before.Skipped = before.SecondDone = true;
+                    before.Spots.Clear();
+                }
                 job.Checkpoint = before;
                 await _reader.SaveAsync(job);
                 _comparing?.SetNothingRead(track, !before.AnyRead);
@@ -401,7 +409,9 @@ public sealed partial class AudioRipPipeline
         {
             if (!MayAsk || Entry.Cleaning is not null) return;
             var checkpoints = jobs.Select(j => j.Checkpoint).OfType<TrackCheckpoint>().ToList();
-            var lost = checkpoints.SelectMany(c => c.Regions).Where(Lost).ToList();
+            // What the person chose to pass over says nothing about dirt.
+            // @spec RIP-298
+            var lost = checkpoints.Where(c => !PassedOver(c)).SelectMany(c => c.Regions).Where(Lost).ToList();
             var drops = checkpoints.Select(c => c.DropCounts.Values.Sum()).DefaultIfEmpty().Max();
             if (lost.Count < StrugglingPlaces && lost.Sum(r => r.LengthSectors) < StrugglingSectors && drops < StrugglingDrops)
                 return;

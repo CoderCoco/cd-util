@@ -20,7 +20,7 @@ internal sealed class ReadingStoppedException : Exception
 }
 
 /// <summary>What reading one track produced. The audio is in the working file unless nothing was read.</summary>
-internal sealed record TrackReading(bool AnyRead, IReadOnlyList<FlaggedRegion> Regions);
+internal sealed record TrackReading(bool AnyRead, IReadOnlyList<FlaggedRegion> Regions, bool Jumped);
 
 /// <summary>
 /// Changes the recovered and hard-to-read regions the disc record holds for a track. Returning
@@ -814,6 +814,7 @@ internal sealed partial class DiscReader
     private async Task<(byte[]? Data, bool Slow)> ReadTimedAsync(int start, int count)
     {
         _cancellation.ThrowIfCancellationRequested();
+        ThrowIfPassAsked();
         var asked = _clock.Now;
         var measuredFrom = _meter.Asked();
         var result = await _context.Drive.ReadAudioAsync(start, count, _cancellation);

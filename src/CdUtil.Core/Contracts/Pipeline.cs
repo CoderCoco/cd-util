@@ -1,5 +1,12 @@
 namespace CdUtil.Core.Contracts;
 
+/// <summary>What the person asks of the track being read: 5 seconds further on, or no more of it.</summary>
+public enum PassRequest
+{
+    Jump,
+    Skip,
+}
+
 /// <summary>Which pass of a track is running. Serves RIP-020, RIP-060, RIP-110, UI-022.</summary>
 public enum ReadPass
 {
@@ -303,6 +310,12 @@ public interface IRipPipeline
 
     /// <summary>Ends the disc's reading after its first read, keeping what there is.</summary>
     Task EndReadingEarlyAsync(DiscIdentity disc);
+
+    /// <summary>
+    /// Jumps ahead in the track being read, or skips the rest of it. Completes once the reading has
+    /// acted on it, or will not. Serves RIP-284..298.
+    /// </summary>
+    Task PassAsync(DiscIdentity disc, int track, PassRequest what);
 
     /// <summary>Flags whatever of an unfinished disc was never settled.</summary>
     Task FlagUnsettledAsync(DiscIdentity disc, CancellationToken cancellationToken);

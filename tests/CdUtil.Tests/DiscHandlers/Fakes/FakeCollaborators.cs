@@ -20,6 +20,8 @@ internal sealed class FakeRipPipeline : IRipPipeline
 
     public Task EndReadingEarlyAsync(DiscIdentity disc) => Task.CompletedTask;
 
+    public Task PassAsync(DiscIdentity disc, int track, PassRequest what) => Task.CompletedTask;
+
     public Task<CleaningAsk> SetAsideToCleanAsync(DiscIdentity disc, CancellationToken cancellationToken)
         => Task.FromResult(new CleaningAsk(true, Array.Empty<int>(), Array.Empty<int>()));
 

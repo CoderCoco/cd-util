@@ -523,6 +523,6 @@ Design: `window-design.md`
 
 ## Jump and skip
 
-- [ ] **UI-638**: While Session offers jumping and skipping, the Right now card shall show `Jump 5 seconds` and `Skip this song`.
-- [ ] **UI-639**: While Session provides a jump or a skip as waiting, the Right now card shall show `Will jump when the drive answers` or `Will skip when the drive answers`; `Jump 5 seconds` shall stay usable while a jump waits, and both buttons shall be disabled while a skip waits.
-- [ ] **UI-640**: While Session provides a track as skipped, the window shall show `skipped` in its row, beside whatever else its status says.
+- [x] **UI-638**: While Session offers jumping and skipping, the Right now card shall show `Jump 5 seconds` and `Skip this song`.
+- [x] **UI-639**: While Session provides a jump or a skip as waiting, the Right now card shall show `Will jump when the drive answers` or `Will skip when the drive answers`; `Jump 5 seconds` shall stay usable while a jump waits, and both buttons shall be disabled while a skip waits.
+- [x] **UI-640**: While Session provides a track as skipped, the window shall show `skipped` in its row, beside whatever else its status says.

@@ -28,6 +28,9 @@ public sealed partial class AudioRipPipeline : IRipPipeline
     private readonly object _folderGate = new();
 
     private readonly Dictionary<DiscIdentity, DiscProgress> _discs = new();
+
+    /// <summary>The reader of each disc being read, to be asked to jump or skip.</summary>
+    private readonly Dictionary<DiscIdentity, DiscReader> _readers = new();
     private int _generation;
 
     public AudioRipPipeline(
@@ -125,6 +128,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         var reader = new DiscReader(context, audio, _working, _fs, _clock, _events, _diagnostics, _folderGate, _audioGate,
             (track, change) => ChangeSpotsAsync(disc, track, change, cancellationToken), cancellationToken);
         context.PresenceGuard.Dropped += reader.OnDropped;
+        lock (_gate) _readers[disc] = reader;
         var completed = false;
         // @spec RIP-184
         var comparing = StartComparing(disc, toc);
@@ -195,6 +199,8 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
         finally
         {
+            lock (_gate) _readers.Remove(disc);
+            reader.CloseAsks();
             await reader.RestoreDriveRetriesAsync();
             context.PresenceGuard.Dropped -= reader.OnDropped;
             if (cancellationToken.IsCancellationRequested) comparing?.Cancel.Cancel();
@@ -232,6 +238,7 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 ReadingAgain = null,
                 Verdict = null,
                 SoundsFine = false,
+                Skipped = false,
                 Heard = null,
                 Splits = null,
                 // @spec SES-352
@@ -285,6 +292,11 @@ public sealed partial class AudioRipPipeline : IRipPipeline
             reading = await ReadOneAsync(reader, comparing, track, candidate, state, verify, resume: false, check);
             completed = true;
         }
+        // @spec RIP-296
+        catch (TrackSkippedException)
+        {
+            return;
+        }
         finally
         {
             // @spec RIP-124
@@ -297,11 +309,11 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         cancellationToken.ThrowIfCancellationRequested();
 
         var keep = reading.AnyRead;
-        if (keep && mode == ReadMode.TryThoseAgain)
-        {
-            var existing = item.State == ItemState.Unreadable ? track.LengthSectors : item.FlaggedRegions.Sum(r => r.LengthSectors);
-            keep = reading.Regions.Sum(r => r.LengthSectors) < existing;
-        }
+        var existing = item.State == ItemState.Unreadable ? track.LengthSectors : item.FlaggedRegions.Sum(r => r.LengthSectors);
+        if (keep && mode == ReadMode.TryThoseAgain) keep = reading.Regions.Sum(r => r.LengthSectors) < existing;
+        // Audio jumped over must not replace audio there was.
+        // @spec RIP-297
+        if (keep && reading.Jumped) keep = reading.Regions.Sum(r => r.LengthSectors) <= existing;
         if (!keep)
         {
             _diagnostics.Log(LogLevel.Info, "RipPipeline", disc, $"Track {track.Number}: read again, the existing files are kept");
@@ -354,11 +366,24 @@ public sealed partial class AudioRipPipeline : IRipPipeline
         }
 
         var check = new TrackCheck();
-        var reading = await ReadOneAsync(reader, comparing, track, pcm, state, verify, resume: true, check);
+        TrackReading reading;
+        try
+        {
+            reading = await ReadOneAsync(reader, comparing, track, pcm, state, verify, resume: true, check);
+        }
+        // @spec RIP-296
+        catch (TrackSkippedException)
+        {
+            await GotNothingAsync(disc, track.Number, pcm, cancellationToken);
+            return;
+        }
         cancellationToken.ThrowIfCancellationRequested();
         // A deep read starts from the audio there is, so it has to leave less of it flagged.
         // @spec RIP-270
         if (!reading.AnyRead
+            // @spec RIP-297
+            || (reading.Jumped && reading.Regions.Sum(r => r.LengthSectors)
+                > (item.State == ItemState.Unreadable ? track.LengthSectors : item.FlaggedRegions.Sum(r => r.LengthSectors)))
             || (marker.Deep && reading.Regions.Sum(r => r.LengthSectors) >= item.FlaggedRegions.Sum(r => r.LengthSectors)))
         {
             await GotNothingAsync(disc, track.Number, pcm, cancellationToken);
@@ -721,6 +746,14 @@ public sealed partial class AudioRipPipeline : IRipPipeline
                 if (_fs.FileExists(pcm) && !AudioNeeded(disc, item.TrackNumber!.Value)) DeleteTrackFiles(disc, pcm);
             }
         }
+    }
+
+    // @spec RIP-284
+    public Task PassAsync(DiscIdentity disc, int track, PassRequest what)
+    {
+        DiscReader? reader;
+        lock (_gate) _readers.TryGetValue(disc, out reader);
+        return reader?.Ask(track, what) ?? Task.CompletedTask;
     }
 
     private static ItemRef Ref(DiscIdentity disc, int track) => new(disc, PartKind.AudioTracks, track, null);

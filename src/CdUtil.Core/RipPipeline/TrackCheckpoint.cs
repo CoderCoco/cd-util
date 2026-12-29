@@ -60,6 +60,12 @@ internal sealed class TrackCheckpoint
 
     public bool SecondDone { get; set; }
 
+    /// <summary>Audio the person jumped over, as start and end sectors: no read asks for it again.</summary>
+    public List<int[]> Passed { get; set; } = new();
+
+    /// <summary>The person skipped the rest of the track.</summary>
+    public bool Skipped { get; set; }
+
     /// <summary>The parts the second read covers, as start and end sectors; null until it starts.</summary>
     public List<int[]>? SecondRanges { get; set; }
 

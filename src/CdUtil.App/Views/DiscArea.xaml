@@ -701,6 +701,15 @@
                         <TextBlock Style="{StaticResource Muted}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" Text="{Binding Line}" />
                     </DockPanel>
+                    <!-- @spec UI-638, UI-639 -->
+                    <WrapPanel x:Name="Pass" Margin="0,10,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=views:DiscArea}}"
+                               Visibility="{Binding CanPass, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="Jump 5 seconds" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,0,8,0" Click="OnJumpAhead"
+                                IsEnabled="{Binding CanJump, Mode=OneWay}" />
+                        <Button Content="Skip this song" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,0,12,0" Click="OnSkipTrack"
+                                IsEnabled="{Binding CanSkip, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center" Text="{Binding PassText, Mode=OneWay}" />
+                    </WrapPanel>
                     <!-- @spec UI-582, UI-585, UI-586 -->
                     <StackPanel Margin="0,10,0,0" Visibility="{Binding SpeedHere, RelativeSource={RelativeSource AncestorType=views:DiscArea}, Converter={StaticResource PresentToVisibility}}">
                         <WrapPanel>

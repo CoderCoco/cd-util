@@ -182,6 +182,7 @@ public sealed class AssistantResponder
             : null,
         ["cleaningOffered"] = now.CleaningOffered,
         ["canStopHere"] = now.CanStopHere,
+        ["canJumpOrSkip"] = now.CanPass,
     };
 
     private static JsonObject Figures(DiscFigures figures) => new()

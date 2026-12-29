@@ -72,6 +72,17 @@ internal sealed class FakeRipPipeline : FakeReaderBase, IRipPipeline
 
     public List<DiscIdentity> EndedEarly { get; } = new();
 
+    public List<(DiscIdentity Disc, int Track, PassRequest What)> Passed { get; } = new();
+
+    /// <summary>What a jump or skip waits on; completed unless a test sets another.</summary>
+    public Task PassDone { get; set; } = Task.CompletedTask;
+
+    public Task PassAsync(DiscIdentity disc, int track, PassRequest what)
+    {
+        Passed.Add((disc, track, what));
+        return PassDone;
+    }
+
     public List<DiscIdentity> FlaggedUnsettled { get; } = new();
 
     public IReadOnlyList<string> AsReadFiles(DiscIdentity disc, int track, RebuiltInfo rebuilt) => Array.Empty<string>();

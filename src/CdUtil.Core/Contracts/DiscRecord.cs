@@ -149,6 +149,9 @@ public sealed record DiscItem(
 {
     public bool StillChecking { get; init; }
 
+    /// <summary>The person skipped the rest of this track when it was last read. Serves RIP-294.</summary>
+    public bool Skipped { get; init; }
+
     /// <summary>
     /// Some part was given up after stalling the drive, and there is audio to start a reading of it
     /// from: a saved FLAC, or a working copy still to be saved.
