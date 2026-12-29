@@ -1,0 +1,131 @@
+<Window x:Class="CdUtil.App.Views.EditSongsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit songs" Width="760" Height="640" MinWidth="560" MinHeight="320"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource SideBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- A box that takes any word and offers some, in the look of the other boxes. -->
+            <Style x:Key="GenreBox" TargetType="ComboBox">
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                <Setter Property="MinHeight" Value="34" />
+                <Setter Property="IsEditable" Value="True" />
+                <Setter Property="IsTextSearchEnabled" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ComboBox">
+                            <Grid>
+                                <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource HairlineBrush}"
+                                        BorderThickness="1" CornerRadius="6" />
+                                <Border x:Name="Focus" BorderBrush="{DynamicResource TextBrush}" BorderThickness="2" CornerRadius="6" Visibility="Hidden" />
+                                <TextBox x:Name="PART_EditableTextBox" Margin="0,0,30,0" Background="Transparent">
+                                    <TextBox.Template>
+                                        <ControlTemplate TargetType="TextBox">
+                                            <ScrollViewer x:Name="PART_ContentHost" Margin="8,4" VerticalAlignment="Center" Focusable="False" />
+                                        </ControlTemplate>
+                                    </TextBox.Template>
+                                </TextBox>
+                                <ToggleButton Width="30" HorizontalAlignment="Right" Focusable="False" AutomationProperties.Name="Genres used on this disc"
+                                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent">
+                                                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                                                           Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" StaysOpen="False">
+                                    <Border Background="{DynamicResource SideBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                                            CornerRadius="6" Padding="4" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                            <ItemsPresenter />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="ItemContainerStyle">
+                    <Setter.Value>
+                        <Style TargetType="ComboBoxItem">
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ComboBoxItem">
+                                        <Border x:Name="Surface" Background="Transparent" CornerRadius="4" Padding="8,5">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsHighlighted" Value="True">
+                                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <!-- @spec UI-661, UI-662, UI-663 -->
+    <DockPanel Margin="24" Grid.IsSharedSizeScope="True">
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource DialogHeading}" Text="{Binding Heading, Mode=OneWay}" TextWrapping="Wrap" />
+        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Cancel" Style="{StaticResource ActionButton}" IsCancel="True" Click="OnCancel" />
+            <Button Content="_Save" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnSave" />
+        </WrapPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,8,17,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="34" />
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="170" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Style="{StaticResource Muted}" Text="Title" />
+            <TextBlock Grid.Column="2" Style="{StaticResource Muted}" Text="Artist" Margin="8,0,0,0" />
+            <TextBlock Grid.Column="3" Style="{StaticResource Muted}" Text="Genre" Margin="8,0,0,0" />
+        </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Visible" Focusable="False">
+            <ItemsControl ItemsSource="{Binding Songs}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="170" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Number, StringFormat=00}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" AutomationProperties.Name="{Binding Number, StringFormat=Title of song {0}}"
+                                     Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Grid.Column="2" Margin="8,0,0,0" AutomationProperties.Name="{Binding Number, StringFormat=Artist of song {0}}"
+                                     Text="{Binding Artist, UpdateSourceTrigger=PropertyChanged}" />
+                            <ComboBox Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource GenreBox}"
+                                      AutomationProperties.Name="{Binding Number, StringFormat=Genre of song {0}}"
+                                      ItemsSource="{Binding DataContext.Genres, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      Text="{Binding Genre, UpdateSourceTrigger=LostFocus}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

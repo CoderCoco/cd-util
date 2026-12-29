@@ -66,6 +66,9 @@
                 <!-- @spec UI-414 -->
                 <WrapPanel x:Name="Actions" Grid.Row="1" Grid.Column="1">
                     <Button Content="Wrong album?" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnWrongAlbum" />
+                    <!-- @spec UI-660 -->
+                    <Button Content="Edit songs" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnEditSongs"
+                            Visibility="{Binding Disc.CanEditSongs, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="Make report" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnMakeReport" />
                     <!-- @spec UI-592 -->
                     <Button Content="Try repair again" Style="{StaticResource ActionButton}" FontSize="13" Margin="0,8,8,0" Click="OnRepairAgain"

@@ -234,6 +234,10 @@ which would take focus from whatever the person is doing.
 **Wrong album?** opens the naming question for a named disc. It does not need
 the disc.
 
+**Edit songs** gives the songs of a named disc the titles, artists and genres
+the person types (`../naming/naming-design.md`, *Editing songs*). It does not
+need the disc either.
+
 ## Start over
 
 Resuming is the default for an unfinished disc, and almost always right. Start over is the person's way to say otherwise: for an unfinished disc in the drive it throws away what was read but not yet placed and reads the whole disc again, with the Verify setting and output formats in effect at that moment. It behaves like Rip again in what it keeps: files already in the library stay until their freshly read versions replace them, and the disc's naming is untouched. A finished disc has Rip again instead.

@@ -277,8 +277,8 @@ is not part of it: it is neither shown for editing nor lost by saving, and
 follows the new title in the tag and the file name.
 
 **Wrong album? afterwards.** Picking a listed album replaces every song with
-that release's. **Use this name anyway** renames the album only: it keeps each
-song's title, artist and genre.
+that release's. **Use this name anyway** renames the album only: it keeps the
+songs' titles, artists and genres, where the person has edited them.
 
 ## Audio-file discs
 

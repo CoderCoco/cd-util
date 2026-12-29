@@ -94,6 +94,14 @@ internal sealed partial class FakeNaming : INaming
     /// <summary>When set, a pick is still being fetched until the test completes this; true applies it.</summary>
     public TaskCompletionSource<bool>? HeldPick { get; set; }
 
+    public List<(DiscIdentity Disc, IReadOnlyList<SongEdit> Songs)> SongEdits { get; } = new();
+
+    public Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken)
+    {
+        SongEdits.Add((disc, songs));
+        return Task.CompletedTask;
+    }
+
     public async Task<bool> ChooseAsync(DiscIdentity disc, PartKind part, NamingCandidate choice, CancellationToken cancellationToken)
     {
         ChooseCalls.Add((disc, part, choice));

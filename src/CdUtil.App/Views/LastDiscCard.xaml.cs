@@ -66,6 +66,14 @@ public partial class LastDiscCard : UserControl
         }
     }
 
+    private async void OnEditSongs(object sender, RoutedEventArgs e)
+    {
+        if (Main is { } model && Disc is { } disc)
+        {
+            await FinishedDiscActions.EditSongs(model, disc, this);
+        }
+    }
+
     // @spec UI-592
     private async void OnRepairAgain(object sender, RoutedEventArgs e)
     {

@@ -800,6 +800,8 @@ public class SessionHostTests
             return true;
         }
 
+        public Task EditSongsAsync(DiscIdentity disc, IReadOnlyList<SongEdit> songs, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task UseThisNameAnywayAsync(string album, string? artist, CancellationToken cancellationToken, int? discNumber = null) =>
             Done("UseAnyway");
 
