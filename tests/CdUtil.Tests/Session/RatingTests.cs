@@ -62,6 +62,24 @@ public class RatingTests
         Assert.Equal(3, h.Naming.MarkCalls.Count);
     }
 
+    // @spec SES-290
+    [Fact]
+    public void A_rating_leaves_what_a_wider_one_said_of_other_sections()
+    {
+        // One rating recorded over both sections of the track.
+        var h = Finished(i => i with { Heard = new[] { HeardSection.Rated(900, 4300, 1) } });
+
+        Rate(h, 1000, 350, 4);
+
+        Assert.Equal(
+            new[] { HeardSection.Rated(1000, 350, 4), HeardSection.Rated(1350, 3850, 1) },
+            First(h).Heard!.OrderBy(s => s.StartSector));
+
+        Rate(h, 1000, 350, null);
+
+        Assert.Equal(new[] { HeardSection.Rated(1350, 3850, 1) }, First(h).Heard);
+    }
+
     // @spec SES-292
     [Fact]
     public void A_track_sounds_fine_once_every_section_is_rated_1()

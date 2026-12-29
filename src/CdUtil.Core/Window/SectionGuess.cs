@@ -55,10 +55,6 @@ public sealed partial class SectionViewModel
     // @spec UI-608
     public string? GuessStatus => _learning is not null ? null : _guessBusy ? Working : _nothingFound ? NothingFound : null;
 
-    /// <summary>The quiet line under the Use row.</summary>
-    // @spec UI-609
-    public string GuessNote => "A guess only changes this part. The song keeps its label.";
-
     /// <summary>Whether Remove is offered: a part the person marked, while it can be rated.</summary>
     // @spec UI-613
     public bool CanRemove => _canRemove;

@@ -166,7 +166,8 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button Click="OnUseAiGuess" Margin="6,0,0,0" IsEnabled="{Binding CanAiGuess}" AutomationProperties.Name="Use the AI guess">
+                        <Button Click="OnUseAiGuess" Margin="6,0,0,0" IsEnabled="{Binding CanAiGuess}" AutomationProperties.Name="Use the AI guess"
+                                ToolTip="{Binding AiGuessNote}" ToolTipService.ShowOnDisabled="True">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SectionButton}">
                                     <Setter Property="Content" Value="AI guess" />
@@ -187,16 +188,12 @@
                                 AutomationProperties.Name="Stop learning this CD's sound"
                                 Visibility="{Binding LearningText, Converter={StaticResource PresentToVisibility}}" />
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource SectionNote}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding AiGuessNote}"
-                               Visibility="{Binding AiGuessNote, Converter={StaticResource PresentToVisibility}}" />
                     <!-- With a guess in, the part as it was read, to compare. -->
                     <WrapPanel Margin="0,6,0,0" Visibility="{Binding GuessAsRead, Converter={StaticResource PresentToVisibility}}">
                         <TextBlock Style="{StaticResource SectionNote}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Hear it" />
                         <Button Style="{StaticResource PlayChip}" FontSize="13" DataContext="{Binding GuessAsRead}" Content="{Binding Label}"
                                 IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="Play the part as read" Click="OnClip" />
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource SectionNote}" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,0"
-                               TextWrapping="Wrap" Text="{Binding GuessNote}" />
                     <TextBlock Style="{StaticResource SectionFailure}" Text="{Binding GuessAsRead.ErrorText}"
                                Visibility="{Binding GuessAsRead.ErrorText, Converter={StaticResource PresentToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
                 </StackPanel>

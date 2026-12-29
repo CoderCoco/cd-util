@@ -88,15 +88,7 @@ internal sealed class SectionBook
             asRead = null;
         }
 
-        // @spec UI-605
         var plain = item with { Rebuilt = null, AsReadFiles = Array.Empty<string>() };
-        foreach (var clip in item.ToConfirm.Count == 0 ? Array.Empty<ClipViewModel>()
-                     : _playback.ClipsFor(disc, plain, item.ToConfirm.Select(s => new ClipSpot(s.StartSector, s.LengthSectors))))
-        {
-            var held = clip.Spots.Select(s => new TrackStretch(s.StartSector, s.LengthSectors)).ToArray();
-            var start = held.Min(s => s.StartSector);
-            found.Add((clip, null, SectionKind.ToConfirm, held, new TrackStretch(start, held.Max(s => s.EndSector) - start)));
-        }
 
         // Each part the person marked is heard by itself.
         // @spec UI-613
@@ -104,6 +96,32 @@ internal sealed class SectionBook
         {
             var clip = _playback.ClipsFor(disc, plain, new[] { new ClipSpot(part.StartSector, part.LengthSectors) })[0];
             found.Add((clip, null, SectionKind.Marked, new[] { part }, part));
+        }
+
+        // A stretch to confirm that lies among a section's spots belongs to that section. The others make
+        // sections of their own, grouped only as far as the next section, so that none runs over another.
+        // @spec UI-605, UI-638
+        found = found.OrderBy(f => f.Core.StartSector).ToList();
+        var between = new List<TrackStretch>();
+        foreach (var stretch in item.ToConfirm)
+        {
+            var at = found.FindIndex(f => f.Core.Overlaps(stretch));
+            if (at < 0)
+            {
+                between.Add(stretch);
+            }
+            else
+            {
+                found[at] = found[at] with { Spots = found[at].Spots.Append(stretch).OrderBy(s => s.StartSector).ToArray() };
+            }
+        }
+
+        var gaps = between.GroupBy(s => found.Count(f => f.Core.StartSector <= s.StartSector)).ToArray();
+        foreach (var clip in gaps.SelectMany(g => _playback.ClipsFor(disc, plain, g.Select(s => new ClipSpot(s.StartSector, s.LengthSectors)))))
+        {
+            var held = clip.Spots.Select(s => new TrackStretch(s.StartSector, s.LengthSectors)).ToArray();
+            var start = held.Min(s => s.StartSector);
+            found.Add((clip, null, SectionKind.ToConfirm, held, new TrackStretch(start, held.Max(s => s.EndSector) - start)));
         }
 
         found = found.OrderBy(f => f.Core.StartSector).ToList();

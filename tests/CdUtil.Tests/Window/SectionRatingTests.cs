@@ -43,6 +43,30 @@ public class SectionRatingTests
     /// <summary>The first section spans sectors 600 to 2400: 8 s to 32 s.</summary>
     private static ItemView Split(params int[] dividers) => Track() with { Splits = new[] { new SectionSplit(600, 1800, dividers) } };
 
+    // @spec UI-605, UI-638
+    [Fact]
+    public void Stretches_to_confirm_among_flagged_spots_never_make_sections_that_overlap()
+    {
+        // Stretches to confirm every few seconds, all through two clusters of flagged spots.
+        var item = Track() with
+        {
+            FlaggedRegions = new[] { Voted(750, 75), Voted(975, 75), Voted(2250, 75) },
+            ToConfirm = new[] { 300, 525, 850, 1300, 1575, 1850, 2550 }.Select(s => new TrackStretch(s, 75)).ToArray(),
+        };
+        var h = Shown(item);
+
+        var sections = Sections(h);
+
+        Assert.Equal(
+            new[]
+            {
+                "0:02 – 0:09 · 2 spots to confirm", "0:09 – 0:15 · 3 spots", "0:15 – 0:27 · 3 spots to confirm",
+                "0:28 – 0:32 · 1 spot", "0:32 – 0:37 · 1 spot to confirm",
+            },
+            sections.Select(s => s.Text));
+        Assert.All(sections.Zip(sections.Skip(1)), p => Assert.True(p.First.StartSector + p.First.LengthSectors <= p.Second.StartSector));
+    }
+
     // @spec UI-310, UI-314, UI-318
     [Fact]
     public void Every_list_offers_the_same_sections()
