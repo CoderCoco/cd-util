@@ -202,6 +202,24 @@ Its tracks are rows that open, folded until pressed. An open track with somethin
 
 `Read this track again` and `Rip again` need the disc, so they work while it is in the drive and nothing is being read, and otherwise stand disabled beside the reason. The Now view's offer for the same disc decides, so the two never disagree.
 
+### Editing songs
+
+`Edit songs` stands beside `Wrong album?`, on a Finished card and on the last
+disc, for a named audio CD. It opens one list of the disc's songs, each with its
+number and a box for title, artist and genre, filled with what the song has now.
+The genre box offers the genres already used on the disc and also takes any
+word. `Save` applies every change at once, so the files are rewritten once;
+`Cancel` changes nothing. The list needs no disc.
+
+```
+Edit songs · 2006 FOCA National Basketball Tournament
+     Title                  Artist             Genre
+01   [Opening Ceremony    ]  [Various Artists]  [Spoken   v]
+02   [Track 02            ]  [Various Artists]  [         v]
+…
+                                        [Cancel]  [Save]
+```
+
 ### Trying a repair again
 
 The open Finished card and the last disc show **Try repair again** at their foot
