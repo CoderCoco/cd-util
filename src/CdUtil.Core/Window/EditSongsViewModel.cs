@@ -39,15 +39,28 @@ public sealed class SongRow : ViewModelBase
     }
 }
 
+/// <summary>A song typed over and not saved: what its boxes held when the list opened, and then.</summary>
+internal sealed record SongDraft(SongEdit Opened, SongEdit Typed);
+
 /// <summary>The list `Edit songs` opens: every song of a disc, saved all at once.</summary>
-// @spec UI-661, UI-662, UI-663
+// @spec UI-661, UI-662, UI-663, UI-681, UI-682
 public sealed class EditSongsViewModel : ViewModelBase
 {
     private readonly ISession _session;
+    private readonly IDictionary<DiscIdentity, IReadOnlyList<SongDraft>> _drafts;
+    private readonly IReadOnlyList<SongEdit> _opened;
+    private bool _discarded;
 
     public EditSongsViewModel(ISession session, DiscIdentity disc, NamingResult result)
+        : this(session, disc, result, new Dictionary<DiscIdentity, IReadOnlyList<SongDraft>>())
+    {
+    }
+
+    internal EditSongsViewModel(
+        ISession session, DiscIdentity disc, NamingResult result, IDictionary<DiscIdentity, IReadOnlyList<SongDraft>> drafts)
     {
         _session = session;
+        _drafts = drafts;
         Disc = disc;
         Heading = "Edit songs · " + result.AlbumTitle;
         // "Unknown Artist" names a typed album's folder only; no song carries it.
@@ -69,6 +82,8 @@ public sealed class EditSongsViewModel : ViewModelBase
             };
         }
 
+        _opened = Now();
+        PutBack();
         OfferGenres();
     }
 
@@ -79,10 +94,81 @@ public sealed class EditSongsViewModel : ViewModelBase
     /// <summary>The genres in the boxes, for each box to offer.</summary>
     public ObservableCollection<string> Genres { get; } = new();
 
-    public Task SaveAsync() => _session.EditSongsAsync(
-        Disc,
-        Songs.Select(s => new SongEdit(s.Number, s.Title, s.Artist, s.Genre)).ToList(),
-        CancellationToken.None);
+    /// <summary>Whether boxes hold what was typed before the list was last closed.</summary>
+    public bool Restored { get; private set; }
+
+    public async Task SaveAsync()
+    {
+        await _session.EditSongsAsync(Disc, Now(), CancellationToken.None);
+        _drafts.Remove(Disc);
+    }
+
+    /// <summary>The list is closing: what was typed is held for when it opens again.</summary>
+    public void Keep()
+    {
+        if (_discarded)
+        {
+            return;
+        }
+
+        var typed = Now().Zip(_opened)
+            .Where(p => p.First != p.Second)
+            .Select(p => new SongDraft(p.Second, p.First))
+            .ToList();
+        if (typed.Count > 0)
+        {
+            _drafts[Disc] = typed;
+        }
+        else
+        {
+            _drafts.Remove(Disc);
+        }
+    }
+
+    /// <summary>Cancel: what was typed is not wanted.</summary>
+    public void Discard()
+    {
+        _discarded = true;
+        _drafts.Remove(Disc);
+    }
+
+    private List<SongEdit> Now() => Songs.Select(s => new SongEdit(s.Number, s.Title, s.Artist, s.Genre)).ToList();
+
+    // A box whose song has changed some other way since keeps the new value.
+    private void PutBack()
+    {
+        if (!_drafts.TryGetValue(Disc, out var drafts))
+        {
+            return;
+        }
+
+        foreach (var (opened, typed) in drafts)
+        {
+            if (Songs.FirstOrDefault(s => s.Number == typed.Number) is not { } song)
+            {
+                continue;
+            }
+
+            if (typed.Title != opened.Title && song.Title == opened.Title)
+            {
+                song.Title = typed.Title;
+                Restored = true;
+            }
+
+            if (typed.Artist != opened.Artist && song.Artist == opened.Artist)
+            {
+                song.Artist = typed.Artist ?? "";
+                Restored = true;
+            }
+
+            if (typed.Genre != opened.Genre && song.Genre == opened.Genre)
+            {
+                song.Genre = typed.Genre ?? "";
+                Restored = true;
+            }
+        }
+    }
+
 
     // Added to and taken from one by one: clearing the list would empty the box being typed in.
     private void OfferGenres()
