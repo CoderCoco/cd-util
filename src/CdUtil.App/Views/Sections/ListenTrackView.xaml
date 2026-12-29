@@ -20,8 +20,8 @@
                 <!-- @spec UI-610 -->
                 <views:MarkPartView DataContext="{Binding Marker, Mode=OneTime}"
                                     Visibility="{Binding Converter={StaticResource PresentToVisibility}}" />
-                <TextBlock Style="{DynamicResource SectionNote}" Margin="0,8,0,0" Text="{Binding DamageText, Mode=OneTime}"
-                           Visibility="{Binding DamageText, Mode=OneTime, Converter={StaticResource PresentToVisibility}}" />
+                <TextBlock Style="{DynamicResource SectionNote}" Margin="0,8,0,0" Text="{Binding DamageText, Mode=OneWay}"
+                           Visibility="{Binding DamageText, Mode=OneWay, Converter={StaticResource PresentToVisibility}}" />
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -29,7 +29,7 @@
         <!-- The line itself is the button. @spec UI-632 -->
         <Button x:Name="Head" Cursor="Hand" Margin="-8,0" MinHeight="34" HorizontalContentAlignment="Stretch"
                 Foreground="{DynamicResource TextBrush}" FocusVisualStyle="{DynamicResource SectionFocusRing}"
-                AutomationProperties.Name="{Binding Title, Mode=OneTime}" Click="OnToggle">
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}" Click="OnToggle">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
@@ -62,7 +62,7 @@
                         <TextBlock Width="26" FontSize="14" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource MutedBrush}"
                                    Text="{Binding NumberText, Mode=OneTime}" />
                         <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
-                                   Text="{Binding Title, Mode=OneTime}" />
+                                   Text="{Binding Title, Mode=OneWay}" />
                     </DockPanel>
                     <views:TrackSummary />
                 </views:RowPanel>

@@ -293,6 +293,7 @@ Design: `window-design.md`
 
 ## The section player
 
+- [x] **UI-683**: When a change to a disc alters only what a listed track or a Problems card says of itself, the Window shall change those words where they stand, on the Problems list, the offered spots and the last disc, and shall build neither the track's section players nor another disc's entry again.
 - [x] **UI-450**: The Problems list shall show on a damaged disc's card, in track order with the tracks of UI-255, each rebuilt track of the disc that matches other rips, that the person has not said sounds fine and that does not have every section rated 2 or better, with a section for each of its rebuilt places; a disc with no track of UI-255 shall not be listed for its rebuilt tracks.
 - [x] **UI-451**: While a damaged disc's card lists rebuilt tracks under UI-450, it shall show beside its tag a second tag in the good tone, `Track N repaired`, or `Tracks N and M repaired` for more than one.
 - [x] **UI-452**: When the person presses or drags on a section's bar, the section's playhead shall follow; when it is let go while a clip of the section is playing, playing shall carry on from the playhead, in the same clip or, where a piece was playing and the playhead is in another, in that piece, and shall stop where less than half a second of it is left.

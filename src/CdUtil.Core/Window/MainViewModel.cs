@@ -1062,7 +1062,7 @@ public sealed partial class MainViewModel : ViewModelBase
         UpdateLists(view);
         var guided = ShowsRatingGuide;
         UpdateDamaged(view);
-        Sync(_problemCards, ProblemCardsOf());
+        SyncKeeping(_problemCards, ProblemCardsOf());
         if (guided != ShowsRatingGuide)
         {
             Raise(nameof(ShowsRatingGuide));
@@ -1328,9 +1328,12 @@ public sealed partial class MainViewModel : ViewModelBase
             .Select(e => DamagedDisc.For(e, _playback))
             .OfType<DamagedDisc>()
             .ToArray();
-        if (damaged.Length != _damaged.Count || !damaged.Zip(_damaged).All(p => DamagedDisc.Same(p.First, p.Second)))
+        // An entry showing the same as before stays the one on screen, so only what changed is drawn.
+        // @spec UI-683
+        var kept = damaged.Select(d => DamagedDisc.Keeping(_damaged.FirstOrDefault(o => o.Disc == d.Disc), d)).ToArray();
+        if (!kept.SequenceEqual(_damaged, ReferenceEqualityComparer.Instance))
         {
-            _damaged = damaged;
+            _damaged = kept;
             Raise(nameof(DamagedDiscs));
         }
 
@@ -1353,7 +1356,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 ? ListenCard.For(view.Finished.FirstOrDefault(e => e.Disc == last), _playback)
                 // Nothing shown since the app started: the newest disc there is something to hear on.
                 : view.Finished.Select(e => ListenCard.For(e, _playback)).FirstOrDefault(c => c is not null);
-        if (!ListenCard.Same(_listen, card))
+        card = ListenCard.Keeping(_listen, card);
+        if (!ReferenceEquals(_listen, card))
         {
             _listen = card;
             Raise(nameof(Listen));

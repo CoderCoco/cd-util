@@ -1,10 +1,15 @@
+using System.ComponentModel;
 using CdUtil.Core.Contracts;
 
 namespace CdUtil.Core.Window;
 
 /// <summary>A finished disc with tracks that are not right, as the Problems list shows it.</summary>
-public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<ListenTrack> Tracks)
+public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<ListenTrack> Tracks) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Reason { get; set; } = Reason;
+
     public DiscIdentity Disc { get; init; }
 
     /// <summary>A saved file to take the cover from; null where there is none to read.</summary>
@@ -17,11 +22,11 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
 
     /// <summary>How the disc stands, as its Finished card says it.</summary>
     // @spec UI-540
-    public CardTag? Status { get; init; }
+    public CardTag? Status { get; set; }
 
     /// <summary>The disc's rebuilt tracks that are listed too, as a second tag; null where there is none.</summary>
     // @spec UI-451
-    public CardTag? RepairedTag { get; init; }
+    public CardTag? RepairedTag { get; set; }
 
     /// <summary>The disc's entry; null where every track is right.</summary>
     // @spec UI-255
@@ -83,11 +88,48 @@ public sealed record DamagedDisc(string Name, string Reason, IReadOnlyList<Liste
             .WithSections(entry, item, playback);
     }
 
-    internal static bool Same(DamagedDisc a, DamagedDisc b) =>
-        a.Disc == b.Disc && a.Name == b.Name && a.Reason == b.Reason && a.ArtFile == b.ArtFile && a.Inserted == b.Inserted && a.RepairedTag == b.RepairedTag && a.Status == b.Status && a.Tracks.Count == b.Tracks.Count
-        && a.Tracks.Zip(b.Tracks).All(p => p.First.Heading == p.Second.Heading
-            && p.First.Clips.SequenceEqual(p.Second.Clips)
-            && ListenWords.SameSections(p.First, p.Second));
+    /// <summary>
+    /// The entry to show for <paramref name="now"/>: the one already shown where its tracks all stay,
+    /// with what it says of the disc brought up to date.
+    /// </summary>
+    // @spec UI-683
+    internal static DamagedDisc Keeping(DamagedDisc? shown, DamagedDisc now)
+    {
+        if (shown is null)
+        {
+            return now;
+        }
+
+        var tracks = ListenTrack.Keeping(shown.Tracks, now.Tracks);
+        if (shown.Name != now.Name || shown.ArtFile != now.ArtFile || shown.Inserted != now.Inserted
+            || !tracks.SequenceEqual(shown.Tracks, ReferenceEqualityComparer.Instance))
+        {
+            return now with { Tracks = tracks };
+        }
+
+        if (shown.Reason != now.Reason)
+        {
+            shown.Reason = now.Reason;
+            shown.Raise(nameof(Reason));
+            shown.Raise(nameof(Tag));
+        }
+
+        if (shown.Status != now.Status)
+        {
+            shown.Status = now.Status;
+            shown.Raise(nameof(Status));
+        }
+
+        if (shown.RepairedTag != now.RepairedTag)
+        {
+            shown.RepairedTag = now.RepairedTag;
+            shown.Raise(nameof(RepairedTag));
+        }
+
+        return shown;
+    }
+
+    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     private static string Tracked(IReadOnlyList<ItemView> items)
     {

@@ -51,4 +51,32 @@ public abstract class ViewModelBase : INotifyPropertyChanged
             target.RemoveAt(target.Count - 1);
         }
     }
+
+    /// <summary>
+    /// As Sync, but an item that stays is never put in again, however the ones around it come and go:
+    /// for items that are costly to draw.
+    /// </summary>
+    private protected static void SyncKeeping<T>(ObservableCollection<T> target, IReadOnlyList<T> source)
+    {
+        for (var i = target.Count - 1; i >= 0; i--)
+        {
+            if (!source.Contains(target[i]))
+            {
+                target.RemoveAt(i);
+            }
+        }
+
+        for (var i = 0; i < source.Count; i++)
+        {
+            var at = target.IndexOf(source[i]);
+            if (at < 0)
+            {
+                target.Insert(i, source[i]);
+            }
+            else if (at != i)
+            {
+                target.Move(at, i);
+            }
+        }
+    }
 }
