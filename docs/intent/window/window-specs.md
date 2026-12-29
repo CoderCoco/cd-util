@@ -526,7 +526,10 @@ Design: `window-design.md`
 - [x] **UI-660**: While a finished disc's songs can be edited, the Window shall offer `Edit songs` beside `Wrong album?` on its Finished card and on the last disc.
 - [x] **UI-661**: When `Edit songs` is chosen, the Window shall list the disc's songs in track order, each with its number and a box for title, artist and genre holding what the song has, the artist being the album artist where the song has none of its own, without any damage label in the title.
 - [x] **UI-662**: The genre box shall offer the genres in the list's other boxes and shall take any other text.
-- [x] **UI-663**: When `Save` is chosen, the Window shall give Session every song at once and close the list; `Cancel` shall close it and change nothing.
+- [x] **UI-663**: When `Save` is chosen, the Window shall give Session every song at once and close the list; `Cancel` shall close it, change nothing and drop what was typed.
+- [x] **UI-680**: When focus moves into a box of the song list other than by a mouse press, the Window shall select all the text in the box.
+- [x] **UI-681**: When the song list is closed other than by `Save` or `Cancel`, the Window shall keep what was typed and put it back, saying so, when the list of that disc is next opened in the same run of the app, leaving out a box whose song has changed since.
+- [x] **UI-682**: If saving the songs fails, then the Window shall keep what was typed as under UI-681.
 
 ## Jump and skip
 

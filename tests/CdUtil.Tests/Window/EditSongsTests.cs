@@ -111,4 +111,56 @@ public class EditSongsTests
 
         Assert.True(disc.CanEditSongs);
     }
+
+    // @spec UI-681
+    [Fact]
+    public async Task What_was_typed_comes_back_after_the_list_is_closed()
+    {
+        var (h, editor) = await Open(Result());
+        editor!.Songs[0].Title = "Opening";
+        editor.Songs[1].Genre = "Soul";
+        editor.Keep();
+
+        var again = (await h.Window.Main.OpenSongEditorAsync(Disc))!;
+
+        Assert.Equal(("Opening", "Soul"), (again.Songs[0].Title, again.Songs[1].Genre));
+        Assert.True(again.Restored);
+    }
+
+    // @spec UI-663, UI-681
+    [Fact]
+    public async Task Cancel_and_save_leave_nothing_to_bring_back()
+    {
+        var (h, editor) = await Open(Result());
+        editor!.Songs[0].Title = "Opening";
+        editor.Discard();
+        editor.Keep();
+        var again = (await h.Window.Main.OpenSongEditorAsync(Disc))!;
+        Assert.False(again.Restored);
+
+        again.Songs[0].Title = "Opening";
+        again.Keep();
+        await again.SaveAsync();
+
+        Assert.False((await h.Window.Main.OpenSongEditorAsync(Disc))!.Restored);
+    }
+
+    // @spec UI-681
+    [Fact]
+    public async Task A_song_renamed_since_keeps_its_new_value()
+    {
+        var (h, editor) = await Open(Result());
+        editor!.Songs[0].Title = "Opening";
+        editor.Songs[0].Genre = "Soul";
+        editor.Keep();
+        var renamed = Result();
+        h.Session.Records[Disc] = Record(renamed with
+        {
+            Tracks = renamed.Tracks.Select(t => t.Number == 1 ? t with { Title = "Overture" } : t).ToList(),
+        });
+
+        var again = (await h.Window.Main.OpenSongEditorAsync(Disc))!;
+
+        Assert.Equal(("Overture", "Soul"), (again.Songs[0].Title, again.Songs[0].Genre));
+    }
 }

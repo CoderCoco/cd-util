@@ -209,7 +209,13 @@ disc, for a named audio CD. It opens one list of the disc's songs, each with its
 number and a box for title, artist and genre, filled with what the song has now.
 The genre box offers the genres already used on the disc and also takes any
 word. `Save` applies every change at once, so the files are rewritten once;
-`Cancel` changes nothing. The list needs no disc.
+`Cancel` changes nothing. The list needs no disc. Tabbing into a box selects all it holds, so typing replaces it; a click
+puts the caret where it was pressed.
+
+Closing the list by accident, with `Esc`, the title bar or by opening another
+disc's list, keeps what was typed: it is there when the list is opened again in
+the same run of the app, and the list says so. `Cancel` throws it away. A box
+whose song has been renamed some other way since shows the new value instead.
 
 ```
 Edit songs · 2006 FOCA National Basketball Tournament
